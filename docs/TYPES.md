@@ -713,7 +713,7 @@ has the supertrait `Eq`.
 
 #### Limitations
 
-- Traits can be implemented for structs, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
+- Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
 - A primitive can't yet be used where a type parameter has a trait bound, except a number with an operator trait
 - A generic struct can't implement a trait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
