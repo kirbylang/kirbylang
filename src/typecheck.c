@@ -476,6 +476,11 @@ static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
   if (type != NULL && typeIsNumber(type))
     return typchkNumberImplementsTrait(type, traitName);
 
+  // Every enum can be compared, with or without an `impl Eq`
+  if (typeIsEnum(type) &&
+      internedNameEqualsToken(traitName, tokenFromCString("Eq")))
+    return true;
+
   if (type == NULL || type->kind != TYPE_GENERIC_PARAM)
     return typeStructImplementsTrait(type, traitName);
 
@@ -862,6 +867,8 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
                                                 Type *calleeType,
                                                 AstNode **args, int argCount);
 static Type *typchkInferGet(TypeEnv *env, AstNode *node);
+static Type *typchkInferVariant(TypeEnv *env, AstNode *node);
+static bool typchkIsTypeParameter(TypeEnv *env, Token name);
 static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
                                     Token traitToken, Type *objectType);
 static PrimitiveMethod *
@@ -1257,6 +1264,8 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
     return typchkInferCall(env, node);
   case NODE_GET:
     return typchkInferGet(env, node);
+  case NODE_VARIANT:
+    return typchkInferVariant(env, node);
   case NODE_SET:
     return typchkInferSet(env, node);
   case NODE_SELF:
@@ -1631,6 +1640,12 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
                             typeToString(leftType), typeToString(rightType));
       return NULL;
     }
+    // An enum with no `impl Eq` is equal only to the same variant
+    if (typeIsEnum(leftType) &&
+        !typeStructImplementsTrait(leftType,
+                                   internTokenName(tokenFromCString("Eq"))))
+      return typeBool();
+
     if (leftType->kind == TYPE_STRUCT &&
         !typeStructImplementsTrait(leftType,
                                    internTokenName(tokenFromCString("Eq")))) {
@@ -1676,6 +1691,57 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
   }
 }
 
+static bool typchkEnumNumberFits(EnumNumber value, NumberKind kind) {
+  if (value.isNegative)
+    return value.magnitude <= 0 - (uint64_t)numberKindMin(kind);
+
+  return value.magnitude <= numberKindMax(kind);
+}
+
+// A variant can be cast to a whole number type that holds every variant's
+// number, whichever variant the value is
+static Type *typchkCheckEnumCast(CastNode *c, Type *source, Type *target) {
+  // typeToString reuses its buffer
+  InternedName enumName = source->as.struct_.name;
+  int length = enumName.length;
+  const char *chars = internedNameChars(enumName);
+
+  if (!source->as.struct_.hasNumbers) {
+    typchkErrorAtTokenFmt(&c->as,
+                          "Can't cast %.*s to %s, as '%.*s' has no numbers.",
+                          length, chars, typeToString(target), length, chars);
+    return NULL;
+  }
+
+  if (!typeIsNumber(target) ||
+      numberKindInfo(target->as.number.kind)->isFloat) {
+    typchkErrorAtTokenFmt(&c->as,
+                          "Can't cast %.*s to %s. An enum can only be cast to "
+                          "a whole number type.",
+                          length, chars, typeToString(target));
+    return NULL;
+  }
+
+  NumberKind kind = target->as.number.kind;
+  const EnumNumber *numbers = source->as.struct_.numbers;
+
+  for (int i = 0; numbers != NULL && i < source->as.struct_.variantCount; i++) {
+    if (typchkEnumNumberFits(numbers[i], kind))
+      continue;
+
+    InternedName variant = source->as.struct_.variants[i];
+    typchkErrorAtTokenFmt(
+        &c->as, "Can't cast %.*s to %s, as %.*s::%.*s is %s%llu.", length,
+        chars, numberKindInfo(kind)->name, length, chars, variant.length,
+        internedNameChars(variant), numbers[i].isNegative ? "-" : "",
+        (unsigned long long)numbers[i].magnitude);
+    return NULL;
+  }
+
+  c->target = kind;
+  return target;
+}
+
 /**
  * `expr as Type` -- an explicit conversion between number types, e.g.
  * `value as u8`. Only f64 and u8 may appear on either side, so the legal
@@ -1693,6 +1759,9 @@ static Type *typchkInferCast(TypeEnv *env, AstNode *node) {
   Type *targetType = typchkResolveType(env, c->type);
   if (targetType == NULL)
     return NULL;
+
+  if (typeIsEnum(sourceType))
+    return typchkCheckEnumCast(c, sourceType, targetType);
 
   if (!typeIsNumber(sourceType) || !typeIsNumber(targetType)) {
     typchkErrorAtTokenFmt(&c->as,
@@ -2788,6 +2857,13 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
                                    /*hasSelf=*/true);
   }
 
+  // The `equals` an enum has without an `impl Eq`
+  if (typeIsEnum(objectType) &&
+      typchkTypeImplementsTrait(env, objectType, traitName)) {
+    typchkMarkViaTrait(get, traitName);
+    return typeSubstituteSelf(declared, objectType);
+  }
+
   typchkErrorAtTokenFmt(&traitToken, "%s doesn't implement %.*s.",
                         typeToString(objectType), traitToken.length,
                         traitToken.start);
@@ -2795,6 +2871,58 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 }
 
 // Infer the type of a get expression
+// The type of `Name::Variant`, where `Name` is an enum, `Self` or an alias
+static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
+  VariantNode *variant = &node->as.variant;
+  Token *owner = &variant->owner;
+  Type *type = NULL;
+
+  if (typchkIsTypeParameter(env, *owner)) {
+    typchkErrorAtTokenFmt(owner, "'%.*s' is a type parameter, not an enum.",
+                          owner->length, owner->start);
+    return NULL;
+  }
+
+  if (tokenTextEquals(owner, "Self")) {
+    type = typchkTypeEnvGetImplTargetType(env);
+
+    if (type == NULL) {
+      typchkErrorSelfIsNotAStruct(env, owner);
+      return NULL;
+    }
+  } else {
+    type = typchkTypeEnvLookupStruct(env, *owner);
+
+    if (type == NULL) {
+      Type **params;
+      int count;
+      type = typchkAliasedType(env, *owner, 0, &params, &count);
+    }
+
+    if (type == NULL && typchkPrimitiveTypeNamed(owner) == NULL) {
+      typchkErrorAtTokenFmt(owner, "Unknown enum '%.*s'.", owner->length,
+                            owner->start);
+      return NULL;
+    }
+  }
+
+  if (!typeIsEnum(type)) {
+    typchkErrorAtTokenFmt(owner, "'%.*s' isn't an enum.", owner->length,
+                          owner->start);
+    return NULL;
+  }
+
+  if (!typeEnumHasVariant(type, variant->name)) {
+    typchkErrorAtTokenFmt(&variant->name, "%s has no variant '%.*s'.",
+                          typeToString(type), variant->name.length,
+                          variant->name.start);
+    return NULL;
+  }
+
+  variant->enumName = typchkStructNameToken(type, owner->line);
+  return type;
+}
+
 static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   GetNode *get = &node->as.get;
 
@@ -2887,6 +3015,14 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
         if (methodType == NULL) {
           methodType = typeStructTraitStaticMethodLookup(structType, get->name);
+        }
+
+        if (methodType == NULL && typeEnumHasVariant(structType, get->name)) {
+          typchkErrorAtTokenFmt(
+              &get->name, "'%.*s' is a variant. Write '%.*s::%.*s'.",
+              get->name.length, get->name.start, objIdentifier->length,
+              objIdentifier->start, get->name.length, get->name.start);
+          return NULL;
         }
 
         if (methodType == NULL) {
@@ -3056,6 +3192,16 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   if (traitMethodType != NULL)
     return traitMethodType;
 
+  InternedName eq = internTokenName(tokenFromCString("Eq"));
+
+  if (typeIsEnum(objectType) && tokenTextEquals(&get->name, "equals") &&
+      !typeStructImplementsTrait(objectType, eq)) {
+    Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(eq));
+    typchkMarkViaTrait(get, eq);
+    return typeSubstituteSelf(typeTraitInstanceMethodLookup(trait, get->name),
+                              objectType);
+  }
+
   // Then check for accidental static method access
   Type *staticMethodType = typeStructStaticMethodLookup(objectType, get->name);
   if (staticMethodType == NULL) {
@@ -3081,6 +3227,19 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 // Infer the type of a set expression
 static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   SetNode *s = &node->as.set;
+
+  if (s->object->kind == NODE_VARIABLE &&
+      typchkTypeEnvLookup(env, s->object->as.variable.name) == NULL &&
+      typeEnumHasVariant(
+          typchkTypeEnvLookupStruct(env, s->object->as.variable.name),
+          s->name)) {
+    typchkErrorAtTokenFmt(&s->name,
+                          "'%.*s' is a variant and can't be assigned.",
+                          s->name.length, s->name.start);
+    typchkInfer(env, s->value);
+    return NULL;
+  }
+
   Type *objectType = typchkInfer(env, s->object);
 
   if (objectType == NULL) {
@@ -3433,6 +3592,14 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
   if (structType == NULL) {
     typchkErrorAtTokenFmt(&si->name, "Unknown struct '%.*s'.", si->name.length,
                           si->name.start);
+    return NULL;
+  }
+
+  if (typeIsEnum(structType)) {
+    typchkErrorAtTokenFmt(&si->name,
+                          "'%.*s' is an enum, so it has no '{ }' literal. "
+                          "Write a variant with '::'.",
+                          si->name.length, si->name.start);
     return NULL;
   }
 
@@ -4042,6 +4209,7 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
   case NODE_FUNCTION:
     typchkCheckFunctionDecl(env, node);
     break;
+  case NODE_ENUM:
   case NODE_STRUCT:
   case NODE_IMPL:
   case NODE_TRAIT:
@@ -4455,6 +4623,19 @@ static void typchkErrorInstanceAndStatic(Token *name, Token *typeName) {
                         typeName->start);
 }
 
+// `Name.method()` and `Name::Variant` would read too much alike
+static bool typchkRejectVariantName(Type *type, FunctionNode *method) {
+  if (method->hasSelf || !typeEnumHasVariant(type, method->name))
+    return false;
+
+  typchkErrorAtTokenFmt(&method->name,
+                        "'%.*s' is a variant of '%s', so a static method "
+                        "can't have that name.",
+                        method->name.length, method->name.start,
+                        typeToString(type));
+  return true;
+}
+
 // Checks one method of `impl Trait for X` against the trait. Returns the
 // method's type with `Self` replaced by the target, or NULL after reporting
 // why the method doesn't fit.
@@ -4724,6 +4905,11 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
       continue;
     }
 
+    if (typchkRejectVariantName(targetType, method)) {
+      ok = false;
+      continue;
+    }
+
     // Two traits can share an instance method's name. A static method has no
     // value to pick the trait by, so its name has to be one trait's alone
     if (typeStructTraitStaticMethodLookup(targetType, method->name) != NULL &&
@@ -4803,7 +4989,7 @@ static void typchkCheckTraitSupertraitSatisfied(TypeEnv *env, AstNode *node) {
       return;
 
     implementsSupertrait =
-        typeStructImplementsTrait(targetType, supertraitName);
+        typchkTypeImplementsTrait(env, targetType, supertraitName);
   }
 
   if (!implementsSupertrait) {
@@ -5110,6 +5296,9 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       continue;
     }
 
+    if (typchkRejectVariantName(structType, method))
+      continue;
+
     Type *existing =
         method->hasSelf
             ? typeStructInstanceMethodLookup(structType, method->name)
@@ -5299,6 +5488,211 @@ static bool typchkRejectBuiltinTypeName(Token *name, const char *kind) {
   return true;
 }
 
+// An enum shares the structs' namespace, and takes impls the same way
+static void typchkRegisterEnum(TypeEnv *env, EnumNode *enum_) {
+  if (typchkRejectBuiltinTypeName(&enum_->name, "an enum"))
+    return;
+
+  Token *names =
+      (Token *)typesAllocRaw((size_t)enum_->variantCount * sizeof(Token));
+  int count = 0;
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    Token name = enum_->variants[i].name;
+    bool repeated = false;
+
+    for (int j = 0; j < count && !repeated; j++)
+      repeated = names[j].length == name.length &&
+                 memcmp(names[j].start, name.start, (size_t)name.length) == 0;
+
+    if (repeated) {
+      typchkErrorAtTokenFmt(
+          &name, "Variant '%.*s' is already declared in '%.*s'.", name.length,
+          name.start, enum_->name.length, enum_->name.start);
+    } else {
+      names[count++] = name;
+    }
+  }
+
+  typchkTypeEnvRegisterStruct(env, enum_->name,
+                              typeEnum(enum_->name, names, count));
+}
+
+// Reads the whole number written after a variant's `=`
+static bool typchkReadEnumNumber(const EnumVariantNode *variant,
+                                 EnumNumber *number) {
+  const LiteralNode *literal = &variant->value->as.literal;
+  NumberKind kind = literal->as.number.kind;
+  bool isPlain = literal->as.number.literalIsPlainInteger;
+
+  if (!isPlain && numberKindInfo(kind)->isFloat) {
+    Token name = variant->name;
+    typchkErrorAtToken(&name, "A variant's number must be a whole number.");
+    return false;
+  }
+
+  if (isPlain && !literal->as.number.literalValueFits) {
+    Token name = variant->name;
+    typchkErrorAtToken(&name,
+                       "Integer literal is too large for any number type.");
+    return false;
+  }
+
+  number->magnitude =
+      isPlain ? literal->as.number.literalValue : literal->as.number.as.u64;
+  number->isNegative = variant->isNegative && number->magnitude != 0;
+  return true;
+}
+
+// The type an enum's numbers have: the one written after `enum`, else that of
+// the first value with a suffix, else i64
+static bool typchkEnumNumberKind(TypeEnv *env, EnumNode *enum_,
+                                 NumberKind *kind) {
+  Token name = enum_->name;
+  *kind = NUMBER_KIND_I64;
+  bool isFixed = false;
+
+  if (enum_->numberType != NULL) {
+    Type *type = typchkResolveType(env, enum_->numberType);
+
+    if (type == NULL)
+      return false;
+
+    if (!typeIsNumber(type) || numberKindInfo(type->as.number.kind)->isFloat) {
+      typchkErrorAtTokenFmt(
+          &name, "An enum's number type must be a whole number type, got %s.",
+          typeToString(type));
+      return false;
+    }
+
+    *kind = type->as.number.kind;
+    isFixed = true;
+  }
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    EnumVariantNode *variant = &enum_->variants[i];
+
+    if (variant->value == NULL ||
+        variant->value->as.literal.as.number.literalIsPlainInteger)
+      continue;
+
+    NumberKind suffix = variant->value->as.literal.as.number.kind;
+
+    if (numberKindInfo(suffix)->isFloat)
+      continue; // reported with the variant's number
+
+    if (isFixed && suffix != *kind) {
+      typchkErrorAtTokenFmt(&variant->name,
+                            "'%.*s' is %s, but the numbers of '%.*s' are %s.",
+                            variant->name.length, variant->name.start,
+                            numberKindInfo(suffix)->name, name.length,
+                            name.start, numberKindInfo(*kind)->name);
+      return false;
+    }
+
+    *kind = suffix;
+    isFixed = true;
+  }
+
+  return true;
+}
+
+// Works out the number of each variant. Stops at the first mistake, as the
+// numbers after it depend on it
+static bool typchkEnumNumbers(TypeEnv *env, EnumNode *enum_,
+                              EnumNumber *numbers) {
+  NumberKind kind;
+
+  if (!typchkEnumNumberKind(env, enum_, &kind))
+    return false;
+
+  const char *kindName = numberKindInfo(kind)->name;
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    EnumVariantNode *variant = &enum_->variants[i];
+    Token *name = &variant->name;
+    EnumNumber number = {false, 0};
+
+    if (variant->value != NULL) {
+      if (!typchkReadEnumNumber(variant, &number))
+        return false;
+
+      if (!typchkEnumNumberFits(number, kind)) {
+        typchkErrorAtTokenFmt(name, "%s%llu doesn't fit in %s.",
+                              number.isNegative ? "-" : "",
+                              (unsigned long long)number.magnitude, kindName);
+        return false;
+      }
+    } else if (i > 0) {
+      // One more than the number before it
+      number = numbers[i - 1];
+
+      if (number.isNegative) {
+        number.magnitude--;
+        number.isNegative = number.magnitude != 0;
+      } else if (number.magnitude < numberKindMax(kind)) {
+        number.magnitude++;
+      } else {
+        typchkErrorAtTokenFmt(name,
+                              "The number after %llu doesn't fit in %s. Give "
+                              "'%.*s' a value.",
+                              (unsigned long long)number.magnitude, kindName,
+                              name->length, name->start);
+        return false;
+      }
+    }
+
+    for (int j = 0; j < i; j++) {
+      if (numbers[j].isNegative == number.isNegative &&
+          numbers[j].magnitude == number.magnitude) {
+        Token other = enum_->variants[j].name;
+        typchkErrorAtTokenFmt(
+            name, "'%.*s' has the number %s%llu, which '%.*s' already has.",
+            name->length, name->start, number.isNegative ? "-" : "",
+            (unsigned long long)number.magnitude, other.length, other.start);
+        return false;
+      }
+    }
+
+    numbers[i] = number;
+    variant->hasNumber = true;
+    variant->numberKind = kind;
+
+    if (numberKindInfo(kind)->isSigned) {
+      uint64_t bits =
+          number.isNegative ? 0 - number.magnitude : number.magnitude;
+      variant->number.i64 = (int64_t)bits;
+    } else {
+      variant->number.u64 = number.magnitude;
+    }
+  }
+
+  return true;
+}
+
+// An enum has numbers if it writes a number type or any variant's value
+static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
+  bool hasNumbers = enum_->numberType != NULL;
+
+  for (int i = 0; i < enum_->variantCount; i++)
+    hasNumbers = hasNumbers || enum_->variants[i].value != NULL;
+
+  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+
+  // A repeated variant or a taken name was already reported
+  if (!hasNumbers || !typeIsEnum(type) ||
+      type->as.struct_.variantCount != enum_->variantCount)
+    return;
+
+  type->as.struct_.hasNumbers = true;
+
+  EnumNumber *numbers = (EnumNumber *)typesAllocRaw(
+      (size_t)enum_->variantCount * sizeof(EnumNumber));
+
+  if (typchkEnumNumbers(env, enum_, numbers))
+    type->as.struct_.numbers = numbers;
+}
+
 // Checks one unit. The traits the standard library declares are builtin, so a
 // later unit can't declare one with the same name.
 static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
@@ -5326,6 +5720,8 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
       typeStructSetGenericParamCount(placeholder, sn->genericParamCount);
 
       typchkTypeEnvRegisterStruct(env, sn->name, placeholder);
+    } else if (program[i]->kind == NODE_ENUM) {
+      typchkRegisterEnum(env, &program[i]->as.enum_);
     }
   }
 
@@ -5434,6 +5830,16 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
     }
 
     free(unresolvedAliasAliases);
+  }
+
+  // Enum numbers
+  //
+  // After aliases, so a number type can be one, and before any body that
+  // casts a variant.
+
+  for (int i = 0; i < count; i++) {
+    if (program[i]->kind == NODE_ENUM)
+      typchkResolveEnumNumbers(env, &program[i]->as.enum_);
   }
 
   // Trait method signatures + supertrait resolution

@@ -1,0 +1,2 @@
+[line 4] Error at ')': Color isn't callable.
+[line 6] Error at 'name': Color has no field 'name'.

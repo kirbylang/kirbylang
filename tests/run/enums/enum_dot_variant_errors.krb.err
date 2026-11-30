@@ -1,0 +1,4 @@
+[line 4] Error at 'Red': 'Red' is a variant. Write 'Color::Red'.
+[line 5] Error at 'Blue': Color has no static method 'Blue'.
+[line 6] Error at 'Green': Color has no field or method 'Green'.
+[line 7] Error at 'Red': 'Red' is a variant and can't be assigned.

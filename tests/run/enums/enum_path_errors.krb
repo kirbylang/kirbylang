@@ -1,0 +1,7 @@
+enum Color { Red }
+
+fun main(): unit {
+    Color::;
+    (Color)::Red;
+    Color::Red::Red;
+}

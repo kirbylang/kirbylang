@@ -159,6 +159,7 @@ static void synchronize(Parser *p) {
       return;
     switch (p->current.type) {
     case TOKEN_STRUCT:
+    case TOKEN_ENUM:
     case TOKEN_IMPL:
     case TOKEN_TRAIT:
     case TOKEN_TYPE:
@@ -783,6 +784,24 @@ static AstNode *call(Parser *p, AstNode *left, bool canAssign) {
   return node;
 }
 
+static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
+  (void)canAssign;
+
+  if (left->kind != NODE_VARIABLE)
+    parse_error(p, "Expect an enum name before '::'.");
+
+  consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
+  Token name = p->previous;
+
+  AstNode *node = astAlloc(NODE_VARIANT, name.line);
+
+  if (left->kind == NODE_VARIABLE)
+    node->as.variant.owner = left->as.variable.name;
+
+  node->as.variant.name = name;
+  return node;
+}
+
 static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
   consume(p, TOKEN_IDENTIFIER, "Expect property name after '.'.");
   Token name = p->previous;
@@ -902,6 +921,7 @@ static ParseRule rules[] = {
     [TOKEN_RIGHT_BRACKET] = {NULL, NULL, PREC_NONE},
     [TOKEN_COMMA] = {NULL, NULL, PREC_NONE},
     [TOKEN_COLON] = {NULL, NULL, PREC_NONE},
+    [TOKEN_COLON_COLON] = {NULL, variantAccess, PREC_CALL},
     [TOKEN_DOT] = {NULL, dot, PREC_CALL},
     [TOKEN_MINUS] = {unary, binary, PREC_TERM},
     [TOKEN_PLUS] = {NULL, binary, PREC_TERM},
@@ -928,6 +948,7 @@ static ParseRule rules[] = {
     [TOKEN_STRUCT] = {NULL, NULL, PREC_NONE},
     [TOKEN_IMPL] = {NULL, NULL, PREC_NONE},
     [TOKEN_ELSE] = {NULL, NULL, PREC_NONE},
+    [TOKEN_ENUM] = {NULL, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_FOR] = {NULL, NULL, PREC_NONE},
     [TOKEN_FUN] = {lambda, NULL, PREC_NONE},
@@ -2041,6 +2062,104 @@ static AstNode *typeAliasDeclaration(Parser *p) {
   return node;
 }
 
+// Parses one variant into `variant`. Returns false after reporting an error.
+static bool enumVariant(Parser *p, EnumVariantNode *variant) {
+  consumeDeclarationIdentifier(p, "Expect variant name.");
+  variant->name = p->previous;
+  variant->value = NULL;
+  variant->isNegative = false;
+  variant->hasNumber = false;
+
+  if (match(p, TOKEN_EQUAL)) {
+    variant->isNegative = match(p, TOKEN_MINUS);
+
+    if (!match(p, TOKEN_NUMBER) && !match(p, TOKEN_NUMBER_SUFFIXED)) {
+      error_at_current(p, "Expect a number as the variant's value.");
+      return false;
+    }
+
+    variant->value = number(p, /*canAssign=*/false);
+  } else if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACE)) {
+    error_at_current(p, "Variants with values aren't supported yet.");
+    return false;
+  }
+
+  return !p->panicMode;
+}
+
+static AstNode *enumDeclaration(Parser *p) {
+  AstNode *numberType = NULL;
+
+  if (match(p, TOKEN_LEFT_PAREN)) {
+    numberType = parseType(p);
+    consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after enum number type.");
+  }
+
+  consumeDeclarationIdentifier(p, "Expect enum name.");
+  Token name = p->previous;
+
+  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before enum body.");
+
+  if (check(p, TOKEN_RIGHT_BRACE))
+    error_at_current(p, "An enum needs at least one variant.");
+
+  int variantCap = 8;
+  int variantCount = 0;
+
+  EnumVariantNode *variantBuf =
+      (EnumVariantNode *)malloc(variantCap * sizeof(EnumVariantNode));
+
+  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+    if (variantCount >= variantCap) {
+      variantCap *= 2;
+      variantBuf = (EnumVariantNode *)realloc(
+          variantBuf, variantCap * sizeof(EnumVariantNode));
+    }
+
+    if (!enumVariant(p, &variantBuf[variantCount]))
+      break;
+
+    variantCount++;
+
+    if (!match(p, TOKEN_COMMA)) {
+      if (!check(p, TOKEN_RIGHT_BRACE))
+        error_at_current(p, "Expect ',' or '}' after variant.");
+      break;
+    }
+  }
+
+  // After an error, skip the rest of the body so it isn't read as code
+  int depth = 0;
+
+  while (!is_at_end(p) && (depth > 0 || !check(p, TOKEN_RIGHT_BRACE))) {
+    if (check(p, TOKEN_LEFT_BRACE))
+      depth++;
+    else if (check(p, TOKEN_RIGHT_BRACE))
+      depth--;
+
+    advance(p);
+  }
+
+  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after enum body.");
+  int endLine = p->previous.line;
+
+  EnumVariantNode *variants = NULL;
+  if (variantCount > 0) {
+    variants =
+        (EnumVariantNode *)astAllocRaw(variantCount * sizeof(EnumVariantNode));
+    memcpy(variants, variantBuf, variantCount * sizeof(EnumVariantNode));
+  }
+  free(variantBuf);
+
+  AstNode *node = astAlloc(NODE_ENUM, name.line);
+  node->as.enum_.name = name;
+  node->as.enum_.numberType = numberType;
+  node->as.enum_.variants = variants;
+  node->as.enum_.variantCount = variantCount;
+  node->as.enum_.endLine = endLine;
+  return node;
+}
+
 static AstNode *declaration(Parser *p) {
   AstNode *node = NULL;
 
@@ -2050,14 +2169,17 @@ static AstNode *declaration(Parser *p) {
     advance(p); // 'pub', so the rest of the declaration still parses
   }
 
-  if (p->blockDepth > 0 && (check(p, TOKEN_STRUCT) || check(p, TOKEN_IMPL) ||
-                            check(p, TOKEN_TRAIT) || check(p, TOKEN_TYPE))) {
-    error_at_current(p, "'struct', 'impl', 'trait', and 'type' are "
+  if (p->blockDepth > 0 &&
+      (check(p, TOKEN_STRUCT) || check(p, TOKEN_ENUM) || check(p, TOKEN_IMPL) ||
+       check(p, TOKEN_TRAIT) || check(p, TOKEN_TYPE))) {
+    error_at_current(p, "'struct', 'enum', 'impl', 'trait', and 'type' are "
                         "declarations and can only appear at the top level.");
   }
 
   if (match(p, TOKEN_STRUCT)) {
     node = structDeclaration(p);
+  } else if (match(p, TOKEN_ENUM)) {
+    node = enumDeclaration(p);
   } else if (match(p, TOKEN_IMPL)) {
     node = implDeclaration(p);
   } else if (match(p, TOKEN_TRAIT)) {

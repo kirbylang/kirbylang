@@ -1,0 +1,8 @@
+enum Color { Red }
+
+type Colour = Color;
+
+fun main(): unit {
+    let a = Color { };
+    let b: Color = Colour { };
+}

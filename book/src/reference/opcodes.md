@@ -49,6 +49,10 @@
 |  `44` | `OP_TRAIT_METHOD`     | `index`, `index`                   |         -1 | Pops the method, like `OP_METHOD`, and binds it under a second name, the trait's, such as `Display.toString`. |
 |  `45` | `OP_LESS_EQUAL`       |                                    |      -2 +1 | False when either float is `NaN`.                                                                             |
 |  `46` | `OP_GREATER_EQUAL`    |                                    |      -2 +1 | False when either float is `NaN`.                                                                             |
+|  `47` | `OP_BIND_METHOD`      |                                    |      -2 +1 | Makes one value of a built-in type's method and the value it runs on.                                         |
+|  `48` | `OP_VARIANT`          | `index`                            |          0 | Adds the variant named by the constant to the enum on top of the stack.                                       |
+|  `49` | `OP_GET_VARIANT`      | `index`                            |          0 | The enum on top of the stack becomes its variant named by the constant.                                       |
+|  `50` | `OP_VARIANT_NUMBER`   | `index`                            |         -1 | Pops a number and gives it to the named variant of the enum below it.                                         |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

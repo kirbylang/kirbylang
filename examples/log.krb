@@ -1,32 +1,72 @@
 #!/usr/bin/env krb run
 
 fun main(): unit {
-    let logger = Logger.default()
-        .with_level(LOG_LEVEL_TRACE)
-        .with_prefix("> ");
+    let logger = Logger.default().with_level(LogLevel::Trace);
 
     logger.info("Start");
 
     for (var i = 0; i < 10; i = i + 1) {
-        let random_level = @randBetween(LOG_LEVEL_FATAL, LOG_LEVEL_TRACE);
-        let message = $"Message {i}...";
-
-        logger.log(random_level, message);
+        let level = LogLevel.from(
+            @randBetween(LogLevel::Fatal as i64, LogLevel::Trace as i64)
+        );
+  
+        logger.log(level, $"Message {i}...");
     }
 
     logger.info("Finished!");
 }
 
-type LogLevel = i64;
+enum LogLevel {
+    None = 0,
+    Fatal,
+    Error,
+    Warn,
+    Info,
+    Debug,
+    Trace 
+}
 
-// TODO: Enums will replace this
-let LOG_LEVEL_NONE = 0;
-let LOG_LEVEL_FATAL = 1;
-let LOG_LEVEL_ERROR = 2;
-let LOG_LEVEL_WARN = 3;
-let LOG_LEVEL_INFO = 4;
-let LOG_LEVEL_DEBUG = 5;
-let LOG_LEVEL_TRACE = 6;
+impl LogLevel {
+    pub fun from(value: i64): Self {
+        if (value == 0) return LogLevel::None;
+        if (value == 1) return LogLevel::Fatal;
+        if (value == 2) return LogLevel::Error;
+        if (value == 3) return LogLevel::Warn;
+        if (value == 4) return LogLevel::Info;
+        if (value == 5) return LogLevel::Debug;
+        if (value == 6) return LogLevel::Trace;
+
+        LogLevel::None
+    }
+}
+
+impl Display for LogLevel {
+    fun toString(self): string {
+        if (self == LogLevel::Fatal) {
+            "FATAL"
+        } else if (self == LogLevel::Error) {
+            "ERROR"
+        } else if (self == LogLevel::Warn) {
+            "WARN "
+        } else if (self == LogLevel::Info) {
+            "INFO "
+        } else if (self == LogLevel::Debug) {
+            "DEBUG"
+        } else if (self == LogLevel::Trace) {
+            "TRACE"
+        } else if (self == LogLevel::None) {
+            "NONE"
+        } else {
+            @panic("Unknown log type");
+            "" // TODO: Panic doesn't shortcircut the typechecker yet
+        } 
+    }
+}
+
+impl Ord for LogLevel {
+     fun cmp(self, other: Self): i64 = (self as i64) - (other as i64);
+}
+
 
 struct Logger {
     var prefix: string;
@@ -35,8 +75,6 @@ struct Logger {
 
 impl Logger {
     pub fun with_level(self, level: LogLevel): Self {
-        Logger.assert_valid_level(level);
-
         self.level = level;
         self
     }
@@ -47,51 +85,24 @@ impl Logger {
     }
 
     pub fun log(self, level: LogLevel, msg: string): unit {
-        Logger.assert_valid_level(level);
-
         if (level > self.level) {
             return;
         }
 
-        @eprintln($"{Logger.level_to_label(level)} {self.prefix}{msg}");
+        @eprintln($"{@now()} | {level} {self.prefix}{msg}");
     }
 
-    pub fun fatal(self, msg: string): unit = self.log(LOG_LEVEL_FATAL, msg);
-    pub fun error(self, msg: string): unit = self.log(LOG_LEVEL_ERROR, msg);
-    pub fun warn(self, msg: string): unit = self.log(LOG_LEVEL_WARN, msg);
-    pub fun info(self, msg: string): unit =  self.log(LOG_LEVEL_INFO, msg);
-    pub fun debug(self, msg: string): unit = self.log(LOG_LEVEL_DEBUG, msg);
-    pub fun trace(self, msg: string): unit = self.log(LOG_LEVEL_TRACE, msg);
-
-    fun assert_valid_level(level: LogLevel): unit =
-        @assert(
-            level >= LOG_LEVEL_NONE and level <= LOG_LEVEL_TRACE,
-            $"Log level {level} invalid. Must be between {LOG_LEVEL_NONE} and {LOG_LEVEL_TRACE}"
-        );
-
-    fun level_to_label(level: LogLevel): string {
-        if (level == LOG_LEVEL_FATAL) {
-            "FATAL"
-        } else if (level == LOG_LEVEL_ERROR) {
-            "ERROR"
-        } else if (level == LOG_LEVEL_WARN) {
-            "WARN "
-        } else if (level == LOG_LEVEL_INFO) {
-            "INFO "
-        } else if (level == LOG_LEVEL_DEBUG) {
-            "DEBUG"
-        } else if (level == LOG_LEVEL_TRACE) {
-            "TRACE"
-        } else {
-            @panic("Unknown log type");
-            "" // TODO: Panic doesn't shortcircut the typechecker yet
-        } 
-    }
+    pub fun fatal(self, msg: string): unit = self.log(LogLevel::Fatal, msg);
+    pub fun error(self, msg: string): unit = self.log(LogLevel::Error, msg);
+    pub fun warn(self, msg: string): unit = self.log(LogLevel::Warn, msg);
+    pub fun info(self, msg: string): unit =  self.log(LogLevel::Info, msg);
+    pub fun debug(self, msg: string): unit = self.log(LogLevel::Debug, msg);
+    pub fun trace(self, msg: string): unit = self.log(LogLevel::Trace, msg);
 }
 
 impl Default for Logger {
     fun default(): Self = Self {
-        level: LOG_LEVEL_INFO,
+        level: LogLevel::Info,
         prefix: "| ",
     };
 }

@@ -1,4 +1,4 @@
-[line 2] Error at 'struct': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
-[line 4] Error at 'impl': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
-[line 8] Error at 'struct': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
-[line 10] Error at 'impl': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[line 2] Error at 'struct': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[line 4] Error at 'impl': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[line 8] Error at 'struct': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[line 10] Error at 'impl': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.

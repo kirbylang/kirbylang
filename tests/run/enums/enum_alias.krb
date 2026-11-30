@@ -1,0 +1,17 @@
+// An alias of an enum reaches its variants and takes impls
+enum Color { Red, Green }
+
+type Colour = Color;
+
+impl Colour {
+    pub fun other(self): Colour {
+        if (self == Colour::Red) Color::Green else Color::Red
+    }
+}
+
+fun main(): unit {
+    let a: Colour = Colour::Red;
+    @println(a);
+    @println(a.other());
+    @println(a == Color::Red);
+}

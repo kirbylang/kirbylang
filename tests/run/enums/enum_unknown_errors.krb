@@ -1,0 +1,15 @@
+enum Color { Red, Green }
+
+struct Point {}
+
+fun generic[T](value: T): unit {
+    T::Red;
+}
+
+fun main(): unit {
+    Color::Blue;
+    Colour::Red;
+    Point::Red;
+    i64::Red;
+    Self::Red;
+}

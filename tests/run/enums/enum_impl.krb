@@ -1,0 +1,57 @@
+// An enum takes `impl` blocks like a struct
+enum Light { Stop, Go }
+
+impl Light {
+    pub fun first(): Self {
+        Self::Stop
+    }
+
+    // An instance method can share a variant's name
+    pub fun Stop(self): bool {
+        self == Self::Stop
+    }
+
+    pub fun next(self): Self {
+        if (self == Self::Stop) Self::Go else Self::Stop
+    }
+}
+
+impl Display for Light {
+    fun toString(self): string {
+        if (self == Light::Stop) "red" else "green"
+    }
+}
+
+impl Default for Light {
+    fun default(): Self {
+        Light::Go
+    }
+}
+
+// `Ord` needs `Eq`, which an enum already has
+impl Ord for Light {
+    fun cmp(self, other: Self): i64 {
+        if (self == other) 0 else if (self == Self::Stop) -1 else 1
+    }
+}
+
+fun largest[T: Ord](a: T, b: T): T {
+    if (a > b) a else b
+}
+
+fun main(): unit {
+    let light = Light.first();
+    @println(light);
+    @println(light.next());
+    @println($"now {light}, then {light.next()}");
+
+    let start: Light = Light.default();
+    @println(start);
+    @println(largest(Light::Stop, Light::Go));
+    @println(Light::Stop < Light::Go);
+
+    @println(light.Stop());
+
+    let step = light.next;
+    @println(step());
+}

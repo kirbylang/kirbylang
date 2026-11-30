@@ -91,7 +91,14 @@ static void blackenObject(GC *gc, Obj *object) {
     markObject(gc, (Obj *)struct_->name);
     markTable(gc, &struct_->methods);
     markTable(gc, &struct_->fields);
+    markTable(gc, &struct_->variants);
 
+    break;
+  }
+  case OBJ_VARIANT: {
+    ObjVariant *variant = (ObjVariant *)object;
+    markObject(gc, (Obj *)variant->enum_);
+    markObject(gc, (Obj *)variant->name);
     break;
   }
   case OBJ_INSTANCE: {
@@ -166,6 +173,7 @@ static void freeObject(GC *gc, Obj *object) {
     ObjStruct *struct_ = (ObjStruct *)object;
     freeTable(gc, &struct_->methods);
     freeTable(gc, &struct_->fields);
+    freeTable(gc, &struct_->variants);
     FREE(gc, ObjStruct, object);
     break;
   }
@@ -175,6 +183,9 @@ static void freeObject(GC *gc, Obj *object) {
     FREE(gc, ObjInstance, object);
     break;
   }
+  case OBJ_VARIANT:
+    FREE(gc, ObjVariant, object);
+    break;
   case OBJ_BOUND_METHOD:
     FREE(gc, ObjBoundMethod, object);
     break;

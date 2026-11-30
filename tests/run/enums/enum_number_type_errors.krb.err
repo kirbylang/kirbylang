@@ -1,0 +1,5 @@
+[line 1] Error at 'A': An enum's number type must be a whole number type, got f64.
+[line 3] Error at 'B': An enum's number type must be a whole number type, got string.
+[line 5] Error at 'Missing': Unknown type.
+[line 7] Error at 'X': A variant's number must be a whole number.
+[line 9] Error at 'X': A variant's number must be a whole number.

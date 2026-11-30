@@ -39,6 +39,7 @@ ObjStruct *newStruct(GC *gc, ObjString *name) {
   struct_->name = name;
   initTable(&struct_->methods);
   initTable(&struct_->fields);
+  initTable(&struct_->variants);
   struct_->fieldCount = 0;
 
   for (int i = 0; i < 256; i++) {
@@ -110,6 +111,14 @@ ObjInstance *newInstance(GC *gc, ObjStruct *struct_) {
   popFromStack();
 
   return instance;
+}
+
+ObjVariant *newVariant(GC *gc, ObjStruct *enum_, ObjString *name) {
+  ObjVariant *variant = ALLOCATE_OBJ(gc, ObjVariant, OBJ_VARIANT);
+  variant->enum_ = enum_;
+  variant->name = name;
+  variant->number = NIL_VAL;
+  return variant;
 }
 
 ObjNative *newNative(GC *gc, NativeFn function) {
@@ -271,6 +280,11 @@ void objectToString(Value value, char *buffer, size_t size) {
              AS_INSTANCE(value)->struct_->name->chars);
     break;
   }
+  case OBJ_VARIANT: {
+    snprintf(buffer, size, "%s::%s", AS_VARIANT(value)->enum_->name->chars,
+             AS_VARIANT(value)->name->chars);
+    break;
+  }
   case OBJ_BOUND_METHOD: {
     snprintf(buffer, size, "<fn method %s>",
              AS_BOUND_METHOD(value)->method->function->name->chars);
@@ -352,6 +366,10 @@ void objectTypeToString(ObjType type, char *buffer, size_t size) {
     snprintf(buffer, size, "array");
     break;
   }
+  case OBJ_VARIANT: {
+    snprintf(buffer, size, "variant");
+    break;
+  }
   }
 }
 
@@ -362,6 +380,10 @@ void printObject(Value value) {
     break;
   case OBJ_INSTANCE:
     printf("%s instance", AS_INSTANCE(value)->struct_->name->chars);
+    break;
+  case OBJ_VARIANT:
+    printf("%s::%s", AS_VARIANT(value)->enum_->name->chars,
+           AS_VARIANT(value)->name->chars);
     break;
   case OBJ_BOUND_METHOD:
     printFunction(AS_BOUND_METHOD(value)->method->function);
@@ -450,6 +472,10 @@ void printObjectToErr(Value value) {
     fprintf(stderr, "%s instance", AS_INSTANCE(value)->struct_->name->chars);
     break;
   }
+  case OBJ_VARIANT:
+    fprintf(stderr, "%s::%s", AS_VARIANT(value)->enum_->name->chars,
+            AS_VARIANT(value)->name->chars);
+    break;
   case OBJ_BOUND_METHOD:
     fprintf(stderr, "<fn method %s>",
             AS_BOUND_METHOD(value)->method->function->name->chars);

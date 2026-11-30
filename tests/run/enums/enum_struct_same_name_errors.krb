@@ -1,0 +1,4 @@
+struct Color {}
+enum Color { Green }
+
+fun main(): unit { }

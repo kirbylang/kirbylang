@@ -1,0 +1,8 @@
+Color::Green
+true
+Color::Blue
+Color::Blue
+[Color::Red, Color::Blue]
+true
+Color::Red
+1

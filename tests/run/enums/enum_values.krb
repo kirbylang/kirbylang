@@ -1,0 +1,35 @@
+// A variant is a value like any other
+let favourite = Color::Green;
+
+struct Car {
+    pub color: Color;
+    pub var spare: Color;
+}
+
+fun pick(colors: [Color], index: i64): Color {
+    colors[index]
+}
+
+fun main(): unit {
+    @println(favourite);
+
+    let car = Car { color: Color::Red, spare: favourite };
+    @println(car.color == Color::Red);
+    car.spare = Color::Blue;
+    @println(car.spare);
+
+    var colors: [Color] = [Color::Red, Color::Blue];
+    @println(pick(colors, 1));
+    @println(colors);
+
+    let get = fun (): Color { Color::Blue };
+    @println(get() == pick(colors, 1));
+
+    // A variable with the enum's name doesn't hide the enum from `::`
+    let Color = 1;
+    @println(Color::Red);
+    @println(Color);
+}
+
+// Declared after its first use
+enum Color { Red, Green, Blue }

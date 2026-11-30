@@ -1,0 +1,21 @@
+enum(u8) A { X = 256 }
+
+enum(u8) B { X = -1 }
+
+enum C { X = -1u8 }
+
+enum(i8) D { X = -129 }
+
+enum E { X = 9223372036854775808 }
+
+enum(u64) F { X = 18446744073709551616 }
+
+enum(u8) G { X = 255, Y }
+
+enum(u64) H { X = 18446744073709551615, Y }
+
+enum I { X = 9223372036854775807, Y }
+
+enum J { X = 400, Y = 1u8 }
+
+fun main(): unit { }

@@ -1,0 +1,29 @@
+// Variants compare with `==` without an `impl Eq`
+enum Color { Red, Green }
+
+fun same[T: Eq](a: T, b: T): bool {
+    a == b
+}
+
+fun differs[T: Eq](a: T, b: T): bool {
+    !a.equals(b)
+}
+
+fun main(): unit {
+    let red = Color::Red;
+
+    @println(red == Color::Red);
+    @println(red == Color::Green);
+    @println(red != Color::Green);
+    @println(red != Color::Red);
+
+    @println(same(red, Color::Red));
+    @println(same(red, Color::Green));
+    @println(differs(red, Color::Green));
+
+    @println(red.equals(Color::Red));
+    @println(Eq.equals(red, Color::Green));
+
+    let isRed = red.equals;
+    @println(isRed(Color::Red));
+}

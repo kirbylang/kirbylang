@@ -1231,6 +1231,14 @@ static void compileExpr(AstNode *node) {
     break;
   }
 
+  case NODE_VARIANT: {
+    VariantNode *variant = &node->as.variant;
+    // Enums are always globals, whatever a local of the same name holds
+    emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
+    emitBytes(OP_GET_VARIANT, identifierConstant(&variant->name));
+    break;
+  }
+
   case NODE_GET: {
     GetNode *g = &node->as.get;
 
@@ -1572,6 +1580,80 @@ static void compilePrimitiveImpls(AstNode **ast, int count) {
     endMethodInstaller();
 }
 
+// The `Eq` method of an enum, which an `impl Eq` replaces
+static void emitDefaultEnumEquals(void) {
+  FnCompiler compiler;
+  Token name = tokenFromCString("equals");
+  initCompiler(&compiler, TYPE_METHOD, &name);
+  current->fn->isPublic = true;
+  current->fn->arity = 1;
+  beginScope();
+
+  Token other = tokenFromCString("other");
+  declareVariable(&other, /*isMutable=*/false);
+  markInitialized();
+  resetStackHeight(currentStackHeight() + 1);
+
+  emitBytes(OP_GET_LOCAL, 0);
+  emitBytes(OP_GET_LOCAL, 1);
+  emitByte(OP_EQUAL);
+  emitValueReturn();
+
+  CompiledConst k;
+  k.kind = CONST_FUNCTION;
+  k.as.functionIndex = endCompiler();
+  emitBytes(OP_CLOSURE, makeConstant(k, NULL));
+  // Stored only under the trait's name, so it takes no other method's name
+  emitBytes(OP_METHOD, traitMethodConstant("Eq", 2, "equals", 6));
+}
+
+// How many variants one installer adds, which leaves room for its other
+// constants
+#define VARIANTS_PER_INSTALLER 100
+
+// An enum is a struct whose variants are added by installer functions, because
+// a function has room for only so many constants
+static void compileEnumDecl(AstNode *node) {
+  EnumNode *en = &node->as.enum_;
+
+  uint8_t nameConstant = identifierConstant(&en->name);
+  checkImmutableRedeclaration(&en->name);
+  addImmutableBinding(&en->name);
+  declareVariable(&en->name, /*isMutable=*/false);
+
+  emitBytes(OP_STRUCT, nameConstant);
+  defineVariable(nameConstant);
+
+  for (int first = 0; first < en->variantCount;
+       first += VARIANTS_PER_INSTALLER) {
+    FnCompiler installer;
+    beginMethodInstaller(&installer);
+
+    emitBytes(OP_GET_GLOBAL, identifierConstant(&en->name));
+
+    for (int i = first;
+         i < en->variantCount && i < first + VARIANTS_PER_INSTALLER; i++) {
+      EnumVariantNode *variant = &en->variants[i];
+      currentLine = variant->name.line;
+      uint8_t name = identifierConstant(&variant->name);
+      emitBytes(OP_VARIANT, name);
+
+      if (variant->hasNumber) {
+        emitNumberConstant(variant->numberKind, variant->number);
+        emitBytes(OP_VARIANT_NUMBER, name);
+      }
+    }
+
+    currentLine = en->endLine;
+
+    if (first == 0)
+      emitDefaultEnumEquals();
+
+    emitByte(OP_POP);
+    endMethodInstaller();
+  }
+}
+
 static void compileImplDecl(AstNode *node) {
   ImplNode *impl = &node->as.impl;
 
@@ -1861,6 +1943,10 @@ static void compileStmt(AstNode *node) {
       compileFunctionDeclStmt(node);
     break;
 
+  case NODE_ENUM:
+    compileEnumDecl(node);
+    break;
+
   case NODE_STRUCT:
     compileStructDecl(node);
     break;
@@ -1913,9 +1999,9 @@ CompiledUnit *compile(AstNode **ast, int count, int endLine) {
     }
   }
 
-  // Hoist top-level struct declarations.
+  // Hoist top-level struct and enum declarations.
   for (int i = 0; i < count; i++) {
-    if (ast[i]->kind == NODE_STRUCT) {
+    if (ast[i]->kind == NODE_STRUCT || ast[i]->kind == NODE_ENUM) {
       compileStmt(ast[i]);
     }
   }
@@ -1934,6 +2020,7 @@ CompiledUnit *compile(AstNode **ast, int count, int endLine) {
   for (int i = 0; i < count; i++) {
     bool alreadyCompiled =
         ast[i]->kind == NODE_FUNCTION || ast[i]->kind == NODE_STRUCT ||
+        ast[i]->kind == NODE_ENUM ||
         (ast[i]->kind == NODE_IMPL && ast[i]->as.impl.hasTraitName) ||
         isPrimitiveImpl(ast[i]);
 

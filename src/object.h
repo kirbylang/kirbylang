@@ -20,6 +20,7 @@ typedef struct VM VM;
 #define IS_CLOSURE(value) isObjType(value, OBJ_CLOSURE)
 #define IS_LIST(value) isObjType(value, OBJ_LIST)
 #define IS_ARRAY(value) isObjType(value, OBJ_ARRAY)
+#define IS_VARIANT(value) isObjType(value, OBJ_VARIANT)
 
 #define AS_STRUCT(value) ((ObjStruct *)AS_OBJ(value))
 #define AS_INSTANCE(value) ((ObjInstance *)AS_OBJ(value))
@@ -31,6 +32,7 @@ typedef struct VM VM;
 #define AS_CLOSURE(value) ((ObjClosure *)AS_OBJ(value))
 #define AS_LIST(value) ((ObjList *)AS_OBJ(value))
 #define AS_ARRAY(value) ((ObjArray *)AS_OBJ(value))
+#define AS_VARIANT(value) ((ObjVariant *)AS_OBJ(value))
 
 typedef enum {
   OBJ_STRUCT,
@@ -43,6 +45,7 @@ typedef enum {
   OBJ_UPVALUE,
   OBJ_LIST,
   OBJ_ARRAY,
+  OBJ_VARIANT,
 } ObjType;
 
 struct Obj {
@@ -112,7 +115,18 @@ typedef struct ObjStruct {
   int fieldCount;
   bool fieldPublic[256];
   bool fieldMutable[256];
+  // An enum's variants by name. Empty for a struct
+  Table variants;
 } ObjStruct;
+
+// A variant of an enum. Each is made once, so equal variants are one object
+typedef struct {
+  Obj obj;
+  ObjStruct *enum_;
+  ObjString *name;
+  // nil for an enum without numbers
+  Value number;
+} ObjVariant;
 
 typedef struct {
   Obj obj;
@@ -170,6 +184,7 @@ ObjFunction *newFunction(GC *gc);
  */
 ObjInstance *newInstance(GC *gc, ObjStruct *struct_);
 ObjNative *newNative(GC *gc, NativeFn function);
+ObjVariant *newVariant(GC *gc, ObjStruct *enum_, ObjString *name);
 ObjString *takeString(GC *gc, char *chars, int length);
 ObjString *copyString(GC *gc, const char *chars, int length);
 

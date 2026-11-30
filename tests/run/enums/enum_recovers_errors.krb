@@ -1,0 +1,6 @@
+enum Colors { Red Green }
+
+fun main(): unit {
+  let x: i64 = 1
+  @println(x);
+}

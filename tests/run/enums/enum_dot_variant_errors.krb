@@ -1,0 +1,8 @@
+enum Color { Red, Green }
+
+fun main(): unit {
+    Color.Red;
+    Color.Blue;
+    Color::Red.Green;
+    Color.Red = Color::Green;
+}

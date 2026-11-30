@@ -1,0 +1,5 @@
+fun main(): unit {
+    let red = Color::Red;
+    let same = Color::Red == Self::Red;
+    Color::Red.toString();
+}

@@ -1,0 +1,22 @@
+enum Plain { A }
+
+enum Status { Ok = 200, Teapot = 418 }
+
+enum Around { Before = -1, At }
+
+fun main(): unit {
+    Plain::A as u8;
+    Status::Ok as u8;
+    Status::Ok as i8;
+    Around::At as u64;
+    Status::Ok as f64;
+    Status::Ok as f32;
+    Status::Ok as string;
+    Status::Ok as Plain;
+    200 as Status;
+
+    if (false) {
+        let status = Status::Ok;
+        status as u8;
+    }
+}

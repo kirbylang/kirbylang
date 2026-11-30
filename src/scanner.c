@@ -106,7 +106,8 @@ Token scanToken(Scanner *scanner) {
   case ',':
     return makeToken(scanner, TOKEN_COMMA);
   case ':':
-    return makeToken(scanner, TOKEN_COLON);
+    return makeToken(scanner,
+                     match(scanner, ':') ? TOKEN_COLON_COLON : TOKEN_COLON);
   case '.':
     return makeToken(scanner, TOKEN_DOT);
   case '-':
@@ -260,7 +261,15 @@ static TokenType identifierType(Scanner *scanner) {
     }
     break;
   case 'e':
-    return checkKeyword(scanner, 1, 3, "lse", TOKEN_ELSE);
+    if (scanner->current - scanner->start > 1) {
+      switch (scanner->start[1]) {
+      case 'l':
+        return checkKeyword(scanner, 2, 2, "se", TOKEN_ELSE);
+      case 'n':
+        return checkKeyword(scanner, 2, 2, "um", TOKEN_ENUM);
+      }
+    }
+    break;
   case 'f':
     if (scanner->current - scanner->start > 1) {
       switch (scanner->start[1]) {

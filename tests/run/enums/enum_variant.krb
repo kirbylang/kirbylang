@@ -1,0 +1,15 @@
+// A variant is written with `::`, and prints as it is written
+enum Color {
+    Red,
+    Green,
+}
+
+fun favourite(): Color {
+    Color::Green
+}
+
+fun main(): unit {
+    let red: Color = Color::Red;
+    @println(red);
+    @println(favourite());
+}

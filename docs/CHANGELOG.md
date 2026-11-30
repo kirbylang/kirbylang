@@ -21,6 +21,16 @@
 
 ## Next
 
+- **Breaking**: `enum` is a reserved word
+- Add enums, such as `enum Colors { Red, Green }`
+  - A variant is written `Colors::Red`, and prints as written
+  - `==` and `!=` work without an `impl Eq`, which can still replace them
+  - Enums take `impl` and `impl Trait for` blocks. A static method can't have a variant's name
+  - New token: `TOKEN_COLON_COLON`
+  - New opcodes: `OP_VARIANT`, `OP_GET_VARIANT` and `OP_VARIANT_NUMBER`
+- Enum variants can have numbers, such as `enum(u16) Status { Ok = 200, Created }`
+  - A variant can be cast to a whole number type that holds every variant's number. Any other cast of an enum is a compile error
+- The error for a declaration inside a block now names `enum` too
 - **Breaking**: remove `@instanceOf`
 - **Breaking**: a trait or type alias can't be named like a built-in type. It was accepted and then ignored
 - Allow a method of a built-in type to be used as a value, as in `let length = "abc".len;`

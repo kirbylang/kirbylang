@@ -294,6 +294,35 @@ Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount) {
   return type;
 }
 
+Type *typeEnum(Token name, const Token *variants, int count) {
+  Type *type = typeStruct(name, NULL, 0);
+  type->as.struct_.isEnum = true;
+  type->as.struct_.variants =
+      (InternedName *)typesAllocRaw((size_t)count * sizeof(InternedName));
+  type->as.struct_.variantCount = count;
+
+  for (int i = 0; i < count; i++)
+    type->as.struct_.variants[i] = internTokenName(variants[i]);
+
+  return type;
+}
+
+bool typeIsEnum(const Type *type) {
+  return type != NULL && type->kind == TYPE_STRUCT && type->as.struct_.isEnum;
+}
+
+bool typeEnumHasVariant(const Type *type, Token name) {
+  if (!typeIsEnum(type))
+    return false;
+
+  for (int i = 0; i < type->as.struct_.variantCount; i++) {
+    if (internedNameEqualsToken(type->as.struct_.variants[i], name))
+      return true;
+  }
+
+  return false;
+}
+
 Type *typeFunction(Type **paramTypes, int paramCount, Type *returnType) {
   Type *type = allocType(TYPE_FN);
   type->as.function.paramTypes = paramTypes;

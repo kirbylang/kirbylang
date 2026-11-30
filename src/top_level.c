@@ -17,6 +17,7 @@ static bool isDeclaration(const AstNode *node) {
   case NODE_IMPL:
   case NODE_TRAIT:
   case NODE_TYPE_ALIAS:
+  case NODE_ENUM:
   case NODE_VAR_DECL:
     return true;
   default:
@@ -30,6 +31,7 @@ static bool isDeclaration(const AstNode *node) {
 static bool isComptime(const AstNode *node, ComptimeNames *names) {
   switch (node->kind) {
   case NODE_LITERAL:
+  case NODE_VARIANT:
     return true;
   case NODE_UNARY:
     return isComptime(node->as.unary.operand, names);

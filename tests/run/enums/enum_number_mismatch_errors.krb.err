@@ -1,0 +1,3 @@
+[line 1] Error at 'X': 'X' is u16, but the numbers of 'A' are u8.
+[line 3] Error at 'Y': 'Y' is u16, but the numbers of 'B' are u8.
+[line 5] Error at 'Z': 'Z' is i8, but the numbers of 'C' are u8.

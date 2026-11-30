@@ -41,6 +41,12 @@ typedef struct {
   InternedName trait;
 } TypeMember;
 
+// A whole number of any kind, as its sign and size
+typedef struct {
+  bool isNegative;
+  uint64_t magnitude;
+} EnumNumber;
+
 struct Type {
   TypeKind kind;
   union {
@@ -75,6 +81,14 @@ struct Type {
       Type *typeConstructor;
       Type **typeArgs;
       int typeArgCount;
+      // An enum is a struct with no fields and a fixed set of variants
+      bool isEnum;
+      InternedName *variants;
+      int variantCount;
+      // True if the variants have numbers, which can be cast to
+      bool hasNumbers;
+      // The variants' numbers in order. NULL if one of them is invalid
+      EnumNumber *numbers;
       // True if any field/method failed to resolve for any reason
       // (missing annotation, unknown type, etc)
       bool hasUnresolvedMembers;
@@ -175,6 +189,11 @@ Type *typeSelfPlaceholder(void);
 // Allocates a new struct type
 // Returns pointer to the new type in the types arena
 Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount);
+
+// `variants` has `count` names, all different
+Type *typeEnum(Token name, const Token *variants, int count);
+bool typeIsEnum(const Type *type);
+bool typeEnumHasVariant(const Type *type, Token name);
 
 // Allocates a new function type
 // Returns pointer to the new type in the types arena

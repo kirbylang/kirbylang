@@ -71,6 +71,7 @@ struct AstNode {
     TypeArrayNode typeArray;
     InterpStringNode interpString;
     CastNode cast;
+    EnumNode enum_;
   } as;
 };
 ```
@@ -536,6 +537,52 @@ typedef struct {
 } StructInitNode;
 ```
 
+### Enums
+
+```c
+typedef struct {
+  Token name;
+  // The number literal written after `=`. NULL when there is none.
+  AstNode *value;
+  // The value was written with a leading `-`
+  bool isNegative;
+  /**
+   * The variant's number and its kind, set by the type checker when the enum
+   * has numbers
+   */
+  bool hasNumber;
+  NumberKind numberKind;
+  NumberPayload number;
+} EnumVariantNode;
+```
+
+```c
+typedef struct {
+  Token name;
+  // The `u8` in `enum(u8) Name`. NULL when no type is written.
+  AstNode *numberType;
+  /**
+   * arena-allocated, in the order written
+   */
+  EnumVariantNode *variants;
+  int variantCount;
+  int endLine;
+} EnumNode;
+```
+
+```c
+// `Colors::Red`
+typedef struct {
+  Token owner;
+  Token name;
+  /**
+   * The declared name of the enum, set by the type checker, as `owner` can be
+   * `Self` or a type alias.
+   */
+  Token enumName;
+} VariantNode;
+```
+
 ### Impls And Traits
 
 ```c
@@ -749,3 +796,5 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  34 | `NODE_TYPE_ARRAY`    |
 |  35 | `NODE_INTERP_STRING` |
 |  36 | `NODE_CAST`          |
+|  37 | `NODE_ENUM`          |
+|  38 | `NODE_VARIANT`       |
