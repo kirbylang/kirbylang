@@ -907,7 +907,7 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node);
 static bool typchkAlwaysYields(AstNode *node);
 static Type *typchkInferBlock(TypeEnv *env, AstNode *node);
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
-                            Type **actualOut);
+                            Type **actualOut, const InternedName *filled);
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
                                       Type *expectedValueType);
 static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
@@ -1409,8 +1409,10 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
 
 // Like typchkCheck. When the value is checked by working out its own type,
 // that type is stored in `actualOut`, otherwise `actualOut` is left alone.
+// `filled` is the generic parameter that `expected` was filled in for, if any,
+// so a mismatch can name it.
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
-                            Type **actualOut) {
+                            Type **actualOut, const InternedName *filled) {
   // A tuple literal gives each item its expected type as it is checked
   if (node->kind == NODE_TUPLE && expected != NULL)
     return typchkCheckTuple(env, node, expected);
@@ -1498,9 +1500,18 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
     return typchkCheckGenericFunctionValue(env, node, actual, expected);
 
   if (!typeAccepts(expected, actual)) {
-    typchkErrorAtNodeFmt(node, "Expected %s, got %s.",
-                         typchkMismatchName(expected),
-                         typchkMismatchName(actual));
+    if (filled == NULL) {
+      typchkErrorAtNodeFmt(node, "Expected %s, got %s.",
+                           typchkMismatchName(expected),
+                           typchkMismatchName(actual));
+    } else {
+      typchkErrorAtNodeFmt(
+          node, "Expected %s, got %s. '%.*s' was already set to %s.",
+          typchkMismatchName(expected), typchkMismatchName(actual),
+          filled->length, internedNameChars(*filled),
+          typchkMismatchName(expected));
+    }
+
     return false;
   }
 
@@ -1511,7 +1522,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 }
 
 bool typchkCheck(TypeEnv *env, AstNode *node, Type *expected) {
-  return typchkCheckInto(env, node, expected, NULL);
+  return typchkCheckInto(env, node, expected, NULL, NULL);
 }
 
 // True if the struct's members couldn't be type checked
@@ -2589,8 +2600,15 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
                              bool *sawUnknown) {
   Type *param = typeSubstituteGenericParams(pattern, bindings, genericCount);
 
-  if (typeGenericParamCount(param) == 0)
-    return typchkCheck(env, arg, param);
+  if (typeGenericParamCount(param) == 0) {
+    // A parameter that is just `T`, where an earlier value filled in `T`
+    const InternedName *filled = pattern->kind == TYPE_GENERIC_PARAM &&
+                                         !pattern->as.genericParam.isOpaque
+                                     ? &pattern->as.genericParam.name
+                                     : NULL;
+
+    return typchkCheckInto(env, arg, param, NULL, filled);
+  }
 
   // Each item of a tuple literal fills its own part of a tuple type
   if (arg->kind == NODE_TUPLE && param->kind == TYPE_TUPLE &&
@@ -4096,7 +4114,7 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
       // A partly unknown expected type, such as `Box[?]`, is filled in by
       // the value's own type
       Type *actual = NULL;
-      if (!typchkCheckInto(env, block->value, expectedValueType, &actual))
+      if (!typchkCheckInto(env, block->value, expectedValueType, &actual, NULL))
         result = NULL;
       else
         result = actual != NULL && !typeIsFullyKnown(expectedValueType)
