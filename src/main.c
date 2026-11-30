@@ -438,7 +438,7 @@ static int cmdLex(int argc, char *argv[]) {
   if (argc < 3)
     return usageError();
 
-  const char *source = readFile(argv[2]);
+  char *source = readFile(argv[2]);
   TokenStream tokens = lex(source);
 
   for (int i = 0; i < tokens.count; i++) {
@@ -448,6 +448,7 @@ static int cmdLex(int argc, char *argv[]) {
   }
 
   tsFree(&tokens);
+  free(source);
   return 0;
 }
 

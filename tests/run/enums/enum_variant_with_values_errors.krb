@@ -1,0 +1,3 @@
+enum Shape { Circle(f64), Rect { width: f64 }, Empty }
+
+fun main(): unit { }

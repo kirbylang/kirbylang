@@ -1,0 +1,2 @@
+[line 6] Error at 'Color': 'Color' is an enum, so it has no '{ }' literal. Write a variant with '::'.
+[line 7] Error at 'Colour': 'Colour' is an enum, so it has no '{ }' literal. Write a variant with '::'.

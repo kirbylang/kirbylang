@@ -1,0 +1,14 @@
+enum Color { Red, Green }
+
+impl Display for Color {
+    fun toString(self): string {
+        if (self == Color::Red) "red" else "green"
+    }
+}
+
+fun main(): unit {
+    let a: Colour = Color::Red;
+    @println(a);
+    @println(a.other());
+    @println(a == Color::Red);
+}

@@ -116,6 +116,7 @@ static void test_token_to_cstring(void) {
   assert(strcmp("TOKEN_CONTINUE", tokenTypeToString(TOKEN_CONTINUE)) == 0);
   assert(strcmp("TOKEN_AS", tokenTypeToString(TOKEN_AS)) == 0);
   assert(strcmp("TOKEN_CONST", tokenTypeToString(TOKEN_CONST)) == 0);
+  assert(strcmp("TOKEN_ENUM", tokenTypeToString(TOKEN_ENUM)) == 0);
   assert(strcmp("TOKEN_EOF", tokenTypeToString(TOKEN_EOF)) == 0);
   assert(strcmp("TOKEN_ERROR", tokenTypeToString(TOKEN_ERROR)) == 0);
   assert(strcmp("UNKNOWN TOKEN",
@@ -123,7 +124,7 @@ static void test_token_to_cstring(void) {
 }
 
 int main(void) {
-  assert(NumberOfDefinedTokens == 59);
+  assert(NumberOfDefinedTokens == 61);
   test_token_to_cstring();
   test_tokens_equal();
   test_token_text_equals();

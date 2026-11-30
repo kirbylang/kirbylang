@@ -878,6 +878,59 @@ fun main(): unit {
 
 `Box[i64]` and `Box[string]` are different types. The `impl` repeats the struct's types, and a method can add more, like `U` in `map`.
 
+### Enums
+
+An enum is a custom type with a fixed set of variants. A variant is written with `::`.
+
+```krb
+enum Color {
+    Red,
+    Green,
+}
+
+impl Color {
+    pub fun isRed(self): bool = self == Color::Red;
+}
+
+impl Display for Color {
+    fun toString(self): string = if (self.isRed()) "red" else "green";
+}
+
+fun main(): unit {
+    let color = Color::Red;
+
+    @println(color);                  // red
+    @println(color == Color::Green);  // false
+    @println(color.isRed());          // true
+}
+```
+
+`==` and `!=` work on every enum. An `impl Eq` replaces how they compare. An
+enum takes the same `impl` blocks as a struct, but a static method can't have
+the name of a variant.
+
+Printing or interpolating an enum needs `impl Display`.
+
+#### Variant Numbers
+
+Writing a number type, or any variant's value, gives the variants numbers. A
+variant without a value is one more than the one before it, starting at 0. The
+type is `i64` unless the enum or a value says otherwise.
+
+```krb
+enum(u16) Status {
+    Ok = 200,
+    Created,
+}
+
+fun main(): unit {
+    @println(Status::Created as u16);  // 201
+}
+```
+
+`as` casts a variant to a whole number type that holds every variant's number.
+Any other cast of an enum is a compile error.
+
 ## Type Aliases
 
 `type` gives a type another name. The two names are the same type.

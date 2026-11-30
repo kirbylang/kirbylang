@@ -1,0 +1,8 @@
+enum Colors { Red, Green, Blue, }
+
+enum(u16) Status {
+  Ok = 200,
+  Created,
+}
+
+enum Offset { Back = -1, None = 0u8 }

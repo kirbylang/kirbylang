@@ -156,6 +156,83 @@ struct, a type alias, or a type such as `string` or `i64`. In
 takes any type. A parameter can't be given type arguments, and `Self` can't be
 its name.
 
+### Enums
+
+An enum is a type with a fixed set of variants. A variant is written with `::`.
+
+```
+enum Color {
+    Red,
+    Green,
+}
+
+impl Display for Color {
+    fun toString(self): string = if (self == Color::Red) "red" else "green";
+}
+
+fun main(): unit {
+    let color: Color = Color::Red;
+
+    @println(color);                  // red
+    @println(color == Color::Green);  // false
+}
+```
+
+An enum needs at least one variant, and can't name one twice. It shares the
+structs' names, so an enum and a struct can't have the same name.
+
+`::` is only for variants, and `.` is for methods, so `Color.Red` is an error.
+`Self::Red` and an alias of the enum, `Colour::Red`, work too.
+
+`==` and `!=` compare which variant two values are. Every enum satisfies an `Eq`
+bound. An `impl Eq` replaces the comparison:
+
+```
+impl Eq for Color {
+    fun equals(self, other: Self): bool = true;
+}
+```
+
+An enum takes `impl` and `impl Trait for` blocks the way a struct does. Other
+operators need their trait. A static method can't have the name of a variant. An
+instance method can.
+
+Printing an enum with `@print`, `@println`, `@eprint` or `@eprintln`, or
+interpolating it, needs `impl Display`.
+
+#### Variant Numbers
+
+An enum's variants have numbers when it writes a number type, as in
+`enum(u8) Color`, or any variant's value. Otherwise they have none.
+
+```
+enum(u16) Status {
+    Ok = 200,
+    Created,          // 201
+    NotFound = 404,
+}
+
+fun main(): unit {
+    @println(Status::Created as u16);  // 201
+    @println(Status::Created as i64);  // 201
+}
+```
+
+- The numbers are whole numbers of one type: the one written after `enum`, or
+  else that of the first value with a suffix, such as `4u8`, or else `i64`. A
+  suffix that differs from it is an error.
+- A value is a number literal, which can start with `-`.
+- A variant without a value is one more than the variant before it. The first
+  one starts at 0.
+- Each number has to fit the type, and no two variants can share one.
+
+A variant can be cast with `as` to a whole number type that holds the numbers
+of all the enum's variants. This is checked when the program is compiled, so
+`Status::Ok as u8` is an error, as `NotFound` is 404. An enum without numbers,
+and any other target type, can't be cast to. A number can't be cast to an enum.
+
+A numbered enum is still its own type: `status == 200` is an error.
+
 ### Generic Functions
 
 A function can declare type parameters after its name. A call fills each one
@@ -636,7 +713,7 @@ has the supertrait `Eq`.
 
 #### Limitations
 
-- Traits can be implemented for structs, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
+- Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
 - A primitive can't yet be used where a type parameter has a trait bound, except a number with an operator trait
 - A generic struct can't implement a trait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
@@ -950,6 +1027,6 @@ can't be created with one. A generic alias can't be given arguments in a literal
 | `-` (negate)        | a struct, or bounded type, with `Neg`                                      | that type           |
 
 `==`/`!=` between two structs, or two values of a generic parameter, requires
-`Eq`, and calls its `equals` method. A struct operator calls the trait method, so
+`Eq`, and calls its `equals` method. An [enum](#enums) needs no `impl Eq`. A struct operator calls the trait method, so
 `a == b` and `a.equals(b)` always agree. See [Traits](#traits) and
 [Trait Bounds](#trait-bounds).

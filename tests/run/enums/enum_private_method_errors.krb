@@ -1,0 +1,11 @@
+enum Color { Red }
+
+impl Color {
+    fun secret(self): i64 {
+        1
+    }
+}
+
+fun main(): unit {
+    Color::Red.secret();
+}

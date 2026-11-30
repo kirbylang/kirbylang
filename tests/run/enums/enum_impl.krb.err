@@ -1,0 +1,188 @@
+== <script> ==
+0000   40 OP_CLOSURE          1 <fn largest>
+0002    | OP_DEFINE_GLOBAL    0 'largest'
+0004   57 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Light'
+0010    | OP_DEFINE_GLOBAL    4 'Light'
+0012    | OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017   19 OP_GET_GLOBAL       4 'Light'
+0019   22 OP_CLOSURE          7 <fn toString>
+0021    | OP_TRAIT_METHOD     6 'toString'    8 'Display.toString'
+0024   23 OP_POP
+0025   25 OP_GET_GLOBAL       4 'Light'
+0027   28 OP_CLOSURE         10 <fn default>
+0029    | OP_TRAIT_METHOD     9 'default'   11 'Default.default'
+0032   29 OP_POP
+0033   32 OP_GET_GLOBAL       4 'Light'
+0035   35 OP_CLOSURE         13 <fn cmp>
+0037    | OP_TRAIT_METHOD    12 'cmp'   14 'Ord.cmp'
+0040   36 OP_POP
+0041    4 OP_GET_GLOBAL       4 'Light'
+0043    7 OP_CLOSURE         16 <fn first>
+0045    | OP_METHOD          15 'first'
+0047   12 OP_CLOSURE         18 <fn Stop>
+0049    | OP_METHOD          17 'Stop'
+0051   16 OP_CLOSURE         20 <fn next>
+0053    | OP_METHOD          19 'next'
+0055   17 OP_POP
+0056   58 OP_NIL
+0057    | OP_RETURN
+== largest ==
+0000   39 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_INVOKE        (1 args)    0 'Ord.cmp'
+0007    | OP_CONSTANT         1 '0'
+0009    | OP_GREATER
+0010    | OP_JUMP_IF_FALSE   10 -> 19
+0013    | OP_POP
+0014    | OP_GET_LOCAL        1
+0016    | OP_JUMP            16 -> 22
+0019    | OP_POP
+0020    | OP_GET_LOCAL        2
+0022    | OP_RETURN
+== main ==
+0000   43 OP_GET_GLOBAL       0 'Light'
+0002    | OP_INVOKE        (0 args)    1 'first'
+0005   44 OP_GET_GLOBAL       2 '@println'
+0007    | OP_GET_LOCAL        1
+0009    | OP_INVOKE        (0 args)    3 'Display.toString'
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   45 OP_GET_GLOBAL       2 '@println'
+0017    | OP_GET_LOCAL        1
+0019    | OP_INVOKE        (0 args)    4 'next'
+0022    | OP_INVOKE        (0 args)    3 'Display.toString'
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   46 OP_GET_GLOBAL       2 '@println'
+0030    | OP_GET_GLOBAL       5 '@strConcat'
+0032    | OP_CONSTANT         6 'now '
+0034    | OP_GET_LOCAL        1
+0036    | OP_INVOKE        (0 args)    3 'Display.toString'
+0039    | OP_CONSTANT         7 ', then '
+0041    | OP_GET_LOCAL        1
+0043    | OP_INVOKE        (0 args)    4 'next'
+0046    | OP_INVOKE        (0 args)    3 'Display.toString'
+0049    | OP_LIST             4
+0051    | OP_CALL             1
+0053    | OP_CALL             1
+0055    | OP_POP
+0056   48 OP_GET_GLOBAL       0 'Light'
+0058    | OP_INVOKE        (0 args)    8 'default'
+0061   49 OP_GET_GLOBAL       2 '@println'
+0063    | OP_GET_LOCAL        2
+0065    | OP_INVOKE        (0 args)    3 'Display.toString'
+0068    | OP_CALL             1
+0070    | OP_POP
+0071   50 OP_GET_GLOBAL       2 '@println'
+0073    | OP_GET_GLOBAL       9 'largest'
+0075    | OP_GET_GLOBAL       0 'Light'
+0077    | OP_GET_VARIANT     10 'Stop'
+0079    | OP_GET_GLOBAL       0 'Light'
+0081    | OP_GET_VARIANT     11 'Go'
+0083    | OP_CALL             2
+0085    | OP_INVOKE        (0 args)    3 'Display.toString'
+0088    | OP_CALL             1
+0090    | OP_POP
+0091   51 OP_GET_GLOBAL       2 '@println'
+0093    | OP_GET_GLOBAL       0 'Light'
+0095    | OP_GET_VARIANT     10 'Stop'
+0097    | OP_GET_GLOBAL       0 'Light'
+0099    | OP_GET_VARIANT     11 'Go'
+0101    | OP_INVOKE        (1 args)   12 'Ord.cmp'
+0104    | OP_CONSTANT        13 '0'
+0106    | OP_LESS
+0107    | OP_CALL             1
+0109    | OP_POP
+0110   53 OP_GET_GLOBAL       2 '@println'
+0112    | OP_GET_LOCAL        1
+0114    | OP_INVOKE        (0 args)   10 'Stop'
+0117    | OP_CALL             1
+0119    | OP_POP
+0120   55 OP_GET_LOCAL        1
+0122    | OP_GET_PROPERTY     4 'next'
+0124   56 OP_GET_GLOBAL       2 '@println'
+0126    | OP_GET_LOCAL        3
+0128    | OP_CALL             0
+0130    | OP_INVOKE        (0 args)    3 'Display.toString'
+0133    | OP_CALL             1
+0135    | OP_POP
+0136   57 OP_NIL
+0137    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Light'
+0002    | OP_VARIANT          1 'Stop'
+0004    | OP_VARIANT          2 'Go'
+0006    | OP_CLOSURE          3 <fn equals>
+0008    | OP_METHOD           4 'Eq.equals'
+0010    | OP_POP
+0011    | OP_NIL
+0012    | OP_RETURN
+== equals ==
+0000    2 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== toString ==
+0000   21 OP_GET_LOCAL        0
+0002    | OP_GET_GLOBAL       0 'Light'
+0004    | OP_GET_VARIANT      1 'Stop'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 16
+0010    | OP_POP
+0011    | OP_CONSTANT         2 'red'
+0013    | OP_JUMP            13 -> 19
+0016    | OP_POP
+0017    | OP_CONSTANT         3 'green'
+0019    | OP_RETURN
+== default ==
+0000   27 OP_GET_GLOBAL       0 'Light'
+0002    | OP_GET_VARIANT      1 'Go'
+0004    | OP_RETURN
+== cmp ==
+0000   34 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_JUMP_IF_FALSE    5 -> 14
+0008    | OP_POP
+0009    | OP_CONSTANT         0 '0'
+0011    | OP_JUMP            11 -> 34
+0014    | OP_POP
+0015    | OP_GET_LOCAL        0
+0017    | OP_GET_GLOBAL       1 'Light'
+0019    | OP_GET_VARIANT      2 'Stop'
+0021    | OP_EQUAL
+0022    | OP_JUMP_IF_FALSE   22 -> 31
+0025    | OP_POP
+0026    | OP_CONSTANT         3 '-1'
+0028    | OP_JUMP            28 -> 34
+0031    | OP_POP
+0032    | OP_CONSTANT         4 '1'
+0034    | OP_RETURN
+== first ==
+0000    6 OP_GET_GLOBAL       0 'Light'
+0002    | OP_GET_VARIANT      1 'Stop'
+0004    | OP_RETURN
+== Stop ==
+0000   11 OP_GET_LOCAL        0
+0002    | OP_GET_GLOBAL       0 'Light'
+0004    | OP_GET_VARIANT      1 'Stop'
+0006    | OP_EQUAL
+0007    | OP_RETURN
+== next ==
+0000   15 OP_GET_LOCAL        0
+0002    | OP_GET_GLOBAL       0 'Light'
+0004    | OP_GET_VARIANT      1 'Stop'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 18
+0010    | OP_POP
+0011    | OP_GET_GLOBAL       0 'Light'
+0013    | OP_GET_VARIANT      2 'Go'
+0015    | OP_JUMP            15 -> 23
+0018    | OP_POP
+0019    | OP_GET_GLOBAL       0 'Light'
+0021    | OP_GET_VARIANT      1 'Stop'
+0023    | OP_RETURN

@@ -1,0 +1,14 @@
+enum(f64) A { X }
+
+enum(string) B { X }
+
+enum(Missing) C { X }
+
+enum D { X = 1.5 }
+
+enum(u8) E { X = 2f32 }
+
+fun main(): unit {
+    // An enum whose numbers failed has no second error at its casts
+    D::X as u8;
+}

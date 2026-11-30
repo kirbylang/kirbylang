@@ -1,0 +1,7 @@
+enum(u8) A { X = 1u16 }
+
+enum B { X = 1u8, Y = 2u16 }
+
+enum C { X = 1, Y = 2u8, Z = 3i8 }
+
+fun main(): unit { }

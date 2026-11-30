@@ -1,0 +1,24 @@
+enum Color { Red, Green, Blue }
+
+trait Named {
+    fun Green(): i64;
+}
+
+impl Color {
+    fun Red(): i64 {
+        1
+    }
+
+    // An instance method can share a variant's name
+    fun Blue(self): i64 {
+        2
+    }
+}
+
+impl Named for Color {
+    fun Green(): i64 {
+        3
+    }
+}
+
+fun main(): unit { }

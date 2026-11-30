@@ -47,6 +47,8 @@ typedef enum {
   NODE_TYPE_ARRAY,
   NODE_INTERP_STRING,
   NODE_CAST,
+  NODE_ENUM,
+  NODE_VARIANT,
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -434,6 +436,44 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The number literal written after `=`. NULL when there is none.
+  AstNode *value;
+  // The value was written with a leading `-`
+  bool isNegative;
+  /**
+   * The variant's number and its kind, set by the type checker when the enum
+   * has numbers
+   */
+  bool hasNumber;
+  NumberKind numberKind;
+  NumberPayload number;
+} EnumVariantNode;
+
+typedef struct {
+  Token name;
+  // The `u8` in `enum(u8) Name`. NULL when no type is written.
+  AstNode *numberType;
+  /**
+   * arena-allocated, in the order written
+   */
+  EnumVariantNode *variants;
+  int variantCount;
+  int endLine;
+} EnumNode;
+
+// `Colors::Red`
+typedef struct {
+  Token owner;
+  Token name;
+  /**
+   * The declared name of the enum, set by the type checker, as `owner` can be
+   * `Self` or a type alias.
+   */
+  Token enumName;
+} VariantNode;
+
+typedef struct {
+  Token name;
   AstNode *value;
 } StructInitFieldNode;
 
@@ -605,6 +645,8 @@ struct AstNode {
     TypeArrayNode typeArray;
     InterpStringNode interpString;
     CastNode cast;
+    EnumNode enum_;
+    VariantNode variant;
   } as;
 };
 

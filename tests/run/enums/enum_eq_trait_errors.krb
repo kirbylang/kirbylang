@@ -1,0 +1,8 @@
+enum Color { Red }
+enum Size { Small }
+
+fun main(): unit {
+    Eq.equals(Color::Red, Size::Small);
+    Color::Red.equals(Size::Small);
+    Ord.cmp(Color::Red, Color::Red);
+}

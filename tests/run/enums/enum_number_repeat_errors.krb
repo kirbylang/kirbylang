@@ -1,0 +1,7 @@
+enum A { X = 1, Y = 1 }
+
+enum B { X = 5, Y = 4, Z }
+
+enum C { X = -0, Y = 0 }
+
+fun main(): unit { }

@@ -613,6 +613,38 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
+  case NODE_VARIANT:
+    sb_append_token(sb, node->as.variant.owner);
+    sb_append(sb, "::");
+    sb_append_token(sb, node->as.variant.name);
+    break;
+
+  case NODE_ENUM:
+    sb_append(sb, "(enum ");
+    sb_append_token(sb, node->as.enum_.name);
+
+    if (node->as.enum_.numberType != NULL) {
+      sb_append(sb, " : ");
+      printNode(sb, node->as.enum_.numberType);
+    }
+
+    for (int i = 0; i < node->as.enum_.variantCount; i++) {
+      EnumVariantNode *variant = &node->as.enum_.variants[i];
+
+      sb_append(sb, " (variant ");
+      sb_append_token(sb, variant->name);
+
+      if (variant->value != NULL) {
+        sb_append(sb, variant->isNegative ? " = -" : " = ");
+        printNode(sb, variant->value);
+      }
+
+      sb_append(sb, ")");
+    }
+
+    sb_append(sb, ")");
+    break;
+
   case NODE_COUNT:
     sb_append(sb, "<invalid>");
     break;

@@ -1,0 +1,21 @@
+// An enum with `impl Display` prints with it, directly or through a bound
+enum Color { Red }
+
+impl Display for Color {
+    fun toString(self): string {
+        "red"
+    }
+}
+
+fun show[T: Display](value: T): unit {
+    @println(value);
+}
+
+fun main(): unit {
+    @print(Color::Red);
+    @print("\n");
+    @println(Color::Red);
+    @eprintln(Color::Red);
+    @println($"{Color::Red}");
+    show(Color::Red);
+}

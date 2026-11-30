@@ -1,0 +1,3 @@
+enum Colors { Red Green }
+
+fun main(): unit { }

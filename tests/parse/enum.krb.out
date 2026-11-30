@@ -1,0 +1,3 @@
+(enum Colors (variant Red) (variant Green) (variant Blue))
+(enum Status : u16 (variant Ok = 200) (variant Created))
+(enum Offset (variant Back = -1) (variant None = 0))

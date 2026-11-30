@@ -1,0 +1,10 @@
+[line 8] Error at 'as': Can't cast Plain to u8, as 'Plain' has no numbers.
+[line 9] Error at 'as': Can't cast Status to u8, as Status::Teapot is 418.
+[line 10] Error at 'as': Can't cast Status to i8, as Status::Ok is 200.
+[line 11] Error at 'as': Can't cast Around to u64, as Around::Before is -1.
+[line 12] Error at 'as': Can't cast Status to f64. An enum can only be cast to a whole number type.
+[line 13] Error at 'as': Can't cast Status to f32. An enum can only be cast to a whole number type.
+[line 14] Error at 'as': Can't cast Status to string. An enum can only be cast to a whole number type.
+[line 15] Error at 'as': Can't cast Status to Plain. An enum can only be cast to a whole number type.
+[line 16] Error at 'as': Can't cast i64 to Status. Only numbers can be cast.
+[line 20] Error at 'as': Can't cast Status to u8, as Status::Teapot is 418.

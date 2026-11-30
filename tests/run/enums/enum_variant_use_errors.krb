@@ -1,0 +1,7 @@
+enum Color { Red }
+
+fun main(): unit {
+    Color::Red();
+    var color = Color::Red;
+    color.name = 1;
+}

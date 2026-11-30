@@ -1,0 +1,3 @@
+[line 2] Error at 'enum': Expect variable name.
+[line 2] Error at 'enum': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[line 4] Error at end: Expect '}' after block.

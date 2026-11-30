@@ -1,0 +1,22 @@
+// An `impl Eq` replaces how an enum is compared
+enum Size { Small, Medium, Large }
+
+impl Eq for Size {
+    fun equals(self, other: Self): bool {
+        // Every size counts as the same size
+        true
+    }
+}
+
+fun same[T: Eq](a: T, b: T): bool {
+    a == b
+}
+
+fun main(): unit {
+    @println(Size::Medium == Size::Large);
+    @println(Size::Medium != Size::Large);
+    @println(Size::Small == Size::Large);
+    @println(same(Size::Medium, Size::Large));
+    @println(Size::Medium.equals(Size::Large));
+    @println(Eq.equals(Size::Medium, Size::Large));
+}

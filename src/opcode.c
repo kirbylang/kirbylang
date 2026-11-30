@@ -61,6 +61,9 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_CAST] = {true, 1, 0, -1, 0},
     [OP_ARRAY] = {true, 1, 1, 0, -1},
     [OP_BIND_METHOD] = {true, 0, -1, -1, 0},
+    [OP_VARIANT] = {true, 1, 0, -1, 0},
+    [OP_GET_VARIANT] = {true, 1, 0, -1, 0},
+    [OP_VARIANT_NUMBER] = {true, 1, -1, -1, 0},
 };
 
 const OpInfo *opInfo(OpCode op) {

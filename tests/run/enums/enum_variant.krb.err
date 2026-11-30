@@ -1,0 +1,49 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn favourite>
+0002    | OP_DEFINE_GLOBAL    0 'favourite'
+0004   15 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Color'
+0010    | OP_DEFINE_GLOBAL    4 'Color'
+0012    5 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017   16 OP_NIL
+0018    | OP_RETURN
+== favourite ==
+0000    8 OP_GET_GLOBAL       0 'Color'
+0002    | OP_GET_VARIANT      1 'Green'
+0004    | OP_RETURN
+== main ==
+0000   12 OP_GET_GLOBAL       0 'Color'
+0002    | OP_GET_VARIANT      1 'Red'
+0004   13 OP_GET_GLOBAL       2 '@println'
+0006    | OP_GET_LOCAL        1
+0008    | OP_GET_GLOBAL       0 'Color'
+0010    | OP_GET_VARIANT      1 'Red'
+0012    | OP_EQUAL
+0013    | OP_CALL             1
+0015    | OP_POP
+0016   14 OP_GET_GLOBAL       2 '@println'
+0018    | OP_GET_GLOBAL       3 'favourite'
+0020    | OP_CALL             0
+0022    | OP_GET_LOCAL        1
+0024    | OP_EQUAL
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   15 OP_NIL
+0029    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Color'
+0002    3 OP_VARIANT          1 'Red'
+0004    4 OP_VARIANT          2 'Green'
+0006    5 OP_CLOSURE          3 <fn equals>
+0008    | OP_METHOD           4 'Eq.equals'
+0010    | OP_POP
+0011    | OP_NIL
+0012    | OP_RETURN
+== equals ==
+0000    5 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN

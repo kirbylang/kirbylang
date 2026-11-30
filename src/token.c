@@ -20,6 +20,8 @@ const char *tokenTypeToString(TokenType type) {
     return "TOKEN_COMMA";
   case TOKEN_COLON:
     return "TOKEN_COLON";
+  case TOKEN_COLON_COLON:
+    return "TOKEN_COLON_COLON";
   case TOKEN_DOT:
     return "TOKEN_DOT";
   case TOKEN_MINUS:
@@ -64,6 +66,8 @@ const char *tokenTypeToString(TokenType type) {
     return "TOKEN_NATIVE";
   case TOKEN_CONST:
     return "TOKEN_CONST";
+  case TOKEN_ENUM:
+    return "TOKEN_ENUM";
   case TOKEN_INTERP_STRING:
     return "TOKEN_INTERP_STRING";
   case TOKEN_INTERP_START:

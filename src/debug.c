@@ -181,6 +181,12 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return fieldInstruction("OP_FIELD", chunk, offset);
   case OP_METHOD:
     return constantInstruction("OP_METHOD", chunk, offset);
+  case OP_VARIANT:
+    return constantInstruction("OP_VARIANT", chunk, offset);
+  case OP_GET_VARIANT:
+    return constantInstruction("OP_GET_VARIANT", chunk, offset);
+  case OP_VARIANT_NUMBER:
+    return constantInstruction("OP_VARIANT_NUMBER", chunk, offset);
   case OP_TRAIT_METHOD:
     return traitMethodInstruction(chunk, offset);
   case OP_INVOKE:

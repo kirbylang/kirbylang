@@ -1,0 +1,329 @@
+== <script> ==
+0000   30 OP_CLOSURE          1 <fn status>
+0002    | OP_DEFINE_GLOBAL    0 'status'
+0004   57 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    3 OP_STRUCT           4 'Color'
+0010    | OP_DEFINE_GLOBAL    4 'Color'
+0012    | OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017    5 OP_STRUCT           6 'Status'
+0019    | OP_DEFINE_GLOBAL    6 'Status'
+0021   10 OP_CLOSURE          7 <fn installMethods>
+0023    | OP_CALL             0
+0025    | OP_POP
+0026   12 OP_STRUCT           8 'Size'
+0028    | OP_DEFINE_GLOBAL    8 'Size'
+0030    | OP_CLOSURE          9 <fn installMethods>
+0032    | OP_CALL             0
+0034    | OP_POP
+0035   14 OP_STRUCT          10 'Sign'
+0037    | OP_DEFINE_GLOBAL   10 'Sign'
+0039    | OP_CLOSURE         11 <fn installMethods>
+0041    | OP_CALL             0
+0043    | OP_POP
+0044   16 OP_STRUCT          12 'Around'
+0046    | OP_DEFINE_GLOBAL   12 'Around'
+0048    | OP_CLOSURE         13 <fn installMethods>
+0050    | OP_CALL             0
+0052    | OP_POP
+0053   18 OP_STRUCT          14 'Wide'
+0055    | OP_DEFINE_GLOBAL   14 'Wide'
+0057    | OP_CLOSURE         15 <fn installMethods>
+0059    | OP_CALL             0
+0061    | OP_POP
+0062   20 OP_STRUCT          16 'Huge'
+0064    | OP_DEFINE_GLOBAL   16 'Huge'
+0066    | OP_CLOSURE         17 <fn installMethods>
+0068    | OP_CALL             0
+0070    | OP_POP
+0071   24 OP_STRUCT          18 'Aliased'
+0073    | OP_DEFINE_GLOBAL   18 'Aliased'
+0075    | OP_CLOSURE         19 <fn installMethods>
+0077    | OP_CALL             0
+0079    | OP_POP
+0080   26 OP_GET_GLOBAL       6 'Status'
+0082    | OP_GET_VARIANT     21 'Created'
+0084    | OP_DEFINE_GLOBAL   20 'created'
+0086   58 OP_NIL
+0087    | OP_RETURN
+== status ==
+0000   29 OP_GET_GLOBAL       0 'Status'
+0002    | OP_GET_VARIANT      1 'NotFound'
+0004    | OP_CAST          u16
+0006    | OP_RETURN
+== main ==
+0000   33 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'Color'
+0004    | OP_GET_VARIANT      2 'Red'
+0006    | OP_CAST          u8
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   34 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'Color'
+0015    | OP_GET_VARIANT      3 'Blue'
+0017    | OP_CAST          u8
+0019    | OP_CALL             1
+0021    | OP_POP
+0022   35 OP_GET_GLOBAL       0 '@println'
+0024    | OP_GET_GLOBAL       1 'Color'
+0026    | OP_GET_VARIANT      3 'Blue'
+0028    | OP_CAST          i64
+0030    | OP_CONSTANT         4 '1'
+0032    | OP_ADD
+0033    | OP_CALL             1
+0035    | OP_POP
+0036   37 OP_GET_GLOBAL       0 '@println'
+0038    | OP_GET_GLOBAL       5 'created'
+0040    | OP_CAST          i64
+0042    | OP_CALL             1
+0044    | OP_POP
+0045   38 OP_GET_GLOBAL       0 '@println'
+0047    | OP_GET_GLOBAL       6 'status'
+0049    | OP_CALL             0
+0051    | OP_CALL             1
+0053    | OP_POP
+0054   39 OP_GET_GLOBAL       0 '@println'
+0056    | OP_GET_GLOBAL       7 'Status'
+0058    | OP_GET_VARIANT      8 'Teapot'
+0060    | OP_CAST          i16
+0062    | OP_CALL             1
+0064    | OP_POP
+0065   41 OP_GET_GLOBAL       0 '@println'
+0067    | OP_GET_GLOBAL       9 'Size'
+0069    | OP_GET_VARIANT     10 'Medium'
+0071    | OP_CAST          u16
+0073    | OP_CALL             1
+0075    | OP_POP
+0076   42 OP_GET_GLOBAL       0 '@println'
+0078    | OP_GET_GLOBAL       9 'Size'
+0080    | OP_GET_VARIANT     11 'Large'
+0082    | OP_CAST          u8
+0084    | OP_CALL             1
+0086    | OP_POP
+0087   44 OP_GET_GLOBAL       0 '@println'
+0089    | OP_GET_GLOBAL      12 'Sign'
+0091    | OP_GET_VARIANT     13 'Min'
+0093    | OP_CAST          i8
+0095    | OP_CALL             1
+0097    | OP_POP
+0098   45 OP_GET_GLOBAL       0 '@println'
+0100    | OP_GET_GLOBAL      12 'Sign'
+0102    | OP_GET_VARIANT     14 'Below'
+0104    | OP_CAST          i32
+0106    | OP_CALL             1
+0108    | OP_POP
+0109   46 OP_GET_GLOBAL       0 '@println'
+0111    | OP_GET_GLOBAL      12 'Sign'
+0113    | OP_GET_VARIANT     15 'Max'
+0115    | OP_CAST          i8
+0117    | OP_CALL             1
+0119    | OP_POP
+0120   47 OP_GET_GLOBAL       0 '@println'
+0122    | OP_GET_GLOBAL      16 'Around'
+0124    | OP_GET_VARIANT     17 'At'
+0126    | OP_CAST          i8
+0128    | OP_CALL             1
+0130    | OP_POP
+0131   48 OP_GET_GLOBAL       0 '@println'
+0133    | OP_GET_GLOBAL      16 'Around'
+0135    | OP_GET_VARIANT     18 'After'
+0137    | OP_CAST          i8
+0139    | OP_CALL             1
+0141    | OP_POP
+0142   50 OP_GET_GLOBAL       0 '@println'
+0144    | OP_GET_GLOBAL      19 'Wide'
+0146    | OP_GET_VARIANT     20 'Low'
+0148    | OP_CAST          i64
+0150    | OP_CALL             1
+0152    | OP_POP
+0153   51 OP_GET_GLOBAL       0 '@println'
+0155    | OP_GET_GLOBAL      19 'Wide'
+0157    | OP_GET_VARIANT     21 'High'
+0159    | OP_CAST          i64
+0161    | OP_CALL             1
+0163    | OP_POP
+0164   52 OP_GET_GLOBAL       0 '@println'
+0166    | OP_GET_GLOBAL      22 'Huge'
+0168    | OP_GET_VARIANT     23 'Top'
+0170    | OP_CAST          u64
+0172    | OP_CALL             1
+0174    | OP_POP
+0175   53 OP_GET_GLOBAL       0 '@println'
+0177    | OP_GET_GLOBAL      24 'Aliased'
+0179    | OP_GET_VARIANT     25 'One'
+0181    | OP_CAST          u8
+0183    | OP_CALL             1
+0185    | OP_POP
+0186   56 OP_GET_GLOBAL       0 '@println'
+0188    | OP_GET_GLOBAL       5 'created'
+0190    | OP_GET_GLOBAL       7 'Status'
+0192    | OP_GET_VARIANT     26 'Created'
+0194    | OP_EQUAL
+0195    | OP_CALL             1
+0197    | OP_POP
+0198   57 OP_NIL
+0199    | OP_RETURN
+== installMethods ==
+0000    3 OP_GET_GLOBAL       0 'Color'
+0002    | OP_VARIANT          1 'Red'
+0004    | OP_CONSTANT         2 '0'
+0006    | OP_VARIANT_NUMBER    1 'Red'
+0008    | OP_VARIANT          3 'Green'
+0010    | OP_CONSTANT         4 '1'
+0012    | OP_VARIANT_NUMBER    3 'Green'
+0014    | OP_VARIANT          5 'Blue'
+0016    | OP_CONSTANT         6 '2'
+0018    | OP_VARIANT_NUMBER    5 'Blue'
+0020    | OP_CLOSURE          7 <fn equals>
+0022    | OP_METHOD           8 'Eq.equals'
+0024    | OP_POP
+0025    | OP_NIL
+0026    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000    5 OP_GET_GLOBAL       0 'Status'
+0002    6 OP_VARIANT          1 'Ok'
+0004    | OP_CONSTANT         2 '200'
+0006    | OP_VARIANT_NUMBER    1 'Ok'
+0008    7 OP_VARIANT          3 'Created'
+0010    | OP_CONSTANT         4 '201'
+0012    | OP_VARIANT_NUMBER    3 'Created'
+0014    8 OP_VARIANT          5 'NotFound'
+0016    | OP_CONSTANT         6 '404'
+0018    | OP_VARIANT_NUMBER    5 'NotFound'
+0020    9 OP_VARIANT          7 'Teapot'
+0022    | OP_CONSTANT         8 '418'
+0024    | OP_VARIANT_NUMBER    7 'Teapot'
+0026   10 OP_CLOSURE          9 <fn equals>
+0028    | OP_METHOD          10 'Eq.equals'
+0030    | OP_POP
+0031    | OP_NIL
+0032    | OP_RETURN
+== equals ==
+0000   10 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   12 OP_GET_GLOBAL       0 'Size'
+0002    | OP_VARIANT          1 'Small'
+0004    | OP_CONSTANT         2 '4'
+0006    | OP_VARIANT_NUMBER    1 'Small'
+0008    | OP_VARIANT          3 'Medium'
+0010    | OP_CONSTANT         4 '5'
+0012    | OP_VARIANT_NUMBER    3 'Medium'
+0014    | OP_VARIANT          5 'Large'
+0016    | OP_CONSTANT         6 '9'
+0018    | OP_VARIANT_NUMBER    5 'Large'
+0020    | OP_CLOSURE          7 <fn equals>
+0022    | OP_METHOD           8 'Eq.equals'
+0024    | OP_POP
+0025    | OP_NIL
+0026    | OP_RETURN
+== equals ==
+0000   12 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   14 OP_GET_GLOBAL       0 'Sign'
+0002    | OP_VARIANT          1 'Min'
+0004    | OP_CONSTANT         2 '-128'
+0006    | OP_VARIANT_NUMBER    1 'Min'
+0008    | OP_VARIANT          3 'Below'
+0010    | OP_CONSTANT         4 '-127'
+0012    | OP_VARIANT_NUMBER    3 'Below'
+0014    | OP_VARIANT          5 'Zero'
+0016    | OP_CONSTANT         6 '0'
+0018    | OP_VARIANT_NUMBER    5 'Zero'
+0020    | OP_VARIANT          7 'Max'
+0022    | OP_CONSTANT         8 '127'
+0024    | OP_VARIANT_NUMBER    7 'Max'
+0026    | OP_CLOSURE          9 <fn equals>
+0028    | OP_METHOD          10 'Eq.equals'
+0030    | OP_POP
+0031    | OP_NIL
+0032    | OP_RETURN
+== equals ==
+0000   14 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   16 OP_GET_GLOBAL       0 'Around'
+0002    | OP_VARIANT          1 'Before'
+0004    | OP_CONSTANT         2 '-1'
+0006    | OP_VARIANT_NUMBER    1 'Before'
+0008    | OP_VARIANT          3 'At'
+0010    | OP_CONSTANT         4 '0'
+0012    | OP_VARIANT_NUMBER    3 'At'
+0014    | OP_VARIANT          5 'After'
+0016    | OP_CONSTANT         6 '1'
+0018    | OP_VARIANT_NUMBER    5 'After'
+0020    | OP_CLOSURE          7 <fn equals>
+0022    | OP_METHOD           8 'Eq.equals'
+0024    | OP_POP
+0025    | OP_NIL
+0026    | OP_RETURN
+== equals ==
+0000   16 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   18 OP_GET_GLOBAL       0 'Wide'
+0002    | OP_VARIANT          1 'Low'
+0004    | OP_CONSTANT         2 '-9223372036854775808'
+0006    | OP_VARIANT_NUMBER    1 'Low'
+0008    | OP_VARIANT          3 'High'
+0010    | OP_CONSTANT         4 '9223372036854775807'
+0012    | OP_VARIANT_NUMBER    3 'High'
+0014    | OP_CLOSURE          5 <fn equals>
+0016    | OP_METHOD           6 'Eq.equals'
+0018    | OP_POP
+0019    | OP_NIL
+0020    | OP_RETURN
+== equals ==
+0000   18 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   20 OP_GET_GLOBAL       0 'Huge'
+0002    | OP_VARIANT          1 'Almost'
+0004    | OP_CONSTANT         2 '18446744073709551614'
+0006    | OP_VARIANT_NUMBER    1 'Almost'
+0008    | OP_VARIANT          3 'Top'
+0010    | OP_CONSTANT         4 '18446744073709551615'
+0012    | OP_VARIANT_NUMBER    3 'Top'
+0014    | OP_CLOSURE          5 <fn equals>
+0016    | OP_METHOD           6 'Eq.equals'
+0018    | OP_POP
+0019    | OP_NIL
+0020    | OP_RETURN
+== equals ==
+0000   20 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   24 OP_GET_GLOBAL       0 'Aliased'
+0002    | OP_VARIANT          1 'One'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_VARIANT_NUMBER    1 'One'
+0008    | OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
+== equals ==
+0000   24 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN

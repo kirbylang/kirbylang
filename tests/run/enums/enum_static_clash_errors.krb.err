@@ -1,0 +1,2 @@
+[line 8] Error at 'Red': 'Red' is a variant of 'Color', so a static method can't have that name.
+[line 19] Error at 'Green': 'Green' is a variant of 'Color', so a static method can't have that name.

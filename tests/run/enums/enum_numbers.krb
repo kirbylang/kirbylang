@@ -1,0 +1,57 @@
+// Variants have numbers when a number type or any value is written. A variant
+// without a value is one more than the one before it, starting at 0
+enum(u8) Color { Red, Green, Blue }
+
+enum Status {
+    Ok = 200,
+    Created,
+    NotFound = 404,
+    Teapot = 418,
+}
+
+enum Size { Small = 4u16, Medium, Large = 9u16 }
+
+enum(i8) Sign { Min = -128, Below, Zero = 0, Max = 127 }
+
+enum Around { Before = -1, At, After }
+
+enum(i64) Wide { Low = -9223372036854775808, High = 9223372036854775807 }
+
+enum(u64) Huge { Almost = 18446744073709551614, Top }
+
+type Small = u8;
+
+enum(Small) Aliased { One = 1 }
+
+let created = Status::Created;
+
+fun status(): u16 {
+    Status::NotFound as u16
+}
+
+fun main(): unit {
+    @println(Color::Red as u8);
+    @println(Color::Blue as u8);
+    @println(Color::Blue as i64 + 1);
+
+    @println(created as i64);
+    @println(status());
+    @println(Status::Teapot as i16);
+
+    @println(Size::Medium as u16);
+    @println(Size::Large as u8);
+
+    @println(Sign::Min as i8);
+    @println(Sign::Below as i32);
+    @println(Sign::Max as i8);
+    @println(Around::At as i8);
+    @println(Around::After as i8);
+
+    @println(Wide::Low as i64);
+    @println(Wide::High as i64);
+    @println(Huge::Top as u64);
+    @println(Aliased::One as u8);
+
+    // A numbered enum is still its own type
+    @println(created == Status::Created);
+}

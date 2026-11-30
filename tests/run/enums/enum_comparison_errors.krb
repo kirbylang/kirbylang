@@ -1,0 +1,12 @@
+enum Color { Red }
+enum Size { Small }
+
+fun main(): unit {
+    Color::Red == Size::Small;
+    Color::Red == 0;
+    Color::Red < Color::Red;
+    Color::Red + Color::Red;
+    -Color::Red;
+    Color::Red as i64;
+    @println($"{Color::Red}");
+}

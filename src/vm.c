@@ -397,6 +397,9 @@ static bool invoke(ObjString *name, int argCount) {
   if (IS_NUMBER(caller))
     return invokeNumber(name, argCount);
 
+  if (IS_VARIANT(caller))
+    return invokeFromStruct(AS_VARIANT(caller)->enum_, name, argCount);
+
   if (!IS_INSTANCE(caller)) {
     runtimeError(&vm, "Only instances have methods.");
     return false;
@@ -866,6 +869,10 @@ static InterpretResult run(void) {
         return INTERPRET_RUNTIME_ERROR;
       }
 
+      // A variant casts as its number
+      if (IS_VARIANT(value) && IS_NUMBER(AS_VARIANT(value)->number))
+        value = AS_VARIANT(value)->number;
+
       if (!IS_NUMBER(value)) {
         runtimeError(&vm, "can't cast a value that is not a number.");
         return INTERPRET_RUNTIME_ERROR;
@@ -1148,6 +1155,20 @@ static InterpretResult run(void) {
         break;
       }
 
+      if (IS_VARIANT(peekStack(0))) {
+        ObjStruct *enum_ = AS_VARIANT(peekStack(0))->enum_;
+        ObjString *name = READ_STRING();
+        BindResult bound = bindMethod(enum_, name);
+
+        if (bound == BIND_NOT_FOUND)
+          runtimeError(&vm, "Undefined property '%s'.", name->chars);
+
+        if (bound != BIND_OK)
+          return INTERPRET_RUNTIME_ERROR;
+
+        break;
+      }
+
       if (!IS_INSTANCE(peekStack(0))) {
         runtimeError(&vm, "Only instances have properties.");
         return INTERPRET_RUNTIME_ERROR;
@@ -1261,6 +1282,49 @@ static InterpretResult run(void) {
 
       popFromStack(); // initializer
 
+      break;
+    }
+    case OP_VARIANT: {
+      ObjString *name = READ_STRING();
+
+      if (!IS_STRUCT(peekStack(0))) {
+        runtimeError(&vm, "Variant declaration outside enum.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      ObjStruct *enum_ = AS_STRUCT(peekStack(0));
+
+      // Kept on the stack while the table grows, so it isn't collected
+      pushOnStack(OBJ_VAL(newVariant(vm.gc, enum_, name)));
+      tableSet(vm.gc, &enum_->variants, name, peekStack(0));
+      popFromStack();
+      break;
+    }
+    case OP_GET_VARIANT: {
+      ObjString *name = READ_STRING();
+      Value variant;
+
+      if (!IS_STRUCT(peekStack(0)) ||
+          !tableGet(&AS_STRUCT(peekStack(0))->variants, name, &variant)) {
+        runtimeError(&vm, "Undefined variant '%s'.", name->chars);
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      popFromStack(); // enum
+      pushOnStack(variant);
+      break;
+    }
+    case OP_VARIANT_NUMBER: {
+      ObjString *name = READ_STRING();
+      Value variant;
+
+      if (!IS_STRUCT(peekStack(1)) || !IS_NUMBER(peekStack(0)) ||
+          !tableGet(&AS_STRUCT(peekStack(1))->variants, name, &variant)) {
+        runtimeError(&vm, "Undefined variant '%s'.", name->chars);
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      AS_VARIANT(variant)->number = popFromStack();
       break;
     }
     case OP_METHOD: {

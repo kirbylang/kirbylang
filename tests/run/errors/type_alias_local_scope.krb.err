@@ -1,1 +1,1 @@
-[line 2] Error at 'type': 'struct', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[line 2] Error at 'type': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.

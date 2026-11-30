@@ -21,6 +21,7 @@ typedef enum {
   TOKEN_STAR,
   TOKEN_MODULO,
   // One or two character tokens.
+  TOKEN_COLON_COLON,
   TOKEN_BANG,
   TOKEN_BANG_EQUAL,
   TOKEN_EQUAL,
@@ -67,6 +68,7 @@ typedef enum {
   TOKEN_AS,
   TOKEN_NATIVE,
   TOKEN_CONST,
+  TOKEN_ENUM,
 
   TOKEN_ERROR,
   TOKEN_EOF,

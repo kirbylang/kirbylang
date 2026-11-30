@@ -56,6 +56,9 @@ typedef enum {
   OP_LESS_EQUAL,       // 45
   OP_GREATER_EQUAL,    // 46
   OP_BIND_METHOD, // 47; a value and a built-in type's method become one value
+  OP_VARIANT,     // 48; adds a variant to the enum on the stack
+  OP_GET_VARIANT, // 49; an enum becomes one of its variants
+  OP_VARIANT_NUMBER, // 50; pops a number and gives it to a variant
   // Sentinel
   OP_COUNT,
 } OpCode;
