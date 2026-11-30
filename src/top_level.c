@@ -45,6 +45,12 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
   case NODE_NULLISH:
     return isComptime(node->as.logical.left, names) &&
            isComptime(node->as.logical.right, names);
+  case NODE_TUPLE:
+    for (int i = 0; i < node->as.tuple.count; i++) {
+      if (!isComptime(node->as.tuple.items[i], names))
+        return false;
+    }
+    return true;
   case NODE_ARRAY:
     for (int i = 0; i < node->as.array.count; i++) {
       if (!isComptime(node->as.array.items[i], names))

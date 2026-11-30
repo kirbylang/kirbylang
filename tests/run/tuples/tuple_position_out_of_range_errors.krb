@@ -1,0 +1,7 @@
+fun main(): unit {
+    let t = (1, 2);
+
+    @println(t.2);
+    @println(t.99999999999999999999);
+    @println(t.01);
+}

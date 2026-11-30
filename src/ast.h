@@ -49,6 +49,8 @@ typedef enum {
   NODE_CAST,
   NODE_ENUM,
   NODE_VARIANT,
+  NODE_TUPLE,
+  NODE_TYPE_TUPLE,
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -111,6 +113,24 @@ typedef struct {
   const OperatorTrait *traitDispatch;
 } UnaryNode;
 
+/**
+ * How `==` compares two tuples of one type, item by item. The compiler has no
+ * types, so the type checker records it.
+ */
+typedef struct TupleComparison TupleComparison;
+
+typedef struct {
+  // The items of a tuple item. NULL for any other item
+  const TupleComparison *tuple;
+  // The trait method that compares the item. NULL to compare its value
+  const OperatorTrait *traitDispatch;
+} TupleItemComparison;
+
+struct TupleComparison {
+  TupleItemComparison *items;
+  int count;
+};
+
 typedef struct {
   Token op;
   AstNode *left;
@@ -126,6 +146,10 @@ typedef struct {
    * for numbers and strings.
    */
   const OperatorTrait *traitDispatch;
+  /**
+   * Set for `==` and `!=` on tuples
+   */
+  const TupleComparison *tupleComparison;
 } BinaryNode;
 
 typedef struct {
@@ -214,6 +238,9 @@ typedef struct {
 
 typedef struct {
   AstNode *object;
+  /**
+   * A name, or a number token for a tuple position such as `pair.0`
+   */
   Token name;
   /**
    * Set by the type checker when the call is to a method of a primitive type,
@@ -543,6 +570,17 @@ typedef struct {
 } TraitNode;
 
 /**
+ * A tuple type, e.g. `(i64, string)` or `(i64,)`.
+ */
+typedef struct {
+  /**
+   * arena-allocated array of NODE_TYPE(-like) nodes. There is at least one.
+   */
+  AstNode **itemTypes;
+  int count;
+} TypeTupleNode;
+
+/**
  * Called in the parser's arrayLiteral function
  *
  * It is heap-allocated via realloc and must be
@@ -568,6 +606,17 @@ typedef struct {
    */
   bool isFixedSize;
 } ArrayNode;
+
+/**
+ * A tuple literal, e.g. `(1, "a")` or `(1,)`.
+ */
+typedef struct {
+  /**
+   * arena-allocated array of item node pointers. There is at least one.
+   */
+  AstNode **items;
+  int count;
+} TupleNode;
 
 /**
  * How a value becomes a string, e.g. in an interpolated string.
@@ -647,6 +696,8 @@ struct AstNode {
     CastNode cast;
     EnumNode enum_;
     VariantNode variant;
+    TupleNode tuple;
+    TypeTupleNode typeTuple;
   } as;
 };
 

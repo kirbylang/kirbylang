@@ -1,0 +1,2 @@
+[line 3] Error at '+': '+' needs two numbers of the same type or two strings, got (i64, i64) and (i64, i64).
+[line 4] Error at '<': '<' needs two numbers of the same type, got (i64, i64) and (i64, i64).

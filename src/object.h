@@ -20,6 +20,7 @@ typedef struct VM VM;
 #define IS_CLOSURE(value) isObjType(value, OBJ_CLOSURE)
 #define IS_LIST(value) isObjType(value, OBJ_LIST)
 #define IS_ARRAY(value) isObjType(value, OBJ_ARRAY)
+#define IS_TUPLE(value) isObjType(value, OBJ_TUPLE)
 #define IS_VARIANT(value) isObjType(value, OBJ_VARIANT)
 
 #define AS_STRUCT(value) ((ObjStruct *)AS_OBJ(value))
@@ -32,6 +33,7 @@ typedef struct VM VM;
 #define AS_CLOSURE(value) ((ObjClosure *)AS_OBJ(value))
 #define AS_LIST(value) ((ObjList *)AS_OBJ(value))
 #define AS_ARRAY(value) ((ObjArray *)AS_OBJ(value))
+#define AS_TUPLE(value) ((ObjTuple *)AS_OBJ(value))
 #define AS_VARIANT(value) ((ObjVariant *)AS_OBJ(value))
 
 typedef enum {
@@ -46,6 +48,7 @@ typedef enum {
   OBJ_LIST,
   OBJ_ARRAY,
   OBJ_VARIANT,
+  OBJ_TUPLE,
 } ObjType;
 
 struct Obj {
@@ -76,6 +79,15 @@ typedef struct {
   int count;
   Value *values;
 } ObjArray;
+
+/**
+ * A tuple. Its items are set when it is made and never change.
+ */
+typedef struct {
+  Obj obj;
+  int count;
+  Value *items;
+} ObjTuple;
 
 typedef struct ObjUpvalue {
   Obj obj;
@@ -149,6 +161,11 @@ ObjList *newList(GC *gc);
  * Allocate an array of `count` items, each set to nil
  */
 ObjArray *newArray(GC *gc, int count);
+
+/**
+ * Allocate a tuple of `count` items, each set to nil
+ */
+ObjTuple *newTuple(GC *gc, int count);
 
 /**
  * Allocate a new struct

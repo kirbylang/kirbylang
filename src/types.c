@@ -196,6 +196,19 @@ bool typeAccepts(const Type *expected, const Type *actual) {
            typeAccepts(expected->as.array.elementType,
                        actual->as.array.elementType);
 
+  if (expected->kind == TYPE_TUPLE && actual->kind == TYPE_TUPLE) {
+    if (expected->as.tuple.count != actual->as.tuple.count)
+      return false;
+
+    for (int i = 0; i < expected->as.tuple.count; i++) {
+      if (!typeAccepts(expected->as.tuple.itemTypes[i],
+                       actual->as.tuple.itemTypes[i]))
+        return false;
+    }
+
+    return true;
+  }
+
   if (expected->kind == TYPE_FN && actual->kind == TYPE_FN) {
     if (expected->as.function.paramCount != actual->as.function.paramCount)
       return false;
@@ -357,6 +370,13 @@ static Type *arrayWithElement(Type *array, Type *elementType) {
   return type;
 }
 
+Type *typeTuple(Type **itemTypes, int count) {
+  Type *type = allocType(TYPE_TUPLE);
+  type->as.tuple.itemTypes = itemTypes;
+  type->as.tuple.count = count;
+  return type;
+}
+
 Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
                 int staticMethodCount, UninternedTypeMember *instanceMethods,
                 int instanceMethodCount) {
@@ -505,6 +525,20 @@ Type *typeSubstituteSelf(Type *type, Type *concrete) {
     return arrayWithElement(type, elementType);
   }
 
+  case TYPE_TUPLE: {
+    int count = type->as.tuple.count;
+    Type **itemTypes = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
+    bool changed = false;
+
+    for (int i = 0; i < count; i++) {
+      itemTypes[i] = typeSubstituteSelf(type->as.tuple.itemTypes[i], concrete);
+      if (itemTypes[i] != type->as.tuple.itemTypes[i])
+        changed = true;
+    }
+
+    return changed ? typeTuple(itemTypes, count) : type;
+  }
+
   default:
     // Primitives, structs, and traits don't themselves contain Self --
     // only a signature built from them (a TYPE_FN) can.
@@ -561,6 +595,14 @@ Type *typeFindGenericParam(Type *type, int index) {
     }
     return NULL;
 
+  case TYPE_TUPLE:
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      Type *found = typeFindGenericParam(type->as.tuple.itemTypes[i], index);
+      if (found != NULL)
+        return found;
+    }
+    return NULL;
+
   case TYPE_ARRAY: {
     Type *found = typeFindGenericParam(type->as.array.elementType, index);
     return found != NULL
@@ -601,6 +643,18 @@ int typeGenericParamCount(Type *type) {
       int argCount = typeGenericParamCount(type->as.struct_.typeArgs[i]);
       if (argCount > count)
         count = argCount;
+    }
+
+    return count;
+  }
+
+  case TYPE_TUPLE: {
+    int count = 0;
+
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      int itemCount = typeGenericParamCount(type->as.tuple.itemTypes[i]);
+      if (itemCount > count)
+        count = itemCount;
     }
 
     return count;
@@ -695,6 +749,17 @@ void typeBindGenericParams(Type *pattern, Type *actual, Type **bindings,
     bindLength(pattern->as.array.lengthParam, actual, bindings, count);
     return;
 
+  case TYPE_TUPLE:
+    if (actual->kind != TYPE_TUPLE ||
+        actual->as.tuple.count != pattern->as.tuple.count)
+      return;
+
+    for (int i = 0; i < pattern->as.tuple.count; i++) {
+      typeBindGenericParams(pattern->as.tuple.itemTypes[i],
+                            actual->as.tuple.itemTypes[i], bindings, count);
+    }
+    return;
+
   case TYPE_FN:
     if (actual->kind != TYPE_FN ||
         actual->as.function.paramCount != pattern->as.function.paramCount)
@@ -723,6 +788,12 @@ bool typeIsFullyKnown(const Type *type) {
     return typeIsFullyKnown(type->as.list.elementType);
   case TYPE_ARRAY:
     return typeIsFullyKnown(type->as.array.elementType);
+  case TYPE_TUPLE:
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      if (!typeIsFullyKnown(type->as.tuple.itemTypes[i]))
+        return false;
+    }
+    return true;
   case TYPE_STRUCT:
     for (int i = 0; i < type->as.struct_.typeArgCount; i++) {
       if (!typeIsFullyKnown(type->as.struct_.typeArgs[i]))
@@ -814,6 +885,22 @@ static Type *substituteGenericParams(Type *type, Type **bindings, int count,
       return typeArrayOfParam(elementType, bound);
 
     return arrayWithElement(bound, elementType);
+  }
+
+  case TYPE_TUPLE: {
+    int itemCount = type->as.tuple.count;
+    Type **itemTypes =
+        (Type **)typesAllocRaw((size_t)itemCount * sizeof(Type *));
+    bool changed = false;
+
+    for (int i = 0; i < itemCount; i++) {
+      itemTypes[i] = substituteGenericParams(type->as.tuple.itemTypes[i],
+                                             bindings, count, eraseEmpty);
+      if (itemTypes[i] != type->as.tuple.itemTypes[i])
+        changed = true;
+    }
+
+    return changed ? typeTuple(itemTypes, itemCount) : type;
   }
 
   case TYPE_FN: {
@@ -958,6 +1045,15 @@ bool typesEqual(const Type *a, const Type *b) {
   case TYPE_ARRAY:
     return lengthsEqual(a, b) &&
            typesEqual(a->as.array.elementType, b->as.array.elementType);
+
+  case TYPE_TUPLE:
+    if (a->as.tuple.count != b->as.tuple.count)
+      return false;
+    for (int i = 0; i < a->as.tuple.count; i++) {
+      if (!typesEqual(a->as.tuple.itemTypes[i], b->as.tuple.itemTypes[i]))
+        return false;
+    }
+    return true;
 
   case TYPE_GENERIC_PARAM:
     // Opaque parameters are equal only to themselves, which the check at the
@@ -1221,6 +1317,17 @@ static void appendTypeName(StrBuf *sb, Type *type) {
     sb_append(sb, "; ");
     appendArrayLength(sb, type);
     sb_append(sb, "]");
+    break;
+  case TYPE_TUPLE:
+    sb_append(sb, "(");
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      if (i > 0)
+        sb_append(sb, ", ");
+      appendTypeName(sb, type->as.tuple.itemTypes[i]);
+    }
+    if (type->as.tuple.count == 1)
+      sb_append(sb, ",");
+    sb_append(sb, ")");
     break;
   case TYPE_GENERIC_PARAM:
     sb_appendf(sb, "%.*s", type->as.genericParam.name.length,

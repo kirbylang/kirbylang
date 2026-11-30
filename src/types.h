@@ -17,6 +17,7 @@ typedef enum {
   TYPE_FN,
   TYPE_LIST,
   TYPE_ARRAY,
+  TYPE_TUPLE,
   TYPE_TRAIT,
   TYPE_SELF,          // `Self`
   TYPE_GENERIC_PARAM, // A placeholder such as the `T` in `fun ([T]) => T`
@@ -114,6 +115,10 @@ struct Type {
       Type *lengthParam;
     } array;
     struct {
+      Type **itemTypes;
+      int count;
+    } tuple;
+    struct {
       int index; // Its position among the parameters in scope
       InternedName name;
       // A declared parameter as seen inside its own declaration: one unknown
@@ -210,6 +215,10 @@ Type *typeArray(Type *elementType, int length);
 // An array whose length is a `const` parameter, such as `[T; N]`
 Type *typeArrayOfParam(Type *elementType, Type *lengthParam);
 
+// Allocates a new tuple type, such as `(i64, string)`. `itemTypes` has `count`
+// entries and must outlive the type.
+Type *typeTuple(Type **itemTypes, int count);
+
 // Allocates a new trait type.
 // Returns pointer to the new type in the types arena
 Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
@@ -267,8 +276,9 @@ int typeGenericParamCount(Type *type);
 
 // Fills empty `bindings` slots by lining `pattern` up with `actual`: where
 // `pattern` has generic parameter i and slot i is empty, slot i becomes the
-// matching part of `actual`. Looks inside lists, arrays, struct type arguments
-// and functions. A length's slot holds an array type with no item type.
+// matching part of `actual`. Looks inside lists, arrays, tuples, struct type
+// arguments and functions. A length's slot holds an array type with no item
+// type.
 void typeBindGenericParams(Type *pattern, Type *actual, Type **bindings,
                            int count);
 

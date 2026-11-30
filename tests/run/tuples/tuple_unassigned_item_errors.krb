@@ -1,0 +1,5 @@
+fun main(): unit {
+    var x: i64;
+
+    @println((x, 1));
+}

@@ -1,0 +1,6 @@
+fun main(): unit {
+    var t = (1, "a");
+    t = (1, 2);
+    let pairs = [(1, "a"), (2, 3)];
+    t = (1, "a", 2);
+}

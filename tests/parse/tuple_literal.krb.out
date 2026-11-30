@@ -1,0 +1,1 @@
+(fun main () : unit (block (let pair (tuple 1 "a")) (let one (tuple 7)) (let nested (tuple (tuple 1 2) (tuple 3 (tuple 4)) 5)) (let grouped (group 7)) (let nothing ()) (call take (tuple 1 2) 3)))

@@ -1,0 +1,3 @@
+[line 2] Error at '==': Both sides of '==' must be the same type, got (i64, i64) and (i64, string).
+[line 3] Error at '!=': Both sides of '!=' must be the same type, got (i64, i64) and (i64, i64, i64).
+[line 4] Error at '==': Both sides of '==' must be the same type, got (i64,) and i64.

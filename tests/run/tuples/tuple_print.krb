@@ -1,0 +1,9 @@
+fun main(): unit {
+    @println((1, 2));
+    @println((1,));
+    @println(("a", true, (2.5, ())));
+    @println([(1, "a"), (2, "b")]);
+    @print((1, 2));
+    @println("");
+    @println(@typeof((1, 2)));
+}

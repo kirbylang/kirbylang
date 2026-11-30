@@ -594,6 +594,17 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
+  case NODE_TUPLE:
+    sb_append(sb, "(tuple");
+
+    for (int i = 0; i < node->as.tuple.count; i++) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.tuple.items[i]);
+    }
+
+    sb_append(sb, ")");
+    break;
+
   case NODE_INTERP_STRING:
     sb_append(sb, "(interp");
 
@@ -700,6 +711,17 @@ static void printNode(StrBuf *sb, AstNode *node) {
     }
     sb_append(sb, ") => ");
     printNode(sb, node->as.typeFunction.returnType);
+    sb_append(sb, ")");
+    break;
+
+  case NODE_TYPE_TUPLE:
+    sb_append(sb, "(type-tuple");
+
+    for (int i = 0; i < node->as.typeTuple.count; i++) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.typeTuple.itemTypes[i]);
+    }
+
     sb_append(sb, ")");
     break;
 

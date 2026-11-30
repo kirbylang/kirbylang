@@ -21,7 +21,7 @@ static TokenType checkKeyword(Scanner *scanner, int start, int length,
                               const char *rest, TokenType type);
 static TokenType identifierType(Scanner *scanner);
 static Token identifier(Scanner *scanner);
-static Token number(Scanner *scanner);
+static Token number(Scanner *scanner, bool isPosition);
 static Token string(Scanner *scanner);
 static Token interpSegment(Scanner *scanner, TokenType placeholderType,
                            TokenType endType);
@@ -37,6 +37,7 @@ void initScanner(Scanner *scanner, const char *source) {
   scanner->current = source;
   scanner->line = 1;
   scanner->interpDepth = 0;
+  scanner->afterDot = false;
 }
 
 /**
@@ -48,6 +49,9 @@ Token scanToken(Scanner *scanner) {
   skipWhitespace(scanner);
 
   scanner->start = scanner->current;
+
+  bool afterDot = scanner->afterDot;
+  scanner->afterDot = false;
 
   if (isAtEnd(scanner)) {
     TRACELN(ANSI_COLOR_GREEN
@@ -71,7 +75,7 @@ Token scanToken(Scanner *scanner) {
   }
 
   if (isDigit(c))
-    return number(scanner);
+    return number(scanner, afterDot);
 
   switch (c) {
   case '(':
@@ -109,6 +113,7 @@ Token scanToken(Scanner *scanner) {
     return makeToken(scanner,
                      match(scanner, ':') ? TOKEN_COLON_COLON : TOKEN_COLON);
   case '.':
+    scanner->afterDot = true;
     return makeToken(scanner, TOKEN_DOT);
   case '-':
     return makeToken(scanner, TOKEN_MINUS);
@@ -388,14 +393,14 @@ static int numberSuffixLength(Scanner *scanner) {
   return 0;
 }
 
-static Token number(Scanner *scanner) {
+static Token number(Scanner *scanner, bool isPosition) {
   TRACELN("scanner.number()");
 
   while (isDigit(peek(scanner)))
     advance(scanner);
 
   // Look for a fractional part.
-  if (peek(scanner) == '.' && isDigit(peekNext(scanner))) {
+  if (!isPosition && peek(scanner) == '.' && isDigit(peekNext(scanner))) {
     // Consume the ".".
     advance(scanner);
 

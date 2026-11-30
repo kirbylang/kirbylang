@@ -1,0 +1,6 @@
+fun main(): unit {
+    let t = (1, 2);
+    @println(t.first);
+    t.first = 2;
+    @println(t.equals((1, 2)));
+}

@@ -782,6 +782,21 @@ Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation) {
                               typeAnnotation->as.typeArray.length);
   }
 
+  if (typeAnnotation->kind == NODE_TYPE_TUPLE) {
+    TypeTupleNode *tuple = &typeAnnotation->as.typeTuple;
+    Type **itemTypes =
+        (Type **)typesAllocRaw((size_t)tuple->count * sizeof(Type *));
+    bool ok = true;
+
+    // Resolve every item, to report each unknown type
+    for (int i = 0; i < tuple->count; i++) {
+      itemTypes[i] = typchkResolveType(env, tuple->itemTypes[i]);
+      ok = ok && itemTypes[i] != NULL;
+    }
+
+    return ok ? typeTuple(itemTypes, tuple->count) : NULL;
+  }
+
   TypeNode *t = &typeAnnotation->as.type_;
 
   // A parameter hides any type of the same name inside its declaration
@@ -1238,6 +1253,44 @@ static bool typchkCheckIndex(TypeEnv *env, AstNode *index) {
   return true;
 }
 
+static Type *typchkInferTuple(TypeEnv *env, AstNode *node) {
+  TupleNode *tuple = &node->as.tuple;
+  Type **itemTypes =
+      (Type **)typesAllocRaw((size_t)tuple->count * sizeof(Type *));
+
+  for (int i = 0; i < tuple->count; i++)
+    itemTypes[i] = typchkInfer(env, tuple->items[i]);
+
+  return typeTuple(itemTypes, tuple->count);
+}
+
+// Checks a tuple literal item by item, so each item gets its expected type
+static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected) {
+  if (expected->kind != TYPE_TUPLE) {
+    typchkErrorAtNodeFmt(node, "Expected %s, got a tuple.",
+                         typchkMismatchName(expected));
+    return false;
+  }
+
+  TupleNode *tuple = &node->as.tuple;
+
+  if (tuple->count != expected->as.tuple.count) {
+    typchkErrorAtNodeFmt(node, "Expected %s, got a tuple with %d %s.",
+                         typchkMismatchName(expected), tuple->count,
+                         tuple->count == 1 ? "item" : "items");
+    return false;
+  }
+
+  bool ok = true;
+
+  for (int i = 0; i < tuple->count; i++) {
+    if (!typchkCheck(env, tuple->items[i], expected->as.tuple.itemTypes[i]))
+      ok = false;
+  }
+
+  return ok;
+}
+
 // Infer the type of an expression
 Type *typchkInfer(TypeEnv *env, AstNode *node) {
   switch (node->kind) {
@@ -1278,6 +1331,8 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
     return typchkInferStructInit(env, node);
   case NODE_ARRAY:
     return typchkInferArray(env, node);
+  case NODE_TUPLE:
+    return typchkInferTuple(env, node);
   case NODE_INTERP_STRING:
     return typchkInferInterpString(env, node);
   case NODE_IF:
@@ -1305,6 +1360,9 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 
   if (node->kind == NODE_FUNCTION && node->as.function.isLambda)
     return typchkCheckOrInferLambda(env, node, expected) != NULL;
+
+  if (node->kind == NODE_TUPLE && expected != NULL)
+    return typchkCheckTuple(env, node, expected);
 
   if (node->kind == NODE_ARRAY && expected != NULL) {
     if (expected->kind != TYPE_LIST && expected->kind != TYPE_ARRAY) {
@@ -1574,6 +1632,59 @@ static const char *binaryOperatorSymbol(TokenType type) {
   }
 }
 
+// Whether `==` compares values of this type by their value alone
+static bool typchkComparesByValue(const Type *type) {
+  return typeIsNumber(type) || type->kind == TYPE_BOOL ||
+         type->kind == TYPE_STRING || type->kind == TYPE_UNIT;
+}
+
+// How to compare two values of the tuple type `tuple`, an item of `compared`
+// or `compared` itself. Every item has to implement Eq. Returns NULL after
+// reporting one that doesn't.
+static const TupleComparison *
+typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
+  TupleComparison *comparison =
+      (TupleComparison *)astAllocRaw(sizeof(TupleComparison));
+  comparison->count = tuple->as.tuple.count;
+  comparison->items = (TupleItemComparison *)astAllocRaw(
+      (size_t)comparison->count * sizeof(TupleItemComparison));
+
+  InternedName eq = internTokenName(tokenFromCString("Eq"));
+
+  for (int i = 0; i < comparison->count; i++) {
+    Type *type = tuple->as.tuple.itemTypes[i];
+    TupleItemComparison *item = &comparison->items[i];
+    item->tuple = NULL;
+    item->traitDispatch = NULL;
+
+    if (type == NULL) {
+      typchkErrorAtTokenFmt(
+          op, "Can't use '%.*s' on %s: the type of an item isn't known.",
+          op->length, op->start, typeToString(compared));
+      return NULL;
+    }
+
+    if (type->kind == TYPE_TUPLE) {
+      item->tuple = typchkTupleComparison(env, op, compared, type);
+
+      if (item->tuple == NULL)
+        return NULL;
+    } else if (typchkIsTraitOperand(type) &&
+               typchkTypeImplementsTrait(env, type, eq)) {
+      // An enum with no `impl Eq` is equal only to the same variant
+      if (!typeIsEnum(type) || typeStructImplementsTrait(type, eq))
+        item->traitDispatch = operatorTraitFor(op->type, /*isUnary=*/false);
+    } else if (!typchkComparesByValue(type)) {
+      typchkErrorAtTokenFmt(
+          op, "Can't use '%.*s' on %s: %s doesn't implement Eq.", op->length,
+          op->start, typeToString(compared), typeToString(type));
+      return NULL;
+    }
+  }
+
+  return comparison;
+}
+
 static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
   BinaryNode *b = &node->as.binary;
   Type *leftType = typchkInfer(env, b->left);
@@ -1640,6 +1751,12 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
                             typeToString(leftType), typeToString(rightType));
       return NULL;
     }
+    if (leftType->kind == TYPE_TUPLE) {
+      b->tupleComparison =
+          typchkTupleComparison(env, &b->op, leftType, leftType);
+      return b->tupleComparison == NULL ? NULL : typeBool();
+    }
+
     // An enum with no `impl Eq` is equal only to the same variant
     if (typeIsEnum(leftType) &&
         !typeStructImplementsTrait(leftType,
@@ -2384,6 +2501,21 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
   if (typeGenericParamCount(param) == 0)
     return typchkCheck(env, arg, param);
 
+  // Each item of a tuple literal fills its own part of a tuple type
+  if (arg->kind == NODE_TUPLE && param->kind == TYPE_TUPLE &&
+      arg->as.tuple.count == param->as.tuple.count) {
+    bool ok = true;
+
+    for (int i = 0; i < arg->as.tuple.count; i++) {
+      if (!typchkUnifyValue(env, arg->as.tuple.items[i],
+                            param->as.tuple.itemTypes[i], bindings,
+                            genericCount, sawUnknown))
+        ok = false;
+    }
+
+    return ok;
+  }
+
   Type *known = typeEraseGenericParams(param);
   Type *actual;
 
@@ -2931,6 +3063,52 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
   return type;
 }
 
+// The position `name` reads in a tuple of `count` items, or -1 if it has none.
+// Only the plain spelling counts, so `01` is not a position.
+static int typchkTuplePosition(const Token *name, int count) {
+  for (int i = 0; i < count; i++) {
+    char text[12];
+    snprintf(text, sizeof(text), "%d", i);
+
+    if (tokenTextEquals(name, text))
+      return i;
+  }
+
+  return -1;
+}
+
+// Infer the type of `tuple.0`
+static Type *typchkInferTupleGet(TypeEnv *env, GetNode *get) {
+  Type *objectType = typchkInfer(env, get->object);
+
+  // An unknown value is checked when the program runs, which only needs the
+  // position to be one a tuple could have
+  int count = UINT8_MAX;
+
+  if (objectType != NULL) {
+    if (objectType->kind != TYPE_TUPLE) {
+      typchkErrorAtTokenFmt(&get->name, "Can't access '.%.*s' on a %s.",
+                            get->name.length, get->name.start,
+                            typeToString(objectType));
+      return NULL;
+    }
+
+    count = objectType->as.tuple.count;
+  }
+
+  int position = typchkTuplePosition(&get->name, count);
+
+  if (position < 0) {
+    typchkErrorAtTokenFmt(&get->name, "%s does not have field '%.*s'.",
+                          objectType == NULL ? "A tuple"
+                                             : typeToString(objectType),
+                          get->name.length, get->name.start);
+    return NULL;
+  }
+
+  return objectType == NULL ? NULL : objectType->as.tuple.itemTypes[position];
+}
+
 static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   GetNode *get = &node->as.get;
 
@@ -3057,6 +3235,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
     }
   }
+
+  if (get->name.type == TOKEN_NUMBER)
+    return typchkInferTupleGet(env, get);
 
   // Attempt to infer the object's type
   Type *objectType = typchkInfer(env, get->object);
@@ -3236,6 +3417,21 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   SetNode *s = &node->as.set;
 
+  if (s->name.type == TOKEN_NUMBER) {
+    Type *objectType = typchkInfer(env, s->object);
+
+    if (objectType != NULL && objectType->kind != TYPE_TUPLE) {
+      typchkErrorAtTokenFmt(&s->name, "Can't access '.%.*s' on a %s.",
+                            s->name.length, s->name.start,
+                            typeToString(objectType));
+    } else {
+      typchkErrorAtToken(&s->name, "Tuple items can't be assigned.");
+    }
+
+    typchkInfer(env, s->value);
+    return NULL;
+  }
+
   if (s->object->kind == NODE_VARIABLE &&
       typchkTypeEnvLookup(env, s->object->as.variable.name) == NULL &&
       typeEnumHasVariant(
@@ -3330,6 +3526,11 @@ static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
+  if (objectType->kind == TYPE_TUPLE) {
+    typchkErrorAtToken(&ig->bracket, "Tuples can not be indexed.");
+    return NULL;
+  }
+
   if (objectType->kind != TYPE_LIST && objectType->kind != TYPE_ARRAY) {
     typchkErrorAtTokenFmt(&ig->bracket, "Can't index into a %s.",
                           typeToString(objectType));
@@ -3351,6 +3552,12 @@ static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node) {
 
   if (objectType == NULL) {
     typchkInfer(env, is->index);
+    typchkInfer(env, is->value);
+    return NULL;
+  }
+
+  if (objectType->kind == TYPE_TUPLE) {
+    typchkErrorAtToken(&is->bracket, "Tuples can not be indexed.");
     typchkInfer(env, is->value);
     return NULL;
   }
@@ -4356,6 +4563,15 @@ static void typchkResolveAliasDependencies(TypeEnv *env,
   if (typeAnnotation->kind == NODE_TYPE_ARRAY) {
     typchkResolveAliasDependencies(env, unresolvedAlias, count,
                                    typeAnnotation->as.typeArray.elementType);
+    return;
+  }
+
+  if (typeAnnotation->kind == NODE_TYPE_TUPLE) {
+    TypeTupleNode *tuple = &typeAnnotation->as.typeTuple;
+    for (int i = 0; i < tuple->count; i++) {
+      typchkResolveAliasDependencies(env, unresolvedAlias, count,
+                                     tuple->itemTypes[i]);
+    }
     return;
   }
 

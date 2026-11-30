@@ -1,0 +1,8 @@
+struct Point {
+    x: i64;
+}
+
+fun main(): unit {
+    @println(Point.0);
+    @println(string.1);
+}

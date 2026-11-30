@@ -195,6 +195,10 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return byteInstruction("OP_LIST", chunk, offset);
   case OP_ARRAY:
     return byteInstruction("OP_ARRAY", chunk, offset);
+  case OP_TUPLE:
+    return byteInstruction("OP_TUPLE", chunk, offset);
+  case OP_GET_TUPLE_ITEM:
+    return byteInstruction("OP_GET_TUPLE_ITEM", chunk, offset);
   case OP_GET_INDEX:
     return simpleInstruction("OP_GET_INDEX", offset);
   case OP_SET_INDEX:

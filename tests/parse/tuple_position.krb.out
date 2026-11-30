@@ -1,0 +1,1 @@
+(fun main () : unit (block (call @println (get pair 0)) (call @println (get (get (get pair 0) 1) 2)) (call @println (get (tuple 1 2) 1)) (call @println (get (get pair 0) name)) (set pair 0 5) (call (get pair 1))))

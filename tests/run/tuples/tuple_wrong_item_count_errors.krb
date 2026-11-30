@@ -1,0 +1,4 @@
+fun main(): unit {
+    let t: (f64, f64) = (1, 2, 3);
+    let one: (f64,) = (1, 2);
+}

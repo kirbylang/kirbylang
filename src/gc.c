@@ -157,6 +157,15 @@ static void blackenObject(GC *gc, Obj *object) {
 
     break;
   }
+  case OBJ_TUPLE: {
+    ObjTuple *tuple = (ObjTuple *)object;
+
+    for (int i = 0; i < tuple->count; i++) {
+      markValue(gc, tuple->items[i]);
+    }
+
+    break;
+  }
   case OBJ_NATIVE:
   case OBJ_STRING:
     break;
@@ -225,6 +234,12 @@ static void freeObject(GC *gc, Obj *object) {
     ObjArray *array = (ObjArray *)object;
     FREE_ARRAY(gc, Value, array->values, array->count);
     FREE(gc, ObjArray, object);
+    break;
+  }
+  case OBJ_TUPLE: {
+    ObjTuple *tuple = (ObjTuple *)object;
+    FREE_ARRAY(gc, Value, tuple->items, tuple->count);
+    FREE(gc, ObjTuple, object);
     break;
   }
   }

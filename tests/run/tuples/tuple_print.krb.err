@@ -1,0 +1,56 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   10 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 '1'
+0004    | OP_CONSTANT         2 '2'
+0006    | OP_TUPLE            2
+0008    | OP_CALL             1
+0010    | OP_POP
+0011    3 OP_GET_GLOBAL       0 '@println'
+0013    | OP_CONSTANT         1 '1'
+0015    | OP_TUPLE            1
+0017    | OP_CALL             1
+0019    | OP_POP
+0020    4 OP_GET_GLOBAL       0 '@println'
+0022    | OP_CONSTANT         3 'a'
+0024    | OP_TRUE
+0025    | OP_CONSTANT         4 '2.5'
+0027    | OP_NIL
+0028    | OP_TUPLE            2
+0030    | OP_TUPLE            3
+0032    | OP_CALL             1
+0034    | OP_POP
+0035    5 OP_GET_GLOBAL       0 '@println'
+0037    | OP_CONSTANT         1 '1'
+0039    | OP_CONSTANT         3 'a'
+0041    | OP_TUPLE            2
+0043    | OP_CONSTANT         2 '2'
+0045    | OP_CONSTANT         5 'b'
+0047    | OP_TUPLE            2
+0049    | OP_ARRAY            2
+0051    | OP_CALL             1
+0053    | OP_POP
+0054    6 OP_GET_GLOBAL       6 '@print'
+0056    | OP_CONSTANT         1 '1'
+0058    | OP_CONSTANT         2 '2'
+0060    | OP_TUPLE            2
+0062    | OP_CALL             1
+0064    | OP_POP
+0065    7 OP_GET_GLOBAL       0 '@println'
+0067    | OP_CONSTANT         7 ''
+0069    | OP_CALL             1
+0071    | OP_POP
+0072    8 OP_GET_GLOBAL       0 '@println'
+0074    | OP_GET_GLOBAL       8 '@typeof'
+0076    | OP_CONSTANT         1 '1'
+0078    | OP_CONSTANT         2 '2'
+0080    | OP_TUPLE            2
+0082    | OP_CALL             1
+0084    | OP_CALL             1
+0086    | OP_POP
+0087    9 OP_NIL
+0088    | OP_RETURN

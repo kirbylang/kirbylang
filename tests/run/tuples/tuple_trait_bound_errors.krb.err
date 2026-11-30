@@ -1,0 +1,1 @@
+[line 4] Error: (i64, i64) doesn't implement Eq, required by T.

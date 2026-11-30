@@ -87,6 +87,45 @@ An index that is a number literal past the end of an array is an error when the 
 
 Two array types are the same type when both the item type and the length match. `[i64; 3]` is not `[i64; 4]`, and neither is `[i64]`. A list is never accepted where an array is expected, and an array is never accepted where a list is expected.
 
+### Tuples
+
+A tuple holds a fixed number of items, and each item can have its own type. The
+type is written as the item types in parentheses: `(i64, string)`. A tuple of one
+item needs a trailing comma, both as a value, `(1,)`, and as a type, `(i64,)`.
+`(x)` is `x` in parentheses, and `()` is `unit`. There is no empty tuple.
+
+Two tuple types are the same type when they have the same item types in the same
+order. A tuple type can be used wherever a type can, including inside lists,
+arrays, structs, generics and type aliases.
+
+An expected tuple type is passed on to each item of a literal, so a number takes
+the type asked for.
+
+An item is read by its position, starting at 0, as in `pair.0`. A position the
+tuple doesn't have is an error when the program is compiled. A tuple can't be
+indexed with `[]`, and its items can't be assigned, even in a `var`. A list held
+in a tuple can still be changed.
+
+```
+fun main(): unit {
+    let entry: (string, f64) = ("apples", 3);   // 3 is an f64
+    let name = entry.0;                         // string
+
+    entry.2;                                    // error: no field '2'
+    entry.1 = 4;                                // error: can't be assigned
+}
+```
+
+`==` and `!=` compare two tuples of one type item by item. Every item's type has
+to implement `Eq`, including the items of a nested tuple, so a tuple holding a
+list, an array or a function can't be compared. Each item is compared the way
+`==` compares its type, which calls `equals` for a struct or a generic
+parameter. Items are compared from the first, and stop at the first unequal pair.
+Each side is evaluated once.
+
+A tuple implements no traits, so it can't be interpolated into a string or fill a
+parameter with a bound such as `T: Eq`, and has no `equals` method.
+
 ### Structs
 
 Structs are referred to as a type by name. A field is declared with its name and
@@ -1029,4 +1068,4 @@ can't be created with one. A generic alias can't be given arguments in a literal
 `==`/`!=` between two structs, or two values of a generic parameter, requires
 `Eq`, and calls its `equals` method. An [enum](#enums) needs no `impl Eq`. A struct operator calls the trait method, so
 `a == b` and `a.equals(b)` always agree. See [Traits](#traits) and
-[Trait Bounds](#trait-bounds).
+[Trait Bounds](#trait-bounds). Tuples are compared [item by item](#tuples).

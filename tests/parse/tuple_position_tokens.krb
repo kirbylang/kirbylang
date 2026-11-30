@@ -1,0 +1,8 @@
+pair.0.1;
+pair . 0 . 1;
+pair.0.1.2;
+pair.0.name;
+pair.1u8;
+(pair).0.5;
+$"{pair.0.1}";
+1.5 + 2.0f32;

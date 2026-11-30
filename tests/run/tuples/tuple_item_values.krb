@@ -1,0 +1,13 @@
+fun double(x: i64): i64 = x * 2;
+
+fun main(): unit {
+    let calls = (double, fun (x: i64): i64 { x + 1 });
+    @println(calls.0(4));
+    @println(calls.1(4));
+
+    let holder: ([i64], string) = ([1], "a");
+    @listPush(holder.0, 2);
+    holder.0[0] = 9;
+    @println(holder.0);
+    @println(@strLen(holder.1));
+}

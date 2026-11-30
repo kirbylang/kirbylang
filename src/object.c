@@ -155,6 +155,20 @@ ObjArray *newArray(GC *gc, int count) {
   return array;
 }
 
+ObjTuple *newTuple(GC *gc, int count) {
+  // Allocated before the tuple, which nothing can reach until it is returned
+  Value *items = GROW_ARRAY(gc, Value, NULL, 0, count);
+
+  for (int i = 0; i < count; i++)
+    items[i] = NIL_VAL;
+
+  ObjTuple *tuple = ALLOCATE_OBJ(gc, ObjTuple, OBJ_TUPLE);
+  tuple->count = count;
+  tuple->items = items;
+
+  return tuple;
+}
+
 void writeValueToListObj(GC *gc, ObjList *list, Value value) {
   if (list->capacity < list->count + 1) {
     int oldCapacity = list->capacity;
@@ -234,6 +248,22 @@ static void printFunctionToErr(ObjFunction *function) {
   }
 
   fprintf(stderr, "<fn %s>", function->name->chars);
+}
+
+static void printTuple(const ObjTuple *tuple) {
+  printf("(");
+
+  for (int i = 0; i < tuple->count; i++) {
+    if (i > 0)
+      printf(", ");
+
+    printValue(tuple->items[i]);
+  }
+
+  if (tuple->count == 1)
+    printf(",");
+
+  printf(")");
 }
 
 void objectToString(Value value, char *buffer, size_t size) {
@@ -322,6 +352,9 @@ void objectToString(Value value, char *buffer, size_t size) {
     printf("]");
     break;
   }
+  case OBJ_TUPLE:
+    printTuple(AS_TUPLE(value));
+    break;
   }
 }
 
@@ -364,6 +397,10 @@ void objectTypeToString(ObjType type, char *buffer, size_t size) {
   }
   case OBJ_ARRAY: {
     snprintf(buffer, size, "array");
+    break;
+  }
+  case OBJ_TUPLE: {
+    snprintf(buffer, size, "tuple");
     break;
   }
   case OBJ_VARIANT: {
@@ -435,6 +472,9 @@ void printObject(Value value) {
     printf("]");
     break;
   }
+  case OBJ_TUPLE:
+    printTuple(AS_TUPLE(value));
+    break;
   }
 }
 
@@ -485,6 +525,9 @@ void printObjectToErr(Value value) {
     break;
   case OBJ_ARRAY:
     fprintf(stderr, "<array size=%d>", AS_ARRAY(value)->count);
+    break;
+  case OBJ_TUPLE:
+    fprintf(stderr, "<tuple size=%d>", AS_TUPLE(value)->count);
     break;
   }
 }

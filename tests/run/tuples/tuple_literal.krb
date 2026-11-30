@@ -1,0 +1,6 @@
+fun main(): unit {
+    let entry: (string, f64) = ("apples", 3);
+
+    @println(entry.0);
+    @println(entry.1 / 2);
+}

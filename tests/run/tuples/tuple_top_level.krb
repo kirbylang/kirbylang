@@ -1,0 +1,8 @@
+let origin: (f64, f64) = (0, 0);
+var current = ("start", origin);
+
+fun main(): unit {
+    @println(current.0);
+    current = ("next", (1, 2));
+    @println(current.1.1);
+}

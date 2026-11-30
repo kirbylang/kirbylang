@@ -477,6 +477,43 @@ fun main(): unit {
 `==` on two lists, or two arrays, is only `true` when both sides are the same
 object. To compare the items use `@listEqual` or `@arrEqual`.
 
+### Tuples
+
+Tuples, `(A, B)`, are fixed size groups of values where each value can have its
+own type. A tuple of one item is written with a trailing comma, `(1,)`.
+
+An item is read by its position, starting at 0.
+
+```kirby
+fun minMax(a: i64, b: i64): (i64, i64) =
+    if (a < b) { (a, b) } else { (b, a) };
+
+fun main(): unit {
+    let range = minMax(9, 2);
+
+    @println(range.0); // 2
+    @println(range.1); // 9
+    @println(range); // (2, 9)
+
+    let nested = (range, "scores");
+    @println(nested.0.1); // 9
+}
+```
+
+`==` and `!=` compare two tuples item by item. Every item's type has to
+implement [`Eq`](#builtin-traits), so a tuple holding a list or an array can't
+be compared.
+
+```kirby
+fun main(): unit {
+    @println((1, "a") == (1, "a")); // true
+    @println((1, "a") != (2, "a")); // true
+}
+```
+
+A tuple's items can't be assigned, and `[]` doesn't work on a tuple. Reading a
+position the tuple doesn't have is reported before the program runs.
+
 ## Operators
 
 | Operators               | Work on                                                             |
@@ -485,7 +522,7 @@ object. To compare the items use `@listEqual` or `@arrEqual`.
 | `+`                     | two strings                                                         |
 | `-` (negate)            | a signed number, or a struct with `Neg`                             |
 | `<` `>` `<=` `>=`       | two numbers of one type, or a struct with `Ord`                     |
-| `==` `!=`               | two values of one type. A struct needs `Eq`                         |
+| `==` `!=`               | two values of one type. A struct or [tuple](#tuples) needs `Eq`     |
 | `and` `&&`, `or` `\|\|` | two `bool`s                                                         |
 | `!`                     | any value. `!false` and `!nil` are `true`                           |
 | `??`                    | gives the right side when the left side is `nil`                    |

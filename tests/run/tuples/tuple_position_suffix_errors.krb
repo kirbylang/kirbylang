@@ -1,0 +1,5 @@
+fun main(): unit {
+    let pair = (1, 2);
+
+    @println(pair.0u8);
+}

@@ -1,0 +1,6 @@
+fun twin[T](pair: (T, T)): T = pair.0;
+
+fun main(): unit {
+    @println(twin((1, "a")));
+    @println(twin((1, 2, 3)));
+}

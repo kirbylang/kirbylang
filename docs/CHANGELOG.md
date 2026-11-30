@@ -11,7 +11,6 @@
   - Formatter `krb format`
   - [Test Framework/Runner](https://github.com/kirbylang/kirbylang/issues/34) /w Code Coverage `krb test`
 - Debugger (compatible with VS Code)
-- Tuples
 - [Type System](https://github.com/kirbylang/kirbylang/issues/17)
 - Lambda body expressions `var sum = fun (a, b) a + b;`
 - Native Functions
@@ -21,6 +20,12 @@
 
 ## Next
 
+- Tuples: fixed size groups of values such as `(1, "a")` and `(1,)`, with types such as `(i64, string)`
+  - Items are read by position, such as `pair.0`, and can't be assigned
+  - Digits straight after a `.` are a whole number, so `pair.0.1` reads two positions
+  - `@print`, `@println` and `@typeof` accept tuples
+  - `==` and `!=` compare tuples item by item, when every item's type implements `Eq`
+  - New AST nodes `NODE_TUPLE` and `NODE_TYPE_TUPLE`, and new opcodes `OP_TUPLE` and `OP_GET_TUPLE_ITEM`
 - **Breaking**: `enum` is a reserved word
 - Add enums, such as `enum Colors { Red, Green }`
   - A variant is written `Colors::Red`

@@ -1,0 +1,5 @@
+fun same[T: Eq](a: T, b: T): bool = a == b;
+
+fun main(): unit {
+    @println(same((1, 2), (1, 2)));
+}

@@ -1,0 +1,9 @@
+type A = (i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64, i64);
+type B = (A, A, A, A, A, A, A, A, A, A, A, A, A, A, A, A);
+type C = (B, B, B, B, B, B, B, B, B, B, B, B, B, B, B, B);
+type D = (C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C);
+
+fun same(a: D, b: D): bool = a == b;
+
+fun main(): unit {
+}

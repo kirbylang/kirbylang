@@ -1,0 +1,27 @@
+fun swap[A, B](pair: (A, B)): (B, A) = (pair.1, pair.0);
+
+fun twice[T](value: T): (T, T) = (value, value);
+
+fun pick[T](first: T, pair: (T, bool)): T =
+    if (pair.1) { pair.0 } else { first };
+
+struct Entry[K, V] {
+    pub key: K;
+    pub value: V;
+}
+
+impl Entry[K, V] {
+    pub fun pair(self): (K, V) = (self.key, self.value);
+}
+
+fun main(): unit {
+    let swapped = swap((1, "a"));
+    @println(swapped.0);
+    @println(swapped.1);
+    @println(twice("hi").1);
+    @println(pick(1.5, (2, true)));
+
+    let entry = Entry { key: "k", value: 10 };
+    @println(entry.pair().0);
+    @println(entry.pair().1 + 1);
+}
