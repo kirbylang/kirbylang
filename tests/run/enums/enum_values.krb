@@ -33,3 +33,11 @@ fun main(): unit {
 
 // Declared after its first use
 enum Color { Red, Green, Blue }
+
+impl Display for Color {
+    fun toString(self): string {
+        if (self == Color::Red) "red"
+        else if (self == Color::Green) "green"
+        else "blue"
+    }
+}

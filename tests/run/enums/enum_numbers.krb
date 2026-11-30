@@ -53,6 +53,5 @@ fun main(): unit {
     @println(Aliased::One as u8);
 
     // A numbered enum is still its own type
-    @println(created);
     @println(created == Status::Created);
 }

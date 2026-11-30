@@ -1,0 +1,5 @@
+[line 12] Error: Can't print Color. An enum needs to implement Display to be printed.
+[line 17] Error: Can't print Color. An enum needs to implement Display to be printed.
+[line 18] Error: Can't print Color. An enum needs to implement Display to be printed.
+[line 19] Error: Can't print Color. An enum needs to implement Display to be printed.
+[line 20] Error: Can't print Color. An enum needs to implement Display to be printed.

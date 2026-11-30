@@ -1,7 +1,7 @@
 == <script> ==
 0000   30 OP_CLOSURE          1 <fn status>
 0002    | OP_DEFINE_GLOBAL    0 'status'
-0004   58 OP_CLOSURE          3 <fn main>
+0004   57 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    3 OP_STRUCT           4 'Color'
 0010    | OP_DEFINE_GLOBAL    4 'Color'
@@ -46,7 +46,7 @@
 0080   26 OP_GET_GLOBAL       6 'Status'
 0082    | OP_GET_VARIANT     21 'Created'
 0084    | OP_DEFINE_GLOBAL   20 'created'
-0086   59 OP_NIL
+0086   58 OP_NIL
 0087    | OP_RETURN
 == status ==
 0000   29 OP_GET_GLOBAL       0 'Status'
@@ -158,17 +158,13 @@
 0185    | OP_POP
 0186   56 OP_GET_GLOBAL       0 '@println'
 0188    | OP_GET_GLOBAL       5 'created'
-0190    | OP_CALL             1
-0192    | OP_POP
-0193   57 OP_GET_GLOBAL       0 '@println'
-0195    | OP_GET_GLOBAL       5 'created'
-0197    | OP_GET_GLOBAL       7 'Status'
-0199    | OP_GET_VARIANT     26 'Created'
-0201    | OP_EQUAL
-0202    | OP_CALL             1
-0204    | OP_POP
-0205   58 OP_NIL
-0206    | OP_RETURN
+0190    | OP_GET_GLOBAL       7 'Status'
+0192    | OP_GET_VARIANT     26 'Created'
+0194    | OP_EQUAL
+0195    | OP_CALL             1
+0197    | OP_POP
+0198   57 OP_NIL
+0199    | OP_RETURN
 == installMethods ==
 0000    3 OP_GET_GLOBAL       0 'Color'
 0002    | OP_VARIANT          1 'Red'

@@ -9,6 +9,12 @@ impl Colour {
     }
 }
 
+impl Display for Colour {
+    fun toString(self): string {
+        if (self == Color::Red) "red" else "green"
+    }
+}
+
 fun main(): unit {
     let a: Colour = Colour::Red;
     @println(a);

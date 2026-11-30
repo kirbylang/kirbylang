@@ -1,8 +1,8 @@
-Color::Green
+green
 true
-Color::Blue
-Color::Blue
+blue
+blue
 [Color::Red, Color::Blue]
 true
-Color::Red
+red
 1

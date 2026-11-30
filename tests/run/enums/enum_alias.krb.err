@@ -1,38 +1,44 @@
 == <script> ==
-0000   17 OP_CLOSURE          1 <fn main>
+0000   23 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_STRUCT           2 'Color'
 0006    | OP_DEFINE_GLOBAL    2 'Color'
 0008    | OP_CLOSURE          3 <fn installMethods>
 0010    | OP_CALL             0
 0012    | OP_POP
-0013    6 OP_GET_GLOBAL       2 'Color'
-0015    9 OP_CLOSURE          5 <fn other>
-0017    | OP_METHOD           4 'other'
-0019   10 OP_POP
-0020   18 OP_NIL
-0021    | OP_RETURN
+0013   12 OP_GET_GLOBAL       2 'Color'
+0015   15 OP_CLOSURE          5 <fn toString>
+0017    | OP_TRAIT_METHOD     4 'toString'    6 'Display.toString'
+0020   16 OP_POP
+0021    6 OP_GET_GLOBAL       2 'Color'
+0023    9 OP_CLOSURE          8 <fn other>
+0025    | OP_METHOD           7 'other'
+0027   10 OP_POP
+0028   24 OP_NIL
+0029    | OP_RETURN
 == main ==
-0000   13 OP_GET_GLOBAL       0 'Color'
+0000   19 OP_GET_GLOBAL       0 'Color'
 0002    | OP_GET_VARIANT      1 'Red'
-0004   14 OP_GET_GLOBAL       2 '@println'
+0004   20 OP_GET_GLOBAL       2 '@println'
 0006    | OP_GET_LOCAL        1
-0008    | OP_CALL             1
-0010    | OP_POP
-0011   15 OP_GET_GLOBAL       2 '@println'
-0013    | OP_GET_LOCAL        1
-0015    | OP_INVOKE        (0 args)    3 'other'
-0018    | OP_CALL             1
-0020    | OP_POP
-0021   16 OP_GET_GLOBAL       2 '@println'
-0023    | OP_GET_LOCAL        1
-0025    | OP_GET_GLOBAL       0 'Color'
-0027    | OP_GET_VARIANT      1 'Red'
-0029    | OP_EQUAL
-0030    | OP_CALL             1
-0032    | OP_POP
-0033   17 OP_NIL
-0034    | OP_RETURN
+0008    | OP_INVOKE        (0 args)    3 'Display.toString'
+0011    | OP_CALL             1
+0013    | OP_POP
+0014   21 OP_GET_GLOBAL       2 '@println'
+0016    | OP_GET_LOCAL        1
+0018    | OP_INVOKE        (0 args)    4 'other'
+0021    | OP_INVOKE        (0 args)    3 'Display.toString'
+0024    | OP_CALL             1
+0026    | OP_POP
+0027   22 OP_GET_GLOBAL       2 '@println'
+0029    | OP_GET_LOCAL        1
+0031    | OP_GET_GLOBAL       0 'Color'
+0033    | OP_GET_VARIANT      1 'Red'
+0035    | OP_EQUAL
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   23 OP_NIL
+0040    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Color'
 0002    | OP_VARIANT          1 'Red'
@@ -47,6 +53,18 @@
 0002    | OP_GET_LOCAL        1
 0004    | OP_EQUAL
 0005    | OP_RETURN
+== toString ==
+0000   14 OP_GET_LOCAL        0
+0002    | OP_GET_GLOBAL       0 'Color'
+0004    | OP_GET_VARIANT      1 'Red'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 16
+0010    | OP_POP
+0011    | OP_CONSTANT         2 'red'
+0013    | OP_JUMP            13 -> 19
+0016    | OP_POP
+0017    | OP_CONSTANT         3 'green'
+0019    | OP_RETURN
 == other ==
 0000    8 OP_GET_LOCAL        0
 0002    | OP_GET_GLOBAL       0 'Color'

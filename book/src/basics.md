@@ -892,10 +892,14 @@ impl Color {
     pub fun isRed(self): bool = self == Color::Red;
 }
 
+impl Display for Color {
+    fun toString(self): string = if (self.isRed()) "red" else "green";
+}
+
 fun main(): unit {
     let color = Color::Red;
 
-    @println(color);                  // Color::Red
+    @println(color);                  // red
     @println(color == Color::Green);  // false
     @println(color.isRed());          // true
 }
@@ -904,6 +908,8 @@ fun main(): unit {
 `==` and `!=` work on every enum. An `impl Eq` replaces how they compare. An
 enum takes the same `impl` blocks as a struct, but a static method can't have
 the name of a variant.
+
+Printing or interpolating an enum needs `impl Display`.
 
 #### Variant Numbers
 

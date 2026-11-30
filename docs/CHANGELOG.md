@@ -23,7 +23,8 @@
 
 - **Breaking**: `enum` is a reserved word
 - Add enums, such as `enum Colors { Red, Green }`
-  - A variant is written `Colors::Red`, and prints as written
+  - A variant is written `Colors::Red`
+  - Printing or interpolating an enum needs `impl Display`
   - `==` and `!=` work without an `impl Eq`, which can still replace them
   - Enums take `impl` and `impl Trait for` blocks. A static method can't have a variant's name
   - New token: `TOKEN_COLON_COLON`

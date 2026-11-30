@@ -166,10 +166,14 @@ enum Color {
     Green,
 }
 
+impl Display for Color {
+    fun toString(self): string = if (self == Color::Red) "red" else "green";
+}
+
 fun main(): unit {
     let color: Color = Color::Red;
 
-    @println(color);                  // Color::Red
+    @println(color);                  // red
     @println(color == Color::Green);  // false
 }
 ```
@@ -190,9 +194,11 @@ impl Eq for Color {
 ```
 
 An enum takes `impl` and `impl Trait for` blocks the way a struct does. Other
-operators need their trait, and `@println` and interpolation use `Display` when
-the enum implements it. A static method can't have the name of a variant. An
+operators need their trait. A static method can't have the name of a variant. An
 instance method can.
+
+Printing an enum with `@print`, `@println`, `@eprint` or `@eprintln`, or
+interpolating it, needs `impl Display`.
 
 #### Variant Numbers
 

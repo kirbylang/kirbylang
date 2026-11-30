@@ -1,0 +1,21 @@
+// Printing an enum needs `impl Display`, the same as interpolating it
+enum Color { Red }
+
+type Colour = Color;
+
+fun pick(): Colour {
+    Color::Red
+}
+
+impl Color {
+    pub fun show(self): unit {
+        @println(self);
+    }
+}
+
+fun main(): unit {
+    @print(Color::Red);
+    @println(pick());
+    @eprint(Color::Red);
+    @eprintln(Color::Red);
+}

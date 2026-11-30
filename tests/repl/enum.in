@@ -1,6 +1,6 @@
 enum Color { Red, Green }
 let red = Color::Red;
-@println(red);
+@println(red == Color::Red);
 @println(red == Color::Green);
 impl Color { pub fun isRed(self): bool { self == Color::Red } }
 @println(red.isRed());

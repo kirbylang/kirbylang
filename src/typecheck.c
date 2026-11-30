@@ -2303,9 +2303,17 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
       for (int i = 0; i < c->argCount; i++) {
         Type *argType = typchkInfer(env, c->args[i]);
 
-        if (i == 0 && isPrintNative(name) &&
-            typeImplementsDisplay(env, argType))
+        if (i != 0 || !isPrintNative(name))
+          continue;
+
+        if (typeImplementsDisplay(env, argType)) {
           c->argUsesDisplay = true;
+        } else if (typeIsEnum(argType)) {
+          typchkErrorAtNodeFmt(c->args[i],
+                               "Can't print %s. An enum needs to implement "
+                               "Display to be printed.",
+                               typeToString(argType));
+        }
       }
 
       return NULL;
