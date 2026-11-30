@@ -1,0 +1,4 @@
+fun main(): unit {
+  let p: (u8, i64) = (1, 2);
+  @println(p == (300, 2));
+}

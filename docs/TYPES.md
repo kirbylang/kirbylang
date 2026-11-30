@@ -99,7 +99,9 @@ order. A tuple type can be used wherever a type can, including inside lists,
 arrays, structs, generics and type aliases.
 
 An expected tuple type is passed on to each item of a literal, so a number takes
-the type asked for.
+the type asked for. This reaches literals inside both branches of an `if`/`else`
+and a block's last value. A literal compared with another tuple, or in one branch
+of an `if`/`else`, takes the other side's item types, as plain numbers do.
 
 An item is read by its position, starting at 0, as in `pair.0`. A position the
 tuple doesn't have is an error when the program is compiled. A tuple can't be

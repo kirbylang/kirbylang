@@ -504,6 +504,9 @@ fun main(): unit {
 implement [`Eq`](#builtin-traits), so a tuple holding a list or an array can't
 be compared.
 
+Numbers in a tuple literal take the other side's types, so with
+`let p: (u8, i64) = (1, 2);` the comparison `p == (1, 2)` needs no suffix.
+
 ```kirby
 fun main(): unit {
     @println((1, "a") == (1, "a")); // true

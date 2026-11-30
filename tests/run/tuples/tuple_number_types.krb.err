@@ -1,0 +1,217 @@
+== <script> ==
+0000   31 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   32 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_TUPLE            2
+0006    3 OP_TRUE
+0007    6 OP_GET_GLOBAL       2 '@println'
+0009    | OP_GET_LOCAL        1
+0011    | OP_CONSTANT         0 '1'
+0013    | OP_CONSTANT         1 '2'
+0015    | OP_TUPLE            2
+0017    | OP_GET_LOCAL        4
+0019    | OP_GET_TUPLE_ITEM    0
+0021    | OP_GET_LOCAL        5
+0023    | OP_GET_TUPLE_ITEM    0
+0025    | OP_EQUAL
+0026    | OP_JUMP_IF_FALSE   26 -> 39
+0029    | OP_POP
+0030    | OP_GET_LOCAL        4
+0032    | OP_GET_TUPLE_ITEM    1
+0034    | OP_GET_LOCAL        5
+0036    | OP_GET_TUPLE_ITEM    1
+0038    | OP_EQUAL
+0039    | OP_CLOSE_BLOCK_EXPR    2
+0041    | OP_CALL             1
+0043    | OP_POP
+0044    7 OP_GET_GLOBAL       2 '@println'
+0046    | OP_CONSTANT         0 '1'
+0048    | OP_CONSTANT         1 '2'
+0050    | OP_TUPLE            2
+0052    | OP_GET_LOCAL        1
+0054    | OP_GET_LOCAL        4
+0056    | OP_GET_TUPLE_ITEM    0
+0058    | OP_GET_LOCAL        5
+0060    | OP_GET_TUPLE_ITEM    0
+0062    | OP_EQUAL
+0063    | OP_JUMP_IF_FALSE   63 -> 76
+0066    | OP_POP
+0067    | OP_GET_LOCAL        4
+0069    | OP_GET_TUPLE_ITEM    1
+0071    | OP_GET_LOCAL        5
+0073    | OP_GET_TUPLE_ITEM    1
+0075    | OP_EQUAL
+0076    | OP_CLOSE_BLOCK_EXPR    2
+0078    | OP_NOT
+0079    | OP_CALL             1
+0081    | OP_POP
+0082    8 OP_GET_GLOBAL       2 '@println'
+0084    | OP_GET_LOCAL        1
+0086    | OP_GET_LOCAL        2
+0088    | OP_JUMP_IF_FALSE   88 -> 103
+0091    | OP_POP
+0092    | OP_CONSTANT         0 '1'
+0094    | OP_CONSTANT         1 '2'
+0096    | OP_TUPLE            2
+0098    | OP_CLOSE_BLOCK_EXPR    0
+0100    | OP_JUMP           100 -> 112
+0103    | OP_POP
+0104    | OP_CONSTANT         3 '3'
+0106    | OP_CONSTANT         4 '4'
+0108    | OP_TUPLE            2
+0110    | OP_CLOSE_BLOCK_EXPR    0
+0112    | OP_GET_LOCAL        4
+0114    | OP_GET_TUPLE_ITEM    0
+0116    | OP_GET_LOCAL        5
+0118    | OP_GET_TUPLE_ITEM    0
+0120    | OP_EQUAL
+0121    | OP_JUMP_IF_FALSE  121 -> 134
+0124    | OP_POP
+0125    | OP_GET_LOCAL        4
+0127    | OP_GET_TUPLE_ITEM    1
+0129    | OP_GET_LOCAL        5
+0131    | OP_GET_TUPLE_ITEM    1
+0133    | OP_EQUAL
+0134    | OP_CLOSE_BLOCK_EXPR    2
+0136    | OP_CALL             1
+0138    | OP_POP
+0139   10 OP_CONSTANT         0 '1'
+0141    | OP_CONSTANT         5 '2.5'
+0143    | OP_TUPLE            2
+0145    | OP_CONSTANT         6 'a'
+0147    | OP_TUPLE            2
+0149   11 OP_GET_GLOBAL       2 '@println'
+0151    | OP_GET_LOCAL        3
+0153    | OP_CONSTANT         0 '1'
+0155    | OP_CONSTANT         5 '2.5'
+0157    | OP_TUPLE            2
+0159    | OP_CONSTANT         6 'a'
+0161    | OP_TUPLE            2
+0163    | OP_GET_LOCAL        5
+0165    | OP_GET_TUPLE_ITEM    0
+0167    | OP_GET_TUPLE_ITEM    0
+0169    | OP_GET_LOCAL        6
+0171    | OP_GET_TUPLE_ITEM    0
+0173    | OP_GET_TUPLE_ITEM    0
+0175    | OP_EQUAL
+0176    | OP_JUMP_IF_FALSE  176 -> 206
+0179    | OP_POP
+0180    | OP_GET_LOCAL        5
+0182    | OP_GET_TUPLE_ITEM    0
+0184    | OP_GET_TUPLE_ITEM    1
+0186    | OP_GET_LOCAL        6
+0188    | OP_GET_TUPLE_ITEM    0
+0190    | OP_GET_TUPLE_ITEM    1
+0192    | OP_EQUAL
+0193    | OP_JUMP_IF_FALSE  193 -> 206
+0196    | OP_POP
+0197    | OP_GET_LOCAL        5
+0199    | OP_GET_TUPLE_ITEM    1
+0201    | OP_GET_LOCAL        6
+0203    | OP_GET_TUPLE_ITEM    1
+0205    | OP_EQUAL
+0206    | OP_CLOSE_BLOCK_EXPR    2
+0208    | OP_CALL             1
+0210    | OP_POP
+0211   14 OP_CONSTANT         0 '1'
+0213   15 OP_CONSTANT         7 '0.5'
+0215   16 OP_GET_GLOBAL       2 '@println'
+0217    | OP_CONSTANT         0 '1'
+0219    | OP_GET_LOCAL        5
+0221    | OP_TUPLE            2
+0223    | OP_GET_LOCAL        4
+0225    | OP_CONSTANT         7 '0.5'
+0227    | OP_TUPLE            2
+0229    | OP_GET_LOCAL        7
+0231    | OP_GET_TUPLE_ITEM    0
+0233    | OP_GET_LOCAL        8
+0235    | OP_GET_TUPLE_ITEM    0
+0237    | OP_EQUAL
+0238    | OP_JUMP_IF_FALSE  238 -> 251
+0241    | OP_POP
+0242    | OP_GET_LOCAL        7
+0244    | OP_GET_TUPLE_ITEM    1
+0246    | OP_GET_LOCAL        8
+0248    | OP_GET_TUPLE_ITEM    1
+0250    | OP_EQUAL
+0251    | OP_CLOSE_BLOCK_EXPR    2
+0253    | OP_CALL             1
+0255    | OP_POP
+0256   19 OP_GET_LOCAL        2
+0258    | OP_JUMP_IF_FALSE  258 -> 273
+0261    | OP_POP
+0262    | OP_CONSTANT         8 '200'
+0264    | OP_CONSTANT         1 '2'
+0266    | OP_TUPLE            2
+0268    | OP_CLOSE_BLOCK_EXPR    0
+0270    | OP_JUMP           270 -> 282
+0273    | OP_POP
+0274    | OP_CONSTANT         3 '3'
+0276    | OP_CONSTANT         4 '4'
+0278    | OP_TUPLE            2
+0280    | OP_CLOSE_BLOCK_EXPR    0
+0282   20 OP_GET_GLOBAL       2 '@println'
+0284    | OP_GET_LOCAL        6
+0286    | OP_CALL             1
+0288    | OP_POP
+0289   22 OP_CONSTANT         9 '7'
+0291    | OP_CONSTANT        10 '8'
+0293    | OP_TUPLE            2
+0295    | OP_CLOSE_BLOCK_EXPR    0
+0297   23 OP_GET_GLOBAL       2 '@println'
+0299    | OP_GET_LOCAL        7
+0301    | OP_GET_TUPLE_ITEM    0
+0303    | OP_CONSTANT        11 '2'
+0305    | OP_DIVIDE
+0306    | OP_CALL             1
+0308    | OP_POP
+0309   26 OP_GET_LOCAL        2
+0311    | OP_JUMP_IF_FALSE  311 -> 326
+0314    | OP_POP
+0315    | OP_CONSTANT        12 '5'
+0317    | OP_CONSTANT        13 '6'
+0319    | OP_TUPLE            2
+0321    | OP_CLOSE_BLOCK_EXPR    0
+0323    | OP_JUMP           323 -> 331
+0326    | OP_POP
+0327    | OP_GET_LOCAL        1
+0329    | OP_CLOSE_BLOCK_EXPR    0
+0331   27 OP_GET_GLOBAL       2 '@println'
+0333    | OP_GET_LOCAL        8
+0335    | OP_GET_LOCAL        1
+0337    | OP_GET_LOCAL       10
+0339    | OP_GET_TUPLE_ITEM    0
+0341    | OP_GET_LOCAL       11
+0343    | OP_GET_TUPLE_ITEM    0
+0345    | OP_EQUAL
+0346    | OP_JUMP_IF_FALSE  346 -> 359
+0349    | OP_POP
+0350    | OP_GET_LOCAL       10
+0352    | OP_GET_TUPLE_ITEM    1
+0354    | OP_GET_LOCAL       11
+0356    | OP_GET_TUPLE_ITEM    1
+0358    | OP_EQUAL
+0359    | OP_CLOSE_BLOCK_EXPR    2
+0361    | OP_CALL             1
+0363    | OP_POP
+0364   29 OP_GET_LOCAL        2
+0366    | OP_JUMP_IF_FALSE  366 -> 377
+0369    | OP_POP
+0370    | OP_GET_LOCAL        1
+0372    | OP_CLOSE_BLOCK_EXPR    0
+0374    | OP_JUMP           374 -> 386
+0377    | OP_POP
+0378    | OP_CONSTANT        12 '5'
+0380    | OP_CONSTANT        13 '6'
+0382    | OP_TUPLE            2
+0384    | OP_CLOSE_BLOCK_EXPR    0
+0386   30 OP_GET_GLOBAL       2 '@println'
+0388    | OP_GET_LOCAL        9
+0390    | OP_CALL             1
+0392    | OP_POP
+0393   31 OP_NIL
+0394    | OP_RETURN

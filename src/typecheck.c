@@ -1213,12 +1213,68 @@ static bool typchkIsConcreteNumberType(Type *type) {
          type->as.number.kind != NUMBER_KIND_COUNT;
 }
 
+typedef bool (*TupleItemVisitor)(AstNode *item, int position, void *context);
+
+// Calls `visit` on each item of every tuple literal with `count` items that a
+// value comes from. Returns false if any call did.
+static bool typchkVisitTupleSourceItems(AstNode *node, int count,
+                                        TupleItemVisitor visit, void *context) {
+  if (node == NULL)
+    return true;
+
+  switch (node->kind) {
+  case NODE_TUPLE: {
+    if (node->as.tuple.count != count)
+      return true;
+
+    bool ok = true;
+
+    for (int i = 0; i < count; i++) {
+      if (!visit(node->as.tuple.items[i], i, context))
+        ok = false;
+    }
+
+    return ok;
+  }
+  case NODE_GROUPING:
+    return typchkVisitTupleSourceItems(node->as.grouping.inner, count, visit,
+                                       context);
+  case NODE_IF: {
+    bool thenOk = typchkVisitTupleSourceItems(node->as.if_.thenBranch, count,
+                                              visit, context);
+    bool elseOk = typchkVisitTupleSourceItems(node->as.if_.elseBranch, count,
+                                              visit, context);
+    return thenOk && elseOk;
+  }
+  case NODE_BLOCK:
+    return typchkVisitTupleSourceItems(node->as.block.value, count, visit,
+                                       context);
+  default:
+    return true;
+  }
+}
+
+static bool typchkApplyExpectedNumberType(AstNode *node, Type *expected);
+
+static bool typchkApplyExpectedTupleItemType(AstNode *item, int position,
+                                             void *context) {
+  Type *expected = (Type *)context;
+  return typchkApplyExpectedNumberType(item,
+                                       expected->as.tuple.itemTypes[position]);
+}
+
 // Gives the number literals in a value the number type expected of the value,
 // so `let byte: u8 = 65;` needs no suffix and `let half: f64 = 7 / 2;` is 3.5.
 // Arithmetic changes only when every number in it is a literal that fits, so
 // a variable always keeps its own type. Plain integer arithmetic that can't
-// be the expected type is reported. Returns false after reporting.
+// be the expected type is reported. An expected tuple type does the same for
+// each item of a tuple literal. Returns false after reporting.
 static bool typchkApplyExpectedNumberType(AstNode *node, Type *expected) {
+  if (node != NULL && expected != NULL && expected->kind == TYPE_TUPLE)
+    return typchkVisitTupleSourceItems(node, expected->as.tuple.count,
+                                       typchkApplyExpectedTupleItemType,
+                                       expected);
+
   if (node == NULL || !typchkIsConcreteNumberType(expected))
     return true;
 
@@ -1355,14 +1411,15 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
 // that type is stored in `actualOut`, otherwise `actualOut` is left alone.
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
                             Type **actualOut) {
+  // A tuple literal gives each item its expected type as it is checked
+  if (node->kind == NODE_TUPLE && expected != NULL)
+    return typchkCheckTuple(env, node, expected);
+
   if (!typchkApplyExpectedNumberType(node, expected))
     return false;
 
   if (node->kind == NODE_FUNCTION && node->as.function.isLambda)
     return typchkCheckOrInferLambda(env, node, expected) != NULL;
-
-  if (node->kind == NODE_TUPLE && expected != NULL)
-    return typchkCheckTuple(env, node, expected);
 
   if (node->kind == NODE_ARRAY && expected != NULL) {
     if (expected->kind != TYPE_LIST && expected->kind != TYPE_ARRAY) {
@@ -1496,18 +1553,52 @@ static Type *typchkInferLiteral(AstNode *node) {
   return NULL; // unreachable
 }
 
+typedef struct {
+  TypeEnv *env;
+  Type *type;
+  Type *otherType;
+  bool hasLiteral;
+} TuplePairing;
+
+static bool typchkPairNumberType(TypeEnv *env, AstNode *value, Type **type,
+                                 Type *otherType);
+
+static bool typchkPairTupleItem(AstNode *item, int position, void *context) {
+  TuplePairing *pairing = (TuplePairing *)context;
+  Type *itemType = pairing->type->as.tuple.itemTypes[position];
+  pairing->hasLiteral = true;
+
+  return typchkPairNumberType(pairing->env, item, &itemType,
+                              pairing->otherType->as.tuple.itemTypes[position]);
+}
+
 // A plain integer value next to a number of another type takes that type, so
-// `byte + 1` needs no suffix. Used for both sides of an operator and both
-// branches of an if/else. Returns false after reporting a literal that can't
-// be the other type.
+// `byte + 1` needs no suffix. Tuples of the same length do this item by item.
+// Used for both sides of an operator and both branches of an if/else. Returns
+// false after reporting a literal that can't be the other type.
 static bool typchkPairNumberType(TypeEnv *env, AstNode *value, Type **type,
                                  Type *otherType) {
-  if (!typeIsNumber(otherType) || !typeIsNumber(*type) ||
-      typesEqual(*type, otherType) || !typchkHasPlainIntegerSource(value))
+  if (*type == NULL || otherType == NULL || typesEqual(*type, otherType))
     return true;
 
-  if (!typchkApplyExpectedNumberType(value, otherType))
-    return false;
+  if ((*type)->kind == TYPE_TUPLE && otherType->kind == TYPE_TUPLE &&
+      (*type)->as.tuple.count == otherType->as.tuple.count) {
+    TuplePairing pairing = {env, *type, otherType, false};
+
+    if (!typchkVisitTupleSourceItems(value, otherType->as.tuple.count,
+                                     typchkPairTupleItem, &pairing))
+      return false;
+
+    if (!pairing.hasLiteral)
+      return true;
+  } else {
+    if (!typeIsNumber(otherType) || !typeIsNumber(*type) ||
+        !typchkHasPlainIntegerSource(value))
+      return true;
+
+    if (!typchkApplyExpectedNumberType(value, otherType))
+      return false;
+  }
 
   *type = typchkInfer(env, value);
   return *type != NULL;
