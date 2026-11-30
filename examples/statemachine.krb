@@ -1,0 +1,60 @@
+#!/usr/bin/env krb run
+
+enum State {
+    Red,
+    Yellow,
+    Green,
+    Error
+}
+
+enum Event {
+    TimerExpired
+}
+
+struct Stoplight {
+    var state: State;
+}
+
+impl Stoplight {
+    pub fun get_state(self): State = self.state;
+
+    pub fun emit(self, event: Event): unit {
+        if (event == Event::TimerExpired) {
+            let next_state =
+                if (self.state == State::Red) State::Green
+                else if (self.state == State::Green) State::Yellow
+                else if (self.state == State::Yellow) State::Red
+                else State::Error;
+
+            self.state = next_state;
+        }
+
+        self.state = State::Error;
+    }
+}
+
+impl Default for Stoplight {
+    fun default(): Self = Self { state: State::Red };
+}
+
+fun main(): unit {
+    let stoplight = Stoplight.default();
+
+    @assert(stoplight.get_state() == State::Red,
+        "Starting state should be red");
+
+    stoplight.emit(Event::TimerExpired);
+
+    @assert(stoplight.get_state() == State::Green,
+        "Next state should be green");
+
+    stoplight.emit(Event::TimerExpired);
+
+    @assert(stoplight.get_state() == State::Yellow,
+        "Next state should be yellow");
+
+    stoplight.emit(Event::TimerExpired);
+
+    @assert(stoplight.get_state() == State::Red,
+        "Next state should be red");
+}
