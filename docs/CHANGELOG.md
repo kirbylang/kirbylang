@@ -22,6 +22,7 @@
 ## Next
 
 - **Breaking**: `enum` is a reserved word
+- **Breaking**: `@print`, `@println`, `@eprint` and `@eprintln` only take a value whose type implements `Display`, or a list or array of such values. Printing a function, a struct or enum without `impl Display`, or a type parameter without a `Display` bound is a compile error
 - Add enums, such as `enum Colors { Red, Green }`
   - A variant is written `Colors::Red`
   - Printing or interpolating an enum needs `impl Display`

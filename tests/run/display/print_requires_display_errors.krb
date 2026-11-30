@@ -1,0 +1,29 @@
+// Only a value whose type implements Display can be printed, and a list or
+// array only when its items do
+struct Plain {}
+
+enum Color { Red }
+
+fun show[T](value: T): unit {
+    @println(value);
+}
+
+fun showAll[T](values: [T]): unit {
+    @println(values);
+}
+
+fun nothing(): unit {}
+
+fun main(): unit {
+    @println(Plain {});
+    @print(nothing);
+
+    let colors: [Color] = [Color::Red];
+    @println(colors);
+
+    let nested: [[Plain]] = [[Plain {}]];
+    @eprint(nested);
+
+    let fixed: [Plain; 1] = [Plain {}];
+    @eprintln(fixed);
+}

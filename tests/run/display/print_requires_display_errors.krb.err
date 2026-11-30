@@ -1,0 +1,7 @@
+[line 8] Error: Can't print T, as it doesn't implement Display.
+[line 12] Error: Can't print [T], as T doesn't implement Display.
+[line 18] Error: Can't print Plain, as it doesn't implement Display.
+[line 19] Error: Can't print fun () => unit, as it doesn't implement Display.
+[line 22] Error: Can't print [Color], as Color doesn't implement Display.
+[line 25] Error: Can't print [[Plain]], as Plain doesn't implement Display.
+[line 28] Error: Can't print [Plain; 1], as Plain doesn't implement Display.

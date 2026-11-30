@@ -1,0 +1,88 @@
+== <script> ==
+0000   12 OP_CLOSURE          1 <fn show>
+0002    | OP_DEFINE_GLOBAL    0 'show'
+0004   27 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Name'
+0010    | OP_DEFINE_GLOBAL    4 'Name'
+0012    | OP_GET_GLOBAL       4 'Name'
+0014    | OP_POP
+0015    4 OP_GET_GLOBAL       4 'Name'
+0017    5 OP_CLOSURE          6 <fn toString>
+0019    | OP_TRAIT_METHOD     5 'toString'    7 'Display.toString'
+0022    6 OP_POP
+0023   28 OP_NIL
+0024    | OP_RETURN
+== show ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_LOCAL        1
+0004    | OP_INVOKE        (0 args)    1 'Display.toString'
+0007    | OP_CALL             1
+0009    | OP_POP
+0010   10 OP_GET_GLOBAL       0 '@println'
+0012    | OP_GET_GLOBAL       2 'list.len'
+0014    | OP_GET_LOCAL        2
+0016    | OP_CALL             1
+0018    | OP_CALL             1
+0020    | OP_POP
+0021   11 OP_GET_GLOBAL       0 '@println'
+0023    | OP_GET_LOCAL        2
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   12 OP_NIL
+0029    | OP_RETURN
+== main ==
+0000   15 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_LIST             2
+0006   16 OP_CONSTANT         2 'a'
+0008    | OP_LIST             1
+0010    | OP_CONSTANT         3 'b'
+0012    | OP_LIST             1
+0014    | OP_LIST             2
+0016   17 OP_LIST             0
+0018   19 OP_GET_GLOBAL       4 '@println'
+0020    | OP_GET_LOCAL        1
+0022    | OP_CALL             1
+0024    | OP_POP
+0025   20 OP_GET_GLOBAL       4 '@println'
+0027    | OP_GET_LOCAL        2
+0029    | OP_CALL             1
+0031    | OP_POP
+0032   21 OP_GET_GLOBAL       4 '@println'
+0034    | OP_GET_LOCAL        3
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   22 OP_GET_GLOBAL       4 '@println'
+0041    | OP_CONSTANT         5 '1.5'
+0043    | OP_CONSTANT         6 '2.5'
+0045    | OP_ARRAY            2
+0047    | OP_CALL             1
+0049    | OP_POP
+0050   23 OP_GET_GLOBAL       4 '@println'
+0052    | OP_NIL
+0053    | OP_NIL
+0054    | OP_ARRAY            2
+0056    | OP_CALL             1
+0058    | OP_POP
+0059   24 OP_GET_GLOBAL       4 '@println'
+0061    | OP_NIL
+0062    | OP_CALL             1
+0064    | OP_POP
+0065   25 OP_GET_GLOBAL       4 '@println'
+0067    | OP_NIL
+0068    | OP_CALL             1
+0070    | OP_POP
+0071   26 OP_GET_GLOBAL       7 'show'
+0073    | OP_GET_GLOBAL       8 'Name'
+0075    | OP_STRUCT_INIT      0
+0077    | OP_GET_GLOBAL       8 'Name'
+0079    | OP_STRUCT_INIT      0
+0081    | OP_LIST             1
+0083    | OP_CALL             2
+0085    | OP_POP
+0086   27 OP_NIL
+0087    | OP_RETURN
+== toString ==
+0000    5 OP_CONSTANT         0 'name'
+0002    | OP_RETURN

@@ -1,60 +1,60 @@
 fun main(): unit { var fn1 = fun () {};
-@println(fn1);
+@println(fn1());
 
 var fn2 = fun () {};
-@println(fn2);
+@println(fn2());
 
 var fn3 = fun () {};
-@println(fn3);
+@println(fn3());
 
 var fn4 = fun () {};
-@println(fn4);
+@println(fn4());
 
 var fn5 = fun () {};
-@println(fn5);
+@println(fn5());
 
 var fn6 = fun () {};
-@println(fn6);
+@println(fn6());
 
 var fn7 = fun () {};
-@println(fn7);
+@println(fn7());
 
 var fn8 = fun () {};
-@println(fn8);
+@println(fn8());
 
 var fn9 = fun () {};
-@println(fn9);
+@println(fn9());
 
 var fn10 = fun () {};
-@println(fn10);
+@println(fn10());
 
 var fn11 = fun () {};
-@println(fn11);
+@println(fn11());
 
 var fn12 = fun () {};
-@println(fn12);
+@println(fn12());
 
 var fn13 = fun () {};
-@println(fn13);
+@println(fn13());
 
 var fn14 = fun () {};
-@println(fn14);
+@println(fn14());
 
 var fn15 = fun () {};
-@println(fn15);
+@println(fn15());
 
 var fn16 = fun () {};
-@println(fn16);
+@println(fn16());
 
 var fn17 = fun () {};
-@println(fn17);
+@println(fn17());
 
 var fn18 = fun () {};
-@println(fn18);
+@println(fn18());
 
 var fn19 = fun () {};
-@println(fn19);
+@println(fn19());
 
 var fn20 = fun () {};
-@println(fn20); }
+@println(fn20()); }
 

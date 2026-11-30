@@ -27,7 +27,6 @@ fun main(): unit {
     let len = text.len;
     text = "abcd";
     @println(len());
-    @println(len);
     @println(@typeof(len));
 
     // The receiver is worked out once, when the method is taken

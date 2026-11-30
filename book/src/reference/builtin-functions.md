@@ -446,11 +446,20 @@ fun main(): unit {
 
 ## IO
 
+The print functions take a value whose type implements
+[`Display`](../basics.md#traits). Every primitive type does, and a struct or an
+enum does with an `impl Display`, whose `toString()` is what gets written. A
+list or array is accepted when its items implement `Display`, and its items are
+written without calling their `toString()`. Anything else is a compile error,
+such as a function, a generic struct, or a type parameter with no `Display`
+bound. A print function that is stored in a variable or passed to a function
+doesn't check its value.
+
 ### stdout
 
 #### `@print`
 
-Write a value to stdout without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout without a newline.
 
 ```kirby
 fun main(): unit {
@@ -461,7 +470,7 @@ fun main(): unit {
 
 #### `@println`
 
-Write a value to stdout, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout, followed by a newline.
 
 ```kirby
 fun main(): unit {
@@ -474,7 +483,7 @@ fun main(): unit {
 
 #### `@eprint`
 
-Write a value to stderr without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr without a newline.
 
 ```kirby
 fun main(): unit {
@@ -484,7 +493,7 @@ fun main(): unit {
 
 #### `@eprintln`
 
-Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr, followed by a newline.
 
 ```kirby
 fun main(): unit {

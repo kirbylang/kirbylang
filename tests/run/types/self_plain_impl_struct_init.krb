@@ -4,5 +4,9 @@ impl Struct {
     pub fun new(): Self = Self {};
 }
 
+impl Display for Struct {
+    fun toString(self): string = "a Struct";
+}
+
 fun main(): unit { var s = Struct.new();
 @println(s); }

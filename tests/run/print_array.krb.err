@@ -1,7 +1,7 @@
 == <script> ==
-0000    7 OP_CLOSURE          1 <fn main>
+0000    6 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    8 OP_NIL
+0004    7 OP_NIL
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
@@ -29,15 +29,10 @@
 0038    | OP_ARRAY            1
 0040    | OP_CALL             1
 0042    | OP_POP
-0043    5 OP_GET_GLOBAL       0 '@println'
-0045    | OP_GET_GLOBAL       7 '@version'
-0047    | OP_ARRAY            1
+0043    5 OP_LIST             0
+0045    6 OP_GET_GLOBAL       0 '@println'
+0047    | OP_GET_LOCAL        1
 0049    | OP_CALL             1
 0051    | OP_POP
-0052    6 OP_LIST             0
-0054    7 OP_GET_GLOBAL       0 '@println'
-0056    | OP_GET_LOCAL        1
-0058    | OP_CALL             1
-0060    | OP_POP
-0061    | OP_NIL
-0062    | OP_RETURN
+0052    | OP_NIL
+0053    | OP_RETURN

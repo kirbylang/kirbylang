@@ -7,5 +7,6 @@ impl Struct {
 
 var instance = Struct {};
 
-fun main(): unit { @println(instance.hello);
-@println(instance.world); }
+fun main(): unit { let hello = instance.hello;
+@println(hello());
+@println(instance.world()); }

@@ -603,8 +603,9 @@ enum Big {
 }
 
 fun main(): unit {
-    // A list prints its variants as they are written
-    @println([Big::V0, Big::V199, Big::V200, Big::V599]);
+    let variants = [Big::V0, Big::V199, Big::V200, Big::V599];
+    @println(variants.contains(Big::V200));
+    @println(variants.contains(Big::V201));
     @println(Big::V599 == Big::V599);
     @println(Big::V0 == Big::V200);
 }

@@ -10,6 +10,10 @@ impl Struct {
     }
 }
 
+impl Display for Struct {
+    fun toString(self): string = "a Struct";
+}
+
 var instance = Struct {};
 
 fun main(): unit { var closure = instance.printSelf();

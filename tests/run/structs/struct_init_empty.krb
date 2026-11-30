@@ -1,5 +1,9 @@
 struct Struct {}
 
+impl Display for Struct {
+    fun toString(self): string = "a Struct";
+}
+
 var instance = Struct {};
 
 fun main(): unit { @println(instance); }

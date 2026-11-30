@@ -8,6 +8,6 @@ impl Greeter {
 
 var greeter = Greeter {};
 
-fun main(): unit { @println(greeter.greet);
+fun main(): unit { let greet = greeter.greet;
 
-greeter.greet("World"); }
+greet("World"); }
