@@ -1,42 +1,5 @@
 #!/usr/bin/env krb run
 
-enum State {
-    Red,
-    Yellow,
-    Green,
-    Error
-}
-
-enum Event {
-    TimerExpired
-}
-
-struct Stoplight {
-    var state: State;
-}
-
-impl Stoplight {
-    pub fun get_state(self): State = self.state;
-
-    pub fun emit(self, event: Event): unit {
-        if (event == Event::TimerExpired) {
-            let next_state =
-                if (self.state == State::Red) State::Green
-                else if (self.state == State::Green) State::Yellow
-                else if (self.state == State::Yellow) State::Red
-                else State::Error;
-
-            self.state = next_state;
-        }
-
-        self.state = State::Error;
-    }
-}
-
-impl Default for Stoplight {
-    fun default(): Self = Self { state: State::Red };
-}
-
 fun main(): unit {
     let stoplight = Stoplight.default();
 
@@ -57,4 +20,88 @@ fun main(): unit {
 
     @assert(stoplight.get_state() == State::Red,
         "Next state should be red");
+}
+
+struct Stoplight {
+    var state: State;
+    let transitions: [Transition];
+}
+
+impl Stoplight {
+    pub fun get_state(self): State = self.state;
+
+    pub fun emit(self, event: Event): unit {
+        let transition = list_find(
+            self.transitions, 
+            fun (transition: Transition): bool {
+                transition.test(event, self.state)
+            }
+        );
+
+        self.state = transition.to;
+    }
+}
+
+impl Default for Stoplight {
+    fun default(): Self = Self {
+        state: State::Red,
+        transitions: [
+            Transition.new(Event::TimerExpired, State::Red, State::Green),
+            Transition.new(Event::TimerExpired, State::Green, State::Yellow),
+            Transition.new(Event::TimerExpired, State::Yellow, State::Red)
+        ]
+    };
+}
+
+enum State {
+    Red,
+    Yellow,
+    Green
+}
+
+enum Event {
+    TimerExpired
+}
+
+struct Transition {
+    pub let on: Event;
+    pub let from: State;
+    pub let to: State;
+}
+
+impl Transition {
+    // Create a new transition
+    pub fun new(on: Event, from: State, to: State): Self = Self {
+        on: on,
+        from: from,
+        to: to
+    };
+
+    // Tests if this transition would apply
+    pub fun test(self, on: Event, from: State): bool =
+        self.on == on and self.from == from;
+}
+
+fun list_find[T](list: [T], filter: fun (T) => bool): T {
+    let filtered = list_filter(list, filter);
+
+    @assert(!list.isEmpty(), "Expected filtered list to have one or more items");
+
+    filtered[0]
+}
+
+fun list_filter[T](list: [T], filter: fun (T) => bool): [T] {
+    let results: [T] = [];
+
+    for (var i = 0; i < list.len(); i = i + 1) {
+        let item = list[i];
+
+        let passes = filter(item);
+
+        if (passes) {
+            results.push(item);
+        }
+    }
+
+    results
 }
