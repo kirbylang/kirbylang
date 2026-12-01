@@ -9,7 +9,7 @@ The owner makes the decisions. Your job is to make each one easy to make well.
 
 ## 1. Prepare
 
-- Read the proposal, `ROADMAP.md`, related proposals and any decision records.
+- Read the proposal, `ROADMAP.md` and related proposals.
 - Check what Kirby does today by running programs. Search tests and docs before
   saying the language has no rule for something.
 - List the open questions, plus any the proposal misses. Order them so that
@@ -56,6 +56,5 @@ If an answer conflicts with an earlier one, point it out before recording it.
 ## 5. Update the proposals
 
 Use the `kirby-proposal` skill. Mark questions answered, update the design and
-test list to match, and update every affected proposal and the roadmap. If a
-choice affects more than one proposal and the repo keeps decision records, offer
-to write one. Deliver the changes as a patch.
+test list to match, and update every affected proposal and the roadmap. Deliver
+the changes as a patch.

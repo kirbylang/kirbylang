@@ -43,7 +43,8 @@ Review every changed snapshot. Never run a bare `just test-update`.
 
 ## Deliver
 
-- Never push. Commit only in your own clone, to separate one patch from the next.
+- Never push in cloud or chat sessions (see `AGENTS.md`). Commit only in your
+  own scratch clone, to separate one patch from the next.
 - Make each patch with `git diff` between those commits, including new files.
 - On a clean checkout of the base, run `git apply --check` and apply the patches
   in order.

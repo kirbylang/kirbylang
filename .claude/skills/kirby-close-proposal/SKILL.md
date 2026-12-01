@@ -36,7 +36,7 @@ point it out instead of silently rewriting the answer.
   that were waiting on them to `Ready` when everything they need is done, and
   check the graph, current focus and closed list.
 - `proposals/README.md`: move a closed proposal to the closed list.
-- Search all proposals and decision records for its features, syntax and links.
+- Search all proposals for its features, syntax and links.
   Statements such as "does not exist yet" are now wrong.
 - Check relative links and anchors in changed files.
 
