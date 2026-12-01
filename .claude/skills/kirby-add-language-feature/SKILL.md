@@ -58,6 +58,11 @@ countOperand, perCount}`. The compiler uses it to track stack height, so
    - `src/vm.c`: the `case OP_*` in the run loop.
    - `book/src/reference/opcodes.md`.
 
+   Give an instruction a fixed length if you can. `opInfos` can't describe one
+   whose length varies, such as `OP_CLOSURE`. That needs its own case in
+   `countEmittedCode` in `src/compiler.c`, which finds where the next
+   instruction starts, as well as in `src/debug.c` and `src/vm.c`.
+
 7. **Runtime** – `src/vm.c`, `src/number_ops.c`, `src/object.c`, `src/value.c`.
    Use `runtimeError(vm, ...)` for errors (exit `70`). Protect new heap objects
    from the GC while you allocate again.
