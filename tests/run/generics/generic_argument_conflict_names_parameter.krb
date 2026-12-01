@@ -26,7 +26,7 @@ fun main(): unit {
   // Error: `T` is a tuple type
   two_values((1, 2), "x");
 
-  // Error, usual message: the parameter is `[T]`, not just `T`
+  // Error: `T` is inside the parameter type, as in `[T]`
   value_then_list(1, ["a"]);
 
   // Error, usual message: no generic parameter is involved

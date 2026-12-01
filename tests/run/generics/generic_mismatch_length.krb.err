@@ -1,0 +1,3 @@
+[line 10] Error: Expected [i64; 2], got an array literal with 3 items. 'N' was already set to 2.
+[line 12] Error: Expected [i64; 2], got [i64; 3]. 'N' was already set to 2.
+[line 14] Error: Expected [i64; 1], got an array literal with 2 items. 'T' was already set to [i64; 1].

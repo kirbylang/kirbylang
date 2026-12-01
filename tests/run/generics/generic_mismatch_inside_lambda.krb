@@ -1,0 +1,31 @@
+// When an earlier value has filled in `T`, a mismatch in a lambda or function
+// value says what `T` was set to. Each line marked "Error" reports once.
+
+fun apply[T](value: T, f: fun (T) => T): unit {}
+fun produce[T](value: T, f: fun () => T): unit {}
+fun same[T](a: T, b: T): unit {}
+
+fun describe[U](value: U): string {
+  "value"
+}
+
+fun shout(text: string): string {
+  text
+}
+
+fun main(): unit {
+  // Error: the value of the lambda's body
+  apply(1, fun (x) { "a" });
+  // Error: the value of a `return`
+  apply(1, fun (x) { return "a"; });
+  // Error: a lambda with no parameters
+  produce(1, fun () { "a" });
+  // Error: the lambda writes other types
+  apply(1, fun (x: string): string { x });
+  // Error: a lambda given where `T` is a number
+  same(1, fun () { 1 });
+  // Error: a function
+  apply(1, shout);
+  // Error: a generic function
+  apply(1, describe);
+}

@@ -80,4 +80,8 @@ bool typchkCheckStdlib(AstNode **program, int count);
 bool typchkHadError(void);
 void typchkResetError(void);
 
+// For tests: how many "already set to" sentences have been created since the
+// program started
+int typchkExplanationCount(void);
+
 #endif

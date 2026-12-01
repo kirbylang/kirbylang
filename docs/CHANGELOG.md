@@ -20,6 +20,7 @@
 
 ## Next
 
+- A type mismatch caused by an earlier value filling a generic parameter or array length says what it was set to, such as `Expected i64, got string. 'T' was already set to i64.` or `Expected [i64; 3], got [i64; 2]. 'N' was already set to 3.` This includes mismatches inside literals and lambdas
 - Fix long type error messages being cut off after 255 characters
 - Fix a lambda being accepted where its written parameter or return types don't match the expected function type
 - Fix a value being accepted when it gave one generic parameter two types, such as an `(i64, string)` passed as `(T, T)`

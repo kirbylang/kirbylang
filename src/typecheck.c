@@ -12,6 +12,22 @@
 
 static bool hadError = false;
 
+// Why a value is expected to have a type, said after a mismatch. A value with
+// no reason has both fields NULL.
+typedef struct {
+  // The expected type as declared, which still names generic parameters that
+  // earlier values filled in, or NULL
+  Type *declared;
+  // What `declared` is expected to be with those filled in, or NULL
+  Type *expected;
+} Reason;
+
+static const Reason NO_REASON = {NULL, NULL};
+
+static int explanationCount = 0;
+
+int typchkExplanationCount(void) { return explanationCount; }
+
 void typchkErrorAtToken(Token *token, const char *message) {
   hadError = true;
   fprintf(stderr, "[line %d] Error", token->line);
@@ -69,6 +85,167 @@ static const char *typchkMismatchName(Type *type) {
   char *result = (char *)typesAllocRaw(size);
   snprintf(result, size, "%s%s", prefix, name);
   return result;
+}
+
+static const char *typchkFormat(const char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  char *message = typchkFormatArgs(fmt, args);
+  va_end(args);
+  return message;
+}
+
+// Whether a declared type is a generic parameter that `expected` fills in
+static bool typchkIsFilledParameter(const Type *declared,
+                                    const Type *expected) {
+  return declared != NULL && declared->kind == TYPE_GENERIC_PARAM &&
+         !declared->as.genericParam.isOpaque && expected != NULL &&
+         !(expected->kind == TYPE_GENERIC_PARAM &&
+           !expected->as.genericParam.isOpaque);
+}
+
+static const char *typchkFilledSentence(const Type *declared, Type *expected) {
+  InternedName name = declared->as.genericParam.name;
+  explanationCount++;
+
+  return typchkFormat("'%.*s' was already set to %s.", name.length,
+                      internedNameChars(name), typchkMismatchName(expected));
+}
+
+// The reason for a part of a value, such as a tuple item. When a parameter
+// filled in the whole value, that covers its parts too.
+static Reason typchkReasonPart(Reason reason, Type *declaredPart,
+                               Type *expectedPart) {
+  if (typchkIsFilledParameter(reason.declared, reason.expected))
+    return reason;
+
+  return (Reason){declaredPart, expectedPart};
+}
+
+// Whether an array's declared length is a parameter that `expected` fills in
+static bool typchkIsFilledLength(const Type *declared, const Type *expected) {
+  if (declared == NULL || declared->kind != TYPE_ARRAY || expected == NULL ||
+      expected->kind != TYPE_ARRAY || expected->as.array.lengthParam != NULL)
+    return false;
+
+  Type *param = declared->as.array.lengthParam;
+
+  return param != NULL && !param->as.genericParam.isOpaque;
+}
+
+static const char *typchkFilledLengthSentence(const Type *declared,
+                                              const Type *expected) {
+  InternedName name = declared->as.array.lengthParam->as.genericParam.name;
+  explanationCount++;
+
+  return typchkFormat("'%.*s' was already set to %d.", name.length,
+                      internedNameChars(name), expected->as.array.length);
+}
+
+// What to say about the first filled parameter where `actual` differs from
+// `expected`, or NULL when they only differ elsewhere
+static const char *typchkFindFilled(Type *declared, Type *expected,
+                                    Type *actual) {
+  if (declared == NULL || expected == NULL || actual == NULL)
+    return NULL;
+
+  if (declared->kind == TYPE_GENERIC_PARAM) {
+    return typchkIsFilledParameter(declared, expected) &&
+                   !typeAccepts(expected, actual)
+               ? typchkFilledSentence(declared, expected)
+               : NULL;
+  }
+
+  if (declared->kind != expected->kind || expected->kind != actual->kind)
+    return NULL;
+
+  const char *found = NULL;
+
+  switch (declared->kind) {
+  case TYPE_LIST:
+    return typchkFindFilled(declared->as.list.elementType,
+                            expected->as.list.elementType,
+                            actual->as.list.elementType);
+  case TYPE_ARRAY:
+    if (typchkIsFilledLength(declared, expected) &&
+        actual->as.array.lengthParam == NULL &&
+        actual->as.array.length != expected->as.array.length)
+      return typchkFilledLengthSentence(declared, expected);
+
+    return typchkFindFilled(declared->as.array.elementType,
+                            expected->as.array.elementType,
+                            actual->as.array.elementType);
+  case TYPE_TUPLE:
+    if (declared->as.tuple.count != expected->as.tuple.count ||
+        expected->as.tuple.count != actual->as.tuple.count)
+      return NULL;
+
+    for (int i = 0; i < declared->as.tuple.count && found == NULL; i++) {
+      found = typchkFindFilled(declared->as.tuple.itemTypes[i],
+                               expected->as.tuple.itemTypes[i],
+                               actual->as.tuple.itemTypes[i]);
+    }
+
+    return found;
+  case TYPE_FN: {
+    int count = declared->as.function.paramCount;
+
+    if (count != expected->as.function.paramCount ||
+        count != actual->as.function.paramCount)
+      return NULL;
+
+    for (int i = 0; i < count && found == NULL; i++) {
+      found = typchkFindFilled(declared->as.function.paramTypes[i],
+                               expected->as.function.paramTypes[i],
+                               actual->as.function.paramTypes[i]);
+    }
+
+    if (found != NULL)
+      return found;
+
+    return typchkFindFilled(declared->as.function.returnType,
+                            expected->as.function.returnType,
+                            actual->as.function.returnType);
+  }
+  case TYPE_STRUCT: {
+    int count = declared->as.struct_.typeArgCount;
+
+    if (typeStructDeclaration(declared) != typeStructDeclaration(actual) ||
+        count != expected->as.struct_.typeArgCount ||
+        count != actual->as.struct_.typeArgCount)
+      return NULL;
+
+    for (int i = 0; i < count && found == NULL; i++) {
+      found = typchkFindFilled(declared->as.struct_.typeArgs[i],
+                               expected->as.struct_.typeArgs[i],
+                               actual->as.struct_.typeArgs[i]);
+    }
+
+    return found;
+  }
+  default:
+    return NULL;
+  }
+}
+
+// Reports a value that doesn't match `expected`, followed by why it was
+// expected. `actual` is NULL when the value's type wasn't worked out.
+static void typchkErrorMismatch(AstNode *node, Reason reason, Type *expected,
+                                Type *actual, const char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  const char *message = typchkFormatArgs(fmt, args);
+  va_end(args);
+
+  const char *sentence =
+      typchkIsFilledParameter(reason.declared, reason.expected)
+          ? typchkFilledSentence(reason.declared, reason.expected)
+          : typchkFindFilled(reason.declared, expected, actual);
+
+  if (sentence == NULL)
+    typchkErrorAtNode(node, message);
+  else
+    typchkErrorAtNodeFmt(node, "%s %s", message, sentence);
 }
 
 bool typchkHadError(void) { return hadError; }
@@ -185,6 +362,9 @@ struct TypeEnv {
   // WIP State
 
   Type *_selfType;          // NULL when not currently checking a method body.
+  // Why a returned value is expected to have the current return type
+  Reason _returnReason;
+
   Type *_currentReturnType; // NULL when not checking a function/method body, or
                             // its return type didn't resolve.
   Type *_currentImplTargetType; // NULL when not checking an impl block
@@ -917,11 +1097,11 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node);
 static bool typchkAlwaysYields(AstNode *node);
 static Type *typchkInferBlock(TypeEnv *env, AstNode *node);
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
-                            Type **actualOut, const InternedName *filled);
+                            Type **actualOut, Reason reason);
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
-                                      Type *expectedValueType);
+                                      Type *expectedValueType, Reason reason);
 static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
-                                      Type *expected);
+                                      Type *expected, Reason reason);
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
 static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node);
 static bool typchkStructMembersUnreliable(Type *type);
@@ -929,7 +1109,8 @@ static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
 static Type *typchkPrimitiveTypeNamed(const Token *name);
 static bool typchkIsGenericNonNative(Type *type);
 static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
-                                            Type *genericType, Type *expected);
+                                            Type *genericType, Type *expected,
+                                            Reason reason);
 static Type *typchkFillGenericFunctionValue(TypeEnv *env, AstNode *node,
                                             Type *genericType, Type *expected);
 static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
@@ -938,7 +1119,7 @@ static Type *typchkAliasedType(TypeEnv *env, Token name, int firstIndex,
                                Type ***params, int *count);
 static Token typchkStructNameToken(const Type *structType, int line);
 static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
-                                         Type *expected);
+                                         Type *expected, Reason reason);
 
 // The largest integer a literal can be while still being exact in the kind.
 static uint64_t typchkLargestExactInteger(NumberKind kind) {
@@ -1114,14 +1295,16 @@ static bool typchkFindMisfitLeaf(AstNode *leaf, NumberKind kind,
 // Reports why plain integer arithmetic can't be `kind`, naming the literal
 // and what `kind` holds, e.g. "Integer literal 300 doesn't fit in u8, which
 // holds 0 to 255."
-static void typchkReportLiteralMisfit(AstNode *node, NumberKind kind) {
+static void typchkReportLiteralMisfit(AstNode *node, NumberKind kind,
+                                      Reason reason) {
   const NumberKindInfo *info = numberKindInfo(kind);
   AstNode *leaf = NULL;
 
   typchkVisitLiteralArithmetic(node, kind, typchkFindMisfitLeaf, &leaf);
 
   if (leaf == NULL) {
-    typchkErrorAtNodeFmt(node, "%s can't be negative.", info->name);
+    typchkErrorMismatch(node, reason, NULL, NULL, "%s can't be negative.",
+                        info->name);
     return;
   }
 
@@ -1141,54 +1324,59 @@ static void typchkReportLiteralMisfit(AstNode *node, NumberKind kind) {
   if (info->isFloat) {
     unsigned long long largest =
         (unsigned long long)typchkLargestExactInteger(kind);
-    typchkErrorAtNodeFmt(leaf,
-                         "Integer literal %scan't be stored exactly in %s, "
-                         "which holds whole numbers from -%llu to %llu "
-                         "exactly.",
-                         value, info->name, largest, largest);
+    typchkErrorMismatch(leaf, reason, NULL, NULL,
+                        "Integer literal %scan't be stored exactly in %s, "
+                        "which holds whole numbers from -%llu to %llu "
+                        "exactly.",
+                        value, info->name, largest, largest);
     return;
   }
 
-  typchkErrorAtNodeFmt(leaf,
-                       "Integer literal %sdoesn't fit in %s, which holds "
-                       "%lld to %llu.",
-                       value, info->name, (long long)numberKindMin(kind),
-                       (unsigned long long)numberKindMax(kind));
+  typchkErrorMismatch(leaf, reason, NULL, NULL,
+                      "Integer literal %sdoesn't fit in %s, which holds "
+                      "%lld to %llu.",
+                      value, info->name, (long long)numberKindMin(kind),
+                      (unsigned long long)numberKindMax(kind));
 }
 
 // Called on a value, or a value it comes from. Returns true when it handled
 // the value, which stops the walk going inside it.
-typedef bool (*ValueSourceVisitor)(AstNode *value, NumberKind kind);
+typedef bool (*ValueSourceVisitor)(AstNode *value, NumberKind kind,
+                                   void *context);
 
 // Walks the places a value comes from: the value itself, or the value inside
 // brackets, both if/else branches and a block's last value. Returns whether
 // `visit` handled any of them.
 static bool typchkVisitValueSources(AstNode *node, NumberKind kind,
-                                    ValueSourceVisitor visit) {
+                                    ValueSourceVisitor visit, void *context) {
   if (node == NULL)
     return false;
 
-  if (visit(node, kind))
+  if (visit(node, kind, context))
     return true;
 
   switch (node->kind) {
   case NODE_GROUPING:
-    return typchkVisitValueSources(node->as.grouping.inner, kind, visit);
+    return typchkVisitValueSources(node->as.grouping.inner, kind, visit,
+                                   context);
   case NODE_IF: {
     bool thenHandled =
-        typchkVisitValueSources(node->as.if_.thenBranch, kind, visit);
+        typchkVisitValueSources(node->as.if_.thenBranch, kind, visit, context);
     bool elseHandled =
-        typchkVisitValueSources(node->as.if_.elseBranch, kind, visit);
+        typchkVisitValueSources(node->as.if_.elseBranch, kind, visit, context);
     return thenHandled || elseHandled;
   }
   case NODE_BLOCK:
-    return typchkVisitValueSources(node->as.block.value, kind, visit);
+    return typchkVisitValueSources(node->as.block.value, kind, visit, context);
   default:
     return false;
   }
 }
 
-static bool typchkSetLiteralArithmeticKind(AstNode *value, NumberKind kind) {
+static bool typchkSetLiteralArithmeticKind(AstNode *value, NumberKind kind,
+                                           void *context) {
+  (void)context;
+
   if (!typchkLiteralArithmeticFits(value, kind))
     return false;
 
@@ -1197,17 +1385,20 @@ static bool typchkSetLiteralArithmeticKind(AstNode *value, NumberKind kind) {
 }
 
 // Plain integer arithmetic that is still plain didn't fit the expected kind.
-static bool typchkReportPlainIntegerArithmetic(AstNode *value,
-                                               NumberKind kind) {
+// `context` is the Reason the kind was expected.
+static bool typchkReportPlainIntegerArithmetic(AstNode *value, NumberKind kind,
+                                               void *context) {
   if (!typchkIsPlainIntegerArithmetic(value))
     return false;
 
-  typchkReportLiteralMisfit(value, kind);
+  typchkReportLiteralMisfit(value, kind, *(Reason *)context);
   return true;
 }
 
-static bool typchkIsPlainIntegerSource(AstNode *value, NumberKind kind) {
+static bool typchkIsPlainIntegerSource(AstNode *value, NumberKind kind,
+                                       void *context) {
   (void)kind;
+  (void)context;
   return typchkIsPlainIntegerArithmetic(value);
 }
 
@@ -1215,7 +1406,7 @@ static bool typchkIsPlainIntegerSource(AstNode *value, NumberKind kind) {
 // in `if (flag) { 1 } else 2`.
 static bool typchkHasPlainIntegerSource(AstNode *node) {
   return typchkVisitValueSources(node, NUMBER_KIND_I64,
-                                 typchkIsPlainIntegerSource);
+                                 typchkIsPlainIntegerSource, NULL);
 }
 
 static bool typchkIsConcreteNumberType(Type *type) {
@@ -1264,13 +1455,26 @@ static bool typchkVisitTupleSourceItems(AstNode *node, int count,
   }
 }
 
-static bool typchkApplyExpectedNumberType(AstNode *node, Type *expected);
+static bool typchkApplyExpectedNumberTypeBecause(AstNode *node, Type *expected,
+                                                 Reason reason);
+
+typedef struct {
+  Type *expected;
+  Reason reason;
+} ExpectedTuple;
 
 static bool typchkApplyExpectedTupleItemType(AstNode *item, int position,
                                              void *context) {
-  Type *expected = (Type *)context;
-  return typchkApplyExpectedNumberType(item,
-                                       expected->as.tuple.itemTypes[position]);
+  ExpectedTuple *tuple = (ExpectedTuple *)context;
+  Type *expected = tuple->expected->as.tuple.itemTypes[position];
+  Type *declared = tuple->reason.declared;
+  Type *declaredItem = declared != NULL && declared->kind == TYPE_TUPLE &&
+                               position < declared->as.tuple.count
+                           ? declared->as.tuple.itemTypes[position]
+                           : NULL;
+
+  return typchkApplyExpectedNumberTypeBecause(
+      item, expected, typchkReasonPart(tuple->reason, declaredItem, expected));
 }
 
 // Gives the number literals in a value the number type expected of the value,
@@ -1279,21 +1483,28 @@ static bool typchkApplyExpectedTupleItemType(AstNode *item, int position,
 // a variable always keeps its own type. Plain integer arithmetic that can't
 // be the expected type is reported. An expected tuple type does the same for
 // each item of a tuple literal. Returns false after reporting.
-static bool typchkApplyExpectedNumberType(AstNode *node, Type *expected) {
-  if (node != NULL && expected != NULL && expected->kind == TYPE_TUPLE)
+static bool typchkApplyExpectedNumberTypeBecause(AstNode *node, Type *expected,
+                                                 Reason reason) {
+  if (node != NULL && expected != NULL && expected->kind == TYPE_TUPLE) {
+    ExpectedTuple tuple = {expected, reason};
     return typchkVisitTupleSourceItems(node, expected->as.tuple.count,
                                        typchkApplyExpectedTupleItemType,
-                                       expected);
+                                       &tuple);
+  }
 
   if (node == NULL || !typchkIsConcreteNumberType(expected))
     return true;
 
   NumberKind kind = expected->as.number.kind;
 
-  typchkVisitValueSources(node, kind, typchkSetLiteralArithmeticKind);
+  typchkVisitValueSources(node, kind, typchkSetLiteralArithmeticKind, NULL);
 
   return !typchkVisitValueSources(node, kind,
-                                  typchkReportPlainIntegerArithmetic);
+                                  typchkReportPlainIntegerArithmetic, &reason);
+}
+
+static bool typchkApplyExpectedNumberType(AstNode *node, Type *expected) {
+  return typchkApplyExpectedNumberTypeBecause(node, expected, NO_REASON);
 }
 
 // An array index is a number of any kind.
@@ -1331,26 +1542,37 @@ static Type *typchkInferTuple(TypeEnv *env, AstNode *node) {
 }
 
 // Checks a tuple literal item by item, so each item gets its expected type
-static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected) {
+static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected,
+                             Reason reason) {
   if (expected->kind != TYPE_TUPLE) {
-    typchkErrorAtNodeFmt(node, "Expected %s, got a tuple.",
-                         typchkMismatchName(expected));
+    typchkErrorMismatch(node, reason, expected, NULL,
+                        "Expected %s, got a tuple.",
+                        typchkMismatchName(expected));
     return false;
   }
 
   TupleNode *tuple = &node->as.tuple;
 
   if (tuple->count != expected->as.tuple.count) {
-    typchkErrorAtNodeFmt(node, "Expected %s, got a tuple with %d %s.",
-                         typchkMismatchName(expected), tuple->count,
-                         tuple->count == 1 ? "item" : "items");
+    typchkErrorMismatch(node, reason, expected, NULL,
+                        "Expected %s, got a tuple with %d %s.",
+                        typchkMismatchName(expected), tuple->count,
+                        tuple->count == 1 ? "item" : "items");
     return false;
   }
 
+  Type *declared = reason.declared;
+  bool hasDeclaredItems = declared != NULL && declared->kind == TYPE_TUPLE &&
+                          declared->as.tuple.count == tuple->count;
   bool ok = true;
 
   for (int i = 0; i < tuple->count; i++) {
-    if (!typchkCheck(env, tuple->items[i], expected->as.tuple.itemTypes[i]))
+    Type *item = expected->as.tuple.itemTypes[i];
+    Type *declaredItem =
+        hasDeclaredItems ? declared->as.tuple.itemTypes[i] : NULL;
+
+    if (!typchkCheckInto(env, tuple->items[i], item, NULL,
+                         typchkReasonPart(reason, declaredItem, item)))
       ok = false;
   }
 
@@ -1407,7 +1629,7 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
     return typchkInferBlock(env, node);
   case NODE_FUNCTION:
     if (node->as.function.isLambda)
-      return typchkCheckOrInferLambda(env, node, NULL);
+      return typchkCheckOrInferLambda(env, node, NULL, NO_REASON);
     typchkErrorAtNode(node, "Internal: unexpected function declaration in "
                             "expression position.");
     return NULL;
@@ -1419,24 +1641,24 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
 
 // Like typchkCheck. When the value is checked by working out its own type,
 // that type is stored in `actualOut`, otherwise `actualOut` is left alone.
-// `filled` is the generic parameter that `expected` was filled in for, if any,
-// so a mismatch can name it.
+// `reason` is why the value is expected to have the type.
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
-                            Type **actualOut, const InternedName *filled) {
+                            Type **actualOut, Reason reason) {
   // A tuple literal gives each item its expected type as it is checked
   if (node->kind == NODE_TUPLE && expected != NULL)
-    return typchkCheckTuple(env, node, expected);
+    return typchkCheckTuple(env, node, expected, reason);
 
-  if (!typchkApplyExpectedNumberType(node, expected))
+  if (!typchkApplyExpectedNumberTypeBecause(node, expected, reason))
     return false;
 
   if (node->kind == NODE_FUNCTION && node->as.function.isLambda)
-    return typchkCheckOrInferLambda(env, node, expected) != NULL;
+    return typchkCheckOrInferLambda(env, node, expected, reason) != NULL;
 
   if (node->kind == NODE_ARRAY && expected != NULL) {
     if (expected->kind != TYPE_LIST && expected->kind != TYPE_ARRAY) {
-      typchkErrorAtNodeFmt(node, "Expected %s, got an array.",
-                           typchkMismatchName(expected));
+      typchkErrorMismatch(node, reason, expected, NULL,
+                          "Expected %s, got an array.",
+                          typchkMismatchName(expected));
       return false;
     }
 
@@ -1457,17 +1679,29 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 
     if (isArray && !lengthIsOpen &&
         (lengthParam != NULL || a->count != expected->as.array.length)) {
-      typchkErrorAtNodeFmt(node,
-                           "Expected %s, got an array literal with %d %s.",
-                           typchkMismatchName(expected), a->count,
-                           a->count == 1 ? "item" : "items");
+      // The literal's type, so a filled in length can be named
+      Type *literal = typeArray(elementType, a->count);
+
+      typchkErrorMismatch(node, reason, expected, literal,
+                          "Expected %s, got an array literal with %d %s.",
+                          typchkMismatchName(expected), a->count,
+                          a->count == 1 ? "item" : "items");
       ok = false;
     }
+
+    Type *declaredElement = NULL;
+
+    if (reason.declared != NULL && reason.declared->kind == TYPE_LIST)
+      declaredElement = reason.declared->as.list.elementType;
+    else if (reason.declared != NULL && reason.declared->kind == TYPE_ARRAY)
+      declaredElement = reason.declared->as.array.elementType;
+
+    Reason itemReason = typchkReasonPart(reason, declaredElement, elementType);
 
     for (int i = 0; i < a->count; i++) {
       AstNode *item = a->items[i];
 
-      if (!typchkCheck(env, item, elementType))
+      if (!typchkCheckInto(env, item, elementType, NULL, itemReason))
         ok = false;
     }
 
@@ -1480,7 +1714,8 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 
     if (named != NULL && named->kind == TYPE_FN &&
         typchkIsGenericNonNative(named))
-      return typchkCheckGenericFunctionValue(env, node, named, expected);
+      return typchkCheckGenericFunctionValue(env, node, named, expected,
+                                             reason);
   }
 
   if (node->kind == NODE_STRUCT_INIT && expected != NULL &&
@@ -1491,7 +1726,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 
     if (declaration != NULL && declaration == typeStructDeclaration(expected) &&
         !typchkStructMembersUnreliable(declaration))
-      return typchkCheckGenericStructInit(env, node, expected);
+      return typchkCheckGenericStructInit(env, node, expected, reason);
   }
 
   if (node->kind == NODE_CALL)
@@ -1507,21 +1742,12 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 
   if (expected->kind == TYPE_FN && actual->kind == TYPE_FN &&
       typchkIsGenericNonNative(actual))
-    return typchkCheckGenericFunctionValue(env, node, actual, expected);
+    return typchkCheckGenericFunctionValue(env, node, actual, expected, reason);
 
   if (!typeAccepts(expected, actual)) {
-    if (filled == NULL) {
-      typchkErrorAtNodeFmt(node, "Expected %s, got %s.",
-                           typchkMismatchName(expected),
-                           typchkMismatchName(actual));
-    } else {
-      typchkErrorAtNodeFmt(
-          node, "Expected %s, got %s. '%.*s' was already set to %s.",
-          typchkMismatchName(expected), typchkMismatchName(actual),
-          filled->length, internedNameChars(*filled),
-          typchkMismatchName(expected));
-    }
-
+    typchkErrorMismatch(node, reason, expected, actual, "Expected %s, got %s.",
+                        typchkMismatchName(expected),
+                        typchkMismatchName(actual));
     return false;
   }
 
@@ -1532,7 +1758,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 }
 
 bool typchkCheck(TypeEnv *env, AstNode *node, Type *expected) {
-  return typchkCheckInto(env, node, expected, NULL, NULL);
+  return typchkCheckInto(env, node, expected, NULL, NO_REASON);
 }
 
 // True if the struct's members couldn't be type checked
@@ -1668,7 +1894,7 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
     AstNode *literal = u->operand;
 
     if (!typchkNegatedPlainIntegerFits(literal, NUMBER_KIND_I64)) {
-      typchkReportLiteralMisfit(node, NUMBER_KIND_I64);
+      typchkReportLiteralMisfit(node, NUMBER_KIND_I64, NO_REASON);
       return NULL;
     }
 
@@ -2235,7 +2461,8 @@ static Type *typchkFillGenericFunctionValue(TypeEnv *env, AstNode *node,
 // as `let f: fun (i64) => i64 = id;`. The expected type fills in the
 // function's generic parameters, and what is left must be accepted by it.
 static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
-                                            Type *genericType, Type *expected) {
+                                            Type *genericType, Type *expected,
+                                            Reason reason) {
   Type *filled =
       typchkFillGenericFunctionValue(env, node, genericType, expected);
 
@@ -2245,9 +2472,8 @@ static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
   if (typeAccepts(expected, typeEraseGenericParams(filled)))
     return true;
 
-  typchkErrorAtNodeFmt(node, "Expected %s, got %s.",
-                       typchkMismatchName(expected),
-                       typchkMismatchName(filled));
+  typchkErrorMismatch(node, reason, expected, filled, "Expected %s, got %s.",
+                      typchkMismatchName(expected), typchkMismatchName(filled));
   return false;
 }
 
@@ -2610,15 +2836,10 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
                              bool *sawUnknown) {
   Type *param = typeSubstituteGenericParams(pattern, bindings, genericCount);
 
-  if (typeGenericParamCount(param) == 0) {
-    // A parameter that is just `T`, where an earlier value filled in `T`
-    const InternedName *filled = pattern->kind == TYPE_GENERIC_PARAM &&
-                                         !pattern->as.genericParam.isOpaque
-                                     ? &pattern->as.genericParam.name
-                                     : NULL;
+  Reason reason = {pattern, param};
 
-    return typchkCheckInto(env, arg, param, NULL, filled);
-  }
+  if (typeGenericParamCount(param) == 0)
+    return typchkCheckInto(env, arg, param, NULL, reason);
 
   // Each item of a tuple literal fills its own part of a tuple type
   if (arg->kind == NODE_TUPLE && param->kind == TYPE_TUPLE &&
@@ -2644,7 +2865,7 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
     // yet, and the generic parameter stays unfilled
     actual = typeList(NULL);
   } else if (arg->kind == NODE_FUNCTION && arg->as.function.isLambda) {
-    actual = typchkCheckOrInferLambda(env, arg, known);
+    actual = typchkCheckOrInferLambda(env, arg, known, reason);
   } else {
     actual = typchkInfer(env, arg);
 
@@ -2677,8 +2898,8 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
   }
 
   if (!typeAccepts(known, actual)) {
-    typchkErrorAtNodeFmt(arg, "Expected %s, got %s.", typchkMismatchName(param),
-                         typchkMismatchName(actual));
+    typchkErrorMismatch(arg, reason, param, actual, "Expected %s, got %s.",
+                        typchkMismatchName(param), typchkMismatchName(actual));
     return false;
   }
 
@@ -2690,9 +2911,9 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
       typeSubstituteGenericParams(param, bindings, genericCount));
 
   if (!typeAccepts(filledIn, actual)) {
-    typchkErrorAtNodeFmt(arg, "Expected %s, got %s.",
-                         typchkMismatchName(filledIn),
-                         typchkMismatchName(actual));
+    typchkErrorMismatch(arg, (Reason){pattern, filledIn}, filledIn, actual,
+                        "Expected %s, got %s.", typchkMismatchName(filledIn),
+                        typchkMismatchName(actual));
     return false;
   }
 
@@ -3866,7 +4087,7 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
 // program asked for, such as `let b: Box[f64] = Box { value: 1 }`. Each field
 // is checked against the instance's field type, so a plain `1` can be an f64.
 static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
-                                         Type *expected) {
+                                         Type *expected, Reason reason) {
   StructInitNode *si = &node->as.structInit;
   bool ok = true;
 
@@ -3882,7 +4103,10 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
       continue;
     }
 
-    if (!typchkCheck(env, field->value, fieldType))
+    Type *declaredField = typeStructFieldLookup(reason.declared, field->name);
+    Reason fieldReason = typchkReasonPart(reason, declaredField, fieldType);
+
+    if (!typchkCheckInto(env, field->value, fieldType, NULL, fieldReason))
       ok = false;
   }
 
@@ -3959,7 +4183,9 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
 
   if (aliased != NULL) {
     if (typeGenericParamCount(aliased) == 0)
-      return typchkCheckGenericStructInit(env, node, aliased) ? aliased : NULL;
+      return typchkCheckGenericStructInit(env, node, aliased, NO_REASON)
+                 ? aliased
+                 : NULL;
 
     return typchkInferGenericStructInit(env, node, aliased, aliasParams,
                                         aliasParamCount,
@@ -4114,7 +4340,7 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
 }
 
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
-                                      Type *expectedValueType) {
+                                      Type *expectedValueType, Reason reason) {
   typchkTypeEnvBeginScope(env);
 
   for (int i = 0; i < block->count; i++) {
@@ -4137,7 +4363,8 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
       // A partly unknown expected type, such as `Box[?]`, is filled in by
       // the value's own type
       Type *actual = NULL;
-      if (!typchkCheckInto(env, block->value, expectedValueType, &actual, NULL))
+      if (!typchkCheckInto(env, block->value, expectedValueType, &actual,
+                           reason))
         result = NULL;
       else
         result = actual != NULL && !typeIsFullyKnown(expectedValueType)
@@ -4160,7 +4387,7 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
 // Infer the type of a block expression
 static Type *typchkInferBlock(TypeEnv *env, AstNode *node) {
   return typchkCheckBlockContents(env, &node->as.block,
-                                  /*expectedValueType=*/NULL);
+                                  /*expectedValueType=*/NULL, NO_REASON);
 }
 
 static bool typchkCheckIfBlockAlwaysReturns(BlockNode *block);
@@ -4242,25 +4469,27 @@ static bool typchkCheckIfBodyProducesDeclaredValue(FunctionNode *fn,
 
 static Type *typchkCheckOrInferLambda(
     TypeEnv *env, AstNode *node,
-    Type *expected // expected is NULL in typchkInfer() context (every param
-                   // needs an explicit type) or a TYPE_FN in typchkCheck()
-                   // context (untyped params take their type from the matching
-                   // position). Shared by typchkInfer()'s NODE_FUNCTION case
-                   // and typchkCheck()'s lambda special case.
+    Type *expected, // expected is NULL in typchkInfer() context (every param
+                    // needs an explicit type) or a TYPE_FN in typchkCheck()
+                    // context (untyped params take their type from the matching
+                    // position). Shared by typchkInfer()'s NODE_FUNCTION case
+                    // and typchkCheck()'s lambda special case.
+    Reason reason   // why `expected` is expected
 ) {
   FunctionNode *fn = &node->as.function;
 
   if (expected != NULL && expected->kind != TYPE_FN) {
-    typchkErrorAtNodeFmt(node, "Expected %s here, not a function.",
-                         typchkMismatchName(expected));
+    typchkErrorMismatch(node, reason, expected, NULL,
+                        "Expected %s here, not a function.",
+                        typchkMismatchName(expected));
     return NULL;
   }
 
   if (expected != NULL && expected->as.function.paramCount != fn->arity) {
-    typchkErrorAtNodeFmt(node,
-                         "Expected a function taking %d argument(s), this one "
-                         "takes %d.",
-                         expected->as.function.paramCount, fn->arity);
+    typchkErrorMismatch(node, reason, expected, NULL,
+                        "Expected a function taking %d argument(s), this one "
+                        "takes %d.",
+                        expected->as.function.paramCount, fn->arity);
     return NULL;
   }
 
@@ -4301,11 +4530,22 @@ static Type *typchkCheckOrInferLambda(
     Type *written = typeFunction(paramTypes, fn->arity, targetReturnType);
 
     if (!typeAccepts(expected, written)) {
-      typchkErrorAtNodeFmt(node, "Expected %s, got %s.",
-                           typchkMismatchName(expected),
-                           typchkMismatchName(written));
+      typchkErrorMismatch(node, reason, expected, written,
+                          "Expected %s, got %s.", typchkMismatchName(expected),
+                          typchkMismatchName(written));
       return NULL;
     }
+  }
+
+  // A written return type is its own reason
+  Reason bodyReason = NO_REASON;
+
+  if (declaredReturnType == NULL && expected != NULL) {
+    Type *declared = reason.declared;
+    Type *declaredResult = declared != NULL && declared->kind == TYPE_FN
+                               ? declared->as.function.returnType
+                               : NULL;
+    bodyReason = typchkReasonPart(reason, declaredResult, targetReturnType);
   }
 
   typchkTypeEnvBeginScope(env);
@@ -4316,19 +4556,24 @@ static Type *typchkCheckOrInferLambda(
 
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
   typchkTypeEnvSetCurrentReturnType(env, targetReturnType);
+  Reason previousReturnReason = env->_returnReason;
+  env->_returnReason = bodyReason;
 
   Type *bodyResultType;
   if (fn->exprBody != NULL) {
     bodyResultType = targetReturnType != NULL
-                         ? (typchkCheck(env, fn->exprBody, targetReturnType)
+                         ? (typchkCheckInto(env, fn->exprBody, targetReturnType,
+                                            NULL, bodyReason)
                                 ? targetReturnType
                                 : NULL)
                          : typchkInfer(env, fn->exprBody);
   } else {
-    bodyResultType = typchkCheckBlockContents(env, &fn->body, targetReturnType);
+    bodyResultType =
+        typchkCheckBlockContents(env, &fn->body, targetReturnType, bodyReason);
   }
 
   typchkTypeEnvSetCurrentReturnType(env, previousReturnType);
+  env->_returnReason = previousReturnReason;
   typchkTypeEnvEndScope(env);
 
   if (!typchkCheckIfBodyProducesDeclaredValue(fn, targetReturnType)) {
@@ -4405,6 +4650,8 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
 
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
   typchkTypeEnvSetCurrentReturnType(env, returnType);
+  Reason previousReturnReason = env->_returnReason;
+  env->_returnReason = NO_REASON;
 
   if (fn->exprBody != NULL) {
     if (returnType != NULL)
@@ -4412,7 +4659,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
     else
       typchkInfer(env, fn->exprBody);
   } else {
-    typchkCheckBlockContents(env, &fn->body, returnType);
+    typchkCheckBlockContents(env, &fn->body, returnType, NO_REASON);
   }
 
   daaCheckFn(fn);
@@ -4424,6 +4671,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   }
 
   typchkTypeEnvSetCurrentReturnType(env, previousReturnType);
+  env->_returnReason = previousReturnReason;
   typchkTypeEnvSetSelfType(env, previousSelfType);
   typchkTypeEnvEndScope(env);
 }
@@ -4551,7 +4799,8 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
 
     if (r->value != NULL) {
       if (expectedReturn != NULL)
-        typchkCheck(env, r->value, expectedReturn);
+        typchkCheckInto(env, r->value, expectedReturn, NULL,
+                        env->_returnReason);
       else
         typchkInfer(env, r->value);
     } else if (expectedReturn != NULL &&

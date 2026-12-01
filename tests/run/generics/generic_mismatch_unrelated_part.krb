@@ -1,0 +1,16 @@
+// A mismatch in a part of a parameter that isn't generic says nothing about
+// `T`. Each line marked "Error" reports once.
+
+fun in_tuple[T](value: T, pair: (T, i64)): unit {}
+fun apply[T](value: T, f: fun (T) => T): unit {}
+
+fun main(): unit {
+  let pair = (1, "a");
+
+  // Error: the `i64` item of a literal
+  in_tuple(1, (2, "a"));
+  // Error: the `i64` item of a variable
+  in_tuple(1, pair);
+  // Error: the number of parameters
+  apply(1, fun () { 1 });
+}
