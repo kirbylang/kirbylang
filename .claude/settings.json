@@ -1,0 +1,48 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(just build)",
+      "Bash(just test:*)",
+      "Bash(just check:*)",
+      "Bash(just unit)",
+      "Bash(just verify)",
+      "Bash(just fmt:*)",
+      "Bash(just new-test:*)",
+      "Bash(just build-memcheck)",
+      "Bash(just test-with-memcheck:*)",
+      "Bash(./scripts/tests.sh:*)",
+      "Bash(./scripts/build.sh)",
+      "Bash(./scripts/new-test.sh:*)",
+      "Bash(./scripts/format.sh:*)",
+      "Bash(./build/kirby-test:*)",
+      "Bash(./build/krb:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(just test-update)",
+      "Bash(just release:*)",
+      "Bash(just release-dry:*)",
+      "Bash(just increment-version:*)",
+      "Bash(./scripts/increment-version.sh:*)",
+      "Edit(/AGENTS.md)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-c.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
