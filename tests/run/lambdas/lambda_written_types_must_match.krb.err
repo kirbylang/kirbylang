@@ -2,5 +2,5 @@
 [line 21] Error: Expected fun (i64) => i64, got fun (string) => i64.
 [line 24] Error: Expected fun (i64) => i64, got fun (i64) => string.
 [line 27] Error: Expected fun (i64) => i64, got fun (string) => i64.
-[line 30] Error: Expected fun (i64) => i64, got fun (string) => string.
+[line 30] Error: Expected fun (i64) => i64, got fun (string) => string. 'T' was already set to i64.
 [line 33] Error: Expected fun (i64) => i64, got fun (string) => string.

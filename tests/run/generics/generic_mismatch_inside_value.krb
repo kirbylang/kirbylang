@@ -1,0 +1,54 @@
+// When an earlier value has filled in `T`, a later mismatch inside a list,
+// tuple, struct or literal says what `T` was set to.
+// Each line marked "Error" reports once.
+
+struct Box[T] {
+  pub value: T;
+}
+
+fun same[T](a: T, b: T): unit {}
+fun in_list[T](value: T, list: [T]): unit {}
+fun in_tuple[T](value: T, pair: (T, i64)): unit {}
+fun in_box[T](value: T, box: Box[T]): unit {}
+fun twice[T](pair: (T, T)): unit {}
+fun and_other[T, U](value: T, pair: (T, U)): unit {}
+
+fun main(): unit {
+  let words: [string] = ["a"];
+  let reversed = ("a", 1);
+  let text_box = Box { value: "a" };
+  let mixed = (1, "a");
+  let flags = ("a", true);
+  let byte: u8 = 1;
+
+  // Error: an item of a list literal
+  in_list(1, ["a"]);
+  // Error: the type of a list variable
+  in_list(1, words);
+  // Error: an item of a tuple literal
+  in_tuple(1, ("a", 2));
+  // Error: the type of a tuple variable
+  in_tuple(1, reversed);
+  // Error: a field of a struct literal
+  in_box(1, Box { value: "a" });
+  // Error: the type of a struct variable
+  in_box(1, text_box);
+  // Error: a field inside a value whose whole type is `T`
+  same(Box { value: 1 }, Box { value: "a" });
+  // Error: a number that doesn't fit
+  same(byte, 300);
+  // Error: a negative number
+  same(byte, -1);
+  // Error: a number that doesn't fit, from a branch
+  same(byte, if (true) { 300 } else 1);
+  // Error: a tuple given where `T` is a number
+  same(1, (1, 2));
+  // Error: an array given where `T` is a number
+  same(1, [1]);
+  // Error: a tuple of the wrong size
+  same((1, 2), (1, 2, 3));
+  // Error: one value uses `T` twice
+  twice(mixed);
+  // Error: only one of two parameters is already set
+  and_other(1, flags);
+}

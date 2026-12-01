@@ -1078,6 +1078,41 @@ static void test_program_method_body_type_error_caught(void) {
   assert(!ok);
 }
 
+static void test_program_correct_generic_calls_write_no_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  // Parsed as the standard library, which can declare `const` parameters
+  bool ok = typecheckSourceParsedAs(
+      "struct Pair[T] { pub left: T; pub right: T; }\n"
+      "fun same[T](first: T, second: T): unit {}\n"
+      "fun scores[T](best: T, all: [T]): unit {}\n"
+      "fun check[T](value: T, test: fun (T) => T): unit {}\n"
+      "fun rows[T, const N](a: [T; N], b: [T; N]): unit {}\n"
+      "fun entry[T](id: T, row: (T, bool)): unit {}\n"
+      "fun main(): unit {\n"
+      "  let byte: u8 = 1;\n"
+      "  same(byte, 2);\n"
+      "  scores(1, [2, 3]);\n"
+      "  check(1, fun (x) { return x; });\n"
+      "  rows([1, 2], [3, 4]);\n"
+      "  entry(1, (2, true));\n"
+      "  let pair = Pair { left: 1, right: 2 };\n"
+      "}\n",
+      true);
+  assert(ok);
+  assert(typchkExplanationCount() == before);
+}
+
+static void test_program_generic_mismatch_writes_one_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok =
+      typecheckSource("fun scores[T](best: T, all: [T]): unit {}\n"
+                      "fun main(): unit { scores(1, [2, \"three\"]); }\n");
+  assert(!ok);
+  assert(typchkExplanationCount() == before + 1);
+}
+
 static void test_program_body_falling_off_the_end_errors(void) {
   typchkResetError();
   bool ok = typecheckSource("fun f(): f64 { @println(1); }\n");
@@ -1642,6 +1677,8 @@ int main(void) {
   test_type_alias_to_struct();
   test_type_alias_used_as_type();
   test_type_alias_wrong_type_errors();
+  test_program_correct_generic_calls_write_no_explanation();
+  test_program_generic_mismatch_writes_one_explanation();
   test_program_body_falling_off_the_end_errors();
   test_program_return_on_only_one_branch_errors();
   test_program_return_on_both_branches_is_fine();

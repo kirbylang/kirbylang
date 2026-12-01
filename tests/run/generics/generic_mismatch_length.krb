@@ -1,0 +1,15 @@
+// When an earlier value has filled in an array length, a mismatch says what it
+// was set to. Each line marked "Error" reports once.
+
+fun same[T](a: T, b: T): unit {}
+
+fun main(): unit {
+  let three = [1, 2, 3];
+
+  // Error: an array literal of another length
+  @arrEqual([1, 2], [1, 2, 3]);
+  // Error: an array variable of another length
+  @arrEqual([1, 2], three);
+  // Error: the length is part of `T`
+  same([1], [1, 2]);
+}

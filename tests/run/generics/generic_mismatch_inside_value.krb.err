@@ -1,0 +1,15 @@
+[line 25] Error: Expected i64, got string. 'T' was already set to i64.
+[line 27] Error: Expected [i64], got [string]. 'T' was already set to i64.
+[line 29] Error: Expected i64, got string. 'T' was already set to i64.
+[line 31] Error: Expected (i64, i64), got (string, i64). 'T' was already set to i64.
+[line 33] Error: Expected i64, got string. 'T' was already set to i64.
+[line 35] Error: Expected Box[i64], got Box[string]. 'T' was already set to i64.
+[line 37] Error: Expected i64, got string. 'T' was already set to Box[i64].
+[line 39] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' was already set to u8.
+[line 41] Error: Integer literal -1 doesn't fit in u8, which holds 0 to 255. 'T' was already set to u8.
+[line 43] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' was already set to u8.
+[line 45] Error: Expected i64, got a tuple. 'T' was already set to i64.
+[line 47] Error: Expected i64, got an array. 'T' was already set to i64.
+[line 49] Error: Expected (i64, i64), got a tuple with 3 items. 'T' was already set to (i64, i64).
+[line 51] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
+[line 53] Error: Expected (i64, U), got (string, bool). 'T' was already set to i64.

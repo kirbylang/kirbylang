@@ -1,0 +1,7 @@
+[line 18] Error: Expected i64, got string. 'T' was already set to i64.
+[line 20] Error: Expected i64, got string. 'T' was already set to i64.
+[line 22] Error: Expected i64, got string. 'T' was already set to i64.
+[line 24] Error: Expected fun (i64) => i64, got fun (string) => string. 'T' was already set to i64.
+[line 26] Error: Expected i64 here, not a function. 'T' was already set to i64.
+[line 28] Error: Expected fun (i64) => i64, got fun (string) => string. 'T' was already set to i64.
+[line 30] Error: Expected fun (i64) => i64, got fun (i64) => string. 'T' was already set to i64.

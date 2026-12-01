@@ -1,2 +1,2 @@
-[line 1] Error: Expected i64, got f64.
-[line 1] Error: Expected i64, got f64.
+[line 1] Error: Expected i64, got f64. 'T' was already set to i64.
+[line 1] Error: Expected i64, got f64. 'T' was already set to i64.
