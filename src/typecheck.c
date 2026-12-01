@@ -23,11 +23,22 @@ void typchkErrorAtToken(Token *token, const char *message) {
   fprintf(stderr, ": %s\n", message);
 }
 
+// Formats a message of any length. It lasts as long as the types do.
+static char *typchkFormatArgs(const char *fmt, va_list args) {
+  va_list measure;
+  va_copy(measure, args);
+  int length = vsnprintf(NULL, 0, fmt, measure);
+  va_end(measure);
+
+  char *message = (char *)typesAllocRaw((size_t)length + 1);
+  vsnprintf(message, (size_t)length + 1, fmt, args);
+  return message;
+}
+
 void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...) {
-  char message[256];
   va_list args;
   va_start(args, fmt);
-  vsnprintf(message, sizeof(message), fmt, args);
+  char *message = typchkFormatArgs(fmt, args);
   va_end(args);
   typchkErrorAtToken(token, message);
 }
@@ -38,10 +49,9 @@ static void typchkErrorAtNode(AstNode *node, const char *message) {
 }
 
 static void typchkErrorAtNodeFmt(AstNode *node, const char *fmt, ...) {
-  char message[256];
   va_list args;
   va_start(args, fmt);
-  vsnprintf(message, sizeof(message), fmt, args);
+  char *message = typchkFormatArgs(fmt, args);
   va_end(args);
   typchkErrorAtNode(node, message);
 }
