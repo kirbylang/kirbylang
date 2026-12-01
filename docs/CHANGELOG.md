@@ -29,6 +29,7 @@
   - `==` and `!=` compare tuples item by item, when every item's type implements `Eq`
   - Numbers in a tuple literal take their item types from an expected type, the other side of `==`, or the other branch of an `if`/`else`
   - New AST nodes `NODE_TUPLE` and `NODE_TYPE_TUPLE`, and new opcodes `OP_TUPLE` and `OP_GET_TUPLE_ITEM`
+  - VS Code extension: highlight the positions in `pair.0.1` separately instead of as the number `0.1`
 - **Breaking**: `enum` is a reserved word
 - Add enums, such as `enum Colors { Red, Green }`
   - A variant is written `Colors::Red`
