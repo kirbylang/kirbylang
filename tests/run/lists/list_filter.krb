@@ -1,0 +1,7 @@
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let filtered = list.filter(fun (n) { n % 2 == 0 });
+
+    @println(filtered);
+}
