@@ -2673,6 +2673,19 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
   }
 
   typeBindGenericParams(param, actual, bindings, genericCount);
+
+  // A parameter named twice in `param` was filled by its first use, so the
+  // value has to match what filled it everywhere else
+  Type *filledIn = typeEraseGenericParams(
+      typeSubstituteGenericParams(param, bindings, genericCount));
+
+  if (!typeAccepts(filledIn, actual)) {
+    typchkErrorAtNodeFmt(arg, "Expected %s, got %s.",
+                         typchkMismatchName(filledIn),
+                         typchkMismatchName(actual));
+    return false;
+  }
+
   return true;
 }
 

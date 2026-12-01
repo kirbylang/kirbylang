@@ -278,7 +278,8 @@ A numbered enum is still its own type: `status == 200` is an error.
 
 A function can declare type parameters after its name. A call fills each one
 in from its arguments, the first argument that mentions it fills it, and every
-later argument has to agree.
+later argument has to agree. So does every other place in the same argument, such
+as both items of a value passed to a `(T, T)` parameter.
 
 ```
 fun id[T](x: T): T = x;

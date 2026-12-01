@@ -20,6 +20,7 @@
 
 ## Next
 
+- Fix a value being accepted when it gave one generic parameter two types, such as an `(i64, string)` passed as `(T, T)`
 - A type mismatch caused by an earlier value filling a generic parameter names the parameter, such as `Expected i64, got string. 'T' was already set to i64.`
 - Tuples: fixed size groups of values such as `(1, "a")` and `(1,)`, with types such as `(i64, string)`
   - Items are read by position, such as `pair.0`, and can't be assigned

@@ -1,0 +1,48 @@
+// A single value must not give a generic parameter two different types. Each
+// line marked "Error" reports once.
+
+struct Two[A, B] {
+  pub first: A;
+  pub second: B;
+}
+
+struct Holder[T] {
+  pub pair: (T, T);
+}
+
+struct Taker {}
+
+impl Taker {
+  pub fun take_pair[T](self, pair: (T, T)): unit {}
+}
+
+fun tuple_items[T](pair: (T, T)): unit {}
+fun struct_fields[T](two: Two[T, T]): unit {}
+fun param_and_return[T](f: fun (T) => T): unit {}
+fun item_and_list[T](value: (T, [T])): unit {}
+
+fun main(): unit {
+  // Stored in variables, so each value is checked as a whole and not item by item
+  let number_and_string = (1, "a");
+  let strings: [string] = ["a"];
+  let number_and_strings = (1, strings);
+  let two = Two { first: 1, second: "a" };
+
+  // Error: the items of a tuple differ
+  tuple_items(number_and_string);
+
+  // Error: the same, passed to a method
+  Taker {}.take_pair(number_and_string);
+
+  // Error: the same, used as a struct field
+  let holder = Holder { pair: number_and_string };
+
+  // Error: the type arguments of a struct differ
+  struct_fields(two);
+
+  // Error: a function's parameter and return types differ
+  param_and_return(fun (x: i64): string { "a" });
+
+  // Error: a tuple item and a list's items differ
+  item_and_list(number_and_strings);
+}
