@@ -17,7 +17,7 @@ struct StringBuilder {
 
 impl StringBuilder {
     pub fun add(self, add: string): Self {
-        @listPush(self.value, add);
+        self.value.push(add);
 
         self
     }
