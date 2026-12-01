@@ -132,6 +132,9 @@ Step by step guides are in `.claude/skills/`. Each `SKILL.md` is plain markdown
 and works as a checklist for any agent:
 
 - `kirby-tdd`: write a snapshot test first, then implement.
+- `writing-tests`: one idea per test, told as a small story, with real names.
+- `kirby-snapshot-tests`: how to write the `.krb` tests and which subcommand
+  to use.
 - `kirby-add-native-function`: every file a new `@native` touches.
 - `kirby-add-language-feature`: syntax, types, opcodes, through the whole pipeline.
 - `debug-kirby`: inspect tokens, AST, bytecode, traces, and memory errors.

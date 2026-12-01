@@ -20,6 +20,8 @@ before step 3.
 
 ## 2. Create The Test
 
+See the `kirby-snapshot-tests` skill for what goes inside it.
+
 ```shell
 just new-test tests/run/strings/str_reverse.krb
 ```
