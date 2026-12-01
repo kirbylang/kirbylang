@@ -4286,6 +4286,18 @@ static Type *typchkCheckOrInferLambda(
           ? declaredReturnType
           : (expected != NULL ? expected->as.function.returnType : NULL);
 
+  // The types the lambda writes have to match the ones expected of it
+  if (expected != NULL) {
+    Type *written = typeFunction(paramTypes, fn->arity, targetReturnType);
+
+    if (!typeAccepts(expected, written)) {
+      typchkErrorAtNodeFmt(node, "Expected %s, got %s.",
+                           typchkMismatchName(expected),
+                           typchkMismatchName(written));
+      return NULL;
+    }
+  }
+
   typchkTypeEnvBeginScope(env);
 
   for (int i = 0; i < fn->arity; i++) {

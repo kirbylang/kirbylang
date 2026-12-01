@@ -1,0 +1,34 @@
+// A lambda's written types have to match the function type expected of it.
+// Each line marked "Error" reports once.
+
+struct Holder {
+  pub run: fun (i64) => i64;
+}
+
+fun apply(f: fun (i64) => i64): i64 {
+  f(1)
+}
+
+fun with_value[T](value: T, f: fun (T) => T): T {
+  f(value)
+}
+
+fun main(): unit {
+  // Error: both the parameter type and the return type differ
+  let a: fun (i64) => i64 = fun (x: string): string { x };
+
+  // Error: only the parameter type differs
+  apply(fun (x: string): i64 { 1 });
+
+  // Error: only the return type differs
+  apply(fun (x: i64): string { "a" });
+
+  // Error: an expected type from a struct field
+  let holder = Holder { run: fun (x: string) { 1 } };
+
+  // Error: an expected type from a generic parameter filled earlier
+  with_value(1, fun (x: string): string { x });
+
+  // Error: an item of a tuple
+  let pair: (fun (i64) => i64, i64) = (fun (x: string): string { x }, 1);
+}

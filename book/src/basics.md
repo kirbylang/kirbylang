@@ -643,7 +643,8 @@ let sum = fun (a: f64, b: f64): f64 {
 ```
 
 The type of a function is written `fun (f64, f64) => f64`. When that type is
-already known, a lambda can leave off its parameter and return types.
+already known, a lambda can leave off its parameter and return types. Types
+that it does write have to match.
 
 ```krb
 fun main(): unit {

@@ -1,0 +1,76 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn apply>
+0002    | OP_DEFINE_GLOBAL    0 'apply'
+0004   10 OP_CLOSURE          3 <fn with_value>
+0006    | OP_DEFINE_GLOBAL    2 'with_value'
+0008   18 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012   19 OP_NIL
+0013    | OP_RETURN
+== apply ==
+0000    5 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_CALL             1
+0006    | OP_RETURN
+== with_value ==
+0000    9 OP_GET_LOCAL        2
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_RETURN
+== main ==
+0000   13 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'apply'
+0004    | OP_CLOSURE          2 <fn lambda0x1>
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   14 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'apply'
+0015    | OP_CLOSURE          3 <fn lambda0x2>
+0017    | OP_CALL             1
+0019    | OP_CALL             1
+0021    | OP_POP
+0022   15 OP_GET_GLOBAL       0 '@println'
+0024    | OP_GET_GLOBAL       1 'apply'
+0026    | OP_CLOSURE          4 <fn lambda0x3>
+0028    | OP_CALL             1
+0030    | OP_CALL             1
+0032    | OP_POP
+0033   16 OP_GET_GLOBAL       0 '@println'
+0035    | OP_GET_GLOBAL       1 'apply'
+0037    | OP_CLOSURE          5 <fn lambda0x4>
+0039    | OP_CALL             1
+0041    | OP_CALL             1
+0043    | OP_POP
+0044   17 OP_GET_GLOBAL       0 '@println'
+0046    | OP_GET_GLOBAL       6 'with_value'
+0048    | OP_CONSTANT         7 'a'
+0050    | OP_CLOSURE          8 <fn lambda0x5>
+0052    | OP_CALL             2
+0054    | OP_CALL             1
+0056    | OP_POP
+0057   18 OP_NIL
+0058    | OP_RETURN
+== lambda0x1 ==
+0000   13 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_ADD
+0005    | OP_RETURN
+== lambda0x2 ==
+0000   14 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '2'
+0004    | OP_ADD
+0005    | OP_RETURN
+== lambda0x3 ==
+0000   15 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '3'
+0004    | OP_ADD
+0005    | OP_RETURN
+== lambda0x4 ==
+0000   16 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '4'
+0004    | OP_ADD
+0005    | OP_RETURN
+== lambda0x5 ==
+0000   17 OP_GET_LOCAL        1
+0002    | OP_RETURN

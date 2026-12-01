@@ -924,7 +924,7 @@ fun main(): unit {
 ```
 
 A lambda's parameter types can be left off when the type it is checked
-against already supplies them.
+against already supplies them. Types that are written have to match it.
 
 ```
 fun main(): unit {

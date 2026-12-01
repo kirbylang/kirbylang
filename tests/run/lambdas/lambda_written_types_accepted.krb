@@ -1,0 +1,18 @@
+// Written types that match the expected function type are accepted, and so
+// are types left for the expected type to give.
+
+fun apply(f: fun (i64) => i64): i64 {
+  f(1)
+}
+
+fun with_value[T](value: T, f: fun (T) => T): T {
+  f(value)
+}
+
+fun main(): unit {
+  @println(apply(fun (x: i64): i64 { x + 1 }));
+  @println(apply(fun (x: i64) { x + 2 }));
+  @println(apply(fun (x): i64 { x + 3 }));
+  @println(apply(fun (x) { return x + 4; }));
+  @println(with_value("a", fun (x: string): string { x }));
+}
