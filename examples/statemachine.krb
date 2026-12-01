@@ -28,15 +28,12 @@ struct Stoplight {
 }
 
 impl Stoplight {
+    // Get the stoplight's current state
     pub fun get_state(self): State = self.state;
 
+    // Emit an event to change the stoplight's state
     pub fun emit(self, event: Event): unit {
-        let transition = list_find(
-            self.transitions, 
-            fun (transition: Transition): bool {
-                transition.test(event, self.state)
-            }
-        );
+        let transition = self.transitions.find(fun (transition) { transition.test(event, self.state) });
 
         self.state = transition.to;
     }
@@ -80,28 +77,4 @@ impl Transition {
     // Tests if this transition would apply
     pub fun test(self, on: Event, from: State): bool =
         self.on == on and self.from == from;
-}
-
-fun list_find[T](list: [T], filter: fun (T) => bool): T {
-    let filtered = list_filter(list, filter);
-
-    @assert(!list.isEmpty(), "Expected filtered list to have one or more items");
-
-    filtered[0]
-}
-
-fun list_filter[T](list: [T], filter: fun (T) => bool): [T] {
-    let results: [T] = [];
-
-    for (var i = 0; i < list.len(); i = i + 1) {
-        let item = list[i];
-
-        let passes = filter(item);
-
-        if (passes) {
-            results.push(item);
-        }
-    }
-
-    results
 }

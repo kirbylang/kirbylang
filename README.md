@@ -11,34 +11,85 @@
 ```kirby
 #!/usr/bin/env krb run
 
-struct StringBuilder {
-    value: [string];
+fun main(): unit {
+    let stoplight = Stoplight.default();
+
+    @assert(stoplight.get_state() == State::Red,
+        "Starting state should be red");
+
+    stoplight.emit(Event::TimerExpired);
+
+    @assert(stoplight.get_state() == State::Green,
+        "Next state should be green");
+
+    stoplight.emit(Event::TimerExpired);
+
+    @assert(stoplight.get_state() == State::Yellow,
+        "Next state should be yellow");
+
+    stoplight.emit(Event::TimerExpired);
+
+    @assert(stoplight.get_state() == State::Red,
+        "Next state should be red");
 }
 
-impl StringBuilder {
-    pub fun add(self, add: string): Self {
-        self.value.push(add);
+struct Stoplight {
+    var state: State;
+    let transitions: [Transition];
+}
 
-        self
+impl Stoplight {
+    // Get the stoplight's current state
+    pub fun get_state(self): State = self.state;
+
+    // Emit an event to change the stoplight's state
+    pub fun emit(self, event: Event): unit {
+        let transition = self.transitions.find(fun (transition) { transition.test(event, self.state) });
+
+        self.state = transition.to;
     }
 }
 
-impl Default for StringBuilder {
-    fun default(): Self = Self { value: [] };
+impl Default for Stoplight {
+    fun default(): Self = Self {
+        state: State::Red,
+        transitions: [
+            Transition.new(Event::TimerExpired, State::Red, State::Green),
+            Transition.new(Event::TimerExpired, State::Green, State::Yellow),
+            Transition.new(Event::TimerExpired, State::Yellow, State::Red)
+        ]
+    };
 }
 
-impl Display for StringBuilder {
-    fun toString(self): string = @strConcat(self.value);
+enum State {
+    Red,
+    Yellow,
+    Green
 }
 
-fun main(): unit {
-    let builder = StringBuilder.default()
-        .add("Hello")
-        .add(" ")
-        .add("World");
-
-    @println(builder);
+enum Event {
+    TimerExpired
 }
+
+struct Transition {
+    pub let on: Event;
+    pub let from: State;
+    pub let to: State;
+}
+
+impl Transition {
+    // Create a new transition
+    pub fun new(on: Event, from: State, to: State): Self = Self {
+        on: on,
+        from: from,
+        to: to
+    };
+
+    // Tests if this transition would apply
+    pub fun test(self, on: Event, from: State): bool =
+        self.on == on and self.from == from;
+}
+
 ```
 
 ## What Is It?
