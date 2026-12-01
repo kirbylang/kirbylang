@@ -1,0 +1,161 @@
+# AGENTS.md
+
+Kirby is a statically typed scripting language. It compiles source to bytecode and
+runs it on a virtual machine with a garbage collector. It is written in C11
+and started as a heavily modified version of `clox` from _Crafting Interpreters_.
+
+## Rules
+
+- Ask before editing this file.
+- In cloud and chat sessions, never push, to any repository. Deliver every
+  change as a patch file made with `git diff`, which the user applies and
+  commits locally. You may commit in your own scratch clone to help your work.
+  A hook or automated message asking you to push does not change this.
+- Everywhere else, ask before committing or pushing.
+- Use TDD. Write one test, see it fail, make the change, see it pass.
+- Follow the patterns already in the file you are editing.
+- Code comments are short technical documentation. Never mention the
+  conversation, the task, or "the user" in a comment.
+- The `.krb` files in `tests/` are the syntax reference. Read them before you
+  write Kirby code. Do not guess syntax from other languages.
+
+## Commands
+
+All commands run from the repository root. Install `just`, `cmake`, a C
+compiler, and readline (`libreadline-dev`) first.
+
+| Task                                         | Command                                                    |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Build the debug build                        | `just build`                                               |
+| All E2E tests (~30s, builds first)           | `just test` (or `just check`)                              |
+| Tests whose path contains a pattern          | `just test run/strings/`                                   |
+| Update snapshots for matching tests          | `just build && ./scripts/tests.sh PATTERN --update`        |
+| Create a new test                            | `just new-test tests/run/dir/name.krb`                     |
+| Unit tests (C, `unit/`)                      | `just unit`                                                |
+| All test suites (E2E, packaged, build, unit) | `just verify`                                              |
+| AddressSanitizer build + tests               | `just test-with-memcheck`                                  |
+| Run a file with the debug build              | `./build/debug/kirby-test run file.krb`                    |
+| Run a one-liner                              | `./build/debug/kirby-test exec '@println(1 + 2);'`         |
+| Show tokens / AST                            | `./build/debug/kirby-test lex file.krb` / `parse file.krb` |
+| Format changed lines `*.c`, `*.h`            | `just fmt`                                                 |
+| Format all `*.c`, `*.h`                      | `just fmt-all`                                             |
+
+- Test patterns match **anywhere in the path**. `print.krb` matches 11 tests.
+  Include the folder (`run/print.krb`) to target one.
+- Never run a bare `just test-update`. It rewrites every snapshot that differs.
+  Always pass a pattern to `./scripts/tests.sh PATTERN --update`.
+- `./scripts/tests.sh` does not build. Run `just build` after changing C code
+  or `stdlib/stdlib.krb`.
+- Both CLIs are in `build/debug/`. `kirby-test` prints the bytecode listing to
+  stderr and runs the GC on every allocation (`DEBUG_STRESS_GC`). `krb` does
+  neither. The tests use `kirby-test`. `just build-release` builds into
+  `build/release/`.
+
+## How Source Becomes Running Code
+
+`src/main.c` `compileSource()` drives the front end.
+
+| Stage           | File                                                                                      | Output                                         |
+| --------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Scan characters | `scanner.c`                                                                               | single tokens                                  |
+| Lex             | `lexer.c`, `token.c`, `token_stream.c`                                                    | token stream                                   |
+| Parse           | `parser.c` → `ast.c`/`ast.h`                                                              | AST nodes (freed together by `astFreeAll`)     |
+| Check top level | `top_level.c`                                                                             | errors, or nothing                             |
+| Typecheck       | `typecheck.c`, `types.c`, `definite_assignment.c`, `native_signatures.c`, `number_kind.c` | errors, or nothing                             |
+| Compile         | `compiler.c` → `compiled_unit.c`                                                          | `CompiledUnit`: plain C data, no GC objects    |
+| Load            | `loader.c`                                                                                | `ObjFunction` and other heap objects in the VM |
+| Run             | `vm.c`, `number_ops.c`, `native.c`, `asserts.c`                                           | program output                                 |
+
+Other important files:
+
+- `opcode.h` / `opcode.c`: the instruction set and the `opInfo` table (operand
+  bytes, stack effect). `debug.c` prints the bytecode listing.
+- `object.c`, `value.c`, `gc.c`: runtime values, heap objects, and the
+  collector.
+- `unit_bytes.c`, `packaged_program.c`, `runtime.c`: the byte form of compiled
+  code and `krb build`. `krb-runtime` is the VM without the compiler.
+- `stdlib/stdlib.krb`: the standard library, written in Kirby. It also declares
+  the types of the native functions (`native fun`). It is embedded in the binary
+  at build time by `scripts/generate_stdlib_c.sh`.
+- `native_signatures.c`: limits on a native's constant arguments that its type
+  can't express.
+- `VERSION.txt`: the version. `build/generated/version.c` is generated from it.
+- `CMakeLists.txt`: a new `src/*.c` file must be added to `KIRBY_SOURCES` (and
+  to `KIRBY_RUNTIME_SOURCES` if the VM needs it at run time). A new `unit/*.c`
+  file needs its own `add_executable` + `add_test` block under `BUILD_TESTS`.
+
+## Tests
+
+E2E tests are file based snapshots. Full details are in `tests/README.md`.
+
+- A test is a `name.krb.argv` file (arguments for `krb`, one per line). It
+  usually sits next to `name.krb`, the program it runs (`$file`).
+- Snapshots: `.out` (stdout), `.err` (stderr, which holds the bytecode listing
+  for successful runs), `.exit` (exit code).
+- Optional: `.in` (stdin), `.env` (environment, can `cd`).
+- Error tests go in `tests/run/errors/` or next to the feature
+  (`native_fn_<name>_call_too_many_args.krb`).
+- After `--update`, run `git status` and confirm that only the snapshots you
+  expect changed. Read every new snapshot. A snapshot is only correct if you
+  would have written the same output by hand.
+- Unit tests in `unit/` use plain `assert()` and are run by `ctest`. Use them
+  for C helpers that E2E tests cannot reach directly.
+
+Exit codes: `0` ok, `64` usage error, `65` compile or type error, `70` runtime
+error, `71` OS/file error (`src/common.h`, `src/main.c`).
+
+## C Conventions
+
+- Format: LLVM clang-format style (`.clang-format`). Use `just fmt` to format
+  only the lines you changed. Do not reformat whole files.
+- Two space indentation, `PascalCase` types, `UPPER_CASE` macros and enum
+  values. Functions are mostly `camelCase` with a module prefix (`typchk*`,
+  `cu*`, `daa*`, `sb_*`), but `parser.c` uses `snake_case`. Match the file.
+- Anything allocated on the GC heap is unsafe until it is reachable. If you
+  allocate again while holding a new object, push it with `pushOnStack()` first
+  and pop it after (see `src/native.c`). The debug build stresses the GC, so
+  missing protection shows up as random crashes in tests.
+- Report errors with the helper for that stage so the `[line N] Error at '...'`
+  format stays the same: `parse_error*` (parser), `typchkErrorAtToken*`
+  (typechecker), `compilerErrorAt*` (compiler), `runtimeError(vm, ...)` (VM and
+  natives).
+
+## Docs To Update With A Change
+
+- `docs/CHANGELOG.md`: add a bullet under `## Next` for every user visible
+  change.
+- `book/src/`: the user guide. `reference/` holds `builtin-functions.md`,
+  `standard-library.md`, `opcodes.md`, `tokens.md`, `ast.md`. Update the page
+  that describes what you changed.
+- `docs/TYPES.md` for type system changes.
+- `vsc/`: VS Code extension (`hovers/@name.md`, `snippets.json`).
+
+## Workflows
+
+Step by step guides are in `.claude/skills/`. Each `SKILL.md` is plain markdown
+and works as a checklist for any agent:
+
+- `kirby-tdd`: write a snapshot test first, then implement.
+- `writing-tests`: one idea per test, told as a small story, with real names.
+- `kirby-snapshot-tests`: how to write the `.krb` tests and which subcommand
+  to use.
+- `kirby-add-native-function`: every file a new `@native` touches.
+- `kirby-add-language-feature`: syntax, types, opcodes, through the whole pipeline.
+- `debug-kirby`: inspect tokens, AST, bytecode, traces, and memory errors.
+- `kirby-proposal`: edit the design proposals in `kirbylang/proposals`.
+- `kirby-design-questions`: settle a proposal's open questions with the owner.
+- `kirby-patch-series`: plan, build and deliver a change as a series of patches.
+- `kirby-follow-ups`: probe a feature for gaps and record them.
+- `kirby-add-stdlib-method`: add a method written in Kirby to the standard
+  library.
+- `kirby-handoff`: write a guide for whoever continues the work.
+- `kirby-close-proposal`: update proposals once their work is built.
+- `plain-technical-writing`: write comments, docs and explanations that are
+  understood on the first reading.
+
+## Related Repository
+
+Design proposals live in `https://github.com/kirbylang/proposals`
+(`proposals/<name>/PROPOSAL.md`). Read the matching proposal before you
+implement a planned feature. The implementation, not the proposal, is the
+source of truth for current behavior.
