@@ -140,6 +140,9 @@ and works as a checklist for any agent:
 - `debug-kirby`: inspect tokens, AST, bytecode, traces, and memory errors.
 - `kirby-proposal`: edit the design proposals in `kirbylang/proposals`.
 - `kirby-decision`: record a design decision in `kirbylang/proposals`.
+- `kirby-design-questions`: settle a proposal's open questions with the owner.
+- `kirby-patch-series`: plan, build and deliver a change as a series of patches.
+- `kirby-follow-ups`: probe a feature for gaps and record them.
 
 ## Related Repository
 
