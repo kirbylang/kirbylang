@@ -6,11 +6,6 @@ impl Display for Box {
     fun toString(self): string = "Box(" + @numberToString(self.value) + ")";
 }
 
-struct Plain {
-    pub var value: f64;
-}
-
 let box = Box { value: 123 };
 
-fun main(): unit { @println(box);
-@println(Plain { value: 1 }); }
+fun main(): unit { @println(box); }

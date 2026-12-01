@@ -2,6 +2,6 @@ fun function(): unit {
     return;
 }
 
-fun main(): unit { @println(function);
+fun main(): unit { @println(@typeof(function));
 
 @println(function()); }

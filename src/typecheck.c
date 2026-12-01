@@ -1697,11 +1697,58 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
   return operandType;
 }
 
-// Infer the type of a binary expression
 // Does the type have a Display impl, and so a toString() method?
 static bool typeImplementsDisplay(TypeEnv *env, Type *type) {
   return typchkTypeImplementsTrait(
       env, type, internTokenName(tokenFromCString("Display")));
+}
+
+// The type that stops a value of `type` from being printed, or NULL if it can
+// be. A list or array can be printed when its items can.
+static Type *typchkUnprintableType(TypeEnv *env, Type *type) {
+  if (type->kind == TYPE_LIST)
+    return typchkUnprintableType(env, type->as.list.elementType);
+
+  if (type->kind == TYPE_ARRAY)
+    return typchkUnprintableType(env, type->as.array.elementType);
+
+  // Every primitive implements Display
+  if (typesEqual(type, typeString()) || typesEqual(type, typeBool()) ||
+      typesEqual(type, typeUnit()) || typeIsNumber(type))
+    return NULL;
+
+  return typeImplementsDisplay(env, type) ? NULL : type;
+}
+
+// Checks the value given to a print native, and notes whether to call its
+// `toString`
+static void typchkCheckPrinted(TypeEnv *env, CallNode *call) {
+  AstNode *arg = call->args[0];
+
+  Type *type = typchkInfer(env, arg);
+
+  if (type == NULL)
+    return; // not known, so there is nothing to check
+
+  Type *unprintable = typchkUnprintableType(env, type);
+
+  if (unprintable == NULL) {
+    call->argUsesDisplay = typeImplementsDisplay(env, type);
+    return;
+  }
+
+  // typeToString reuses its buffer
+  char name[128];
+  snprintf(name, sizeof(name), "%s", typeToString(type));
+
+  if (unprintable == type) {
+    typchkErrorAtNodeFmt(
+        arg, "Can't print %s, as it doesn't implement Display.", name);
+  } else {
+    typchkErrorAtNodeFmt(arg,
+                         "Can't print %s, as %s doesn't implement Display.",
+                         name, typeToString(unprintable));
+  }
 }
 
 // The user-facing symbol for a binary operator token, used in error messages.
@@ -2241,6 +2288,20 @@ static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
   return false;
 }
 
+// Is this @print, @println, @eprint, or @eprintln?
+static bool isPrintNative(Token *name) {
+  static const char *printNatives[] = {"@print", "@println", "@eprint",
+                                       "@eprintln"};
+
+  for (size_t i = 0; i < sizeof(printNatives) / sizeof(*printNatives); i++) {
+    if ((int)strlen(printNatives[i]) == name->length &&
+        memcmp(printNatives[i], name->start, (size_t)name->length) == 0)
+      return true;
+  }
+
+  return false;
+}
+
 // Infer the type of an variable/identifier expression
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   Type *type = typchkLookupVariableType(env, &node->as.variable.name);
@@ -2344,21 +2405,6 @@ static void typchkCheckNativeConstantArgs(AstNode *node) {
           value);
     }
   }
-}
-
-// Infer the type of a call expression
-// Is this @print, @println, @eprint, or @eprintln?
-static bool isPrintNative(Token *name) {
-  static const char *printNatives[] = {"@print", "@println", "@eprint",
-                                       "@eprintln"};
-
-  for (size_t i = 0; i < sizeof(printNatives) / sizeof(*printNatives); i++) {
-    if ((int)strlen(printNatives[i]) == name->length &&
-        memcmp(printNatives[i], name->start, (size_t)name->length) == 0)
-      return true;
-  }
-
-  return false;
 }
 
 // Whether a plain integer receiver could take its type from this argument.
@@ -2497,6 +2543,7 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
   return true;
 }
 
+// Infer the type of a call expression
 static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
   CallNode *c = &node->as.call;
   Type *expected = env->_callExpected;
@@ -2520,19 +2567,10 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
       // Unable to resolve called function (possible a native function)
       // Run typchkInfer over args to report any type errors they might contain
       for (int i = 0; i < c->argCount; i++) {
-        Type *argType = typchkInfer(env, c->args[i]);
-
-        if (i != 0 || !isPrintNative(name))
-          continue;
-
-        if (typeImplementsDisplay(env, argType)) {
-          c->argUsesDisplay = true;
-        } else if (typeIsEnum(argType)) {
-          typchkErrorAtNodeFmt(c->args[i],
-                               "Can't print %s. An enum needs to implement "
-                               "Display to be printed.",
-                               typeToString(argType));
-        }
+        if (i == 0 && isPrintNative(name))
+          typchkCheckPrinted(env, c);
+        else
+          typchkInfer(env, c->args[i]);
       }
 
       return NULL;

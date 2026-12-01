@@ -1,0 +1,27 @@
+// Lists and arrays print when their items implement Display
+struct Name {}
+
+impl Display for Name {
+    fun toString(self): string = "name";
+}
+
+fun show[T: Display](value: T, all: [T]): unit {
+    @println(value);
+    @println(all.len());
+    @println(all);
+}
+
+fun main(): unit {
+    let numbers: [i64] = [1, 2];
+    let nested: [[string]] = [["a"], ["b"]];
+    let empty: [bool] = [];
+
+    @println(numbers);
+    @println(nested);
+    @println(empty);
+    @println([1.5, 2.5]);
+    @println([(), ()]);
+    @println(());
+    @println(nil);
+    show(Name {}, [Name {}]);
+}

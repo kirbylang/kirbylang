@@ -1130,6 +1130,9 @@ fun main(): unit {
 
 A generic struct can't implement a trait yet.
 
+`@print`, `@println`, `@eprint` and `@eprintln` only take values that implement
+`Display`. See [printing](./reference/builtin-functions.md#io).
+
 ### Super Traits
 
 Super traits are a way to declare that if you implement one trait, you must implement another.

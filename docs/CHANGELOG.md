@@ -31,6 +31,7 @@
   - New AST nodes `NODE_TUPLE` and `NODE_TYPE_TUPLE`, and new opcodes `OP_TUPLE` and `OP_GET_TUPLE_ITEM`
   - VS Code extension: highlight the positions in `pair.0.1` separately instead of as the number `0.1`
 - **Breaking**: `enum` is a reserved word
+- **Breaking**: `@print`, `@println`, `@eprint` and `@eprintln` only take a value whose type implements `Display`, or a list or array of such values. Printing a function, a struct or enum without `impl Display`, or a type parameter without a `Display` bound is a compile error
 - Add enums, such as `enum Colors { Red, Green }`
   - A variant is written `Colors::Red`
   - Printing or interpolating an enum needs `impl Display`

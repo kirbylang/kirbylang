@@ -557,6 +557,16 @@ calls use it. The method is also stored under its plain name, unless the type ha
 its own method of that name, so `p.toString()` above runs the type's own method
 no matter which impl was loaded first.
 
+#### Printing
+
+The value given to `@print`, `@println`, `@eprint` or `@eprintln` must have a
+type that implements `Display`. A list or array is accepted when its items do,
+however deeply they are nested, and its items are printed without calling
+`toString`. The error names the item type, as in `Can't print [Color], as Color
+doesn't implement Display.`. A value whose type the checker doesn't know, such
+as the result of `@argv`, isn't checked. Neither is a value given to a print
+function that was stored first, as in `let print = @println;`.
+
 #### Builtin traits
 
 The builtin traits, which are always in scope, are `Display`, `Eq`, `Ord`, `Default`, and the operator traits `Add`, `Sub`, `Mul`, `Div`, `Mod` and `Neg`.

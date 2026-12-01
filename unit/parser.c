@@ -395,8 +395,8 @@ int main(void) {
 
   assert_ast("../tests/run/functions/function_return_semicolon.krb",
              "(fun function () : unit (block (return)))\n"
-             "(fun main () : unit (block (call @println function) (call "
-             "@println (call function))))\n");
+             "(fun main () : unit (block (call @println (call @typeof "
+             "function)) (call @println (call function))))\n");
 
   assert_ast("../tests/run/closures/upvalue_closed.krb",
              "(fun outer () : (fun () => unit) (block (var x \"outside\") (fun "

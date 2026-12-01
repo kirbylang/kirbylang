@@ -1,4 +1,4 @@
-Write a value to stdout without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout without a newline. The value's type must implement `Display`. A list or array is accepted when its items do.
 
 ## Usage
 
