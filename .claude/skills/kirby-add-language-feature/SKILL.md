@@ -1,5 +1,5 @@
 ---
-name: add-language-feature
+name: kirby-add-language-feature
 description: Implement Kirby syntax or semantics through the whole pipeline (token, scanner, parser, AST, typechecker, compiler, opcode, VM) plus docs. Use for new keywords, operators, expressions, statements, types, or opcodes.
 ---
 
@@ -23,7 +23,7 @@ Do only the stages your feature needs.
 
 1. **Token** – `src/token.h` (add `TOKEN_*`) and `src/token.c`
    (`tokenTypeToString` case). Keywords are matched in `src/scanner.c`
-   (`checkKeyword` trie). Check with `./build/kirby-test lex file.krb`.
+   (`checkKeyword` trie). Check with `./build/debug/kirby-test lex file.krb`.
    Document it in `book/src/reference/tokens.md`.
 
 2. **AST** – `src/ast.h` (add `NODE_*` and its struct to the node union),
@@ -33,7 +33,7 @@ Do only the stages your feature needs.
 3. **Parser** – `src/parser.c`. Expressions go in the Pratt `rules[]` table
    (`[TOKEN_AS] = {NULL, cast_, PREC_TERM}`). Statements go in the statement
    functions. Use `parse_error*` for errors. Check with
-   `./build/kirby-test parse file.krb`.
+   `./build/debug/kirby-test parse file.krb`.
 
 4. **Typechecker** – `src/typecheck.c`: a case in `typchkInfer` (expressions)
    or `typchkCheckStmt` (statements). New types go in `src/types.c`/`types.h`.
@@ -72,7 +72,7 @@ countOperand, perCount}`. The compiler uses it to track stack height, so
 ## Verify
 
 ```shell
-just check          # all E2E tests
+just test           # all E2E tests
 just unit           # unit tests (opcode table, typecheck, parser ...)
 just test-with-memcheck   # AddressSanitizer build + E2E tests
 ```

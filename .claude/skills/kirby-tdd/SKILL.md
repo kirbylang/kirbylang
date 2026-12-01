@@ -35,6 +35,7 @@ Other inputs, when needed: `.in` (stdin), `.env` (environment variables; can
 ## 3. See It Fail
 
 ```shell
+just build
 ./scripts/tests.sh run/strings/str_reverse.krb --update
 cat tests/run/strings/str_reverse.krb.{out,err,exit}
 ```
@@ -47,11 +48,12 @@ Rewrite it.
 ## 4. Implement
 
 Make the smallest change that makes the test pass. For multi-stage changes, see
-the `add-language-feature` or `add-native-function` skills.
+the `kirby-add-language-feature` or `kirby-add-native-function` skills.
 
 ## 5. Update And Review The Snapshots
 
 ```shell
+just build
 ./scripts/tests.sh run/strings/str_reverse.krb --update
 git status --short tests/
 git diff tests/
@@ -69,7 +71,7 @@ git diff tests/
 ## 6. Run Everything
 
 ```shell
-just check      # all E2E tests, failures only
+just test       # all E2E tests
 just unit       # if you touched a C helper with unit tests
 ```
 

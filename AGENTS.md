@@ -20,40 +20,43 @@ and started as a heavily modified version of `clox` from _Crafting Interpreters_
 All commands run from the repository root. Install `just`, `cmake`, a C
 compiler, and readline (`libreadline-dev`) first.
 
-| Task                                | Command                                              |
-| ----------------------------------- | ---------------------------------------------------- |
-| Build                               | `just build`                                         |
-| All E2E tests (~30s, builds first)  | `just test`                                          |
-| E2E tests, only failures shown      | `just check`                                         |
-| Tests whose path contains a pattern | `just test run/strings/`                             |
-| Update snapshots for matching tests | `./scripts/tests.sh PATTERN --update`                |
-| Create a new test                   | `just new-test tests/run/dir/name.krb`               |
-| Unit tests (C, `unit/`)             | `just unit`                                          |
-| Everything CI-equivalent            | `just verify`                                        |
-| AddressSanitizer build + tests      | `just test-with-memcheck`                            |
-| Run a file with the debug build     | `./build/kirby-test run file.krb`                    |
-| Run a one-liner                     | `./build/kirby-test exec '@println(1 + 2);'`         |
-| Show tokens / AST                   | `./build/kirby-test lex file.krb` / `parse file.krb` |
-| Format changed lines `*.c`, `*.h`   | `just fmt`                                           |
-| Format all `*.c`, `*.h`             | `just fmt-all`                                       |
+| Task                                         | Command                                                    |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Build the debug build                        | `just build`                                               |
+| All E2E tests (~30s, builds first)           | `just test` (or `just check`)                              |
+| Tests whose path contains a pattern          | `just test run/strings/`                                   |
+| Update snapshots for matching tests          | `just build && ./scripts/tests.sh PATTERN --update`        |
+| Create a new test                            | `just new-test tests/run/dir/name.krb`                     |
+| Unit tests (C, `unit/`)                      | `just unit`                                                |
+| All test suites (E2E, packaged, build, unit) | `just verify`                                              |
+| AddressSanitizer build + tests               | `just test-with-memcheck`                                  |
+| Run a file with the debug build              | `./build/debug/kirby-test run file.krb`                    |
+| Run a one-liner                              | `./build/debug/kirby-test exec '@println(1 + 2);'`         |
+| Show tokens / AST                            | `./build/debug/kirby-test lex file.krb` / `parse file.krb` |
+| Format changed lines `*.c`, `*.h`            | `just fmt`                                                 |
+| Format all `*.c`, `*.h`                      | `just fmt-all`                                             |
 
-- Test patterns match **anywhere in the path**. `print.krb` matches 10 tests.
+- Test patterns match **anywhere in the path**. `print.krb` matches 11 tests.
   Include the folder (`run/print.krb`) to target one.
 - Never run a bare `just test-update`. It rewrites every snapshot that differs.
   Always pass a pattern to `./scripts/tests.sh PATTERN --update`.
-- `build/kirby-test` is the debug build. It prints the bytecode listing to
-  stderr and runs the GC on every allocation (`DEBUG_STRESS_GC`). `build/krb`
-  is the release CLI and prints neither. The tests use `kirby-test`.
+- `./scripts/tests.sh` does not build. Run `just build` after changing C code
+  or `stdlib/stdlib.krb`.
+- Both CLIs are in `build/debug/`. `kirby-test` prints the bytecode listing to
+  stderr and runs the GC on every allocation (`DEBUG_STRESS_GC`). `krb` does
+  neither. The tests use `kirby-test`. `just build-release` builds into
+  `build/release/`.
 
 ## How Source Becomes Running Code
 
-`src/main.c` `compileSource()` drives the front end. Each stage is one file.
+`src/main.c` `compileSource()` drives the front end.
 
 | Stage           | File                                                                                      | Output                                         |
 | --------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Scan characters | `scanner.c`                                                                               | single tokens                                  |
 | Lex             | `lexer.c`, `token.c`, `token_stream.c`                                                    | token stream                                   |
 | Parse           | `parser.c` → `ast.c`/`ast.h`                                                              | AST nodes (freed together by `astFreeAll`)     |
+| Check top level | `top_level.c`                                                                             | errors, or nothing                             |
 | Typecheck       | `typecheck.c`, `types.c`, `definite_assignment.c`, `native_signatures.c`, `number_kind.c` | errors, or nothing                             |
 | Compile         | `compiler.c` → `compiled_unit.c`                                                          | `CompiledUnit`: plain C data, no GC objects    |
 | Load            | `loader.c`                                                                                | `ObjFunction` and other heap objects in the VM |
@@ -67,8 +70,11 @@ Other important files:
   collector.
 - `unit_bytes.c`, `packaged_program.c`, `runtime.c`: the byte form of compiled
   code and `krb build`. `krb-runtime` is the VM without the compiler.
-- `stdlib/stdlib.krb`: the standard library, written in Kirby. It is embedded
-  in the binary at build time by `scripts/generate_stdlib_c.sh`.
+- `stdlib/stdlib.krb`: the standard library, written in Kirby. It also declares
+  the types of the native functions (`native fun`). It is embedded in the binary
+  at build time by `scripts/generate_stdlib_c.sh`.
+- `native_signatures.c`: limits on a native's constant arguments that its type
+  can't express.
 - `VERSION.txt`: the version. `build/generated/version.c` is generated from it.
 - `CMakeLists.txt`: a new `src/*.c` file must be added to `KIRBY_SOURCES` (and
   to `KIRBY_RUNTIME_SOURCES` if the VM needs it at run time). A new `unit/*.c`
@@ -92,7 +98,7 @@ E2E tests are file based snapshots. Full details are in `tests/README.md`.
   for C helpers that E2E tests cannot reach directly.
 
 Exit codes: `0` ok, `64` usage error, `65` compile or type error, `70` runtime
-error, `71` OS/file error (`src/common.h`).
+error, `71` OS/file error (`src/common.h`, `src/main.c`).
 
 ## C Conventions
 
@@ -115,8 +121,8 @@ error, `71` OS/file error (`src/common.h`).
 - `docs/CHANGELOG.md`: add a bullet under `## Next` for every user visible
   change.
 - `book/src/`: the user guide. `reference/` holds `builtin-functions.md`,
-  `opcodes.md`, `tokens.md`, `ast.md`. Update the page that describes what you
-  changed.
+  `standard-library.md`, `opcodes.md`, `tokens.md`, `ast.md`. Update the page
+  that describes what you changed.
 - `docs/TYPES.md` for type system changes.
 - `vsc/`: VS Code extension (`hovers/@name.md`, `snippets.json`).
 
@@ -126,10 +132,11 @@ Step by step guides are in `.claude/skills/`. Each `SKILL.md` is plain markdown
 and works as a checklist for any agent:
 
 - `kirby-tdd`: write a snapshot test first, then implement.
-- `add-native-function`: every file a new `@native` touches.
-- `add-language-feature`: syntax, types, opcodes, through the whole pipeline.
+- `kirby-add-native-function`: every file a new `@native` touches.
+- `kirby-add-language-feature`: syntax, types, opcodes, through the whole pipeline.
 - `debug-kirby`: inspect tokens, AST, bytecode, traces, and memory errors.
 - `kirby-proposal`: edit the design proposals in `kirbylang/proposals`.
+- `kirby-decision`: record a design decision in `kirbylang/proposals`.
 
 ## Related Repository
 
