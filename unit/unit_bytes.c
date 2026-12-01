@@ -1,6 +1,3 @@
-// Asserts must run in every build type.
-#undef NDEBUG
-
 #include <assert.h>
 #include <math.h>
 #include <stdint.h>

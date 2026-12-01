@@ -55,6 +55,8 @@ ObjFunction *loadUnit(VM *vm, const CompiledUnit *compiledUnit,
                        fn->name != NULL ? fn->name->chars : "<script>");
     }
   }
+#else
+  (void)disassembleCode;
 #endif
 
   cleanupFromAllocatingFunctions(functionCount);

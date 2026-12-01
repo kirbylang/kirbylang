@@ -400,6 +400,9 @@ endif()
 
 if(BUILD_TESTS)
 
+    # The tests check with assert(), which NDEBUG removes in release builds.
+    add_compile_options(-UNDEBUG)
+
     add_executable(kirby-version-unit-test
         unit/version.c
     )

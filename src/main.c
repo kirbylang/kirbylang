@@ -206,6 +206,8 @@ static void runProgram(int argc, char *argv[], const char *path) {
 
 /* krb init */
 static int cmdInit(int argc, char *argv[]) {
+  (void)argc;
+  (void)argv;
 
   FILE *fp = fopen("kirby.project.toml", "wx");
 
@@ -247,6 +249,8 @@ static int cmdRun(int argc, char *argv[]) {
 
 /* krb docs */
 static int cmdDocs(int argc, char *argv[]) {
+  (void)argc;
+  (void)argv;
   char *url = "https://kirbylang.github.io/kirbylang/";
 
   char cmd[512];
@@ -262,7 +266,8 @@ static int cmdDocs(int argc, char *argv[]) {
   snprintf(cmd, sizeof(cmd), "xdg-open \"%s\" >/dev/null 2>&1 &", url);
 #endif
 
-  system(cmd);
+  if (system(cmd) != 0)
+    fprintf(stderr, "Could not open a browser. The docs are at %s\n", url);
 
   return 0;
 }

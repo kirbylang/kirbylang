@@ -206,6 +206,7 @@ static Value writeStringToFileNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value nowNative(VM *vm, int argCount, Value *args) {
+  (void)args;
   assertArgCount(vm, "@now", 0, argCount);
 
   time_t t = time(NULL);

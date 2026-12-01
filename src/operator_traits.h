@@ -35,7 +35,7 @@ static const OperatorTrait table[] = {
     {TOKEN_GREATER_EQUAL, "Ord", "cmp", false},
 };
 
-static inline const int getOperatorTraitCount() {
+static inline int getOperatorTraitCount(void) {
   return (int)(sizeof(table) / sizeof(table[0]));
 }
 

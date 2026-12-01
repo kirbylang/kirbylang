@@ -6,7 +6,7 @@
 #include "../src/value.h"
 
 #define TEST(name, value, expected)                                            \
-  static void name() {                                                         \
+  static void name(void) {                                                     \
     char buffer[sizeof(expected)];                                             \
     valueToString(value, buffer, sizeof(buffer));                              \
     assert(strcmp(expected, buffer) == 0);                                     \

@@ -2,9 +2,6 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
-// Asserts must run in every build type.
-#undef NDEBUG
-
 #include <assert.h>
 #include <dirent.h>
 #include <signal.h>
