@@ -8,6 +8,10 @@
 
 🐈‍⬛ An aspiring embeddable scripting language.
 
+## What Is It?
+
+This is an interpreted language (bytecode VM) heavily inspired by my favorite parts of different languages. This is a [learning project](#learning-project) and not intended for anyone but myself. **Be warned**: [AI was used but it's more complicated than that.](#ai-usage)
+
 ```kirby
 #!/usr/bin/env krb run
 
@@ -91,10 +95,6 @@ impl Transition {
 }
 
 ```
-
-## What Is It?
-
-This is an interpreted language (bytecode VM) heavily inspired by my favorite parts of different languages.
 
 ## Documentation
 
