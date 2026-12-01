@@ -64,6 +64,8 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_VARIANT] = {true, 1, 0, -1, 0},
     [OP_GET_VARIANT] = {true, 1, 0, -1, 0},
     [OP_VARIANT_NUMBER] = {true, 1, -1, -1, 0},
+    [OP_TUPLE] = {true, 1, 1, 0, -1},
+    [OP_GET_TUPLE_ITEM] = {true, 1, 0, -1, 0},
 };
 
 const OpInfo *opInfo(OpCode op) {

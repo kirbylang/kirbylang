@@ -1397,6 +1397,32 @@ static InterpretResult run(void) {
 
       break;
     }
+    case OP_TUPLE: {
+      int count = READ_BYTE();
+
+      ObjTuple *tuple = newTuple(vm.gc, count);
+
+      for (int i = 0; i < count; i++) {
+        tuple->items[i] = peekStack(count - 1 - i);
+      }
+
+      popNFromStack(count);
+      pushOnStack(OBJ_VAL(tuple));
+
+      break;
+    }
+    case OP_GET_TUPLE_ITEM: {
+      int position = READ_BYTE();
+      Value target = popFromStack();
+
+      if (!IS_TUPLE(target) || position >= AS_TUPLE(target)->count) {
+        runtimeError(&vm, "Value has no tuple position %d.", position);
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      pushOnStack(AS_TUPLE(target)->items[position]);
+      break;
+    }
     case OP_GET_INDEX: {
       Value index = popFromStack();
       Value target = popFromStack();

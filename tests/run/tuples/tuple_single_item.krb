@@ -1,0 +1,7 @@
+fun main(): unit {
+    let one = (7,);
+    let grouped = (7);
+
+    @println(one.0);
+    @println(grouped + 1);
+}

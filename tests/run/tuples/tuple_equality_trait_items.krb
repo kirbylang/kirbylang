@@ -1,0 +1,44 @@
+struct Id {
+    pub value: i64;
+}
+
+impl Eq for Id {
+    fun equals(self, other: Self): bool {
+        @println($"equals {self.value} {other.value}");
+        return self.value == other.value;
+    }
+}
+
+enum Color { Red, Green }
+
+enum Size { Small, Big }
+
+impl Eq for Size {
+    fun equals(self, other: Self): bool {
+        @println("equals on Size");
+        return true;
+    }
+}
+
+fun same[T: Eq](a: T, b: T): bool = (a, 1) == (b, 1);
+
+trait Named: Eq {
+    fun name(self): string;
+}
+
+impl Named for Id {
+    fun name(self): string = "id";
+}
+
+fun differ[T: Named](a: T, b: T): bool = (a,) != (b,);
+
+fun main(): unit {
+    let a = (Id { value: 1 }, (Id { value: 2 }, Color::Red));
+    let b = (Id { value: 1 }, (Id { value: 2 }, Color::Red));
+    @println(a == b);
+    @println(a != (Id { value: 9 }, (Id { value: 2 }, Color::Red)));
+    @println((Color::Red, 1) == (Color::Green, 1));
+    @println((Size::Small,) == (Size::Big,));
+    @println(same(Id { value: 3 }, Id { value: 3 }));
+    @println(differ(Id { value: 4 }, Id { value: 5 }));
+}

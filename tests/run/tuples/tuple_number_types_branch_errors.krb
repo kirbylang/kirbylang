@@ -1,0 +1,4 @@
+fun main(): unit {
+  let flag = true;
+  let p: (u8, u8) = if (flag) { (300, 2) } else { (3, -1) };
+}

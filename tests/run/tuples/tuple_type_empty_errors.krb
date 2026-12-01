@@ -1,0 +1,4 @@
+// There is no empty tuple type
+type Nothing = ();
+
+fun main(): unit {}

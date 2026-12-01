@@ -1,0 +1,4 @@
+(type Pair (type-tuple i64 string))
+(type One (type-tuple i64))
+(type Nested (type-tuple (type-tuple i64 i64) [(type-tuple bool)] Box[(type-tuple i64 f64)]))
+(fun swap (pair : (type-tuple i64 string)) : (type-tuple string i64) (block (let single : (type-tuple i64) (tuple 1)) (let f : (fun ((type-tuple i64 i64)) => (type-tuple i64)) make) (value (cast pair as (type-tuple string i64)))))

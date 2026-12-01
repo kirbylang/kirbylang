@@ -60,6 +60,8 @@ typedef enum {
   OP_GET_VARIANT, // 49; an enum becomes one of its variants
   OP_VARIANT_NUMBER, // 50; pops a number and gives it to a variant
   // Sentinel
+  OP_TUPLE,          // 51; operand: item count
+  OP_GET_TUPLE_ITEM, // 52; operand: position
   OP_COUNT,
 } OpCode;
 

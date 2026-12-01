@@ -1,0 +1,4 @@
+fun main(): unit {
+    @println(());
+    @println(((), 1));
+}

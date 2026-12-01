@@ -1,0 +1,9 @@
+type Pair = (i64, string);
+type One = (i64,);
+type Nested = ((i64, i64), [(bool,)], Box[(i64, f64)]);
+
+fun swap(pair: (i64, string)): (string, i64) {
+    let single: (i64,) = (1,);
+    let f: fun ((i64, i64)) => (i64,) = make;
+    pair as (string, i64)
+}

@@ -1,0 +1,4 @@
+[line 2] Error: Expected i64, got a tuple.
+[line 3] Error: Expected [i64], got a tuple.
+[line 4] Error: Expected (i64, i64), got i64.
+[line 5] Error: Expected (i64, i64), got an array.

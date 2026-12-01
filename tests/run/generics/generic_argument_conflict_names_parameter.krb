@@ -1,0 +1,34 @@
+// When an earlier value has filled in `T` and a later one doesn't match, the
+// error says what `T` was set to. Each line marked "Error" reports once.
+
+struct A {}
+struct B {}
+
+struct Pair[T] {
+  pub first: T;
+  pub second: T;
+}
+
+fun two_values[T](first: T, second: T): unit {}
+fun list_then_value[T](list: [T], value: T): unit {}
+fun value_then_list[T](value: T, list: [T]): unit {}
+
+fun main(): unit {
+  // Error: the first argument sets `T` to A
+  two_values(A {}, B {});
+
+  // Error: `T` is set from the items of a list
+  list_then_value(["a"], 2);
+
+  // Error: a field of a struct literal sets `T`
+  let pair = Pair { first: 1, second: "x" };
+
+  // Error: `T` is a tuple type
+  two_values((1, 2), "x");
+
+  // Error, usual message: the parameter is `[T]`, not just `T`
+  value_then_list(1, ["a"]);
+
+  // Error, usual message: no generic parameter is involved
+  let plain: i64 = "x";
+}

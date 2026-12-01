@@ -1,0 +1,4 @@
+// A tuple type with one item is written `(i64,)`
+type One = (i64);
+
+fun main(): unit {}

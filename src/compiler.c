@@ -732,6 +732,18 @@ static uint8_t propertyConstant(const GetNode *g) {
   return identifierConstant((Token *)&g->name);
 }
 
+// The operand for `tuple.0`. The scanner reads a position as digits only, and
+// the type checker keeps it below 255.
+static uint8_t tuplePosition(const Token *name) {
+  int position = 0;
+
+  for (int i = 0; i < name->length; i++)
+    position = position * 10 + (name->start[i] - '0');
+
+  assert(position < UINT8_MAX);
+  return (uint8_t)position;
+}
+
 static void compileCall(CallNode *c) {
   // The value a method runs on, and the arguments after it. `Trait.method(x)`
   // has the value as its first argument, and any other method call has it as
@@ -740,7 +752,11 @@ static void compileCall(CallNode *c) {
   AstNode **args = c->args;
   int argCount = c->argCount;
 
-  if (c->callee->kind == NODE_GET) {
+  // `pair.0()` calls the value of an item, so it isn't a method call
+  bool isMember = c->callee->kind == NODE_GET &&
+                  c->callee->as.get.name.type != TOKEN_NUMBER;
+
+  if (isMember) {
     receiver = c->callee->as.get.object;
 
     if (c->isTraitCall) {
@@ -750,7 +766,7 @@ static void compileCall(CallNode *c) {
     }
   }
 
-  if (c->callee->kind == NODE_GET && c->callee->as.get.primitiveOwner != NULL) {
+  if (isMember && c->callee->as.get.primitiveOwner != NULL) {
     GetNode *g = &c->callee->as.get;
     // The checker matched the count to the method, which has at most 254
     // parameters plus the receiver
@@ -768,7 +784,7 @@ static void compileCall(CallNode *c) {
   }
 
   // Compile method calls to OP_INVOKE instead of OP_GET_PROPERTY -> OP_CALL
-  if (c->callee->kind == NODE_GET) {
+  if (isMember) {
     GetNode *g = &c->callee->as.get;
     compileExpr(receiver);
     uint8_t name = propertyConstant(g);
@@ -971,6 +987,110 @@ static void emitOperatorInvoke(const OperatorTrait *entry, int argCount) {
   emitByte((uint8_t)argCount);
 }
 
+// The positions that lead from a tuple to one of its items, innermost first
+typedef struct TuplePath {
+  const struct TuplePath *outer;
+  uint8_t position;
+} TuplePath;
+
+static void emitTupleItem(const TuplePath *path) {
+  if (path == NULL)
+    return;
+
+  emitTupleItem(path->outer);
+  emitBytes(OP_GET_TUPLE_ITEM, path->position);
+}
+
+// The jumps that leave a comparison at the first unequal item
+typedef struct {
+  int *offsets;
+  int count;
+  int capacity;
+} ExitJumps;
+
+static void addExitJump(ExitJumps *jumps, int offset) {
+  if (jumps->count == jumps->capacity) {
+    jumps->capacity = jumps->capacity < 8 ? 8 : jumps->capacity * 2;
+    jumps->offsets =
+        (int *)realloc(jumps->offsets, (size_t)jumps->capacity * sizeof(int));
+
+    if (jumps->offsets == NULL) {
+      fprintf(stderr, "realloc failed in addExitJump\n");
+      exit(1);
+    }
+  }
+
+  jumps->offsets[jumps->count++] = offset;
+}
+
+// Compares the items of the tuples in two stack slots, leaving one bool
+static void compileTupleItems(const TupleComparison *comparison,
+                              uint8_t leftSlot, uint8_t rightSlot,
+                              const TuplePath *outer, bool *isFirst,
+                              ExitJumps *jumps) {
+  for (int i = 0; i < comparison->count; i++) {
+    const TupleItemComparison *item = &comparison->items[i];
+    TuplePath path = {outer, (uint8_t)i};
+
+    if (item->tuple != NULL) {
+      compileTupleItems(item->tuple, leftSlot, rightSlot, &path, isFirst,
+                        jumps);
+      continue;
+    }
+
+    // The result so far is false: leave it as the answer. Otherwise drop it
+    if (!*isFirst) {
+      addExitJump(jumps, emitJump(OP_JUMP_IF_FALSE));
+      emitByte(OP_POP);
+    }
+
+    *isFirst = false;
+
+    emitBytes(OP_GET_LOCAL, leftSlot);
+    emitTupleItem(&path);
+    emitBytes(OP_GET_LOCAL, rightSlot);
+    emitTupleItem(&path);
+
+    if (item->traitDispatch != NULL)
+      emitOperatorInvoke(item->traitDispatch, /*argCount=*/1);
+    else
+      emitByte(OP_EQUAL);
+  }
+}
+
+// `==` and `!=` on tuples, with both operands already pushed. The operands stay
+// on the stack while their items are read, so each is evaluated once.
+static void compileTupleComparison(BinaryNode *b) {
+  int rightSlot = currentStackHeight() - 1;
+
+  if (rightSlot > UINT8_MAX) {
+    compilerErrorAtToken(&b->op, "Too many local variables in function.");
+    return;
+  }
+
+  ExitJumps jumps = {NULL, 0, 0};
+  bool isFirst = true;
+
+  compileTupleItems(b->tupleComparison, (uint8_t)(rightSlot - 1),
+                    (uint8_t)rightSlot, NULL, &isFirst, &jumps);
+
+  // The first jump is the longest, so it alone tells whether they all fit
+  if (jumps.count > 0 &&
+      currentFn()->codeCount - jumps.offsets[0] - 2 > UINT16_MAX) {
+    compilerErrorAtToken(&b->op, "Tuples are too large to compare.");
+  } else {
+    for (int i = 0; i < jumps.count; i++)
+      patchJump(jumps.offsets[i]);
+  }
+
+  free(jumps.offsets);
+
+  emitBytes(OP_CLOSE_BLOCK_EXPR, 2);
+
+  if (b->op.type == TOKEN_BANG_EQUAL)
+    emitByte(OP_NOT);
+}
+
 // Compiles a binary operator on structs or generic parameters, with both
 // operands already pushed. `==` and `!=` call equals(). The ordering operators
 // call cmp() and compare its result with 0.
@@ -1080,6 +1200,11 @@ static void compileExpr(AstNode *node) {
 
     compileExpr(b->left);
     compileExpr(b->right);
+
+    if (b->tupleComparison != NULL) {
+      compileTupleComparison(b);
+      break;
+    }
 
     if (b->traitDispatch != NULL) {
       compileTraitOperator(b);
@@ -1255,6 +1380,12 @@ static void compileExpr(AstNode *node) {
     }
 
     compileExpr(g->object);
+
+    if (g->name.type == TOKEN_NUMBER) {
+      emitBytes(OP_GET_TUPLE_ITEM, tuplePosition(&g->name));
+      break;
+    }
+
     emitBytes(OP_GET_PROPERTY, propertyConstant(g));
     break;
   }
@@ -1313,6 +1444,17 @@ static void compileExpr(AstNode *node) {
       compileExpr(arr->items[i]);
     }
     emitBytes(arr->isFixedSize ? OP_ARRAY : OP_LIST, (uint8_t)arr->count);
+    break;
+  }
+
+  case NODE_TUPLE: {
+    TupleNode *tuple = &node->as.tuple;
+
+    // The parser allows at most 255 items
+    for (int i = 0; i < tuple->count; i++) {
+      compileExpr(tuple->items[i]);
+    }
+    emitBytes(OP_TUPLE, (uint8_t)tuple->count);
     break;
   }
 

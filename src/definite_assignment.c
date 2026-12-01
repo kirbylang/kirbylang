@@ -182,6 +182,14 @@ static void daaCheckAssignmentExpr(DaaSet *daa, AstNode *node) {
 
     break;
   }
+  case NODE_TUPLE: {
+    TupleNode *tuple = &node->as.tuple;
+
+    for (int i = 0; i < tuple->count; i++)
+      daaCheckAssignmentExpr(daa, tuple->items[i]);
+
+    break;
+  }
   case NODE_INTERP_STRING: {
     InterpStringNode *interpString = &node->as.interpString;
 

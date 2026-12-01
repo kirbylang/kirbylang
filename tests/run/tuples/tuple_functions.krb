@@ -1,0 +1,16 @@
+fun sumAndProduct(a: f64, b: f64): (f64, f64) = (a + b, a * b);
+
+fun second(pair: (u8, string)): string = pair.1;
+
+fun main(): unit {
+    let result = sumAndProduct(3, 4);
+
+    @println(result.0);
+    @println(result.1);
+    @println(sumAndProduct(1, 2).1);
+    @println(second((255, "b")));
+
+    var pair: (u8, string) = (1, "c");
+    pair = (2, "d");
+    @println(pair.0);
+}

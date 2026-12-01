@@ -1,0 +1,26 @@
+struct Line {
+    pub ends: ((f64, f64), (f64, f64));
+}
+
+struct Box[T] {
+    pub value: T;
+}
+
+type Pair[T] = (T, T);
+
+fun main(): unit {
+    let points: [(f64, f64)] = [(0, 1), (2, 3)];
+    @println(points[1].0);
+
+    let line = Line { ends: ((0, 0), (1, 5)) };
+    @println(line.ends.1.1);
+
+    let boxed: Box[(i64, string)] = Box { value: (1, "a") };
+    @println(boxed.value.1);
+
+    let words: Pair[string] = ("x", "y");
+    @println(words.1);
+
+    let fixed: [(u8, u8); 1] = [(1, 2)];
+    @println(fixed[0].1);
+}

@@ -53,6 +53,8 @@
 |  `48` | `OP_VARIANT`          | `index`                            |          0 | Adds the variant named by the constant to the enum on top of the stack.                                       |
 |  `49` | `OP_GET_VARIANT`      | `index`                            |          0 | The enum on top of the stack becomes its variant named by the constant.                                       |
 |  `50` | `OP_VARIANT_NUMBER`   | `index`                            |         -1 | Pops a number and gives it to the named variant of the enum below it.                                         |
+|  `51` | `OP_TUPLE`            | `itemCount`                        |      -n +1 | Makes a tuple from the top n values.                                                                         |
+|  `52` | `OP_GET_TUPLE_ITEM`   | `position`                         |          0 | The tuple on top of the stack becomes its item at the position.                                              |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

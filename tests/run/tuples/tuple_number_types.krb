@@ -1,0 +1,31 @@
+fun main(): unit {
+  let p: (u8, i64) = (1, 2);
+  let flag = true;
+
+  // The plain side of a comparison takes the other side's item types
+  @println(p == (1, 2));
+  @println((1, 2) != p);
+  @println(p == (if (flag) { (1, 2) } else { (3, 4) }));
+
+  let nested: ((u8, f64), string) = ((1, 2.5), "a");
+  @println(nested == ((1, 2.5), "a"));
+
+  // Each side can give the other a type
+  let small: u8 = 1;
+  let half: f64 = 0.5;
+  @println((1, half) == (small, 0.5));
+
+  // The expected type reaches every branch and block
+  let chosen: (u8, i64) = if (flag) { (200, 2) } else { (3, 4) };
+  @println(chosen);
+
+  let grouped: (f64, u8) = ({ (7, 8) });
+  @println(grouped.0 / 2);
+
+  // One branch of an if/else gives the other its item types
+  let either = if (flag) { (5, 6) } else { p };
+  @println(either == p);
+
+  let other = if (flag) { p } else { (5, 6) };
+  @println(other);
+}

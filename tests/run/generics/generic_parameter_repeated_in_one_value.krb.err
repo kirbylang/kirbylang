@@ -1,0 +1,145 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn second_item>
+0002    | OP_DEFINE_GLOBAL    0 'second_item'
+0004   10 OP_CLOSURE          3 <fn second_field>
+0006    | OP_DEFINE_GLOBAL    2 'second_field'
+0008   11 OP_CLOSURE          5 <fn apply>
+0010    | OP_DEFINE_GLOBAL    4 'apply'
+0012   12 OP_CLOSURE          7 <fn value_after_list>
+0014    | OP_DEFINE_GLOBAL    6 'value_after_list'
+0016   13 OP_CLOSURE          9 <fn two_lists>
+0018    | OP_DEFINE_GLOBAL    8 'two_lists'
+0020   15 OP_CLOSURE         11 <fn pass_on>
+0022    | OP_DEFINE_GLOBAL   10 'pass_on'
+0024   16 OP_CLOSURE         13 <fn identity>
+0026    | OP_DEFINE_GLOBAL   12 'identity'
+0028   17 OP_CLOSURE         15 <fn double>
+0030    | OP_DEFINE_GLOBAL   14 'double'
+0032   44 OP_CLOSURE         17 <fn main>
+0034    | OP_DEFINE_GLOBAL   16 'main'
+0036    4 OP_STRUCT          18 'Two'
+0038    | OP_DEFINE_GLOBAL   18 'Two'
+0040    | OP_GET_GLOBAL      18 'Two'
+0042    5 OP_NIL
+0043    | OP_FIELD           19 'first' public immutable
+0047    6 OP_NIL
+0048    | OP_FIELD           20 'second' public immutable
+0052    7 OP_POP
+0053   45 OP_NIL
+0054    | OP_RETURN
+== second_item ==
+0000    9 OP_GET_LOCAL        1
+0002    | OP_GET_TUPLE_ITEM    1
+0004    | OP_RETURN
+== second_field ==
+0000   10 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'second'
+0004    | OP_RETURN
+== apply ==
+0000   11 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_CALL             1
+0006    | OP_RETURN
+== value_after_list ==
+0000   12 OP_GET_LOCAL        1
+0002    | OP_GET_TUPLE_ITEM    1
+0004    | OP_RETURN
+== two_lists ==
+0000   13 OP_NIL
+0001    | OP_RETURN
+== pass_on ==
+0000   15 OP_GET_GLOBAL       0 'second_item'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_RETURN
+== identity ==
+0000   16 OP_GET_LOCAL        1
+0002    | OP_RETURN
+== double ==
+0000   17 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '2'
+0004    | OP_MULTIPLY
+0005    | OP_RETURN
+== main ==
+0000   21 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_TUPLE            2
+0006   22 OP_GET_GLOBAL       2 '@println'
+0008    | OP_GET_GLOBAL       3 'second_item'
+0010    | OP_GET_LOCAL        1
+0012    | OP_CALL             1
+0014    | OP_CALL             1
+0016    | OP_POP
+0017   25 OP_GET_GLOBAL       2 '@println'
+0019    | OP_GET_GLOBAL       4 'second_field'
+0021    | OP_GET_GLOBAL       5 'Two'
+0023    | OP_CONSTANT         6 'first'
+0025    | OP_CONSTANT         7 'a'
+0027    | OP_CONSTANT         8 'second'
+0029    | OP_CONSTANT         9 'b'
+0031    | OP_STRUCT_INIT      2
+0033    | OP_CALL             1
+0035    | OP_CALL             1
+0037    | OP_POP
+0038   28 OP_GET_GLOBAL       2 '@println'
+0040    | OP_GET_GLOBAL      10 'apply'
+0042    | OP_GET_GLOBAL      11 'double'
+0044    | OP_CONSTANT        12 '4'
+0046    | OP_CALL             2
+0048    | OP_CALL             1
+0050    | OP_POP
+0051   29 OP_GET_GLOBAL       2 '@println'
+0053    | OP_GET_GLOBAL      10 'apply'
+0055    | OP_CLOSURE         13 <fn lambda0x1>
+0057    | OP_CONSTANT        12 '4'
+0059    | OP_CALL             2
+0061    | OP_CALL             1
+0063    | OP_POP
+0064   30 OP_GET_GLOBAL       2 '@println'
+0066    | OP_GET_GLOBAL      10 'apply'
+0068    | OP_GET_GLOBAL      14 'identity'
+0070    | OP_CONSTANT        15 '9'
+0072    | OP_CALL             2
+0074    | OP_CALL             1
+0076    | OP_POP
+0077   33 OP_GET_GLOBAL       2 '@println'
+0079    | OP_GET_GLOBAL      16 'value_after_list'
+0081    | OP_LIST             0
+0083    | OP_CONSTANT        17 '5'
+0085    | OP_TUPLE            2
+0087    | OP_CALL             1
+0089    | OP_CALL             1
+0091    | OP_POP
+0092   34 OP_GET_GLOBAL      18 'two_lists'
+0094    | OP_LIST             0
+0096    | OP_CONSTANT         7 'a'
+0098    | OP_LIST             1
+0100    | OP_TUPLE            2
+0102    | OP_CALL             1
+0104    | OP_POP
+0105   37 OP_LIST             0
+0107   38 OP_CONSTANT         0 '1'
+0109    | OP_CONSTANT         1 '2'
+0111    | OP_LIST             2
+0113   39 OP_GET_LOCAL        2
+0115    | OP_GET_LOCAL        3
+0117    | OP_TUPLE            2
+0119   40 OP_GET_GLOBAL      18 'two_lists'
+0121    | OP_GET_LOCAL        4
+0123    | OP_CALL             1
+0125    | OP_POP
+0126   43 OP_GET_GLOBAL       2 '@println'
+0128    | OP_GET_GLOBAL      19 'pass_on'
+0130    | OP_CONSTANT        20 '7'
+0132    | OP_CONSTANT        21 '8'
+0134    | OP_TUPLE            2
+0136    | OP_CALL             1
+0138    | OP_CALL             1
+0140    | OP_POP
+0141   44 OP_NIL
+0142    | OP_RETURN
+== lambda0x1 ==
+0000   29 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_ADD
+0005    | OP_RETURN

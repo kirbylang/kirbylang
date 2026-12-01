@@ -1,0 +1,4 @@
+fun main(): unit {
+    let t: (f64, string) = (1, 2);
+    let nested: ((u8, u8), u8) = ((1, 256), 0);
+}

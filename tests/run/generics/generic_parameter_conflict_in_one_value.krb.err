@@ -1,0 +1,6 @@
+[line 32] Error: Expected (i64, i64), got (i64, string).
+[line 35] Error: Expected (i64, i64), got (i64, string).
+[line 38] Error: Expected (i64, i64), got (i64, string).
+[line 41] Error: Expected Two[i64, i64], got Two[i64, string].
+[line 44] Error: Expected fun (i64) => i64, got fun (i64) => string.
+[line 47] Error: Expected (i64, [i64]), got (i64, [string]).

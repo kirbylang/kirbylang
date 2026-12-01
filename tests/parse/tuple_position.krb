@@ -1,0 +1,8 @@
+fun main(): unit {
+    @println(pair.0);
+    @println(pair.0.1.2);
+    @println((1, 2).1);
+    @println(pair.0.name);
+    pair.0 = 5;
+    pair.1();
+}

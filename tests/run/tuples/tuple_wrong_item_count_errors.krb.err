@@ -1,0 +1,2 @@
+[line 2] Error: Expected (f64, f64), got a tuple with 3 items.
+[line 3] Error: Expected (f64,), got a tuple with 2 items.

@@ -1,6 +1,8 @@
 #ifndef kirby_scanner_h
 #define kirby_scanner_h
 
+#include <stdbool.h>
+
 #include "token.h"
 
 /**
@@ -26,6 +28,11 @@ typedef struct {
    * `}` only ends the placeholder when its count is 0.
    */
   int interpBraces[MAX_INTERP_DEPTH];
+  /**
+   * True when the last token scanned was a `.`. Digits after a `.` are a tuple
+   * position, so `pair.0.1` doesn't hold the number `0.1`.
+   */
+  bool afterDot;
 } Scanner;
 
 void initScanner(Scanner *scanner, const char *source);

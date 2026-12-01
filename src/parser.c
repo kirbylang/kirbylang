@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,6 +15,9 @@
 #include "token.h"
 #include "token_stream.h"
 #include "types.h"
+
+// A tuple's item count has to fit in one byte
+#define MAX_TUPLE_ITEMS UINT8_MAX
 
 #ifndef TRACELN
 #define TRACELN(...) ((void)0)
@@ -521,6 +525,34 @@ static AstNode *literal(Parser *parser, bool canAssign) {
   return node;
 }
 
+// The rest of a tuple literal, after its first item and the `,` that follows
+static AstNode *tuple(Parser *p, AstNode *first, int line) {
+  ArrayNodeData and;
+  arrayNodeDataInit(&and);
+  arrayNodeDataWrite(&and, first);
+
+  // A `,` may only end a tuple that has one item
+  if (!check(p, TOKEN_RIGHT_PAREN)) {
+    do {
+      arrayNodeDataWrite(&and, expression(p));
+    } while (match(p, TOKEN_COMMA));
+  }
+
+  if (and.count > MAX_TUPLE_ITEMS)
+    parse_error(p, "Too many items in a tuple.");
+
+  consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after tuple items.");
+
+  AstNode *node = astAlloc(NODE_TUPLE, line);
+  node->as.tuple.count = and.count;
+  node->as.tuple.items = (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
+  memcpy(node->as.tuple.items, and.data, and.count * sizeof(AstNode *));
+
+  arrayNodeDataFree(&and);
+
+  return node;
+}
+
 static AstNode *grouping(Parser *p, bool canAssign) {
   (void)canAssign;
 
@@ -534,6 +566,10 @@ static AstNode *grouping(Parser *p, bool canAssign) {
   }
 
   AstNode *inner = expression(p);
+
+  if (match(p, TOKEN_COMMA))
+    return tuple(p, inner, line);
+
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
 
   AstNode *node = astAlloc(NODE_GROUPING, line);
@@ -803,7 +839,12 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
 }
 
 static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
-  consume(p, TOKEN_IDENTIFIER, "Expect property name after '.'.");
+  if (match(p, TOKEN_NUMBER_SUFFIXED))
+    parse_error(p, "A tuple position can't have a suffix.");
+  // A number is the position of a tuple item
+  else if (!match(p, TOKEN_NUMBER))
+    consume(p, TOKEN_IDENTIFIER, "Expect property name after '.'.");
+
   Token name = p->previous;
 
   if (canAssign && match(p, TOKEN_EQUAL)) {
@@ -1192,7 +1233,43 @@ static AstNode *statement(Parser *p) {
   return expressionStatement(p);
 }
 
+// A tuple type, after its `(`
+static AstNode *parseTupleType(Parser *p) {
+  int line = p->previous.line;
+
+  ArrayNodeData and;
+  arrayNodeDataInit(&and);
+  arrayNodeDataWrite(&and, parseType(p));
+
+  consume(p, TOKEN_COMMA, "Expect ',' after the first type of a tuple type.");
+
+  // A `,` may only end a tuple type that has one item
+  if (!check(p, TOKEN_RIGHT_PAREN)) {
+    do {
+      arrayNodeDataWrite(&and, parseType(p));
+    } while (match(p, TOKEN_COMMA));
+  }
+
+  if (and.count > MAX_TUPLE_ITEMS)
+    parse_error(p, "Too many types in a tuple type.");
+
+  consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after tuple type.");
+
+  AstNode *node = astAlloc(NODE_TYPE_TUPLE, line);
+  node->as.typeTuple.count = and.count;
+  node->as.typeTuple.itemTypes =
+      (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
+  memcpy(node->as.typeTuple.itemTypes, and.data, and.count * sizeof(AstNode *));
+
+  arrayNodeDataFree(&and);
+
+  return node;
+}
+
 static AstNode *parseType(Parser *p) {
+  if (match(p, TOKEN_LEFT_PAREN))
+    return parseTupleType(p);
+
   if (match(p, TOKEN_FUN)) {
     int line = p->previous.line;
     consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'fun' in function type.");

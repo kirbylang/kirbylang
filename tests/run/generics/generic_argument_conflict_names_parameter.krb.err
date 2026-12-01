@@ -1,0 +1,6 @@
+[line 18] Error: Expected A, got B. 'T' was already set to A.
+[line 21] Error: Expected string, got i64. 'T' was already set to string.
+[line 24] Error: Expected i64, got string. 'T' was already set to i64.
+[line 27] Error: Expected (i64, i64), got string. 'T' was already set to (i64, i64).
+[line 30] Error: Expected i64, got string.
+[line 33] Error: Expected i64, got string.

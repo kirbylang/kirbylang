@@ -1,0 +1,6 @@
+fun main(): unit {
+    let n = 5;
+    @println(n.0);
+    let l = [1];
+    l.0 = 2;
+}

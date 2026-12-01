@@ -1,0 +1,5 @@
+fun main(): unit {
+    let t = (1, 2);
+    let sum = t + t;
+    let less = t < t;
+}

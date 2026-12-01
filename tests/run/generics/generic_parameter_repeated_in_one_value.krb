@@ -1,0 +1,44 @@
+// A value that gives a repeated generic parameter the same type everywhere is
+// accepted.
+
+struct Two[A, B] {
+  pub first: A;
+  pub second: B;
+}
+
+fun second_item[T](pair: (T, T)): T { pair.1 }
+fun second_field[T](two: Two[T, T]): T { two.second }
+fun apply[T](f: fun (T) => T, value: T): T { f(value) }
+fun value_after_list[T](pair: ([T], T)): T { pair.1 }
+fun two_lists[T](pair: ([T], [T])): unit {}
+
+fun pass_on[U](pair: (U, U)): U { second_item(pair) }
+fun identity[U](value: U): U { value }
+fun double(x: i64): i64 { x * 2 }
+
+fun main(): unit {
+  // A stored tuple
+  let numbers = (1, 2);
+  @println(second_item(numbers)); // 2
+
+  // A struct's type arguments
+  @println(second_field(Two { first: "a", second: "b" })); // b
+
+  // A named function, a lambda and a generic function
+  @println(apply(double, 4)); // 8
+  @println(apply(fun (x: i64): i64 { x + 1 }, 4)); // 5
+  @println(apply(identity, 9)); // 9
+
+  // An empty list takes its item type from the rest of the value
+  @println(value_after_list(([], 5))); // 5
+  two_lists(([], ["a"]));
+
+  // Two stored lists with the same item type
+  let empty: [i64] = [];
+  let filled: [i64] = [1, 2];
+  let lists = (empty, filled);
+  two_lists(lists);
+
+  // The value's type is the caller's own generic parameter
+  @println(pass_on((7, 8))); // 8
+}

@@ -1,0 +1,33 @@
+fun make(name: string, n: i64): (i64, i64) {
+    @println($"make {name}");
+    return (n, 2);
+}
+
+fun both(first: bool, second: bool): unit {
+    @println(first);
+    @println(second);
+}
+
+fun main(): unit {
+    @println(make("left", 1) == make("right", 1));
+    @println(make("left", 1) != make("right", 5));
+
+    let x = 10;
+    both((x, 1) == (10, 1), ((x, 2) == (x, 2)) == ((1,) != (1,)));
+
+    let list = [(1, 2) == (1, 2), (1, 2) != (1, 2)];
+    @println(list);
+
+    let y = { let z = (1, 2); z == (1, 2) };
+    @println(y);
+    @println(x);
+
+    var count = 0;
+    while ((count, 0) != (3, 0)) {
+        count = count + 1;
+    }
+    @println(count);
+
+    let check = fun (t: (i64, i64)): bool { t == (x, 2) };
+    @println(check((10, 2)));
+}
