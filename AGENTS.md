@@ -143,6 +143,10 @@ and works as a checklist for any agent:
 - `kirby-design-questions`: settle a proposal's open questions with the owner.
 - `kirby-patch-series`: plan, build and deliver a change as a series of patches.
 - `kirby-follow-ups`: probe a feature for gaps and record them.
+- `kirby-add-stdlib-method`: add a method written in Kirby to the standard
+  library.
+- `kirby-handoff`: write a guide for whoever continues the work.
+- `kirby-close-proposal`: update proposals once their work is built.
 
 ## Related Repository
 
