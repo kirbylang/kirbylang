@@ -4,6 +4,8 @@ docker_image := "kirby"
 default:
     just --list
 
+alias check := test
+
 # Build the VS Code language extension
 build-vsc:
     ./scripts/build-vsc.sh
@@ -78,12 +80,6 @@ fmt-all *paths:
 # Run the tests
 test *args: build
     ./scripts/tests.sh {{ args }}
-
-# Run the tests, showing only failures and the summary
-check *args: build
-    #!/usr/bin/env bash
-    set -o pipefail
-    ./scripts/tests.sh {{ args }} | awk '/^🔬/ {h=$0; next} /^$|^Total:/ {h=""} h {print h; h=""} {print}'
 
 # Run a set of the tests again, as programs built into executables
 test-packaged *args: build

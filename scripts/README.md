@@ -25,6 +25,8 @@
 ## Test
 
 Run `./scripts/tests.sh` or `just test` to run the tests in `./tests` folder.
+Only failures and the totals are shown. Add `--verbose` to list every test. See
+[Tests](../tests/README.md#run-tests) for all the options.
 
 ### Filtering Tests
 

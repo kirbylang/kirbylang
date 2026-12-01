@@ -105,21 +105,45 @@ runs if it matches any of them. A pattern that matches no test is an error.
 
 ### Configuration
 
-| Variable    | Default              | Description                     |
-| ----------- | -------------------- | ------------------------------- |
-| `BIN`       | `./build/debug/kirby-test` | The program the tests run       |
-| `TESTS_DIR` | `./tests`            | The folder that holds the tests |
+| Variable      | Default                     | Description                      |
+| ------------- | --------------------------- | -------------------------------- |
+| `BIN`         | `./build/debug/kirby-test`  | The program the tests run        |
+| `TESTS_DIR`   | `./tests`                   | The folder that holds the tests  |
+| `JOBS`        | The number of CPUs          | How many tests run at a time     |
+| `DIFF_LINES`  | `30`, or `0` in CI          | Lines shown per diff. `0` is all |
+| `FAILURE_LOG` | `./build/test-failures.log` | Where whole diffs are saved      |
 
 The `.err` snapshots hold the bytecode listing, so `BIN` must be a build that
 prints it, such as `kirby-test`. The release build `krb` does not.
 
-### Verbose
+### Output
 
-Output additional information when running tests.
+A passing run prints only the totals. A failed run prints the diff of each
+failed test, then ends with the names of the failed tests and a command that
+runs them again.
+
+Each diff is cut to 30 lines in the terminal. The whole diffs are saved in
+`build/test-failures.log`. In CI, where `CI` is set, they are not cut.
+
+To list every test, passing ones too, and show whole diffs:
 
 ```shell
 ./scripts/tests.sh --verbose
 ```
+
+### Parallel Runs
+
+Tests run at the same time, one per CPU. A test must not depend on another test,
+or write a file that another test reads or writes.
+
+To run one test at a time:
+
+```shell
+./scripts/tests.sh --jobs 1
+```
+
+Press Ctrl-C to stop a run. It names the tests that were still running, which is
+how to find a test that hangs.
 
 ## Packaged Programs
 
@@ -136,7 +160,8 @@ and damaged programs.
 
 ## Update Snapshots
 
-Run all tests and update any changed snapshot files.
+Run all tests and update any changed snapshot files. The files that changed are
+listed.
 
 ```shell
 ./scripts/tests.sh --update
