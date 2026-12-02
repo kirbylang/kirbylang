@@ -1,0 +1,5 @@
+fun main(): unit {
+    let values: [string] = ["Hello", "World"];
+
+    @println(values.index_of("Not Found"));
+}

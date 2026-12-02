@@ -521,6 +521,13 @@
     ],
     "description": "Remove and return the last value in a list"
   },
+  "Native: @listIndexOf": {
+    "prefix": "@listIndexOf",
+    "body": [
+      "@listIndexOf(${1:list}, ${2:value})$0"
+    ],
+    "description": "Return the first index of a matching value in a list"
+  },
   "Native: @listInsert": {
     "prefix": "@listInsert",
     "body": [

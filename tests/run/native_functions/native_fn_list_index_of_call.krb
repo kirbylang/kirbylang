@@ -1,0 +1,5 @@
+fun main(): unit {
+    let values: [string] = ["Hello", "World"];
+
+    @println(@listIndexOf(values, "World"));
+}

@@ -1,0 +1,9 @@
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let mapped = list
+        .map(fun (n) { n * n })
+        .map(fun (n) { n * 2 });
+
+    @println(mapped);
+}

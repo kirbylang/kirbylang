@@ -905,7 +905,35 @@ impl[T] [T] {
 
         filtered[0]
     }
+
+    // Apply a function over the value to get a new instance
+    pub fun map[U](self, fn: fun (T) => U): [U] {
+        let result: [U] = [];
+        
+        for (var i = 0; i < self.len(); i = i + 1) {
+            result.push(fn(self[i]));
+        }
+
+        result
+    }
+
+    // Run a reducer function on each item in a list
+    pub fun reduce[U](self, reducer: ReducerFn[T, U], initial_value: U): U {
+        var acc: U = initial_value;
+
+        for (var i = 0; i < self.len(); i = i + 1) {
+            let item = self[i];
+
+            acc = reducer(acc, item, i, self);
+        }
+
+        acc
+    }
+
+    pub fun index_of(self, item: T): i64 = @listIndexOf(self, item);
 }
+
+type ReducerFn[T, U] = fun (U, T, i64, [T]) => U;
 
 impl[T, const N] [T; N] {
     // Number of items
@@ -956,6 +984,7 @@ native fun @listConcat[T](a: [T], b: [T]): [T];
 native fun @listContains[T](list: [T], item: T): bool;
 native fun @listCopy[T](list: [T]): [T];
 native fun @listEqual[T](a: [T], b: [T]): bool;
+native fun @listIndexOf[T](list: [T], item: T): i64;
 native fun @listInsert[T](list: [T], index: integer, item: T): unit;
 native fun @listIsEmpty[T](list: [T]): bool;
 native fun @listJoin(list: [string], separator: string): string;

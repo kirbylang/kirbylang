@@ -417,6 +417,26 @@ static Value listPopNative(VM *vm, int argCount, Value *args) {
   return value;
 }
 
+static Value listIndexOfNative(VM *vm, int argCount, Value *args) {
+  assertArgCount(vm, "@listIndexOf", 2, argCount);
+  assertArgIsList(vm, "@listIndexOf", args, 0);
+
+  ObjList *list = AS_LIST(args[0]);
+  Value value = args[1];
+
+  for (size_t i = 0; i < list->count; i++) {
+    Value v = list->values[i];
+
+    bool valuesAreEqual = valuesEqual(value, v);
+
+    if (valuesAreEqual) {
+      return NUMBER_I64_VAL(i);
+    }
+  }
+
+  return NUMBER_I64_VAL(-1);
+}
+
 static Value listInsertNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@listInsert", 3, argCount);
   assertArgIsList(vm, "@listInsert", args, 0);
@@ -1669,6 +1689,7 @@ const NativeDefinition nativeDefinitions[] = {
     {"@stdin", stdinNative},
     {"@listPush", listPushNative},
     {"@listPop", listPopNative},
+    {"@listIndexOf", listIndexOfNative},
     {"@listInsert", listInsertNative},
     {"@listRemove", listRemoveNative},
     {"@listClear", listClearNative},

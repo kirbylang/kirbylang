@@ -451,14 +451,296 @@ Lists, `[T]`, are growable collections of homogeneous types.
 fun main(): unit {
     let scores: [i64] = [100, 53, 77, 41];
 
-    @listPush(scores, 87);
+    scores.push(87);
+
+    @println(scores); // [100, 53, 77, 41, 87]
 }
 ```
 
-`let` stops the name from being given a new value. The list it holds can still be
-changed.
+#### [T].clear
 
-#### List Methods
+Clear a list of all values. This is done in place.
+
+> fun clear([T]) => unit;
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    list.clear();
+
+    @println(list); // []
+}
+```
+
+#### [T].contains
+
+Returns if the list contains a value.
+
+> fun contains([T], T): bool;
+
+```kirby
+fun main(): unit {
+    var list: [i64] = [1, 2, 3];
+
+    @println(list.contains(2)); // true
+    @println(list.contains(99)); // false
+}
+```
+
+#### [T].concat
+
+Concatenates two lists into a new list.
+
+> fun concat([T], [T]): [T];
+
+```kirby
+fun main(): unit {
+    var a: [i64] = [1, 2, 3];
+    var b: [i64] = [4, 5, 6];
+    var c = a.concat(b);
+
+    @println(a); // [1, 2, 3]
+    @println(b); // [4, 5, 6]
+    @println(c); // [1, 2, 3, 4, 5, 6]
+}
+```
+
+#### [T].copy
+
+Copy the list as a new list.
+
+> fun copy([T]): [T];
+
+```kirby
+fun main(): unit {
+    var a: [i64] = [1, 2, 3];
+    var b = a;
+    var c = c.copy();
+
+    a[0] = 100;
+
+    @println(a); // [100, 2, 3]
+    @println(b); // [100, 2, 3]
+    @println(c); // [1, 2, 3]
+}
+```
+
+#### [T].filter
+
+Filter the list using a function. Returns a new list.
+
+> fun filter([T], fun (T) => bool) => [T];
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let filtered = list.filter(fun (n) { n % 2 == 0 });
+
+    @println(filtered); // [2]
+}
+```
+
+#### [T].find
+
+Return the first item in a list that meets condition.
+
+> fun find([T], fun (T) => bool): T;
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let found = list.find(fun (n) { n % 2 == 0 });
+
+    @println(found); // 2
+}
+```
+
+#### [T].index_of
+
+Return index of a value in the list, if the list contains it. Otherwise it returns `-1`.
+
+> fun index_of([T], T): i64;
+
+```kirby
+fun main(): unit {
+    let values: [string] = ["Hello", "World"];
+
+    @println(values.index_of("World"));
+}
+```
+
+#### [T].insert
+
+Insert a value into a list at a specific index.
+
+> fun insert([T], i64, T): unit;
+
+```kirby
+fun main(): unit {
+    var list: [string] = [];
+
+    list.insert(0, "Hello");
+    list.insert(1, "World");
+
+    @println(list); // [Hello, World]
+}
+```
+
+#### [T].isEmpty
+
+Returns if a list is empty or not.
+
+> fun isEmpty([T]): bool;
+
+```kirby
+fun main(): unit {
+    let a: [u8] = [];
+    let b: [u8] = [1, 2, 3];
+
+    @println(a.isEmpty()); // true
+    @println(b.isEmpty()); // false
+}
+```
+
+#### [T].len
+
+Get the number of items in the list.
+
+> fun len([T]): i64;
+
+```kirby
+fun main(): unit {
+    let a: [u8] = [1, 2, 3];
+    let b: [u8] = [];
+
+    @println(a.len()); // 3
+    @println(b.len()); // 0
+}
+```
+
+#### [T].map
+
+Apply function to each item in the list. Returns a new list.
+
+> fun map[U]([T], fun (T) => U): [U];
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let mapped = list
+        .map(fun (n) { n * n })
+        .map(fun (n) { n * 2 });
+
+    @println(mapped); // 2, 8, 18
+}
+```
+
+#### [T].push
+
+Push a value onto the end of a list.
+
+> fun push([T], T): unit;
+
+```kirby
+fun main(): unit {
+    let list: [string] = [];
+
+    list.push("Hello");
+    list.push("World");
+
+    @println(list); // [Hello, World]
+}
+```
+
+#### [T].pop
+
+Remove and return the last value in a list. It is an error if the list is empty.
+
+> fun pop([T]): T;
+
+```kirby
+fun main(): unit {
+    let list: [string] = ["Hello", "World"];
+
+    let poppedValue = list.pop();
+
+    @println(list); // [Hello]
+    @println(poppedValue); // World
+}
+```
+
+#### [T].reduce
+
+Run a reduce function on each item in a list to return a reduced value.
+
+> type ReducerFn[T, Acc] = fun (Acc, T, i64, [T]) => Acc;
+> fun reduce[Acc]([T], ReducerFn[T, Acc], Acc): Acc;
+
+```kirby
+fun main(): unit {
+    let values: [i64] = [1, 2, 3, 4, 5];
+
+    let reduced = values
+        .reduce(fun (acc, item, _, _) { acc + item }, 0);
+
+    @println(reduced);
+}
+```
+
+#### [T].remove
+
+Remove and return the value at a specific index. It is an error if the index is outside the list.
+
+> fun remove([T], i64): T;
+
+```kirby
+fun main(): unit {
+    let list: [i64] = [1, 2, 3];
+    var removed = list.remove(0);
+
+    @println(list); // [2, 3]
+    @println(removed); // 1
+}
+```
+
+#### [T].reverse
+
+Reverse the order of the list. Returns a new list.
+
+> fun reverse([T]): [T];
+
+```kirby
+fun main(): unit {
+    let list: [i64] = [1, 2, 3];
+
+    let reversed = list.reverse();
+
+    @println(reversed); // [3, 2, 1]
+    @println(list); // [1, 2, 3]
+}
+```
+
+#### [T].slice
+
+Copy the items from start up to, but not including, end into a new list. start can't be after end. When they are equal, the result is empty.
+
+> fun slice([T], start: i64, end: i64): [T];
+
+```kirby
+fun main(): unit {
+    var list: [i64] = [10, 20, 30, 40, 50];
+
+    var slice = list.slice(1, 4);
+
+    @println(slice); // [20, 30, 40]
+}
+```
+
+---
 
 A list has `len`, `isEmpty`, `push`, `pop`, `insert`, `remove`, `clear`,
 `contains`, `copy`, `reverse`, `slice` and `concat`.

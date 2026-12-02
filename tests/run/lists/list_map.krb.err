@@ -1,0 +1,33 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   10 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_LIST             3
+0008    6 OP_GET_GLOBAL       3 'list.map'
+0010    5 OP_GET_GLOBAL       3 'list.map'
+0012    4 OP_GET_LOCAL        1
+0014    5 OP_CLOSURE          4 <fn lambda0x1>
+0016    | OP_CALL             2
+0018    6 OP_CLOSURE          5 <fn lambda0x2>
+0020    | OP_CALL             2
+0022    8 OP_GET_GLOBAL       6 '@println'
+0024    | OP_GET_LOCAL        2
+0026    | OP_CALL             1
+0028    | OP_POP
+0029    9 OP_NIL
+0030    | OP_RETURN
+== lambda0x1 ==
+0000    5 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        1
+0004    | OP_MULTIPLY
+0005    | OP_RETURN
+== lambda0x2 ==
+0000    6 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '2'
+0004    | OP_MULTIPLY
+0005    | OP_RETURN

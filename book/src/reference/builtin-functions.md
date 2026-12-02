@@ -94,6 +94,21 @@ fun main(): unit {
 }
 ```
 
+### `@listIndexOf`
+
+Return index of value if it's found in the list.
+
+```kirby
+let values: [string] = ["Hello", "World"];
+
+@println(@listIndexOf(values, "World"));     //  1
+@println(@listIndexOf(values, "Not Found")); // -1
+```
+
+## Reference
+
+https://kirbylang.github.io/kirbylang/reference/builtin-functions.html#listindexof
+
 ### `@listInsert`
 
 Insert a value into a list at a specific index.
