@@ -403,6 +403,9 @@ if(BUILD_TESTS)
     # The tests check with assert(), which NDEBUG removes in release builds.
     add_compile_options(-UNDEBUG)
 
+    # Compiles in the code that only the unit tests use
+    target_compile_definitions(kirby_core_debug PUBLIC KIRBY_TEST)
+
     add_executable(kirby-version-unit-test
         unit/version.c
     )

@@ -24,9 +24,11 @@ typedef struct {
 
 static const Reason NO_REASON = {NULL, NULL};
 
+#ifdef KIRBY_TEST
 static int explanationCount = 0;
 
 int typchkExplanationCount(void) { return explanationCount; }
+#endif
 
 void typchkErrorAtToken(Token *token, const char *message) {
   hadError = true;
@@ -106,7 +108,9 @@ static bool typchkIsFilledParameter(const Type *declared,
 
 static const char *typchkFilledSentence(const Type *declared, Type *expected) {
   InternedName name = declared->as.genericParam.name;
+#ifdef KIRBY_TEST
   explanationCount++;
+#endif
 
   return typchkFormat("'%.*s' was already set to %s.", name.length,
                       internedNameChars(name), typchkMismatchName(expected));
@@ -136,7 +140,9 @@ static bool typchkIsFilledLength(const Type *declared, const Type *expected) {
 static const char *typchkFilledLengthSentence(const Type *declared,
                                               const Type *expected) {
   InternedName name = declared->as.array.lengthParam->as.genericParam.name;
+#ifdef KIRBY_TEST
   explanationCount++;
+#endif
 
   return typchkFormat("'%.*s' was already set to %d.", name.length,
                       internedNameChars(name), expected->as.array.length);
