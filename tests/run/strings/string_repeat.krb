@@ -1,0 +1,5 @@
+fun main(): unit {
+    let hello = "Hello World";
+
+    @println(hello.repeat(3));
+}

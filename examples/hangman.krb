@@ -4,12 +4,10 @@ fun main(): unit {
     let word_to_guess = pick_random_word();
     
     // Track what letters of the word have been discovered
-    var letters_to_guess = @strSplit(word_to_guess, "");
+    var letters_to_guess = word_to_guess.split("");
     fun filter_characters_left(guess: string): unit {
-        letters_to_guess = list_filter(
-            letters_to_guess,
-            fun (word_char) { word_char != guess }
-        );
+        letters_to_guess = letters_to_guess
+            .filter(fun (word_char) { word_char != guess });
     }
 
     // Track the user's guesses
@@ -18,18 +16,18 @@ fun main(): unit {
 
     // Check if the letter guessed is one of the remaining letters to guess
     fun check_guess(guess: string): unit {
-        if (!@listContains(letters_to_guess, guess)) {
+        if (!letters_to_guess.contains(guess)) {
             guesses_left = guesses_left - 1;
         }
 
-        @listPush(guesses, guess);
+        guesses.push(guess);
 
         filter_characters_left(guess);
     }
 
     // Check if all the letters to guess have been guessed
     fun check_for_winner(): unit {
-        if (@listLen(letters_to_guess) == 0) {
+        if (letters_to_guess.isEmpty()) {
             @eprintln("You win!");
             @exit(0);
         } 
@@ -57,7 +55,7 @@ fun main(): unit {
             continue;
         }
 
-        if (guess == "help" or @strLen(guess) != 1) {
+        if (guess == "help" or guess.len() != 1) {
             print_help();
             continue;
         }
@@ -74,7 +72,11 @@ fun main(): unit {
 }
 
 // Prompt user for their guess
-fun prompt_for_guess(): string = @strToLower(@prompt("> "));
+fun prompt_for_guess(): string {
+    let input: string = @prompt("> ");
+
+    input.to_lower()
+}
 
 // Pick a random word from the word list
 fun pick_random_word(): string {
@@ -93,15 +95,15 @@ fun print_game_header(): unit {
 }
 
 fun print_about(): unit {
-    @eprintln(@strTrim("
+    @eprintln("
 -------------------------------------------------------------------------------
  (c) 2026 Kylee Tilley <kyleetilley@gmail.com>
 -------------------------------------------------------------------------------
-"));
+".trim());
 }
 
 fun print_help(): unit {
-    @eprintln(@strTrim("
+    @eprintln("
 -------------------------------------------------------------------------------
  Hangman! Help
 -------------------------------------------------------------------------------
@@ -117,12 +119,15 @@ fun print_help(): unit {
     exit  | Exit this game
 
 -------------------------------------------------------------------------------
-"));
+").trim();
 }
 
 // Render the hangman ASCII art
-fun render_hangman(guesses_left: i64): string =
-    @strTrim(HANGMAN_STAGES[guesses_left]);
+fun render_hangman(guesses_left: i64): string {
+    let stage: string = HANGMAN_STAGES[guesses_left];
+    
+    stage.trim()
+}
 
 // Render the current word being guessed
 // 
@@ -130,10 +135,13 @@ fun render_hangman(guesses_left: i64): string =
 fun render_word(word: string, guesses: [string]): string {
     let chars: [string] = [];
 
-    for (var i = 0; i < @strLen(word); i = i + 1) {
-        let c: string = @strSlice(word, i, i+1);
+    for (var i = 0; i < word.len(); i = i + 1) {
+        let word_char: string = word.slice(i, i + 1);
 
-        @listPush(chars, if (@listContains(guesses, c)) c else "_");
+        chars.push(
+            if (guesses.contains(word_char)) word_char
+            else "_"
+        );
     }
 
     $"Word: {@listJoin(chars, "")}"
@@ -220,20 +228,7 @@ let POSSIBLE_WORDS: [string; 15] = [
 
 // Get a random index from a list
 fun list_rand_index[T](list: [T]): i64 {
-     let random_idx = @randBetween(0, @listLen(list) - 1);
+     let random_idx = @randBetween(0, list.len() - 1);
 
      random_idx
-}
-
-// Filter a list based on a condition
-fun list_filter[T](list: [T], condition: fun (T) => bool): [T] {
-    let new: [T] = [];
-
-    for (var i = 0; i < @listLen(list); i = i + 1) {
-        if (condition(list[i])) {
-            @listPush(new, list[i]);
-        }
-    }
-
-    new
 }

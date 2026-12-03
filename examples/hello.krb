@@ -4,5 +4,5 @@ fun main(): unit {
   var name: string = @prompt("Name: ");
   var n = @parseInt(@prompt("!#: "));
 
-  @println($"Hello {name}{@strRepeat("!", n)}");
+  @println($"Hello {name}{"!".repeat(n)}");
 }

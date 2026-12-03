@@ -15,5 +15,5 @@
 0014    4 OP_NIL
 0015    | OP_RETURN
 function @sqrt expects argument 1 to be a non-negative number but got -4.
-[line 393] in sqrt()
+[line 399] in sqrt()
 [line 3] in main()

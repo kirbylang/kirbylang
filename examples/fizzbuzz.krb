@@ -4,7 +4,7 @@ fun fizzbuzz(n: i64): string =
     if (n % 5 == 0 and n % 3 == 0) "FizzBuzz"
     else if (n % 3 == 0) "Fizz"
     else if (n % 5 == 0) "Buzz"
-    else @numberToString(n);
+    else n.toString();
 
 fun main(): unit {
     var limit = @parseInt(@prompt("limit: "));

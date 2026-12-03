@@ -14,5 +14,5 @@
 0013    3 OP_NIL
 0014    | OP_RETURN
 can't convert f64 1.6069380442589903e+60 to f32, out of range.
-[line 387] in pow()
+[line 393] in pow()
 [line 2] in main()
