@@ -1,4 +1,13 @@
 {
+  "Main function": {
+    "prefix": "main",
+    "body": [
+      "fun main(): unit {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Declare a function"
+  },
   "Function declaration": {
     "prefix": "fun",
     "body": [
