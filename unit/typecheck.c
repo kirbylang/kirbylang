@@ -1156,6 +1156,27 @@ static void test_program_struct_method_mismatch_writes_one_explanation(void) {
   assert(typchkExplanationCount() == before + 1);
 }
 
+static void test_program_correct_array_literals_write_no_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok = typecheckSource("fun main(): unit {\n"
+                            "  let numbers = [1, 2, 3];\n"
+                            "  let nested = [[1], [2]];\n"
+                            "  let mixed = [1, 2.5];\n"
+                            "}\n");
+  assert(ok);
+  assert(typchkExplanationCount() == before);
+}
+
+static void test_program_array_item_mismatch_writes_one_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok =
+      typecheckSource("fun main(): unit { let a = [1, 2, \"three\"]; }\n");
+  assert(!ok);
+  assert(typchkExplanationCount() == before + 1);
+}
+
 static void test_program_body_falling_off_the_end_errors(void) {
   typchkResetError();
   bool ok = typecheckSource("fun f(): f64 { @println(1); }\n");
@@ -1725,6 +1746,8 @@ int main(void) {
   test_program_correct_member_values_write_no_explanation();
   test_program_list_item_mismatch_writes_one_explanation();
   test_program_struct_method_mismatch_writes_one_explanation();
+  test_program_correct_array_literals_write_no_explanation();
+  test_program_array_item_mismatch_writes_one_explanation();
   test_program_body_falling_off_the_end_errors();
   test_program_return_on_only_one_branch_errors();
   test_program_return_on_both_branches_is_fine();

@@ -1,0 +1,28 @@
+// An array literal's error points at the item that differs, and says what the
+// array's items are. Each line marked "Error" reports once.
+
+fun main(): unit {
+  let byte: u8 = 1;
+  let text = "a";
+
+  // Error: the string, after plain numbers
+  let a = [1, 2, "a"];
+  // Error: the string variable, after plain numbers
+  let b = [1, text];
+  // Error: the bool, after a plain number
+  let c = [1, true];
+  // Error: the number, after a string
+  let d = ["a", 1];
+  // Error: the string, after the number that makes the items `f64`
+  let e = [1, 2.5, "a"];
+  // Error: a number that doesn't fit
+  let f = [byte, 300];
+  // Error: a number that doesn't fit, before the variable that sets the type
+  let g = [300, byte];
+  // Error: inside a nested array
+  let h = [[1], ["a"]];
+  // Error: the length of a nested array
+  let i = [[1], [1, 2]];
+  // Error: inside a tuple
+  let j = [(1, "a"), ("b", "c")];
+}

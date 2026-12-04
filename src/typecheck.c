@@ -467,6 +467,10 @@ struct TypeEnv {
   PrimitiveMethod *primitiveMethods;
   int primitiveMethodCount;
   int primitiveMethodCapacity;
+  // The receivers `[T]` and `[T; N]` that the methods above write, found on
+  // first use
+  Type *_listDeclaration;
+  Type *_arrayDeclaration;
   PrimitiveTraitImpl *primitiveTraitImpls;
   int primitiveTraitImplCount;
   int primitiveTraitImplCapacity;
@@ -3479,14 +3483,17 @@ static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
 // The receiver that the standard library's methods for a list or array write,
 // such as `[T]`, or NULL when it has none
 static Type *typchkListOrArrayDeclaration(TypeEnv *env, TypeKind kind) {
-  for (int i = 0; i < env->primitiveMethodCount; i++) {
+  Type **found =
+      kind == TYPE_LIST ? &env->_listDeclaration : &env->_arrayDeclaration;
+
+  for (int i = 0; *found == NULL && i < env->primitiveMethodCount; i++) {
     Type *receiver = env->primitiveMethods[i].receiver;
 
     if (receiver != NULL && receiver->kind == kind)
-      return receiver;
+      *found = receiver;
   }
 
-  return NULL;
+  return *found;
 }
 
 // The type of `method` called on `receiver`, recording what a list or array
@@ -4456,6 +4463,21 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
   return structType;
 }
 
+// The reason for an item of an array literal, whose other items are `type`
+static Reason typchkArrayItemReason(TypeEnv *env, Type *type) {
+  // Stands for the literal, as only its kind is named
+  static Type anArray = {.kind = TYPE_ARRAY};
+  Reason reason = NO_REASON;
+
+  if (type != NULL && typeIsFullyKnown(type)) {
+    reason.owner = &anArray;
+    reason.ownerDeclared = typchkListOrArrayDeclaration(env, TYPE_ARRAY);
+    reason.expected = type;
+  }
+
+  return reason;
+}
+
 static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   ArrayNode *a = &node->as.array;
   if (a->count == 0) {
@@ -4466,8 +4488,8 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
 
   a->isFixedSize = true;
 
-  // Plain integer elements take the type of the first element that has a type
-  // of its own, so `[1, 2.5]` is an array of f64.
+  // Plain integer elements take the type of the first element that has a number
+  // type of its own, so `[1, 2.5]` is an array of f64.
   int typedIndex = 0;
   for (int i = 0; i < a->count; i++) {
     if (!typchkIsPlainIntegerArithmetic(a->items[i])) {
@@ -4478,11 +4500,29 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
 
   Type *elementType = typchkInfer(env, a->items[typedIndex]);
   bool ok = true;
+  // Plain integers can't take a type that isn't a number, so the first of
+  // them sets the type, and the other item is the one that differs
+  int mismatched = -1;
+
+  if (elementType != NULL && typedIndex > 0 && !typeIsNumber(elementType)) {
+    mismatched = typedIndex;
+    Type *i64 = typeNumber(NUMBER_KIND_I64);
+    typchkErrorMismatch(a->items[mismatched], typchkArrayItemReason(env, i64),
+                        i64, elementType, "Expected %s, got %s.",
+                        typchkMismatchName(i64),
+                        typchkMismatchName(elementType));
+    typedIndex = 0;
+    elementType = typchkInfer(env, a->items[typedIndex]);
+    ok = false;
+  }
+
+  Reason reason = typchkArrayItemReason(env, elementType);
+
   for (int i = 0; i < a->count; i++) {
-    if (i == typedIndex)
+    if (i == typedIndex || i == mismatched)
       continue;
     if (elementType != NULL) {
-      if (!typchkCheck(env, a->items[i], elementType))
+      if (!typchkCheckInto(env, a->items[i], elementType, NULL, reason))
         ok = false;
     } else {
       typchkInfer(env, a->items[i]); // still walk for internal errors
@@ -5687,8 +5727,11 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
   // A block that fails registers nothing
   if (ok)
     typchkPrimitiveImplementsAdd(env, owner, traitName);
-  else
+  else {
     env->primitiveMethodCount = methodCountBefore;
+    env->_listDeclaration = NULL;
+    env->_arrayDeclaration = NULL;
+  }
 }
 
 static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
