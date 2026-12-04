@@ -1113,6 +1113,49 @@ static void test_program_generic_mismatch_writes_one_explanation(void) {
   assert(typchkExplanationCount() == before + 1);
 }
 
+static void test_program_correct_member_values_write_no_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok =
+      typecheckSource("struct Box[T] { pub value: T; pub items: [T]; }\n"
+                      "impl Box[T] { pub fun put(self, value: T): unit {} }\n"
+                      "fun main(): unit {\n"
+                      "  let box: Box[i64] = Box { value: 1, items: [2] };\n"
+                      "  box.put(3);\n"
+                      "  box.value = 4;\n"
+                      "  let numbers: [i64] = [1];\n"
+                      "  numbers.push(2);\n"
+                      "  numbers[0] = 3;\n"
+                      "}\n");
+  assert(ok);
+  assert(typchkExplanationCount() == before);
+}
+
+static void test_program_list_item_mismatch_writes_one_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok = typecheckSource("fun main(): unit {\n"
+                            "  let numbers: [i64] = [1];\n"
+                            "  numbers[0] = \"two\";\n"
+                            "}\n");
+  assert(!ok);
+  assert(typchkExplanationCount() == before + 1);
+}
+
+static void test_program_struct_method_mismatch_writes_one_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok =
+      typecheckSource("struct Box[T] { pub value: T; }\n"
+                      "impl Box[T] { pub fun put(self, value: T): unit {} }\n"
+                      "fun main(): unit {\n"
+                      "  let box = Box { value: 1 };\n"
+                      "  box.put(\"two\");\n"
+                      "}\n");
+  assert(!ok);
+  assert(typchkExplanationCount() == before + 1);
+}
+
 static void test_program_body_falling_off_the_end_errors(void) {
   typchkResetError();
   bool ok = typecheckSource("fun f(): f64 { @println(1); }\n");
@@ -1679,6 +1722,9 @@ int main(void) {
   test_type_alias_wrong_type_errors();
   test_program_correct_generic_calls_write_no_explanation();
   test_program_generic_mismatch_writes_one_explanation();
+  test_program_correct_member_values_write_no_explanation();
+  test_program_list_item_mismatch_writes_one_explanation();
+  test_program_struct_method_mismatch_writes_one_explanation();
   test_program_body_falling_off_the_end_errors();
   test_program_return_on_only_one_branch_errors();
   test_program_return_on_both_branches_is_fine();

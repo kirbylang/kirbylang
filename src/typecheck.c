@@ -13,16 +13,23 @@
 static bool hadError = false;
 
 // Why a value is expected to have a type, said after a mismatch. A value with
-// no reason has both fields NULL.
+// no reason has every field empty.
 typedef struct {
-  // The expected type as declared, which still names generic parameters that
-  // earlier values filled in, or NULL
+  // The expected type as declared, which still names the generic parameters
+  // filled in by earlier values or by `owner`, or NULL
   Type *declared;
   // What `declared` is expected to be with those filled in, or NULL
   Type *expected;
+  // The struct, list or array whose member or item is being given a value, or
+  // NULL. It fills the first `ownerParamCount` parameters of `declared`.
+  Type *owner;
+  int ownerParamCount;
+  // `owner` as its declaration writes it, such as `[T]`, for a list or array.
+  // A struct's is found from the struct.
+  Type *ownerDeclared;
 } Reason;
 
-static const Reason NO_REASON = {NULL, NULL};
+static const Reason NO_REASON = {NULL, NULL, NULL, 0, NULL};
 
 #ifdef KIRBY_TEST
 static int explanationCount = 0;
@@ -77,7 +84,7 @@ static void typchkErrorAtNodeFmt(AstNode *node, const char *fmt, ...) {
 // A type as named in an "Expected ..." message. A type parameter is called one,
 // because it can have the same name as another type.
 static const char *typchkMismatchName(Type *type) {
-  const char *name = typeToString(type);
+  const char *name = typeToStringUnbound(type);
 
   if (type == NULL || type->kind != TYPE_GENERIC_PARAM)
     return name;
@@ -106,24 +113,128 @@ static bool typchkIsFilledParameter(const Type *declared,
            !expected->as.genericParam.isOpaque);
 }
 
-static const char *typchkFilledSentence(const Type *declared, Type *expected) {
-  InternedName name = declared->as.genericParam.name;
+// Whether a value is an item of the list or array that is the reason's owner,
+// whose items have no declared type to name
+static bool typchkIsOwnedItem(Reason reason) {
+  return reason.declared == NULL && reason.expected != NULL &&
+         reason.owner != NULL &&
+         (reason.owner->kind == TYPE_LIST || reason.owner->kind == TYPE_ARRAY);
+}
+
+// Whether the reason is about the whole value, and so covers its parts too
+static bool typchkCoversParts(Reason reason) {
+  return typchkIsOwnedItem(reason) ||
+         typchkIsFilledParameter(reason.declared, reason.expected);
+}
+
+// The owner as its declaration writes it, such as `Box[T]` or `[T; N]`, or
+// NULL when it can't be written
+static const char *typchkOwnerDeclarationText(Reason reason) {
+  if (reason.owner->kind != TYPE_STRUCT)
+    return reason.ownerDeclared == NULL
+               ? NULL
+               : typeToStringUnbound(reason.ownerDeclared);
+
+  Type *declaration = typeStructDeclaration(reason.owner);
+
+  if (declaration->as.struct_.genericParams == NULL)
+    return NULL;
+
+  const char *text =
+      typchkFormat("%.*s[", declaration->as.struct_.name.length,
+                   internedNameChars(declaration->as.struct_.name));
+
+  for (int i = 0; i < declaration->as.struct_.genericParamCount; i++) {
+    InternedName name =
+        declaration->as.struct_.genericParams[i]->as.genericParam.name;
+
+    text = typchkFormat("%s%s%.*s", text, i > 0 ? ", " : "", name.length,
+                        internedNameChars(name));
+  }
+
+  return typchkFormat("%s]", text);
+}
+
+// The name that the owner's declaration gives its type parameter `index`, or
+// NULL when it has none
+static const InternedName *typchkOwnerParamName(Reason reason, int index) {
+  Type *param = NULL;
+
+  if (reason.owner->kind == TYPE_STRUCT) {
+    Type *declaration = typeStructDeclaration(reason.owner);
+
+    if (declaration->as.struct_.genericParams != NULL &&
+        index < declaration->as.struct_.genericParamCount)
+      param = declaration->as.struct_.genericParams[index];
+  } else if (reason.ownerDeclared != NULL && index == 0) {
+    Type *declaration = reason.ownerDeclared;
+
+    param = declaration->kind == TYPE_LIST ? declaration->as.list.elementType
+                                           : declaration->as.array.elementType;
+  }
+
+  if (param == NULL || param->kind != TYPE_GENERIC_PARAM)
+    return NULL;
+
+  return &param->as.genericParam.name;
+}
+
+// What to say about the parameter `declared`, filled in as `expected`, or
+// about an owned item when `declared` is NULL. NULL when there is nothing to
+// add.
+static const char *typchkFilledSentence(Reason reason, const Type *declared,
+                                        Type *expected) {
+  bool byOwner = reason.owner != NULL &&
+                 (declared == NULL ||
+                  declared->as.genericParam.index < reason.ownerParamCount);
+
+  // Inside its own declaration, the owner's parameter has no type to name
+  if (byOwner && expected->kind == TYPE_GENERIC_PARAM)
+    return NULL;
+
+  if (byOwner) {
+    const InternedName *name = typchkOwnerParamName(
+        reason, declared == NULL ? 0 : declared->as.genericParam.index);
+
+    const char *owner = typchkOwnerDeclarationText(reason);
+
+    if (name == NULL || owner == NULL)
+      return NULL;
+
+#ifdef KIRBY_TEST
+    explanationCount++;
+#endif
+
+    return typchkFormat("'%.*s' is %s in %s.", name->length,
+                        internedNameChars(*name), typeToStringUnbound(expected),
+                        owner);
+  }
+
 #ifdef KIRBY_TEST
   explanationCount++;
 #endif
+
+  InternedName name = declared->as.genericParam.name;
 
   return typchkFormat("'%.*s' was already set to %s.", name.length,
                       internedNameChars(name), typchkMismatchName(expected));
 }
 
-// The reason for a part of a value, such as a tuple item. When a parameter
-// filled in the whole value, that covers its parts too.
+// The reason for a value declared as `declared` that is expected to be
+// `expected`, where `from` says what filled in the parameters
+static Reason typchkReasonFor(Reason from, Type *declared, Type *expected) {
+  from.declared = declared;
+  from.expected = expected;
+  return from;
+}
+
+// The reason for a part of a value, such as a tuple item
 static Reason typchkReasonPart(Reason reason, Type *declaredPart,
                                Type *expectedPart) {
-  if (typchkIsFilledParameter(reason.declared, reason.expected))
+  if (typchkCoversParts(reason))
     return reason;
 
-  return (Reason){declaredPart, expectedPart};
+  return typchkReasonFor(reason, declaredPart, expectedPart);
 }
 
 // Whether an array's declared length is a parameter that `expected` fills in
@@ -150,15 +261,15 @@ static const char *typchkFilledLengthSentence(const Type *declared,
 
 // What to say about the first filled parameter where `actual` differs from
 // `expected`, or NULL when they only differ elsewhere
-static const char *typchkFindFilled(Type *declared, Type *expected,
-                                    Type *actual) {
+static const char *typchkFindFilled(Reason reason, Type *declared,
+                                    Type *expected, Type *actual) {
   if (declared == NULL || expected == NULL || actual == NULL)
     return NULL;
 
   if (declared->kind == TYPE_GENERIC_PARAM) {
     return typchkIsFilledParameter(declared, expected) &&
                    !typeAccepts(expected, actual)
-               ? typchkFilledSentence(declared, expected)
+               ? typchkFilledSentence(reason, declared, expected)
                : NULL;
   }
 
@@ -169,7 +280,7 @@ static const char *typchkFindFilled(Type *declared, Type *expected,
 
   switch (declared->kind) {
   case TYPE_LIST:
-    return typchkFindFilled(declared->as.list.elementType,
+    return typchkFindFilled(reason, declared->as.list.elementType,
                             expected->as.list.elementType,
                             actual->as.list.elementType);
   case TYPE_ARRAY:
@@ -178,7 +289,7 @@ static const char *typchkFindFilled(Type *declared, Type *expected,
         actual->as.array.length != expected->as.array.length)
       return typchkFilledLengthSentence(declared, expected);
 
-    return typchkFindFilled(declared->as.array.elementType,
+    return typchkFindFilled(reason, declared->as.array.elementType,
                             expected->as.array.elementType,
                             actual->as.array.elementType);
   case TYPE_TUPLE:
@@ -187,7 +298,7 @@ static const char *typchkFindFilled(Type *declared, Type *expected,
       return NULL;
 
     for (int i = 0; i < declared->as.tuple.count && found == NULL; i++) {
-      found = typchkFindFilled(declared->as.tuple.itemTypes[i],
+      found = typchkFindFilled(reason, declared->as.tuple.itemTypes[i],
                                expected->as.tuple.itemTypes[i],
                                actual->as.tuple.itemTypes[i]);
     }
@@ -201,7 +312,7 @@ static const char *typchkFindFilled(Type *declared, Type *expected,
       return NULL;
 
     for (int i = 0; i < count && found == NULL; i++) {
-      found = typchkFindFilled(declared->as.function.paramTypes[i],
+      found = typchkFindFilled(reason, declared->as.function.paramTypes[i],
                                expected->as.function.paramTypes[i],
                                actual->as.function.paramTypes[i]);
     }
@@ -209,7 +320,7 @@ static const char *typchkFindFilled(Type *declared, Type *expected,
     if (found != NULL)
       return found;
 
-    return typchkFindFilled(declared->as.function.returnType,
+    return typchkFindFilled(reason, declared->as.function.returnType,
                             expected->as.function.returnType,
                             actual->as.function.returnType);
   }
@@ -222,7 +333,7 @@ static const char *typchkFindFilled(Type *declared, Type *expected,
       return NULL;
 
     for (int i = 0; i < count && found == NULL; i++) {
-      found = typchkFindFilled(declared->as.struct_.typeArgs[i],
+      found = typchkFindFilled(reason, declared->as.struct_.typeArgs[i],
                                expected->as.struct_.typeArgs[i],
                                actual->as.struct_.typeArgs[i]);
     }
@@ -244,9 +355,9 @@ static void typchkErrorMismatch(AstNode *node, Reason reason, Type *expected,
   va_end(args);
 
   const char *sentence =
-      typchkIsFilledParameter(reason.declared, reason.expected)
-          ? typchkFilledSentence(reason.declared, reason.expected)
-          : typchkFindFilled(reason.declared, expected, actual);
+      typchkCoversParts(reason)
+          ? typchkFilledSentence(reason, reason.declared, reason.expected)
+          : typchkFindFilled(reason, reason.declared, expected, actual);
 
   if (sentence == NULL)
     typchkErrorAtNode(node, message);
@@ -367,9 +478,13 @@ struct TypeEnv {
 
   // WIP State
 
-  Type *_selfType;          // NULL when not currently checking a method body.
+  Type *_selfType; // NULL when not currently checking a method body.
   // Why a returned value is expected to have the current return type
   Reason _returnReason;
+
+  // The member of a generic struct, list or array that a callee refers to: its
+  // declared type in `declared`, and the value's type in `owner`
+  Reason _member;
 
   Type *_currentReturnType; // NULL when not checking a function/method body, or
                             // its return type didn't resolve.
@@ -1124,6 +1239,8 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
 static Type *typchkAliasedType(TypeEnv *env, Token name, int firstIndex,
                                Type ***params, int *count);
 static Token typchkStructNameToken(const Type *structType, int line);
+static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
+                                       Type *declared);
 static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
                                          Type *expected, Reason reason);
 
@@ -1522,14 +1639,14 @@ static bool typchkCheckIndex(TypeEnv *env, AstNode *index) {
 
   if (!typeIsNumber(type)) {
     typchkErrorAtNodeFmt(index, "Array index must be an integer, got %s.",
-                         typeToString(type));
+                         typeToStringUnbound(type));
     return false;
   }
 
   if (numberKindInfo(type->as.number.kind)->isFloat) {
     typchkErrorAtNodeFmt(
         index, "Array index must be an integer, got %s. Cast it with `as`.",
-        typeToString(type));
+        typeToStringUnbound(type));
     return false;
   }
 
@@ -1772,6 +1889,20 @@ static bool typchkStructMembersUnreliable(Type *type) {
   return typeStructHasUnresolvedMembers(type);
 }
 
+// The reason for a value given to a field of `owner`, whose type there is
+// `expected`. A reason that `from` already has is kept.
+static Reason typchkStructFieldReason(Reason from, Type *owner, Token field,
+                                      Type *expected) {
+  if (typchkCoversParts(from) || owner->as.struct_.typeArgCount == 0 ||
+      (from.declared != NULL && typeGenericParamCount(from.declared) > 0))
+    return from;
+
+  Reason reason = {NULL, NULL, owner, owner->as.struct_.typeArgCount, NULL};
+  Type *declared = typeStructFieldLookup(typeStructDeclaration(owner), field);
+
+  return typchkReasonFor(reason, declared, expected);
+}
+
 // Infer the type of a literal value expression
 static Type *typchkInferLiteral(AstNode *node) {
   LiteralNode *lit = &node->as.literal;
@@ -1874,7 +2005,7 @@ static bool typchkRequireOperatorTrait(TypeEnv *env, Type *type,
     return true;
 
   typchkErrorAtTokenFmt(op, "%s doesn't implement %s, required by '%.*s'.",
-                        typeToString(type), entry->trait, op->length,
+                        typeToStringUnbound(type), entry->trait, op->length,
                         op->start);
   return false;
 }
@@ -1926,13 +2057,13 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
 
   if (!typeIsNumber(operandType)) {
     typchkErrorAtTokenFmt(&u->op, "Can't negate %s.",
-                          typeToString(operandType));
+                          typeToStringUnbound(operandType));
     return NULL;
   }
 
   if (!numberKindInfo(operandType->as.number.kind)->isSigned) {
     typchkErrorAtTokenFmt(&u->op, "Can't negate %s.",
-                          typeToString(operandType));
+                          typeToStringUnbound(operandType));
     return NULL;
   }
 
@@ -2004,7 +2135,7 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
     if (type == NULL) {
       typchkErrorAtTokenFmt(
           op, "Can't use '%.*s' on %s: the type of an item isn't known.",
-          op->length, op->start, typeToString(compared));
+          op->length, op->start, typeToStringUnbound(compared));
       return NULL;
     }
 
@@ -2021,7 +2152,7 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
     } else if (!typchkComparesByValue(type)) {
       typchkErrorAtTokenFmt(
           op, "Can't use '%.*s' on %s: %s doesn't implement Eq.", op->length,
-          op->start, typeToString(compared), typeToString(type));
+          op->start, typeToStringUnbound(compared), typeToStringUnbound(type));
       return NULL;
     }
   }
@@ -2062,7 +2193,7 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
     typchkErrorAtTokenFmt(
         &b->op,
         "'+' needs two numbers of the same type or two strings, got %s and %s.",
-        typeToString(leftType), typeToString(rightType));
+        typeToStringUnbound(leftType), typeToStringUnbound(rightType));
     return NULL;
 
   case TOKEN_MINUS:
@@ -2081,8 +2212,8 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
 
     typchkErrorAtTokenFmt(
         &b->op, "'%s' needs two numbers of the same type, got %s and %s.",
-        binaryOperatorSymbol(b->op.type), typeToString(leftType),
-        typeToString(rightType));
+        binaryOperatorSymbol(b->op.type), typeToStringUnbound(leftType),
+        typeToStringUnbound(rightType));
     return NULL;
 
   case TOKEN_EQUAL_EQUAL:
@@ -2092,7 +2223,8 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
                             "Both sides of '%s' must be the same type, got %s "
                             "and %s.",
                             b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=",
-                            typeToString(leftType), typeToString(rightType));
+                            typeToStringUnbound(leftType),
+                            typeToStringUnbound(rightType));
       return NULL;
     }
     if (leftType->kind == TYPE_TUPLE) {
@@ -2110,10 +2242,10 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
     if (leftType->kind == TYPE_STRUCT &&
         !typeStructImplementsTrait(leftType,
                                    internTokenName(tokenFromCString("Eq")))) {
-      typchkErrorAtTokenFmt(&b->op,
-                            "%s needs 'impl Eq for %s' to support '%s'.",
-                            typeToString(leftType), typeToString(leftType),
-                            b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=");
+      typchkErrorAtTokenFmt(
+          &b->op, "%s needs 'impl Eq for %s' to support '%s'.",
+          typeToStringUnbound(leftType), typeToStringUnbound(leftType),
+          b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=");
       return NULL;
     }
 
@@ -2142,8 +2274,8 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
 
     typchkErrorAtTokenFmt(
         &b->op, "'%s' needs two numbers of the same type, got %s and %s.",
-        binaryOperatorSymbol(b->op.type), typeToString(leftType),
-        typeToString(rightType));
+        binaryOperatorSymbol(b->op.type), typeToStringUnbound(leftType),
+        typeToStringUnbound(rightType));
     return NULL;
 
   default:
@@ -2168,9 +2300,9 @@ static Type *typchkCheckEnumCast(CastNode *c, Type *source, Type *target) {
   const char *chars = internedNameChars(enumName);
 
   if (!source->as.struct_.hasNumbers) {
-    typchkErrorAtTokenFmt(&c->as,
-                          "Can't cast %.*s to %s, as '%.*s' has no numbers.",
-                          length, chars, typeToString(target), length, chars);
+    typchkErrorAtTokenFmt(
+        &c->as, "Can't cast %.*s to %s, as '%.*s' has no numbers.", length,
+        chars, typeToStringUnbound(target), length, chars);
     return NULL;
   }
 
@@ -2179,7 +2311,7 @@ static Type *typchkCheckEnumCast(CastNode *c, Type *source, Type *target) {
     typchkErrorAtTokenFmt(&c->as,
                           "Can't cast %.*s to %s. An enum can only be cast to "
                           "a whole number type.",
-                          length, chars, typeToString(target));
+                          length, chars, typeToStringUnbound(target));
     return NULL;
   }
 
@@ -2225,9 +2357,9 @@ static Type *typchkInferCast(TypeEnv *env, AstNode *node) {
     return typchkCheckEnumCast(c, sourceType, targetType);
 
   if (!typeIsNumber(sourceType) || !typeIsNumber(targetType)) {
-    typchkErrorAtTokenFmt(&c->as,
-                          "Can't cast %s to %s. Only numbers can be cast.",
-                          typeToString(sourceType), typeToString(targetType));
+    typchkErrorAtTokenFmt(
+        &c->as, "Can't cast %s to %s. Only numbers can be cast.",
+        typeToStringUnbound(sourceType), typeToStringUnbound(targetType));
     return NULL;
   }
 
@@ -2291,7 +2423,7 @@ static Type *typchkInferInterpString(TypeEnv *env, AstNode *node) {
                            "Can't interpolate %s. Only string, numbers, bool, "
                            "and types that implement Display can be "
                            "interpolated.",
-                           typeToString(type));
+                           typeToStringUnbound(type));
     }
   }
 
@@ -2359,11 +2491,11 @@ static void typchkUnmetBoundText(TypeEnv *env, Type *arg, InternedName bound,
     snprintf(out, size,
              "%s implements %.*s, but a primitive can't be used with a bound "
              "yet",
-             typeToString(arg), bound.length, internedNameChars(bound));
+             typeToStringUnbound(arg), bound.length, internedNameChars(bound));
     return;
   }
 
-  snprintf(out, size, "%s doesn't implement %.*s", typeToString(arg),
+  snprintf(out, size, "%s doesn't implement %.*s", typeToStringUnbound(arg),
            bound.length, internedNameChars(bound));
 }
 
@@ -2716,6 +2848,7 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
         valueType = NULL;
     }
 
+    env->_member = NO_REASON;
     Type *method = valueType == NULL
                        ? NULL
                        : typchkInferTraitMethod(env, get, *name, valueType);
@@ -2743,6 +2876,7 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
   CallNode *c = &node->as.call;
   Type *expected = env->_callExpected;
   env->_callExpected = NULL;
+  env->_member = NO_REASON;
 
   if (c->callee->kind == NODE_GET) {
     Type *traitCallType;
@@ -2773,7 +2907,7 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
           typchkErrorAtNodeFmt(c->args[i],
                                "Can't print %s. An enum needs to implement "
                                "Display to be printed.",
-                               typeToString(argType));
+                               typeToStringUnbound(argType));
         }
       }
 
@@ -2813,7 +2947,14 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
   Type *calleeType = NULL;
 
   if (receiverOk) {
+    env->_member = NO_REASON;
     calleeType = typchkInfer(env, c->callee);
+
+    // Only a callee such as `box.put` is a member. Reading one inside any
+    // other callee says nothing about the arguments
+    if (c->callee->kind != NODE_GET ||
+        c->callee->as.get.name.type == TOKEN_NUMBER)
+      env->_member = NO_REASON;
   }
 
   if (calleeType == NULL) {
@@ -2839,10 +2980,11 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
 // Returns false after reporting an error.
 static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
                              Type **bindings, int genericCount,
-                             bool *sawUnknown) {
+                             bool *sawUnknown, Reason member) {
   Type *param = typeSubstituteGenericParams(pattern, bindings, genericCount);
 
-  Reason reason = {pattern, param};
+  Type *declared = member.declared != NULL ? member.declared : pattern;
+  Reason reason = typchkReasonFor(member, declared, param);
 
   if (typeGenericParamCount(param) == 0)
     return typchkCheckInto(env, arg, param, NULL, reason);
@@ -2853,9 +2995,16 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
     bool ok = true;
 
     for (int i = 0; i < arg->as.tuple.count; i++) {
+      Reason item = member;
+      item.declared = member.declared != NULL &&
+                              member.declared->kind == TYPE_TUPLE &&
+                              i < member.declared->as.tuple.count
+                          ? member.declared->as.tuple.itemTypes[i]
+                          : NULL;
+
       if (!typchkUnifyValue(env, arg->as.tuple.items[i],
                             param->as.tuple.itemTypes[i], bindings,
-                            genericCount, sawUnknown))
+                            genericCount, sawUnknown, item))
         ok = false;
     }
 
@@ -2917,13 +3066,24 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
       typeSubstituteGenericParams(param, bindings, genericCount));
 
   if (!typeAccepts(filledIn, actual)) {
-    typchkErrorMismatch(arg, (Reason){pattern, filledIn}, filledIn, actual,
-                        "Expected %s, got %s.", typchkMismatchName(filledIn),
+    typchkErrorMismatch(arg, typchkReasonFor(member, declared, filledIn),
+                        filledIn, actual, "Expected %s, got %s.",
+                        typchkMismatchName(filledIn),
                         typchkMismatchName(actual));
     return false;
   }
 
   return true;
+}
+
+// The member reason for parameter `index` of a callee that is a member
+static Reason typchkMemberParam(Reason member, int index) {
+  if (member.declared == NULL || member.declared->kind != TYPE_FN ||
+      index >= member.declared->as.function.paramCount)
+    return NO_REASON;
+
+  member.declared = member.declared->as.function.paramTypes[index];
+  return member;
 }
 
 // The first of `args` whose parameter type mentions generic parameter
@@ -2947,7 +3107,7 @@ static AstNode *typchkArgumentOfParam(AstNode *call, AstNode **args,
 static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
                                     Type *calleeType, int genericCount,
                                     Type *expected, AstNode **args,
-                                    int argCount) {
+                                    int argCount, Reason member) {
   CallNode *c = &node->as.call;
   Type **bindings =
       (Type **)typesAllocRaw((size_t)genericCount * sizeof(Type *));
@@ -2957,7 +3117,8 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
 
   for (int i = 0; i < argCount; i++) {
     if (!typchkUnifyValue(env, args[i], calleeType->as.function.paramTypes[i],
-                          bindings, genericCount, &sawUnknownArg))
+                          bindings, genericCount, &sawUnknownArg,
+                          typchkMemberParam(member, i)))
       ok = false;
   }
 
@@ -3013,10 +3174,12 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
   env->_callExpected = NULL;
   AstNode *checkedArg = env->_checkedArg;
   env->_checkedArg = NULL;
+  Reason member = env->_member;
+  env->_member = NO_REASON;
 
   if (calleeType->kind != TYPE_FN) {
     typchkErrorAtTokenFmt(&c->paren, "%s isn't callable.",
-                          typeToString(calleeType));
+                          typeToStringUnbound(calleeType));
     return NULL;
   }
   if (argCount != calleeType->as.function.paramCount) {
@@ -3029,18 +3192,21 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
 
   if (genericCount > 0)
     return typchkCheckGenericCall(env, node, calleeType, genericCount, expected,
-                                  args, argCount);
+                                  args, argCount, member);
 
   bool ok = true;
   for (int i = 0; i < argCount; i++) {
     Type *param = calleeType->as.function.paramTypes[i];
 
+    Reason declared = typchkMemberParam(member, i);
+    Reason reason = typchkReasonFor(declared, declared.declared, param);
+
     if (args[i] != checkedArg) {
-      ok = typchkCheck(env, args[i], param) && ok;
+      ok = typchkCheckInto(env, args[i], param, NULL, reason) && ok;
     } else if (!typeAccepts(param, env->_checkedArgType)) {
-      typchkErrorAtNodeFmt(args[i], "Expected %s, got %s.",
-                           typchkMismatchName(param),
-                           typchkMismatchName(env->_checkedArgType));
+      typchkErrorMismatch(args[i], reason, param, env->_checkedArgType,
+                          "Expected %s, got %s.", typchkMismatchName(param),
+                          typchkMismatchName(env->_checkedArgType));
       ok = false;
     }
   }
@@ -3302,6 +3468,41 @@ static void typchkMarkViaTrait(GetNode *get, InternedName trait) {
   get->viaTrait = name;
 }
 
+// Records that a callee is a member of a generic struct, declared as `declared`
+static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
+                                       Type *declared) {
+  if (objectType->as.struct_.typeArgCount > 0)
+    env->_member = (Reason){declared, NULL, objectType,
+                            objectType->as.struct_.typeArgCount, NULL};
+}
+
+// The receiver that the standard library's methods for a list or array write,
+// such as `[T]`, or NULL when it has none
+static Type *typchkListOrArrayDeclaration(TypeEnv *env, TypeKind kind) {
+  for (int i = 0; i < env->primitiveMethodCount; i++) {
+    Type *receiver = env->primitiveMethods[i].receiver;
+
+    if (receiver != NULL && receiver->kind == kind)
+      return receiver;
+  }
+
+  return NULL;
+}
+
+// The type of `method` called on `receiver`, recording what a list or array
+// filled in
+static Type *typchkUsePrimitiveMethod(TypeEnv *env,
+                                      const PrimitiveMethod *method,
+                                      Type *receiver) {
+  Type *type = typchkPrimitiveMethodType(method, receiver);
+
+  if (method->receiver != NULL)
+    env->_member = (Reason){method->type, NULL, receiver,
+                            method->implParamCount, method->receiver};
+
+  return type;
+}
+
 // The method of `Trait.method(value)`, for the value's type `objectType`.
 // Marks the callee `get` so the compiler runs the trait's version. Returns the
 // method's type, or NULL after reporting an error.
@@ -3323,7 +3524,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 
     if (!hasBound) {
       typchkErrorAtTokenFmt(&traitToken, "%s doesn't have the bound '%.*s'.",
-                            typeToString(objectType), traitToken.length,
+                            typeToStringUnbound(objectType), traitToken.length,
                             traitToken.start);
       return NULL;
     }
@@ -3340,13 +3541,13 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 
     if (method == NULL) {
       typchkErrorAtTokenFmt(&traitToken, "%s doesn't implement %.*s.",
-                            typeToString(objectType), traitToken.length,
+                            typeToStringUnbound(objectType), traitToken.length,
                             traitToken.start);
       return NULL;
     }
 
     typchkMarkPrimitiveTraitCall(get, owner, method);
-    return typchkPrimitiveMethodType(method, objectType);
+    return typchkUsePrimitiveMethod(env, method, objectType);
   }
 
   if (objectType->kind == TYPE_STRUCT &&
@@ -3364,7 +3565,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
   }
 
   typchkErrorAtTokenFmt(&traitToken, "%s doesn't implement %.*s.",
-                        typeToString(objectType), traitToken.length,
+                        typeToStringUnbound(objectType), traitToken.length,
                         traitToken.start);
   return NULL;
 }
@@ -3413,7 +3614,7 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
 
   if (!typeEnumHasVariant(type, variant->name)) {
     typchkErrorAtTokenFmt(&variant->name, "%s has no variant '%.*s'.",
-                          typeToString(type), variant->name.length,
+                          typeToStringUnbound(type), variant->name.length,
                           variant->name.start);
     return NULL;
   }
@@ -3448,7 +3649,7 @@ static Type *typchkInferTupleGet(TypeEnv *env, GetNode *get) {
     if (objectType->kind != TYPE_TUPLE) {
       typchkErrorAtTokenFmt(&get->name, "Can't access '.%.*s' on a %s.",
                             get->name.length, get->name.start,
-                            typeToString(objectType));
+                            typeToStringUnbound(objectType));
       return NULL;
     }
 
@@ -3460,7 +3661,7 @@ static Type *typchkInferTupleGet(TypeEnv *env, GetNode *get) {
   if (position < 0) {
     typchkErrorAtTokenFmt(&get->name, "%s does not have field '%.*s'.",
                           objectType == NULL ? "A tuple"
-                                             : typeToString(objectType),
+                                             : typeToStringUnbound(objectType),
                           get->name.length, get->name.start);
     return NULL;
   }
@@ -3524,7 +3725,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
             return typchkInferPrimitiveStaticGet(env, get, target);
 
           typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.",
-                                typeToString(target), get->name.length,
+                                typeToStringUnbound(target), get->name.length,
                                 get->name.start);
           return NULL;
         }
@@ -3572,8 +3773,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
         if (methodType == NULL) {
           typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.",
-                                typeToString(structType), get->name.length,
-                                get->name.start);
+                                typeToStringUnbound(structType),
+                                get->name.length, get->name.start);
           return NULL;
         }
 
@@ -3586,9 +3787,17 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
                 typeStructDeclaration(structType)) {
           typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
                                 get->name.length, get->name.start,
-                                typeToString(structType));
+                                typeToStringUnbound(structType));
           return NULL;
         }
+
+        // An alias such as `type Numbers = Box[i64];` fills the struct's
+        // parameters for the method
+        if (isOwnMethod && typeGenericParamCount(structType) == 0)
+          typchkRememberStructMember(
+              env, structType,
+              typeStructStaticMethodLookup(typeStructDeclaration(structType),
+                                           get->name));
 
         return methodType;
       }
@@ -3600,6 +3809,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   // Attempt to infer the object's type
   Type *objectType = typchkInfer(env, get->object);
+  env->_member = NO_REASON; // only this member counts, not one in `object`
 
   // No type found, bail
   if (objectType == NULL)
@@ -3642,10 +3852,11 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
       // A trait that didn't resolve was already reported
       if (!unresolved)
-        typchkErrorAtTokenFmt(
-            &get->name, "%s's %s '%s' %s no method '%.*s'.",
-            typeToString(objectType), count == 1 ? "bound" : "bounds", names,
-            count == 1 ? "has" : "have", get->name.length, get->name.start);
+        typchkErrorAtTokenFmt(&get->name, "%s's %s '%s' %s no method '%.*s'.",
+                              typeToStringUnbound(objectType),
+                              count == 1 ? "bound" : "bounds", names,
+                              count == 1 ? "has" : "have", get->name.length,
+                              get->name.start);
     }
 
     return methodType;
@@ -3666,7 +3877,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       get->primitiveOwner = primitiveOwner;
-      return typchkPrimitiveMethodType(method, objectType);
+      return typchkUsePrimitiveMethod(env, method, objectType);
     }
 
     PrimitiveMethod *traitMethod =
@@ -3691,7 +3902,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       typchkMarkPrimitiveTraitCall(get, primitiveOwner, traitMethod);
-      return typchkPrimitiveMethodType(traitMethod, objectType);
+      return typchkUsePrimitiveMethod(env, traitMethod, objectType);
     }
   }
 
@@ -3699,7 +3910,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   if (objectType->kind != TYPE_STRUCT) {
     typchkErrorAtTokenFmt(&get->name, "Can't access '.%.*s' on a %s.",
                           get->name.length, get->name.start,
-                          typeToString(objectType));
+                          typeToStringUnbound(objectType));
     return NULL;
   }
 
@@ -3709,8 +3920,12 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   // Look up struct fields first
   Type *fieldType = typeStructFieldLookup(objectType, get->name);
-  if (fieldType != NULL)
+  if (fieldType != NULL) {
+    typchkRememberStructMember(
+        env, objectType,
+        typeStructFieldLookup(typeStructDeclaration(objectType), get->name));
     return fieldType;
+  }
 
   // Then look up struct methods
   Type *methodType = typeStructInstanceMethodLookup(objectType, get->name);
@@ -3720,9 +3935,13 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
             typeStructDeclaration(objectType)) {
       typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
                             get->name.length, get->name.start,
-                            typeToString(objectType));
+                            typeToStringUnbound(objectType));
       return NULL;
     }
+    typchkRememberStructMember(
+        env, objectType,
+        typeStructInstanceMethodLookup(typeStructDeclaration(objectType),
+                                       get->name));
     return methodType;
   }
 
@@ -3767,7 +3986,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   // Report error if nothing was found
   typchkErrorAtTokenFmt(&get->name, "%s has no field or method '%.*s'.",
-                        typeToString(objectType), get->name.length,
+                        typeToStringUnbound(objectType), get->name.length,
                         get->name.start);
   return NULL;
 }
@@ -3782,7 +4001,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
     if (objectType != NULL && objectType->kind != TYPE_TUPLE) {
       typchkErrorAtTokenFmt(&s->name, "Can't access '.%.*s' on a %s.",
                             s->name.length, s->name.start,
-                            typeToString(objectType));
+                            typeToStringUnbound(objectType));
     } else {
       typchkErrorAtToken(&s->name, "Tuple items can't be assigned.");
     }
@@ -3814,7 +4033,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   if (objectType->kind != TYPE_STRUCT) {
     typchkErrorAtTokenFmt(&s->name, "Can't set '.%.*s' on a %s.",
                           s->name.length, s->name.start,
-                          typeToString(objectType));
+                          typeToStringUnbound(objectType));
     return NULL;
   }
 
@@ -3830,13 +4049,16 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   // Struct has no field by name
   if (fieldType == NULL) {
     typchkErrorAtTokenFmt(&s->name, "%s has no field '%.*s'.",
-                          typeToString(objectType), s->name.length,
+                          typeToStringUnbound(objectType), s->name.length,
                           s->name.start);
     return NULL;
   }
 
   // Type check value being set matches struct field's type
-  if (!typchkCheck(env, s->value, fieldType))
+  Reason reason =
+      typchkStructFieldReason(NO_REASON, objectType, s->name, fieldType);
+
+  if (!typchkCheckInto(env, s->value, fieldType, NULL, reason))
     return NULL;
 
   return fieldType;
@@ -3871,7 +4093,7 @@ static bool typchkCheckLiteralIndexInRange(AstNode *index, Type *arrayType) {
 
   typchkErrorAtNodeFmt(index, "Index %llu is out of range for %s.",
                        (unsigned long long)literal->as.number.literalValue,
-                       typeToString(arrayType));
+                       typeToStringUnbound(arrayType));
   return false;
 }
 
@@ -3892,7 +4114,7 @@ static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node) {
 
   if (objectType->kind != TYPE_LIST && objectType->kind != TYPE_ARRAY) {
     typchkErrorAtTokenFmt(&ig->bracket, "Can't index into a %s.",
-                          typeToString(objectType));
+                          typeToStringUnbound(objectType));
     return NULL;
   }
 
@@ -3923,7 +4145,7 @@ static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node) {
 
   if (objectType->kind != TYPE_LIST && objectType->kind != TYPE_ARRAY) {
     typchkErrorAtTokenFmt(&is->bracket, "Can't index into a %s.",
-                          typeToString(objectType));
+                          typeToStringUnbound(objectType));
     return NULL;
   }
 
@@ -3935,7 +4157,13 @@ static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node) {
                           ? objectType->as.array.elementType
                           : objectType->as.list.elementType;
   if (elementType != NULL) {
-    if (!typchkCheck(env, is->value, elementType))
+    Reason reason = NO_REASON;
+
+    reason.owner = objectType;
+    reason.ownerDeclared = typchkListOrArrayDeclaration(env, objectType->kind);
+    reason.expected = elementType;
+
+    if (!typchkCheckInto(env, is->value, elementType, NULL, reason))
       return NULL;
   } else {
     typchkInfer(env, is->value); // nothing to check against yet (empty-array
@@ -4051,14 +4279,14 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
 
     if (fieldType == NULL) {
       typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
-                            typeToString(pattern), field->name.length,
+                            typeToStringUnbound(pattern), field->name.length,
                             field->name.start);
       ok = false;
       continue;
     }
 
     if (!typchkUnifyValue(env, field->value, fieldType, bindings, count,
-                          &sawUnknown))
+                          &sawUnknown, NO_REASON))
       ok = false;
   }
 
@@ -4103,14 +4331,16 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
 
     if (fieldType == NULL) {
       typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
-                            typeToString(expected), field->name.length,
+                            typeToStringUnbound(expected), field->name.length,
                             field->name.start);
       ok = false;
       continue;
     }
 
     Type *declaredField = typeStructFieldLookup(reason.declared, field->name);
-    Reason fieldReason = typchkReasonPart(reason, declaredField, fieldType);
+    Reason fieldReason = typchkStructFieldReason(
+        typchkReasonPart(reason, declaredField, fieldType), expected,
+        field->name, fieldType);
 
     if (!typchkCheckInto(env, field->value, fieldType, NULL, fieldReason))
       ok = false;
@@ -4211,7 +4441,7 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
     Type *fieldType = typeStructFieldLookup(structType, field->name);
     if (fieldType == NULL) {
       typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
-                            typeToString(structType), field->name.length,
+                            typeToStringUnbound(structType), field->name.length,
                             field->name.start);
       ok = false;
       continue;
@@ -4338,7 +4568,8 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
     typchkErrorAtNodeFmt(node,
                          "if/else branches must produce the same type, got %s "
                          "and %s.",
-                         typeToString(thenType), typeToString(elseType));
+                         typeToStringUnbound(thenType),
+                         typeToStringUnbound(elseType));
     return NULL;
   }
 
@@ -4584,7 +4815,7 @@ static Type *typchkCheckOrInferLambda(
 
   if (!typchkCheckIfBodyProducesDeclaredValue(fn, targetReturnType)) {
     typchkErrorAtNodeFmt(node, "This lambda must return %s on every path.",
-                         typeToString(targetReturnType));
+                         typeToStringUnbound(targetReturnType));
     return NULL;
   }
 
@@ -4673,7 +4904,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   if (!typchkCheckIfBodyProducesDeclaredValue(fn, returnType)) {
     typchkErrorAtTokenFmt(&fn->name, "'%.*s' must return %s on every path.",
                           fn->name.length, fn->name.start,
-                          typeToString(returnType));
+                          typeToStringUnbound(returnType));
   }
 
   typchkTypeEnvSetCurrentReturnType(env, previousReturnType);
@@ -4812,7 +5043,7 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
     } else if (expectedReturn != NULL &&
                !typesEqual(expectedReturn, typeUnit())) {
       typchkErrorAtNodeFmt(node, "Expected a return value of type %s.",
-                           typeToString(expectedReturn));
+                           typeToStringUnbound(expectedReturn));
     }
 
     break;
@@ -5255,7 +5486,7 @@ static bool typchkRejectVariantName(Type *type, FunctionNode *method) {
                         "'%.*s' is a variant of '%s', so a static method "
                         "can't have that name.",
                         method->name.length, method->name.start,
-                        typeToString(type));
+                        typeToStringUnbound(type));
   return true;
 }
 
@@ -5304,8 +5535,8 @@ static Type *typchkCheckTraitImplMethod(TypeEnv *env, ImplNode *impl,
         &method->name,
         "'%.*s' doesn't match trait '%.*s': expected %s, got %s.",
         method->name.length, method->name.start, impl->traitName.length,
-        impl->traitName.start, typeToString(concreteRequiredType),
-        typeToString(concreteMethodType));
+        impl->traitName.start, typeToStringUnbound(concreteRequiredType),
+        typeToStringUnbound(concreteMethodType));
     return NULL;
   }
 
@@ -6184,7 +6415,7 @@ static bool typchkEnumNumberKind(TypeEnv *env, EnumNode *enum_,
     if (!typeIsNumber(type) || numberKindInfo(type->as.number.kind)->isFloat) {
       typchkErrorAtTokenFmt(
           &name, "An enum's number type must be a whole number type, got %s.",
-          typeToString(type));
+          typeToStringUnbound(type));
       return false;
     }
 

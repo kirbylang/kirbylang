@@ -1,0 +1,53 @@
+// When a generic struct's type says what a value has to be, a mismatch says
+// what the struct's parameter is. Each line marked "Error" reports once.
+
+struct Box[T] {
+  pub value: T;
+  pub items: [T];
+  pub check: fun (T) => bool;
+}
+
+impl Box[T] {
+  pub fun put(self, value: T): unit {}
+  pub fun put_all(self, values: [T]): unit {}
+  pub fun with[U](self, other: U, pair: (T, U)): unit {}
+  pub fun make(value: T): Box[T] {
+    Box { value: value, items: [value], check: fun (x) { true } }
+  }
+}
+
+type NumberBox = Box[i64];
+
+fun take(box: Box[i64]): unit {}
+
+fun main(): unit {
+  let b = Box.make(1);
+  let words: [string] = ["a"];
+
+  // Error: a method argument
+  b.put("a");
+  // Error: inside a method argument
+  b.put_all(["a"]);
+  // Error: a method argument stored in a variable
+  b.put_all(words);
+  // Error: the struct's part of a parameter, next to the method's own
+  b.with(true, ("a", true));
+  // Error: the method's own parameter
+  b.with(true, (1, "a"));
+  // Error: a field that holds a function
+  b.check("a");
+  // Error: setting a field
+  b.value = "a";
+  // Error: a literal with a type annotation
+  let c: Box[i64] = Box { value: "a", items: [1], check: fun (x) { true } };
+  // Error: a literal of a type alias
+  let d = NumberBox { value: 1, items: ["a"], check: fun (x) { true } };
+  // Error: a number that doesn't fit
+  let e: Box[u8] = Box { value: 300, items: [], check: fun (x) { true } };
+  // Error: a static method called on a type alias
+  let g = NumberBox.make("a");
+  // Error: a literal passed to a function
+  take(Box { value: "a", items: [1], check: fun (x) { true } });
+  // Error, no explanation: the `bool` of the field's function is not from `T`
+  let f: Box[i64] = Box { value: 1, items: [], check: fun (x) { x } };
+}

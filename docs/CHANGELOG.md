@@ -20,6 +20,8 @@
 
 ## Next
 
+- A mismatch with a type set by a generic struct, list or array says so, such as `Expected i64, got string. 'T' is i64 in Box[T].` and `Expected i64, got string. 'T' is i64 in [T].`
+- An array length that no value has set prints as `_` in type errors, such as `Expected [i64; _], got [string; 1].` and `Can't negate fun ([i64; _]) => [i64].`
 - A type mismatch caused by an earlier value filling a generic parameter or array length says what it was set to, such as `Expected i64, got string. 'T' was already set to i64.` or `Expected [i64; 3], got [i64; 2]. 'N' was already set to 3.` This includes mismatches inside literals and lambdas
 - Fix long type error messages being cut off after 255 characters
 - Fix a lambda being accepted where its written parameter or return types don't match the expected function type

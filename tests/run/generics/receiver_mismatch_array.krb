@@ -1,0 +1,13 @@
+// When an array's type says what a value has to be, a mismatch says what the
+// array's items are. Each line marked "Error" reports once.
+
+fun main(): unit {
+  let numbers = [1, 2];
+
+  // Error: a method argument
+  numbers.contains("a");
+  // Error: the array's part of a parameter, next to the method's own
+  numbers.concat(["a"]);
+  // Error: setting an item
+  numbers[0] = "a";
+}

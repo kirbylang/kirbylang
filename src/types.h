@@ -350,4 +350,8 @@ TypeMember typeTraitStaticMethodAt(Type *type, int index);
 // "Point", "fun (f64) => f64".
 const char *typeToString(Type *type);
 
+// Like typeToString, but writes an array length that no value has filled in as
+// `_`, such as `[i64; _]`
+const char *typeToStringUnbound(Type *type);
+
 #endif

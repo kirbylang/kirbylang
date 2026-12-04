@@ -1,1 +1,1 @@
-[line 11] Error: Expected Box[i64], got Box[string].
+[line 11] Error: Expected Box[i64], got Box[string]. 'T' is i64 in Box[T].

@@ -1,0 +1,22 @@
+// When a list's type says what a value has to be, a mismatch says what the
+// list's items are. Each line marked "Error" reports once.
+
+fun main(): unit {
+  let numbers: [i64] = [1];
+  let bytes: [u8] = [1];
+  let words: [string] = ["a"];
+  let nested: [[i64]] = [[1]];
+
+  // Error: a method argument
+  numbers.push("a");
+  // Error: a number that doesn't fit
+  bytes.push(300);
+  // Error: another list
+  numbers.concat(words);
+  // Error: inside a method argument
+  nested.push(["a"]);
+  // Error: setting an item
+  numbers[0] = "a";
+  // Error, no explanation: the declared type is on the same line
+  let other: [i64] = ["a"];
+}

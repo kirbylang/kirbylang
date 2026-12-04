@@ -1,0 +1,13 @@
+[line 28] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 30] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 32] Error: Expected [i64], got [string]. 'T' is i64 in Box[T].
+[line 34] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 36] Error: Expected bool, got string. 'U' was already set to bool.
+[line 38] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 40] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 42] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 44] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 46] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' is u8 in Box[T].
+[line 48] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 50] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[line 52] Error: Expected bool, got i64.

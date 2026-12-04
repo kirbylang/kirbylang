@@ -1,1 +1,1 @@
-[line 14] Error: Expected i64, got string.
+[line 14] Error: Expected i64, got string. 'T' is i64 in Stack[T].

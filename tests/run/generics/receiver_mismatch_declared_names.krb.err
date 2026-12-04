@@ -1,0 +1,2 @@
+[line 18] Error: Expected i64, got string. 'A' is i64 in Pair[A, B].
+[line 20] Error: Expected string, got i64. 'B' is string in Pair[A, B].

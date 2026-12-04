@@ -81,8 +81,8 @@ bool typchkHadError(void);
 void typchkResetError(void);
 
 #ifdef KIRBY_TEST
-// For tests: how many "already set to" sentences have been created since the
-// program started
+// For tests: how many sentences explaining an expected type have been created
+// since the program started
 int typchkExplanationCount(void);
 #endif
 

@@ -1,0 +1,29 @@
+// A generic struct's field read inside a callee says nothing about the callee's
+// own arguments. Each line marked "Error" reports once.
+
+struct Check[T] {
+  pub test: fun (T) => unit;
+}
+
+struct Maker {
+  pub use: fun (string) => unit;
+}
+
+fun picker(test: fun (i64) => unit): fun (string) => unit {
+  fun (s) {}
+}
+
+fun maker(test: fun (i64) => unit): Maker {
+  Maker { use: fun (s) {} }
+}
+
+fun main(): unit {
+  let check = Check { test: fun (n: i64) {} };
+
+  // Error: the callee comes from a call that is given the field
+  picker(check.test)(1);
+  // Error: the same, followed by another field
+  maker(check.test).use(1);
+  // Error: the same, with a tuple item as the callee
+  (maker(check.test), picker(check.test)).1(1);
+}

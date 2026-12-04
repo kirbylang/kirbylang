@@ -1,0 +1,9 @@
+[line 8] Error at '==': Both sides of '==' must be the same type, got fun ([i64; _]) => [i64] and i64.
+[line 10] Error at '+': '+' needs two numbers of the same type or two strings, got fun ([i64; _]) => [i64] and i64.
+[line 12] Error at '<': '<' needs two numbers of the same type, got fun ([i64; _]) => [i64] and fun ([i64; _]) => [i64].
+[line 14] Error at '-': Can't negate fun ([i64; _]) => [i64].
+[line 16] Error at 'as': Can't cast fun ([i64; _]) => [i64] to i64. Only numbers can be cast.
+[line 18] Error at 'size': Can't access '.size' on a fun ([i64; _]) => [i64].
+[line 20] Error at 'size': Can't set '.size' on a fun ([i64; _]) => [i64].
+[line 22] Error at '[': Can't index into a fun ([i64; _]) => [i64].
+[line 24] Error: if/else branches must produce the same type, got fun ([i64; _]) => [i64] and i64.

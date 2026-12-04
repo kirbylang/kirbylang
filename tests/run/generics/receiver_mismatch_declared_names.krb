@@ -1,0 +1,21 @@
+// A mismatch names the parameters as the struct declares them, not as an impl
+// block spells them. Each line marked "Error" reports once.
+
+struct Pair[A, B] {
+  pub first: A;
+  pub second: B;
+}
+
+impl Pair[X, Y] {
+  pub fun set_first(self, value: X): unit {}
+  pub fun set_second(self, value: Y): unit {}
+}
+
+fun main(): unit {
+  let pair = Pair { first: 1, second: "a" };
+
+  // Error: the first parameter
+  pair.set_first("a");
+  // Error: the second parameter, which says nothing of the first
+  pair.set_second(1);
+}

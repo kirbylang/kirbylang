@@ -1,0 +1,25 @@
+// A method's array length that no value has set prints as `_`, wherever its
+// type appears in an error. Each line marked "Error" reports once.
+
+fun main(): unit {
+  let numbers = [1, 2];
+
+  // Error: comparing
+  let a = numbers.concat == 1;
+  // Error: adding
+  let b = numbers.concat + 1;
+  // Error: ordering
+  let c = numbers.concat < numbers.concat;
+  // Error: negating
+  let d = -numbers.concat;
+  // Error: casting
+  let e = numbers.concat as i64;
+  // Error: reading a field
+  numbers.concat.size;
+  // Error: setting a field
+  numbers.concat.size = 1;
+  // Error: indexing
+  numbers.concat[0];
+  // Error: branches of different types
+  let f = if (true) numbers.concat else 1;
+}

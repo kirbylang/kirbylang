@@ -1238,11 +1238,18 @@ TypeMember typeTraitStaticMethodAt(Type *type, int index) {
   return type->as.trait_.staticMethods[index];
 }
 
+// Whether typeToStringUnbound is printing, so an array length that no value has
+// filled in is written as `_`
+static bool blankUnboundLengths = false;
+
 static void appendArrayLength(StrBuf *sb, const Type *array) {
   const Type *param = array->as.array.lengthParam;
   char text[256];
 
-  if (param != NULL) {
+  if (param != NULL && blankUnboundLengths &&
+      !param->as.genericParam.isOpaque) {
+    snprintf(text, sizeof(text), "_");
+  } else if (param != NULL) {
     snprintf(text, sizeof(text), "%.*s", param->as.genericParam.name.length,
              internedNameChars(param->as.genericParam.name));
   } else {
@@ -1334,6 +1341,13 @@ static void appendTypeName(StrBuf *sb, Type *type) {
                internedNameChars(type->as.genericParam.name));
     break;
   }
+}
+
+const char *typeToStringUnbound(Type *type) {
+  blankUnboundLengths = true;
+  const char *result = typeToString(type);
+  blankUnboundLengths = false;
+  return result;
 }
 
 const char *typeToString(Type *type) {

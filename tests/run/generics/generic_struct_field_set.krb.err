@@ -1,1 +1,1 @@
-[line 8] Error: Expected i64, got string.
+[line 8] Error: Expected i64, got string. 'T' is i64 in Box[T].
