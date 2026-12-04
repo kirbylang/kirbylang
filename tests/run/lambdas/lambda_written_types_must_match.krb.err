@@ -1,6 +1,6 @@
 [line 18] Error: Expected fun (i64) => i64, got fun (string) => string.
-[line 21] Error: Expected fun (i64) => i64, got fun (string) => i64.
-[line 24] Error: Expected fun (i64) => i64, got fun (i64) => string.
-[line 27] Error: Expected fun (i64) => i64, got fun (string) => i64.
+[line 21] Error: Expected fun (i64) => i64, got fun (string) => i64. Argument 1 of 'apply' takes fun (i64) => i64.
+[line 24] Error: Expected fun (i64) => i64, got fun (i64) => string. Argument 1 of 'apply' takes fun (i64) => i64.
+[line 27] Error: Expected fun (i64) => i64, got fun (string) => i64. Field 'run' of Holder is fun (i64) => i64.
 [line 30] Error: Expected fun (i64) => i64, got fun (string) => string. 'T' was already set to i64.
 [line 33] Error: Expected fun (i64) => i64, got fun (string) => string.

@@ -1,1 +1,1 @@
-[line 10] Error: Expected fun (i64) => bool, got fun (i64) => i64.
+[line 10] Error: Expected fun (i64) => bool, got fun (i64) => i64. 'pickBad' returns fun (i64) => bool.

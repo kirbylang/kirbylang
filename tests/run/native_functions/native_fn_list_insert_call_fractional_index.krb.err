@@ -1,1 +1,1 @@
-[line 3] Error: Expected integer, got f64.
+[line 3] Error: Expected integer, got f64. Argument 2 of '@listInsert' takes integer.

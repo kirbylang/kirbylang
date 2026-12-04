@@ -1,1 +1,1 @@
-[line 1] Error: Expected bool, got i64.
+[line 1] Error: Expected bool, got i64. Argument 1 of '@boolToString' takes bool.

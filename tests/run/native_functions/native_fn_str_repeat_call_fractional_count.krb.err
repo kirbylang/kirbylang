@@ -1,1 +1,1 @@
-[line 1] Error: Expected i64, got f64.
+[line 1] Error: Expected i64, got f64. Argument 2 of '@strRepeat' takes i64.

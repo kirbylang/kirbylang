@@ -1,1 +1,1 @@
-[line 14] Error: Expected fun (string) => i64, got fun (string) => string.
+[line 14] Error: Expected fun (string) => i64, got fun (string) => string. Argument 1 of 'runBad' takes fun (string) => i64.

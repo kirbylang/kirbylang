@@ -1,0 +1,6 @@
+[line 17] Error: Expected i64, got string. Field 'x' of Point is i64.
+[line 21] Error: Expected i64, got string. Field 'x' of Point is i64.
+[line 24] Error: Expected i64, got string. Field 'count' of Box is i64.
+[line 28] Error: Expected i64, got string. Field 'count' of Box[i64] is i64.
+[line 31] Error: Expected i64, got string. Field 'count' of Box[i64] is i64.
+[line 34] Error: Expected i64, got string. Field 'count' of Box[i64] is i64.

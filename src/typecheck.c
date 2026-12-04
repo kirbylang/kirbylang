@@ -12,13 +12,24 @@
 
 static bool hadError = false;
 
+// What the whole of a value is, when that says why it has its expected type
+typedef enum {
+  SUBJECT_NONE,
+  SUBJECT_ARGUMENT,
+  SUBJECT_FIELD,         // of the struct type `owner`
+  SUBJECT_LITERAL_FIELD, // of `owner`, a generic struct as declared
+  SUBJECT_VARIABLE,
+  SUBJECT_RETURN, // of the function `name`
+} Subject;
+
 // Why a value is expected to have a type, said after a mismatch. A value with
 // no reason has every field empty.
 typedef struct {
   // The expected type as declared, which still names the generic parameters
   // filled in by earlier values or by `owner`, or NULL
   Type *declared;
-  // What `declared` is expected to be with those filled in, or NULL
+  // What `declared` is expected to be with those filled in, or the type of the
+  // subject, or NULL
   Type *expected;
   // The struct, list or array whose member or item is being given a value, or
   // NULL. It fills the first `ownerParamCount` parameters of `declared`.
@@ -27,9 +38,13 @@ typedef struct {
   // `owner` as its declaration writes it, such as `[T]`, for a list or array.
   // A struct's is found from the struct.
   Type *ownerDeclared;
+  Subject subject;
+  // The subject's name, or NULL for an argument of an unnamed callee
+  const Token *name;
+  int position; // of an argument, counting from 1
 } Reason;
 
-static const Reason NO_REASON = {NULL, NULL, NULL, 0, NULL};
+static const Reason NO_REASON = {0};
 
 #ifdef KIRBY_TEST
 static int explanationCount = 0;
@@ -123,7 +138,7 @@ static bool typchkIsOwnedItem(Reason reason) {
 
 // Whether the reason is about the whole value, and so covers its parts too
 static bool typchkCoversParts(Reason reason) {
-  return typchkIsOwnedItem(reason) ||
+  return reason.subject != SUBJECT_NONE || typchkIsOwnedItem(reason) ||
          typchkIsFilledParameter(reason.declared, reason.expected);
 }
 
@@ -223,9 +238,59 @@ static const char *typchkFilledSentence(Reason reason, const Type *declared,
 // The reason for a value declared as `declared` that is expected to be
 // `expected`, where `from` says what filled in the parameters
 static Reason typchkReasonFor(Reason from, Type *declared, Type *expected) {
+  from.subject = SUBJECT_NONE;
   from.declared = declared;
   from.expected = expected;
   return from;
+}
+
+// `from` when it names the whole value, or else the reason found from the
+// declared type
+static Reason typchkResolveReason(Reason from, Type *declared, Type *expected) {
+  if (from.subject != SUBJECT_NONE)
+    return from;
+
+  return typchkReasonFor(from, declared, expected);
+}
+
+// Whether a struct literal field inside the value has a better explanation
+static bool typchkYieldsToField(Reason reason) {
+  return reason.subject != SUBJECT_NONE && reason.subject != SUBJECT_FIELD;
+}
+
+static const char *typchkSubjectSentence(Reason reason) {
+  const Token *name = reason.name;
+  const char *type = typchkMismatchName(reason.expected);
+#ifdef KIRBY_TEST
+  explanationCount++;
+#endif
+
+  switch (reason.subject) {
+  case SUBJECT_ARGUMENT:
+    if (name == NULL)
+      return typchkFormat("Argument %d takes %s.", reason.position, type);
+
+    return typchkFormat("Argument %d of '%.*s' takes %s.", reason.position,
+                        name->length, name->start, type);
+  case SUBJECT_FIELD:
+    return typchkFormat("Field '%.*s' of %s is %s.", name->length, name->start,
+                        typeToString(reason.owner), type);
+  case SUBJECT_LITERAL_FIELD: {
+    InternedName owner = reason.owner->as.struct_.name;
+
+    return typchkFormat("Field '%.*s' of %.*s is %s.", name->length,
+                        name->start, owner.length, internedNameChars(owner),
+                        type);
+  }
+  case SUBJECT_VARIABLE:
+    return typchkFormat("'%.*s' is %s.", name->length, name->start, type);
+  case SUBJECT_RETURN:
+    return typchkFormat("'%.*s' returns %s.", name->length, name->start, type);
+  case SUBJECT_NONE:
+    break;
+  }
+
+  return NULL;
 }
 
 // The reason for a part of a value, such as a tuple item
@@ -354,10 +419,14 @@ static void typchkErrorMismatch(AstNode *node, Reason reason, Type *expected,
   const char *message = typchkFormatArgs(fmt, args);
   va_end(args);
 
-  const char *sentence =
-      typchkCoversParts(reason)
-          ? typchkFilledSentence(reason, reason.declared, reason.expected)
-          : typchkFindFilled(reason, reason.declared, expected, actual);
+  const char *sentence;
+
+  if (reason.subject != SUBJECT_NONE)
+    sentence = typchkSubjectSentence(reason);
+  else if (typchkCoversParts(reason))
+    sentence = typchkFilledSentence(reason, reason.declared, reason.expected);
+  else
+    sentence = typchkFindFilled(reason, reason.declared, expected, actual);
 
   if (sentence == NULL)
     typchkErrorAtNode(node, message);
@@ -1894,15 +1963,29 @@ static bool typchkStructMembersUnreliable(Type *type) {
 }
 
 // The reason for a value given to a field of `owner`, whose type there is
-// `expected`. A reason that `from` already has is kept.
-static Reason typchkStructFieldReason(Reason from, Type *owner, Token field,
-                                      Type *expected) {
-  if (typchkCoversParts(from) || owner->as.struct_.typeArgCount == 0 ||
+// `expected`. A better reason that `from` already has is kept.
+static Reason typchkStructFieldReason(Reason from, Type *owner,
+                                      const Token *field, Type *expected) {
+  if ((typchkCoversParts(from) && !typchkYieldsToField(from)) ||
       (from.declared != NULL && typeGenericParamCount(from.declared) > 0))
     return from;
 
-  Reason reason = {NULL, NULL, owner, owner->as.struct_.typeArgCount, NULL};
-  Type *declared = typeStructFieldLookup(typeStructDeclaration(owner), field);
+  Type *declared = typeStructFieldLookup(typeStructDeclaration(owner), *field);
+
+  if (declared == NULL || expected == NULL)
+    return from;
+
+  if (typeGenericParamCount(declared) == 0)
+    return (Reason){.subject = SUBJECT_FIELD,
+                    .name = field,
+                    .owner = owner,
+                    .expected = expected};
+
+  if (owner->as.struct_.typeArgCount == 0)
+    return from;
+
+  Reason reason = {.owner = owner,
+                   .ownerParamCount = owner->as.struct_.typeArgCount};
 
   return typchkReasonFor(reason, declared, expected);
 }
@@ -2647,7 +2730,10 @@ static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  if (!typchkCheck(env, a->value, varType))
+  Reason reason = {
+      .subject = SUBJECT_VARIABLE, .name = &a->name, .expected = varType};
+
+  if (!typchkCheckInto(env, a->value, varType, NULL, reason))
     return NULL;
 
   return varType;
@@ -2988,7 +3074,7 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
   Type *param = typeSubstituteGenericParams(pattern, bindings, genericCount);
 
   Type *declared = member.declared != NULL ? member.declared : pattern;
-  Reason reason = typchkReasonFor(member, declared, param);
+  Reason reason = typchkResolveReason(member, declared, param);
 
   if (typeGenericParamCount(param) == 0)
     return typchkCheckInto(env, arg, param, NULL, reason);
@@ -3090,6 +3176,36 @@ static Reason typchkMemberParam(Reason member, int index) {
   return member;
 }
 
+// The name of what a call calls, or NULL when it has none
+static const Token *typchkCalleeName(const CallNode *c) {
+  if (c->callee->kind == NODE_VARIABLE)
+    return &c->callee->as.variable.name;
+
+  if (c->callee->kind == NODE_GET &&
+      c->callee->as.get.name.type != TOKEN_NUMBER)
+    return &c->callee->as.get.name;
+
+  return NULL;
+}
+
+// The reason for argument `index` of a call. A parameter whose declared type
+// names no generic parameter says which argument it is.
+static Reason typchkArgumentReason(const CallNode *c, Reason member,
+                                   Type *calleeType, int index) {
+  Reason reason = typchkMemberParam(member, index);
+  Type *param = calleeType->as.function.paramTypes[index];
+  Type *declared = reason.declared != NULL ? reason.declared : param;
+
+  if (declared == NULL || typeGenericParamCount(declared) > 0)
+    return reason;
+
+  // `Trait.method(value, ...)` writes the value as its first argument
+  return (Reason){.subject = SUBJECT_ARGUMENT,
+                  .name = typchkCalleeName(c),
+                  .position = index + (c->isTraitCall ? 2 : 1),
+                  .expected = param};
+}
+
 // The first of `args` whose parameter type mentions generic parameter
 // `index`, to point an error at. The call itself when none does, as when only
 // the type the call is expected to return filled it.
@@ -3122,7 +3238,7 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
   for (int i = 0; i < argCount; i++) {
     if (!typchkUnifyValue(env, args[i], calleeType->as.function.paramTypes[i],
                           bindings, genericCount, &sawUnknownArg,
-                          typchkMemberParam(member, i)))
+                          typchkArgumentReason(c, member, calleeType, i)))
       ok = false;
   }
 
@@ -3187,8 +3303,18 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
     return NULL;
   }
   if (argCount != calleeType->as.function.paramCount) {
-    typchkErrorAtTokenFmt(&c->paren, "Expected %d argument(s), got %d.",
-                          calleeType->as.function.paramCount, argCount);
+    const Token *name = typchkCalleeName(c);
+    int value = c->isTraitCall ? 1 : 0;
+    int expectedCount = calleeType->as.function.paramCount + value;
+
+    if (name != NULL)
+      typchkErrorAtTokenFmt(&c->paren, "'%.*s' expects %d argument(s), got %d.",
+                            name->length, name->start, expectedCount,
+                            argCount + value);
+    else
+      typchkErrorAtTokenFmt(&c->paren, "Expected %d argument(s), got %d.",
+                            expectedCount, argCount + value);
+
     return NULL;
   }
 
@@ -3202,8 +3328,8 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
   for (int i = 0; i < argCount; i++) {
     Type *param = calleeType->as.function.paramTypes[i];
 
-    Reason declared = typchkMemberParam(member, i);
-    Reason reason = typchkReasonFor(declared, declared.declared, param);
+    Reason argument = typchkArgumentReason(c, member, calleeType, i);
+    Reason reason = typchkResolveReason(argument, argument.declared, param);
 
     if (args[i] != checkedArg) {
       ok = typchkCheckInto(env, args[i], param, NULL, reason) && ok;
@@ -3476,8 +3602,10 @@ static void typchkMarkViaTrait(GetNode *get, InternedName trait) {
 static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                                        Type *declared) {
   if (objectType->as.struct_.typeArgCount > 0)
-    env->_member = (Reason){declared, NULL, objectType,
-                            objectType->as.struct_.typeArgCount, NULL};
+    env->_member =
+        (Reason){.declared = declared,
+                 .owner = objectType,
+                 .ownerParamCount = objectType->as.struct_.typeArgCount};
 }
 
 // The receiver that the standard library's methods for a list or array write,
@@ -3504,8 +3632,10 @@ static Type *typchkUsePrimitiveMethod(TypeEnv *env,
   Type *type = typchkPrimitiveMethodType(method, receiver);
 
   if (method->receiver != NULL)
-    env->_member = (Reason){method->type, NULL, receiver,
-                            method->implParamCount, method->receiver};
+    env->_member = (Reason){.declared = method->type,
+                            .owner = receiver,
+                            .ownerParamCount = method->implParamCount,
+                            .ownerDeclared = method->receiver};
 
   return type;
 }
@@ -4063,7 +4193,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
 
   // Type check value being set matches struct field's type
   Reason reason =
-      typchkStructFieldReason(NO_REASON, objectType, s->name, fieldType);
+      typchkStructFieldReason(NO_REASON, objectType, &s->name, fieldType);
 
   if (!typchkCheckInto(env, s->value, fieldType, NULL, reason))
     return NULL;
@@ -4292,8 +4422,16 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
       continue;
     }
 
+    Reason reason = NO_REASON;
+
+    if (typeGenericParamCount(fieldType) == 0)
+      reason = (Reason){.subject = SUBJECT_LITERAL_FIELD,
+                        .name = &field->name,
+                        .owner = pattern,
+                        .expected = fieldType};
+
     if (!typchkUnifyValue(env, field->value, fieldType, bindings, count,
-                          &sawUnknown, NO_REASON))
+                          &sawUnknown, reason))
       ok = false;
   }
 
@@ -4347,7 +4485,7 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
     Type *declaredField = typeStructFieldLookup(reason.declared, field->name);
     Reason fieldReason = typchkStructFieldReason(
         typchkReasonPart(reason, declaredField, fieldType), expected,
-        field->name, fieldType);
+        &field->name, fieldType);
 
     if (!typchkCheckInto(env, field->value, fieldType, NULL, fieldReason))
       ok = false;
@@ -4453,7 +4591,10 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
       ok = false;
       continue;
     }
-    if (!typchkCheck(env, field->value, fieldType))
+    Reason reason =
+        typchkStructFieldReason(NO_REASON, structType, &field->name, fieldType);
+
+    if (!typchkCheckInto(env, field->value, fieldType, NULL, reason))
       ok = false;
   }
 
@@ -4928,15 +5069,21 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
   typchkTypeEnvSetCurrentReturnType(env, returnType);
   Reason previousReturnReason = env->_returnReason;
-  env->_returnReason = NO_REASON;
+  Reason returns = NO_REASON;
+
+  if (returnType != NULL)
+    returns = (Reason){
+        .subject = SUBJECT_RETURN, .name = &fn->name, .expected = returnType};
+
+  env->_returnReason = returns;
 
   if (fn->exprBody != NULL) {
     if (returnType != NULL)
-      typchkCheck(env, fn->exprBody, returnType);
+      typchkCheckInto(env, fn->exprBody, returnType, NULL, returns);
     else
       typchkInfer(env, fn->exprBody);
   } else {
-    typchkCheckBlockContents(env, &fn->body, returnType, NO_REASON);
+    typchkCheckBlockContents(env, &fn->body, returnType, returns);
   }
 
   daaCheckFn(fn);

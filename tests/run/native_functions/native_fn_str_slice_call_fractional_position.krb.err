@@ -1,1 +1,1 @@
-[line 1] Error: Expected integer, got f64.
+[line 1] Error: Expected integer, got f64. Argument 2 of '@strSlice' takes integer.

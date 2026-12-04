@@ -20,6 +20,13 @@
 
 ## Next
 
+- A type error for an argument, struct field, assigned variable or return value says where the expected type was declared
+  - An argument names the function and its position: with `fun move_to(x: i64, y: i64): unit {}`, the call `move_to(1, "up")` says `Expected i64, got string. Argument 2 of 'move_to' takes i64.`
+  - A struct field names the field and the struct: with `struct Point { pub var x: i64; }`, `Point { x: "left" }` says `Expected i64, got string. Field 'x' of Point is i64.`
+  - An assigned variable names the variable: after `var count = 0;`, `count = "many";` says `Expected i64, got string. 'count' is i64.`
+  - A return value names the function: with `fun age(): i64 { "unknown" }`, the error says `Expected i64, got string. 'age' returns i64.`
+  - Nothing is added when the declared type is written right there, such as `let y: i64 = "a";`
+- A call with the wrong number of arguments names the function, such as `'move_to' expects 2 argument(s), got 1.` for `move_to(1)`. For `Trait.method(value)`, the value is counted as an argument
 - A mismatch with a type set by a generic struct, list or array says so, such as `Expected i64, got string. 'T' is i64 in Box[T].` and `Expected i64, got string. 'T' is i64 in [T].`
 - An array length that no value has set prints as `_` in type errors, such as `Expected [i64; _], got [string; 1].` and `Can't negate fun ([i64; _]) => [i64].`
 - Fix an array literal such as `[1, 2, "a"]` reporting its numbers instead of the item that differs, and say what its items are set to, such as `Expected i64, got string. 'T' is i64 in [T; _].`

@@ -1,0 +1,14 @@
+// A wrong value assigned to a variable says what the variable is. Each line
+// marked "Error" reports once.
+
+fun main(): unit {
+  var x = 1;
+  var small: u8 = 1;
+
+  // Error: a variable
+  x = "a";
+  // Error: a number that doesn't fit
+  small = 300;
+  // Error, no explanation: the declared type is on the same line
+  let y: i64 = "a";
+}

@@ -1,3 +1,3 @@
-[line 24] Error: Expected string, got i64.
-[line 26] Error: Expected string, got i64.
-[line 28] Error: Expected string, got i64.
+[line 24] Error: Expected string, got i64. Argument 1 takes string.
+[line 26] Error: Expected string, got i64. Argument 1 of 'use' takes string.
+[line 28] Error: Expected string, got i64. Argument 1 takes string.

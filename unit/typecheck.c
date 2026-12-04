@@ -1177,6 +1177,48 @@ static void test_program_array_item_mismatch_writes_one_explanation(void) {
   assert(typchkExplanationCount() == before + 1);
 }
 
+static void test_program_correct_plain_values_write_no_explanation(void) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  bool ok = typecheckSource("struct Point { pub x: i64; }\n"
+                            "struct Box[T] { pub value: T; pub size: i64; }\n"
+                            "fun double(n: i64): i64 { return n * 2; }\n"
+                            "fun main(): unit {\n"
+                            "  var total = double(1);\n"
+                            "  total = double(total);\n"
+                            "  let point = Point { x: 2 };\n"
+                            "  let box = Box { value: true, size: 3 };\n"
+                            "}\n");
+  assert(ok);
+  assert(typchkExplanationCount() == before);
+}
+
+static void assertWritesOneExplanation(const char *source) {
+  typchkResetError();
+  int before = typchkExplanationCount();
+  assert(!typecheckSource(source));
+  assert(typchkExplanationCount() == before + 1);
+}
+
+static void test_program_plain_mismatches_write_one_explanation_each(void) {
+  // An argument
+  assertWritesOneExplanation("fun take(n: i64): unit {}\n"
+                             "fun main(): unit { take(\"one\"); }\n");
+  // A struct field
+  assertWritesOneExplanation(
+      "struct Point { pub x: i64; }\n"
+      "fun main(): unit { let p = Point { x: \"one\" }; }\n");
+  // A plain field of a generic struct
+  assertWritesOneExplanation(
+      "struct Box[T] { pub value: T; pub size: i64; }\n"
+      "fun main(): unit { let b = Box { value: 1, size: \"one\" }; }\n");
+  // A variable
+  assertWritesOneExplanation("fun main(): unit { var n = 1; n = \"one\"; }\n");
+  // A returned value
+  assertWritesOneExplanation("fun one(): i64 { return \"one\"; }\n"
+                             "fun main(): unit {}\n");
+}
+
 static void test_program_body_falling_off_the_end_errors(void) {
   typchkResetError();
   bool ok = typecheckSource("fun f(): f64 { @println(1); }\n");
@@ -1748,6 +1790,8 @@ int main(void) {
   test_program_struct_method_mismatch_writes_one_explanation();
   test_program_correct_array_literals_write_no_explanation();
   test_program_array_item_mismatch_writes_one_explanation();
+  test_program_correct_plain_values_write_no_explanation();
+  test_program_plain_mismatches_write_one_explanation_each();
   test_program_body_falling_off_the_end_errors();
   test_program_return_on_only_one_branch_errors();
   test_program_return_on_both_branches_is_fine();

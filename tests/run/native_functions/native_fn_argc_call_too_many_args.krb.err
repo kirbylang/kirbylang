@@ -1,1 +1,1 @@
-[line 1] Error at ')': Expected 0 argument(s), got 3.
+[line 1] Error at ')': '@argc' expects 0 argument(s), got 3.

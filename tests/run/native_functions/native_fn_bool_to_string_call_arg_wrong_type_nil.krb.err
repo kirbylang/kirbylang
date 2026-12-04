@@ -1,1 +1,1 @@
-[line 1] Error: Expected bool, got unit.
+[line 1] Error: Expected bool, got unit. Argument 1 of '@boolToString' takes bool.

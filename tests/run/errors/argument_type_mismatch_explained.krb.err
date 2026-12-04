@@ -1,0 +1,11 @@
+[line 36] Error: Expected i64, got string. Argument 1 of 'plain' takes i64.
+[line 38] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. Argument 2 of 'plain' takes u8.
+[line 40] Error: Expected i64, got string. Argument 1 of 'pair' takes (i64, i64).
+[line 42] Error: Expected a function taking 1 argument(s), this one takes 0. Argument 1 of 'run' takes fun (i64) => unit.
+[line 44] Error: Expected i64, got string. Argument 1 of 'add' takes i64.
+[line 46] Error: Expected i64, got string. Argument 1 of 'resize' takes i64.
+[line 48] Error: Expected i64, got string. Argument 2 of 'mixed' takes i64.
+[line 50] Error: Expected i64, got string. Argument 1 of 'insert' takes i64.
+[line 52] Error: Expected string, got i64. Argument 1 of '@strLen' takes string.
+[line 54] Error: Expected i64, got string. Argument 2 of 'greet' takes i64.
+[line 56] Error: Expected i64, got string. Argument 1 takes i64.

@@ -1,3 +1,3 @@
-[line 3] Error: Expected string, got i64.
+[line 3] Error: Expected string, got i64. 't' is (i64, string).
 [line 4] Error: Expected string, got i64. 'T' is (i64, string) in [T; _].
-[line 5] Error: Expected (i64, string), got a tuple with 3 items.
+[line 5] Error: Expected (i64, string), got a tuple with 3 items. 't' is (i64, string).

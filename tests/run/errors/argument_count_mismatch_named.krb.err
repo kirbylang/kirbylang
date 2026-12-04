@@ -1,0 +1,4 @@
+[line 24] Error at ')': 'plain' expects 2 argument(s), got 1.
+[line 26] Error at ')': 'add' expects 1 argument(s), got 0.
+[line 28] Error at ')': 'greet' expects 2 argument(s), got 1.
+[line 30] Error at ')': Expected 2 argument(s), got 1.

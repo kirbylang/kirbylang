@@ -1,0 +1,35 @@
+// A wrong value for a struct field says which field it is and its type. Each
+// line marked "Error" reports once.
+
+struct Point {
+  pub var x: i64;
+}
+
+struct Box[T] {
+  pub var value: T;
+  pub var count: i64;
+}
+
+fun take(box: Box[i64]): unit {}
+
+fun main(): unit {
+  // Error: a literal
+  let a = Point { x: "a" };
+
+  // Error: setting a field
+  let b = Point { x: 1 };
+  b.x = "a";
+
+  // Error: a concrete field of a generic struct literal
+  let c = Box { value: 1, count: "a" };
+
+  // Error: setting a concrete field of a generic struct
+  let d = Box { value: 1, count: 1 };
+  d.count = "a";
+
+  // Error: a concrete field of an annotated literal
+  let e: Box[i64] = Box { value: 1, count: "a" };
+
+  // Error: a concrete field of a literal passed to a function
+  take(Box { value: 1, count: "a" });
+}

@@ -1,0 +1,34 @@
+// A wrong return value says what the function returns. Each line marked "Error"
+// reports once.
+
+struct Counter {}
+
+impl Counter {
+  pub fun total(self): i64 {
+    // Error: a method
+    "a"
+  }
+}
+
+fun last_value(): i64 {
+  // Error: the last value of a body
+  "a"
+}
+
+fun early(): i64 {
+  // Error: a `return`
+  return "a";
+}
+
+// Error: an expression body
+fun short(): i64 = "a";
+
+fun items(): (i64, i64) {
+  // Error: inside a tuple
+  (1, "a")
+}
+
+fun main(): unit {
+  // Error, no explanation: the lambda writes its return type just before
+  let f = fun (): i64 { "a" };
+}

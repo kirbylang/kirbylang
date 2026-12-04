@@ -1,0 +1,31 @@
+// A call with the wrong number of arguments names what was called. Each line
+// marked "Error" reports once.
+
+struct Counter {}
+
+impl Counter {
+  pub fun add(self, amount: i64): unit {}
+}
+
+trait Greet {
+  fun greet(self, times: i64): unit;
+}
+
+impl Greet for Counter {
+  fun greet(self, times: i64): unit {}
+}
+
+fun plain(a: i64, b: i64): unit {}
+
+fun main(): unit {
+  let functions = (plain, 1);
+
+  // Error: a function
+  plain(1);
+  // Error: a method
+  Counter {}.add();
+  // Error: a trait method, counting the value as the first argument
+  Greet.greet(Counter {});
+  // Error: a function without a name
+  functions.0(1);
+}

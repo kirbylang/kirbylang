@@ -1,0 +1,57 @@
+// A wrong argument says which argument it is and what it takes. Each line
+// marked "Error" reports once.
+
+struct Counter {}
+
+impl Counter {
+  pub fun add(self, amount: i64): unit {}
+}
+
+struct Box[T] {
+  pub value: T;
+}
+
+impl Box[T] {
+  pub fun resize(self, size: i64): unit {}
+}
+
+trait Greet {
+  fun greet(self, times: i64): unit;
+}
+
+impl Greet for Counter {
+  fun greet(self, times: i64): unit {}
+}
+
+fun plain(a: i64, b: u8): unit {}
+fun pair(value: (i64, i64)): unit {}
+fun run(f: fun (i64) => unit): unit {}
+fun mixed[T](value: T, count: i64): unit {}
+
+fun main(): unit {
+  let numbers: [i64] = [1];
+  let functions = (plain, 1);
+
+  // Error: a function argument
+  plain("a", 1);
+  // Error: a number that doesn't fit
+  plain(1, 300);
+  // Error: inside a tuple
+  pair((1, "a"));
+  // Error: a lambda with the wrong number of parameters
+  run(fun () {});
+  // Error: a method argument
+  Counter {}.add("a");
+  // Error: a concrete parameter of a generic struct's method
+  Box { value: 1 }.resize("a");
+  // Error: a concrete parameter of a generic function
+  mixed(1, "a");
+  // Error: a concrete parameter of a list method
+  numbers.insert("a", 1);
+  // Error: a native function
+  @strLen(1);
+  // Error: a trait method, counting the value as the first argument
+  Greet.greet(Counter {}, "a");
+  // Error: a function without a name
+  functions.0("a", 1);
+}

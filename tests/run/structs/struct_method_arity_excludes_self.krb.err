@@ -1,1 +1,1 @@
-[line 11] Error at ')': Expected 1 argument(s), got 2.
+[line 11] Error at ')': 'greet' expects 1 argument(s), got 2.

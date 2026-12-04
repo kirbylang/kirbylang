@@ -1,0 +1,6 @@
+[line 9] Error: Expected i64, got string. 'total' returns i64.
+[line 15] Error: Expected i64, got string. 'last_value' returns i64.
+[line 20] Error: Expected i64, got string. 'early' returns i64.
+[line 24] Error: Expected i64, got string. 'short' returns i64.
+[line 28] Error: Expected i64, got string. 'items' returns (i64, i64).
+[line 33] Error: Expected i64, got string.
