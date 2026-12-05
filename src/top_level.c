@@ -137,6 +137,34 @@ static bool checkVarDecl(const VarDeclNode *decl, ComptimeNames *names) {
   return true;
 }
 
+static void addPatternLet(const Token *name, void *context) {
+  ComptimeNames *names = (ComptimeNames *)context;
+
+  stringSetAdd(&names->lets, name->start, name->length);
+}
+
+/* Checks one top-level `let` or `var` with a pattern. It has no single name to
+ * point at, so errors name the line. */
+static bool checkPatternDecl(const AstNode *node, ComptimeNames *names) {
+  const PatternDeclNode *decl = &node->as.patternDecl;
+  const char *keyword = decl->isMutable ? "var" : "let";
+  char message[96];
+
+  if (decl->initializer == NULL || !isComptime(decl->initializer, names)) {
+    snprintf(message, sizeof message,
+             "A top-level '%s' can only be assigned a comptime value.",
+             keyword);
+    errorAtLine(node->line, message);
+    return false;
+  }
+
+  // Only a `let` can be named by a later initializer. A `var` can change.
+  if (!decl->isMutable)
+    astPatternForEachName(decl->pattern, addPatternLet, names);
+
+  return true;
+}
+
 /* `fun main(): unit`: no parameters, no generic parameters, returns unit. */
 static bool isMainShape(const AstNode *node) {
   if (node->kind != NODE_FUNCTION)
@@ -156,12 +184,36 @@ static bool isMainShape(const AstNode *node) {
 
 /* An entry file needs a `main`, and it has to have the right shape. A `let` or
  * `var` named `main` is the wrong shape, not a missing one. */
+typedef struct {
+  bool found;
+  bool ok;
+} MainCheck;
+
+/* A name a pattern declares can't be `main`, which has to be a function. */
+static void checkPatternMain(const Token *name, void *context) {
+  MainCheck *check = (MainCheck *)context;
+
+  if (!tokenTextEquals(name, "main"))
+    return;
+
+  check->found = true;
+  check->ok = false;
+  errorAtToken(name, "'main' must be declared as 'fun main(): unit'.");
+}
+
 static bool checkMain(AstNode **ast, int count) {
+  MainCheck check = {false, true};
   bool found = false;
   bool ok = true;
 
   for (int i = 0; i < count; i++) {
     const Token *name;
+
+    if (ast[i]->kind == NODE_PATTERN_DECL) {
+      astPatternForEachName(ast[i]->as.patternDecl.pattern, checkPatternMain,
+                            &check);
+      continue;
+    }
 
     if (ast[i]->kind == NODE_FUNCTION)
       name = &ast[i]->as.function.name;
@@ -180,6 +232,9 @@ static bool checkMain(AstNode **ast, int count) {
       ok = false;
     }
   }
+
+  found = found || check.found;
+  ok = ok && check.ok;
 
   if (!found) {
     errorNoLocation(
@@ -212,6 +267,9 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
       ok = false;
     } else if (ast[i]->kind == NODE_VAR_DECL) {
       if (!checkVarDecl(&ast[i]->as.varDecl, &names))
+        ok = false;
+    } else if (ast[i]->kind == NODE_PATTERN_DECL) {
+      if (!checkPatternDecl(ast[i], &names))
         ok = false;
     }
   }

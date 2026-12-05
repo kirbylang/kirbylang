@@ -787,3 +787,24 @@ static void printNode(StrBuf *sb, AstNode *node) {
 }
 
 void print_ast(StrBuf *sb, AstNode *ast) { printNode(sb, ast); }
+
+void astPatternForEachName(const AstNode *pattern,
+                           void (*visit)(const Token *name, void *context),
+                           void *context) {
+  switch (pattern->kind) {
+  case NODE_PATTERN_NAME:
+    visit(&pattern->as.patternName.name, context);
+    break;
+  case NODE_PATTERN_STRUCT:
+    for (int i = 0; i < pattern->as.patternStruct.fieldCount; i++)
+      astPatternForEachName(pattern->as.patternStruct.fields[i].pattern, visit,
+                            context);
+    break;
+  case NODE_PATTERN_TUPLE:
+    for (int i = 0; i < pattern->as.patternTuple.count; i++)
+      astPatternForEachName(pattern->as.patternTuple.items[i], visit, context);
+    break;
+  default:
+    break;
+  }
+}

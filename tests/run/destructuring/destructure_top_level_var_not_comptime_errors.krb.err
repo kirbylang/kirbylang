@@ -1,0 +1,1 @@
+[line 3] Error: A top-level 'var' can only be assigned a comptime value.

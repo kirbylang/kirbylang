@@ -1,0 +1,12 @@
+var (count, step) = (0, 2);
+
+fun bump(): unit {
+    count = count + step;
+}
+
+fun main(): unit {
+    bump();
+    bump();
+
+    @println(count);
+}

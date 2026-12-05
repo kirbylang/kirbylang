@@ -21,7 +21,8 @@
 ## Next
 
 - Destructuring a tuple with a pattern: `let (a, b) = pair;` declares `a` and `b` from the items, `(a,)` is the pattern for a one item tuple, and the pattern has to have as many items as the tuple. Tuple patterns nest with each other and with struct patterns, as in `let Entry { key, pair: (a, b) } = entry;`
-- Destructuring a struct with a pattern: `let Point { x, y } = point;` declares `x` and `y` from the fields, `var` makes them assignable, `Point { x: a }` names a variable `a`, and a field can hold another pattern, as in `Outer { inner: Box { value } }`. The pattern has to list every field. It works inside functions, and the top level isn't supported yet
+- Destructuring a struct with a pattern: `let Point { x, y } = point;` declares `x` and `y` from the fields, `var` makes them assignable, `Point { x: a }` names a variable `a`, and a field can hold another pattern, as in `Outer { inner: Box { value } }`. The pattern has to list every field
+- Destructuring at the top level of a file: `let (a, b) = (1, 2);` declares a global for each name. The value has to be a comptime value, like any top-level `let` or `var`. The names of a `let` pattern count as comptime `let`s for the declarations after it, and the names of a `var` pattern don't. A pattern can't declare a name `main`
 - A struct literal can leave out `: value` when a variable has the field's name: `Point { x, y }` is `Point { x: x, y: y }`, and it can be mixed with other fields, as in `Point { x, y: 2 }`
 - A type error for an argument, struct field, assigned variable or return value says where the expected type was declared
   - An argument names the function and its position: with `fun move_to(x: i64, y: i64): unit {}`, the call `move_to(1, "up")` says `Expected i64, got string. Argument 2 of 'move_to' takes i64.`

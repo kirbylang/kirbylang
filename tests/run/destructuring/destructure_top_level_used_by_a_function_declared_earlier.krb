@@ -1,0 +1,7 @@
+fun total(): i64 = first + second;
+
+let (first, second) = (10, 20);
+
+fun main(): unit {
+    @println(total());
+}

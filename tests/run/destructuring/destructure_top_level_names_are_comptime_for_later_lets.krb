@@ -1,0 +1,14 @@
+struct Pair {
+    pub first: i64;
+    pub second: i64;
+}
+
+let (a, b) = (1, 2);
+let sum = a + b;
+let Pair { first, second } = Pair { first: sum, second: a };
+
+fun main(): unit {
+    @println(sum);
+    @println(first);
+    @println(second);
+}

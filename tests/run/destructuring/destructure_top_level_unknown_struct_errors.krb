@@ -1,0 +1,3 @@
+let Missing { value } = 1;
+
+fun main(): unit {}

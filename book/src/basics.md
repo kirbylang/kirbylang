@@ -1148,7 +1148,24 @@ fun main(): unit {
 The pattern has to list every field of the struct, and the value has to be that
 struct. A pattern can't have a type, and it needs a value to destructure. Reading
 a private field with a pattern follows the same rules as reading it with `.`.
-A pattern can't be used at the top level of a file yet.
+A pattern can be used at the top level of a file, where it declares a global
+for each name. Its value has to be a comptime value, like any top-level `let`
+or `var`, and the names of a `let` pattern can be used by later comptime
+values.
+
+```krb
+struct Size {
+    pub width: i64;
+    pub height: i64;
+}
+
+let Size { width, height } = Size { width: 2, height: 3 };
+let area = width * height;
+
+fun main(): unit {
+    @println(area); // 6
+}
+```
 
 #### Private Fields
 

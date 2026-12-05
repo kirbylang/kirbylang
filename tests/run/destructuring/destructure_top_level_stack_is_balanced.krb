@@ -1,0 +1,16 @@
+struct Box {
+    pub value: i64;
+}
+
+let before = 1;
+let (a, (b, Box { value })) = (2, (3, Box { value: 4 }));
+let Box { value: other } = Box { value: 5 };
+let after = 6;
+
+fun main(): unit {
+    let local = 7;
+    let (x, y) = (8, 9);
+
+    @println(before + a + b + value + other + after);
+    @println(local + x + y);
+}

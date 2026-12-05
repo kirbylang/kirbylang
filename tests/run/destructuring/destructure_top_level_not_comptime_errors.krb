@@ -1,0 +1,5 @@
+fun make(): (i64, i64) = (1, 2);
+
+let (a, b) = make();
+
+fun main(): unit {}
