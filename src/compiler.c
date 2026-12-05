@@ -1572,14 +1572,29 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable);
 // value in the local at `slot` with `readOp`.
 static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
                                OpCode readOp, uint8_t operand, int line) {
-  int hidden = -1;
+  bool isGlobal = current->scopeDepth == 0;
 
   if (part->kind == NODE_PATTERN_NAME) {
-    declareVariable(&part->as.patternName.name, isMutable);
-  } else {
-    hidden = addHiddenLocal(line);
+    uint8_t global =
+        parseVariableFromToken(&part->as.patternName.name, isMutable);
+
+    currentLine = line;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitBytes(readOp, operand);
+    defineVariable(global);
+    return;
+  }
+
+  // The part is held on the stack while its own parts are read. Inside a
+  // function it stays as a hidden local until the scope ends. At the top level
+  // it is dropped as soon as it has been read.
+  uint8_t partSlot = (uint8_t)currentStackHeight();
+
+  if (!isGlobal) {
+    int hidden = addHiddenLocal(line);
     if (hidden < 0)
       return;
+    partSlot = (uint8_t)current->locals[hidden].slot;
   }
 
   currentLine = line;
@@ -1587,8 +1602,10 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
   emitBytes(readOp, operand);
   markInitialized();
 
-  if (hidden >= 0)
-    compilePatternFrom(part, (uint8_t)current->locals[hidden].slot, isMutable);
+  compilePatternFrom(part, partSlot, isMutable);
+
+  if (isGlobal)
+    emitByte(OP_POP);
 }
 
 // Declares the variables of `pattern`. Each is read from the value held in
@@ -1615,10 +1632,19 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable) {
 static void compilePatternDecl(AstNode *node) {
   PatternDeclNode *pd = &node->as.patternDecl;
 
-  // The type checker reports a pattern at the top level
-  if (current->scopeDepth == 0)
-    return;
+  // At the top level the value sits on the stack while the globals are
+  // defined, and is dropped after.
+  if (current->scopeDepth == 0) {
+    uint8_t slot = (uint8_t)currentStackHeight();
 
+    compileExpr(pd->initializer);
+    currentLine = pd->declEndLine;
+    compilePatternFrom(pd->pattern, slot, pd->isMutable);
+    emitByte(OP_POP);
+    return;
+  }
+
+  // Inside a function the value stays in a hidden local until the scope ends.
   int hidden = addHiddenLocal(node->line);
   if (hidden < 0)
     return;

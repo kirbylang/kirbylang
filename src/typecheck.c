@@ -7121,11 +7121,6 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
       checkImplMethodBodies(env, node);
       break;
 
-    case NODE_PATTERN_DECL:
-      typchkErrorAtNode(node,
-                        "Destructuring at the top level isn't supported yet.");
-      break;
-
     default:
       typchkCheckStmt(env, node);
       break;

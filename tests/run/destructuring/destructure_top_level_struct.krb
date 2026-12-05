@@ -1,0 +1,10 @@
+struct Size {
+    pub width: i64;
+    pub height: i64;
+}
+
+let Size { width, height } = Size { width: 2, height: 3 };
+
+fun main(): unit {
+    @println(width * height);
+}

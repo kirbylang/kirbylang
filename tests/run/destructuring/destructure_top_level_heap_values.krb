@@ -1,0 +1,14 @@
+struct Holder {
+    pub name: string;
+    pub items: [i64];
+}
+
+let Holder { name, items } = Holder { name: "list", items: [1, 2, 3] };
+let (text, more) = ("text", [4, 5]);
+
+fun main(): unit {
+    @println(name);
+    @println(items);
+    @println(text);
+    @println(more);
+}

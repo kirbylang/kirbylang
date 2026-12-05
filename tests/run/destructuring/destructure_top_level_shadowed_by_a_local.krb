@@ -1,0 +1,8 @@
+let (a, b) = (1, 2);
+
+fun main(): unit {
+    let (c, d) = (3, 4);
+    let a = 10;
+
+    @println(a + b + c + d);
+}

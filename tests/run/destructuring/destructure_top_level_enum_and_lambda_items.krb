@@ -1,0 +1,11 @@
+enum Colors {
+    Red,
+    Green,
+}
+
+let (color, add) = (Colors::Green, fun (n: i64): i64 { n + 1 });
+
+fun main(): unit {
+    @println(color == Colors::Green);
+    @println(add(1));
+}

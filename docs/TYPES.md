@@ -169,8 +169,13 @@ another pattern: `Outer { inner: Box { value } }` or `Entry { pair: (a, b) }`.
 The pattern has to list every field, the value has to be that struct, and a
 generic struct such as `Box` matches `Box[f64]` and gives its fields their
 types from the arguments. A pattern has no type annotation and needs an
-initializer. It can't destructure an enum, and it can't be used at the top level
-yet. Reading a private field follows the same rules as `point.x`.
+initializer. It can't destructure an enum. Reading a private field follows the
+same rules as `point.x`.
+
+At the top level of a file a pattern declares a global for each name. Its value
+has to be a comptime value, like any top-level `let` or `var`. The names of a
+`let` pattern count as comptime `let`s for later declarations, and the names of
+a `var` pattern don't.
 
 #### Generic Structs
 

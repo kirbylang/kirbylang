@@ -1,0 +1,35 @@
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    1 OP_STRUCT           2 'Size'
+0006    | OP_DEFINE_GLOBAL    2 'Size'
+0008    | OP_GET_GLOBAL       2 'Size'
+0010    2 OP_NIL
+0011    | OP_FIELD            3 'width' public immutable
+0015    3 OP_NIL
+0016    | OP_FIELD            4 'height' public immutable
+0020    4 OP_POP
+0021    6 OP_GET_GLOBAL       2 'Size'
+0023    | OP_CONSTANT         3 'width'
+0025    | OP_CONSTANT         5 '2'
+0027    | OP_CONSTANT         4 'height'
+0029    | OP_CONSTANT         6 '3'
+0031    | OP_STRUCT_INIT      2
+0033    | OP_GET_LOCAL        1
+0035    | OP_GET_PROPERTY     3 'width'
+0037    | OP_DEFINE_GLOBAL    3 'width'
+0039    | OP_GET_LOCAL        1
+0041    | OP_GET_PROPERTY     4 'height'
+0043    | OP_DEFINE_GLOBAL    4 'height'
+0045    | OP_POP
+0046   11 OP_NIL
+0047    | OP_RETURN
+== main ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'width'
+0004    | OP_GET_GLOBAL       2 'height'
+0006    | OP_MULTIPLY
+0007    | OP_CALL             1
+0009    | OP_POP
+0010   10 OP_NIL
+0011    | OP_RETURN

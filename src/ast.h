@@ -743,6 +743,11 @@ struct AstNode {
   } as;
 };
 
+// Calls `visit` with each name a pattern declares, in the order written.
+void astPatternForEachName(const AstNode *pattern,
+                           void (*visit)(const Token *name, void *context),
+                           void *context);
+
 AstNode *astAlloc(NodeKind kind, int line);
 void *astAllocRaw(size_t size);
 void astFreeAll(void);
