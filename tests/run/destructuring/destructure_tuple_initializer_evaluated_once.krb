@@ -1,0 +1,12 @@
+fun main(): unit {
+    var calls = 0;
+    let make = fun (): (i64, i64) {
+        calls = calls + 1;
+        (1, 2)
+    };
+
+    let (a, b) = make();
+
+    @println(calls);
+    @println(a + b);
+}

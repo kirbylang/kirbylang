@@ -1,0 +1,6 @@
+fun main(): unit {
+    let (a, b) = (1, "two");
+
+    @println(a + 1);
+    @println(b);
+}

@@ -1,0 +1,21 @@
+fun main(): unit {
+    let before = 1;
+    let (a, b) = (2, 3);
+    let after = 4;
+
+    {
+        let (c, d) = (5, 6);
+        let inside = 7;
+
+        @println(c + d + inside + a + b + before + after);
+    }
+
+    let (e, f) = (8, 9);
+
+    @println(before);
+    @println(a);
+    @println(b);
+    @println(after);
+    @println(e);
+    @println(f);
+}

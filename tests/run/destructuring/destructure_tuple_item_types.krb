@@ -1,0 +1,9 @@
+fun main(): unit {
+    let (a, b) = (1, 2.5);
+    let (c, d) = (1u8, 2i16);
+
+    @println(a + 1);
+    @println(b + 1);
+    @println(c + 1);
+    @println(d + 1);
+}

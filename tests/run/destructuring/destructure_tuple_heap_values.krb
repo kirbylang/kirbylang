@@ -1,0 +1,6 @@
+fun main(): unit {
+    let (name, items) = ("list", [1, 2, 3]);
+
+    @println(name);
+    @println(items);
+}

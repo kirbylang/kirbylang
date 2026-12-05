@@ -799,6 +799,21 @@ fun main(): unit {
 A tuple's items can't be assigned, and `[]` doesn't work on a tuple. Reading a
 position the tuple doesn't have is reported before the program runs.
 
+A tuple can be [destructured](#destructuring) with a pattern of the same shape.
+Each name takes the item in its place, and the pattern has to have as many
+items as the tuple. A pattern for one item needs the trailing comma, `(a,)`.
+
+```krb
+fun main(): unit {
+    let (low, high) = (2, 9);
+    let (name, (x, y)) = ("point", (3, 4));
+
+    @println(high - low); // 7
+    @println(name); // point
+    @println(x + y); // 7
+}
+```
+
 ## Operators
 
 | Operators               | Work on                                                             |
@@ -1108,7 +1123,8 @@ variable immutable, and `var` makes every variable assignable. Changing one
 doesn't change the struct.
 
 To use another name, write the new name after a colon: `Size { width: w }`.
-A field can hold a pattern too, which destructures a struct inside a struct:
+A field can hold a pattern too, which destructures a struct or a tuple inside a
+struct:
 
 ```krb
 struct Point {

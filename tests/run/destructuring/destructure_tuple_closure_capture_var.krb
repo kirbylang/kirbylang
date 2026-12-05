@@ -1,0 +1,9 @@
+fun main(): unit {
+    var (count, step) = (0, 2);
+    let bump = fun (): unit { count = count + step; };
+
+    bump();
+    bump();
+
+    @println(count);
+}

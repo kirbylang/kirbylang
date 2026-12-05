@@ -1,0 +1,9 @@
+fun main(): unit {
+    let total = {
+        let (a, b) = (1, 2);
+
+        a + b
+    };
+
+    @println(total);
+}

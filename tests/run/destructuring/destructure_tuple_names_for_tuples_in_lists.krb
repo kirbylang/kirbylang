@@ -1,0 +1,6 @@
+fun main(): unit {
+    let pairs = [(1, 2), (3, 4)];
+    let (a, b) = pairs[1];
+
+    @println(a + b);
+}

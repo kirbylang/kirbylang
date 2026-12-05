@@ -128,6 +128,12 @@ Each side is evaluated once.
 A tuple implements no traits, so it can't be interpolated into a string or fill a
 parameter with a bound such as `T: Eq`, and has no `equals` method.
 
+A tuple can be destructured with a pattern: `let (a, b) = pair;` declares `a`
+and `b` with the types of the first two items. The pattern has to have exactly as
+many items as the tuple, `(a,)` is the pattern for one item, and there is no
+pattern for `()`. A pattern can hold other patterns, as in
+`let (a, (b, c)) = nested;`. See [Destructuring](#destructuring) under Structs.
+
 ### Structs
 
 Structs are referred to as a type by name. A field is declared with its name and
@@ -158,7 +164,7 @@ A `let` or `var` can destructure a struct with a pattern:
 `let Point { x, y } = point;` declares `x` and `y` with the types of the fields.
 `let` makes every variable immutable and `var` makes every variable
 assignable. `Point { x: a }` names the variable `a`, and a field can hold
-another pattern: `Outer { inner: Box { value } }`.
+another pattern: `Outer { inner: Box { value } }` or `Entry { pair: (a, b) }`.
 
 The pattern has to list every field, the value has to be that struct, and a
 generic struct such as `Box` matches `Box[f64]` and gives its fields their

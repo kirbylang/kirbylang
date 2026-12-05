@@ -1,0 +1,5 @@
+fun main(): unit {
+    for (var (i, end) = (0, 3); i < end; i = i + 1) {
+        @println(i);
+    }
+}

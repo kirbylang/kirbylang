@@ -1,0 +1,9 @@
+fun main(): unit {
+    var (a, b) = (1, 2);
+
+    a = 5;
+    b = a + b;
+
+    @println(a);
+    @println(b);
+}
