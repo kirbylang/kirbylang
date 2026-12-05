@@ -9,13 +9,13 @@
 0004    2 OP_GET_GLOBAL       1 '@ceil'
 0006    | OP_CONSTANT         2 '1.2'
 0008    | OP_CALL             1
-0010    3 OP_GET_GLOBAL       3 '@fileExists'
+0010    3 OP_GET_GLOBAL       3 '@file_exists'
 0012    | OP_CONSTANT         4 './does/not/exist.txt'
 0014    | OP_CALL             1
-0016    4 OP_GET_GLOBAL       5 '@parseInt'
+0016    4 OP_GET_GLOBAL       5 '@parse_int'
 0018    | OP_CONSTANT         6 '42'
 0020    | OP_CALL             1
-0022    5 OP_GET_GLOBAL       7 '@parseFloat'
+0022    5 OP_GET_GLOBAL       7 '@parse_float'
 0024    | OP_CONSTANT         8 '0.5'
 0026    | OP_CALL             1
 0028    7 OP_GET_GLOBAL       9 '@println'
@@ -35,7 +35,7 @@
 0053    | OP_CALL             1
 0055    | OP_POP
 0056   11 OP_GET_GLOBAL       9 '@println'
-0058    | OP_GET_GLOBAL      10 '@numberToString'
+0058    | OP_GET_GLOBAL      10 '@number_to_string'
 0060    | OP_GET_LOCAL        4
 0062    | OP_CALL             1
 0064    | OP_CONSTANT        11 '!'

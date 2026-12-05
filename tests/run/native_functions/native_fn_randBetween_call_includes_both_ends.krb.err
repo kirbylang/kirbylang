@@ -20,7 +20,7 @@
 0021    | OP_SET_LOCAL        4
 0023    | OP_POP
 0024    | OP_LOOP            24 -> 4
-0027    6 OP_GET_GLOBAL       3 '@randBetween'
+0027    6 OP_GET_GLOBAL       3 '@rand_between'
 0029    | OP_GET_LOCAL        1
 0031    | OP_GET_LOCAL        2
 0033    | OP_CALL             2
@@ -106,7 +106,7 @@
 0073    | OP_CALL             1
 0075    | OP_POP
 0076   29 OP_GET_GLOBAL       0 '@println'
-0078    | OP_GET_GLOBAL       9 '@randBetween'
+0078    | OP_GET_GLOBAL       9 '@rand_between'
 0080    | OP_GET_LOCAL        1
 0082    | OP_GET_LOCAL        1
 0084    | OP_CALL             2
@@ -115,7 +115,7 @@
 0089    | OP_CALL             1
 0091    | OP_POP
 0092   30 OP_GET_GLOBAL       0 '@println'
-0094    | OP_GET_GLOBAL       9 '@randBetween'
+0094    | OP_GET_GLOBAL       9 '@rand_between'
 0096    | OP_GET_LOCAL        2
 0098    | OP_GET_LOCAL        2
 0100    | OP_CALL             2

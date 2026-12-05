@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strReplace(1, "b", "c")); }
+fun main(): unit { @println(@str_replace(1, "b", "c")); }

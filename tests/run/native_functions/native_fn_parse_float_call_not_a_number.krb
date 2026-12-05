@@ -1,1 +1,1 @@
-fun main(): unit { @println(@parseFloat("abc")); }
+fun main(): unit { @println(@parse_float("abc")); }

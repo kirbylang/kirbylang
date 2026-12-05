@@ -685,7 +685,7 @@ static void test_arrays_can_have_methods_and_traits(void) {
            "  pub fun pick[U](self, extra: U): U = extra;\n"
            "  pub fun twin[U](self, other: [U; N]): [U; N] = other;\n"
            "  pub fun join[U, const M](self, other: [U; M]): [T] = "
-           "@arrToList(self);\n"
+           "@arr_to_list(self);\n"
            "}",
            true);
   expectOk("impl[T, const N] Label for [T; N] {\n"
@@ -885,7 +885,7 @@ static void test_const_parameters_work_with_type_parameters(void) {
            "[T; N] = self;\n"
            "  pub fun at(self): T = self[5];\n"
            "  pub fun joined[const M](self, other: [T; M]): [T] = "
-           "@arrConcat(self, other);\n"
+           "@arr_concat(self, other);\n"
            "  pub fun again(self): [T; N] = pass(self.four(1, \"a\", true, "
            "()));\n"
            "}",

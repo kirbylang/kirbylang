@@ -1,5 +1,5 @@
-fun main(): unit { @println(@isFunction(@ceil));
-@println(@isFunction(true));
-@println(@isFunction(12345));
-@println(@isFunction("Hello"));
-@println(@isFunction(nil)); }
+fun main(): unit { @println(@is_function(@ceil));
+@println(@is_function(true));
+@println(@is_function(12345));
+@println(@is_function("Hello"));
+@println(@is_function(nil)); }

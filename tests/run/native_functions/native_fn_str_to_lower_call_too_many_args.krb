@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strToLower("abc", 1, 2)); }
+fun main(): unit { @println(@str_to_lower("abc", 1, 2)); }

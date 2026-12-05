@@ -1,2 +1,2 @@
-fun main(): unit { let joined = @listConcat([1], [2]);
+fun main(): unit { let joined = @list_concat([1], [2]);
 let first: string = joined[0]; }

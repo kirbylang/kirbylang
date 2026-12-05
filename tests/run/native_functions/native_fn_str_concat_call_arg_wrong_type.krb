@@ -1,1 +1,1 @@
-fun main(): unit { @strConcat("abc"); }
+fun main(): unit { @str_concat("abc"); }

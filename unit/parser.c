@@ -237,8 +237,8 @@ static const char *primitiveNames[] = {"unit", "bool", "string", "f64", "f32",
                                        "u32",  "u16",  "u8"};
 
 static void test_the_stdlib_can_declare_natives(void) {
-  expectStdlibAst("native fun @listPop[T](list: [T]): T;",
-                  "(native-fun @listPop[T] (list : [T]) : T)\n");
+  expectStdlibAst("native fun @list_pop[T](list: [T]): T;",
+                  "(native-fun @list_pop[T] (list : [T]) : T)\n");
 }
 
 static void test_a_native_declaration_has_to_be_well_formed(void) {
@@ -371,8 +371,8 @@ int main(void) {
              "(fun main () : unit (block (call @println false)))\n");
 
   assert_ast("../tests/run/native_functions/native_fn_str_len_call.krb",
-             "(fun main () : unit (block (call @println (call @strLen \"Hello "
-             "World\")) (call @println (call @strLen \"\"))))\n");
+             "(fun main () : unit (block (call @println (call @str_len \"Hello "
+             "World\")) (call @println (call @str_len \"\"))))\n");
 
   assert_ast("../tests/run/flow_control/for.krb",
              "(fun main () : unit (block (for (var i 0) (< i 10) (assign i (+ "

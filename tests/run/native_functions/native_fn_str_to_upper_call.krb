@@ -1,4 +1,4 @@
-fun main(): unit { @println(@strToUpper("Hello, World 123!"));
-@println(@strToUpper("already UPPER"));
-@println(@strToUpper(""));
-@println(@strToUpper("café")); }
+fun main(): unit { @println(@str_to_upper("Hello, World 123!"));
+@println(@str_to_upper("already UPPER"));
+@println(@str_to_upper(""));
+@println(@str_to_upper("café")); }

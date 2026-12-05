@@ -1,1 +1,1 @@
-fun main(): unit { @println(@listLen("abc")); }
+fun main(): unit { @println(@list_len("abc")); }

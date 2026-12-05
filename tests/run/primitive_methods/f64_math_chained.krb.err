@@ -22,8 +22,8 @@
 0016    | OP_CALL             1
 0018    | OP_POP
 0019    5 OP_GET_GLOBAL       0 '@println'
-0021    | OP_GET_GLOBAL       5 '@strConcat'
-0023    | OP_GET_GLOBAL       6 '@numberToString'
+0021    | OP_GET_GLOBAL       5 '@str_concat'
+0023    | OP_GET_GLOBAL       6 '@number_to_string'
 0025    | OP_GET_GLOBAL       1 'f64.sqrt'
 0027    | OP_CONSTANT         7 '16'
 0029    | OP_CALL             1

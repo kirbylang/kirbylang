@@ -1,1 +1,1 @@
-fun main(): unit { @boolToString(nil); }
+fun main(): unit { @bool_to_string(nil); }

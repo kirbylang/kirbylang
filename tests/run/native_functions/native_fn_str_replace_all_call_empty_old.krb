@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strReplaceAll("abc", "", "x")); }
+fun main(): unit { @println(@str_replace_all("abc", "", "x")); }

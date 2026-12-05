@@ -13,7 +13,7 @@
 0002    | OP_GET_GLOBAL       1 'array'
 0004    | OP_CALL             1
 0006    | OP_POP
-0007    5 OP_GET_GLOBAL       2 '@listClear'
+0007    5 OP_GET_GLOBAL       2 '@list_clear'
 0009    | OP_GET_GLOBAL       1 'array'
 0011    | OP_CALL             1
 0013    | OP_POP

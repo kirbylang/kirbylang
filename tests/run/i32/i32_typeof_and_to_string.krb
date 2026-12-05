@@ -1,2 +1,2 @@
 fun main(): unit { @println(@typeof(5i32));
-@println(@numberToString(2147483647i32)); }
+@println(@number_to_string(2147483647i32)); }

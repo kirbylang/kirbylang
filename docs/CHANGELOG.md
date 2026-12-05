@@ -14,11 +14,15 @@
 - [Type System](https://github.com/kirbylang/kirbylang/issues/17)
 - Lambda body expressions `var sum = fun (a, b) a + b;`
 - Native Functions
-  - [ ] `arrSort(array, fn)`
-  - [ ] `arrMap(array, fn)`
+  - [ ] `arr_sort(array, fn)`
+  - [ ] `arr_map(array, fn)`
 - Macros
 
 ## Next
+
+- **Breaking**: native function names are snake_case. Each capital letter becomes an underscore and a lower case letter, so `@strConcat` is now `@str_concat`, `@parseInt` is `@parse_int`, `@listIsEmpty` is `@list_is_empty` and `@readFileToString` is `@read_file_to_string`. All 53 names with a capital letter changed, and a name that was already lower case, such as `@println` or `@rand01`, did not. The old names are no longer defined, so a call to one is `Undefined variable '@strConcat'.` The entries below this one keep the names that were current when they were written
+  - A unit test checks that every native name is lower case words joined by single underscores
+  - The VS Code hover files and snippets use the new names
 
 - VS Code extension: the names in a pattern are highlighted as variables, as in `let [a, b, ..] = list;` and `let (a, (b, _)) = nested;`. The fields in `Point { x, y }` are highlighted as properties in struct literals and struct patterns, whether written as a shorthand or with a value, including the last field of a literal that spans several lines and has no trailing comma. A `_` in a pattern has its own scope, `variable.language.wildcard`
 - `_` in a pattern takes a value without declaring a variable: `let (_, b) = pair;`, `let Point { x, y: _ } = point;` and `let [_, last] = scores;`. It can appear any number of times in one pattern and in nested patterns. A struct pattern still has to list every field, and a private field taken by `_` is still an error. Outside a pattern `_` is an ordinary name, so `let _ = 5;` still declares a variable. Before this, `_` in a pattern declared a variable called `_`, and a second one was an `Already declared in this scope.` error

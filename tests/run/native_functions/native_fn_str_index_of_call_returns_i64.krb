@@ -1,1 +1,1 @@
-fun main(): unit { let index: f64 = @strIndexOf("abc", "b"); }
+fun main(): unit { let index: f64 = @str_index_of("abc", "b"); }

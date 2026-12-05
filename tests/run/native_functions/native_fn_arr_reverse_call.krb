@@ -1,5 +1,5 @@
 let a = [1, 2, 3, 4];
-fun main(): unit { let b = @arrReverse(a);
+fun main(): unit { let b = @arr_reverse(a);
 @println(b);
 @println(a);
 @println(@typeof(b));

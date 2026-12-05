@@ -1,6 +1,6 @@
 var a: [i64] = [1, 2, 3];
 var b: [i64] = [4, 5, 6];
-fun main(): unit { var c = @listConcat(a, b);
+fun main(): unit { var c = @list_concat(a, b);
 
 @println(a);
 @println(b);

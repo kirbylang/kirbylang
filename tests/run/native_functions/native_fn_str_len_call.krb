@@ -1,2 +1,2 @@
-fun main(): unit { @println(@strLen("Hello World"));
-@println(@strLen("")); }
+fun main(): unit { @println(@str_len("Hello World"));
+@println(@str_len("")); }

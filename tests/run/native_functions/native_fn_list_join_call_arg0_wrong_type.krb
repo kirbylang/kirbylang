@@ -1,1 +1,1 @@
-fun main(): unit { @listJoin("not an array", ", "); }
+fun main(): unit { @list_join("not an array", ", "); }

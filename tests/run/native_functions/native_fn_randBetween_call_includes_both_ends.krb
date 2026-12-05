@@ -3,7 +3,7 @@ fun seen(min: i64, max: i64): i64 {
     var found: [i64] = [];
 
     for (var i = 0; i < 1000; i = i + 1) {
-        let n = @randBetween(min, max);
+        let n = @rand_between(min, max);
 
         @assert(n >= min and n <= max, "out of range");
 
@@ -26,6 +26,6 @@ fun main(): unit {
     let min = -max - 1;
 
     @println(seen(min, max) > 990); // true
-    @println(@randBetween(max, max) == max); // true
-    @println(@randBetween(min, min) == min); // true
+    @println(@rand_between(max, max) == max); // true
+    @println(@rand_between(min, min) == min); // true
 }

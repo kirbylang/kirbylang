@@ -1,2 +1,2 @@
 let xs: [i64] = [1];
-fun main(): unit { @arrToList(xs); }
+fun main(): unit { @arr_to_list(xs); }

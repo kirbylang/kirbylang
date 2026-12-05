@@ -1,7 +1,7 @@
 fun main(): unit {
     let list: [i64] = [10, 20, 30];
 
-    @println(@listSlice(list, 0, 0));
+    @println(@list_slice(list, 0, 0));
     @println(list.slice(2, 2));
     @println(list.slice(3, 3));
 

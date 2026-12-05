@@ -1,3 +1,3 @@
-fun main(): unit { let parts = @strSplit("a,b", ",");
-@println(@strLen(parts[0]));
+fun main(): unit { let parts = @str_split("a,b", ",");
+@println(@str_len(parts[0]));
 let count: i64 = parts[1]; }

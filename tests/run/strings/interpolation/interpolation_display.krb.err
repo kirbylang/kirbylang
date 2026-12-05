@@ -30,7 +30,7 @@
 0055    | OP_RETURN
 == main ==
 0000   12 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@strConcat'
+0002    | OP_GET_GLOBAL       1 '@str_concat'
 0004    | OP_CONSTANT         2 'one: '
 0006    | OP_GET_GLOBAL       3 'box'
 0008    | OP_INVOKE        (0 args)    4 'Display.toString'
@@ -39,7 +39,7 @@
 0015    | OP_CALL             1
 0017    | OP_POP
 0018   13 OP_GET_GLOBAL       0 '@println'
-0020    | OP_GET_GLOBAL       1 '@strConcat'
+0020    | OP_GET_GLOBAL       1 '@str_concat'
 0022    | OP_CONSTANT         5 'two: '
 0024    | OP_GET_GLOBAL       6 'boxes'
 0026    | OP_CONSTANT         7 '0'
@@ -62,9 +62,9 @@
 0059    | OP_NIL
 0060    | OP_RETURN
 == toString ==
-0000    6 OP_GET_GLOBAL       0 '@strConcat'
+0000    6 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_CONSTANT         1 'Box('
-0004    | OP_GET_GLOBAL       2 '@numberToString'
+0004    | OP_GET_GLOBAL       2 '@number_to_string'
 0006    | OP_GET_LOCAL        0
 0008    | OP_GET_PROPERTY     3 'value'
 0010    | OP_CALL             1

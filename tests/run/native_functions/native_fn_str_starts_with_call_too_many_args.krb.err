@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@strStartsWith' expects 2 argument(s), got 4.
+[line 1] Error at ')': '@str_starts_with' expects 2 argument(s), got 4.

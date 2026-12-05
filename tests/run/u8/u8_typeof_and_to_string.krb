@@ -1,2 +1,2 @@
 fun main(): unit { @println(@typeof(5u8));
-@println(@numberToString(255u8)); }
+@println(@number_to_string(255u8)); }

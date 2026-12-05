@@ -376,10 +376,10 @@
     ],
     "description": "Get a random number between 0 and 1"
   },
-  "Native: @randBetween": {
-    "prefix": "@randBetween",
+  "Native: @rand_between": {
+    "prefix": "@rand_between",
     "body": [
-      "@randBetween(${1:min}, ${2:max})$0"
+      "@rand_between(${1:min}, ${2:max})$0"
     ],
     "description": "Get a random whole number between min and max"
   },
@@ -390,17 +390,17 @@
     ],
     "description": "Round a number up"
   },
-  "Native: @readFileToString": {
-    "prefix": "@readFileToString",
+  "Native: @read_file_to_string": {
+    "prefix": "@read_file_to_string",
     "body": [
-      "@readFileToString(${1:path})$0"
+      "@read_file_to_string(${1:path})$0"
     ],
     "description": "Read a file at a path into a string"
   },
-  "Native: @writeStringToFile": {
-    "prefix": "@writeStringToFile",
+  "Native: @write_string_to_file": {
+    "prefix": "@write_string_to_file",
     "body": [
-      "@writeStringToFile(${1:path}, ${2:text})$0"
+      "@write_string_to_file(${1:path}, ${2:text})$0"
     ],
     "description": "Write a string to a file at a path"
   },
@@ -432,24 +432,24 @@
     ],
     "description": "Write a value to stderr, followed by a newline"
   },
-  "Native: @numberToString": {
-    "prefix": "@numberToString",
+  "Native: @number_to_string": {
+    "prefix": "@number_to_string",
     "body": [
-      "@numberToString(${1:value})$0"
+      "@number_to_string(${1:value})$0"
     ],
     "description": "Convert a number to a string"
   },
-  "Native: @boolToString": {
-    "prefix": "@boolToString",
+  "Native: @bool_to_string": {
+    "prefix": "@bool_to_string",
     "body": [
-      "@boolToString(${1:value})$0"
+      "@bool_to_string(${1:value})$0"
     ],
     "description": "Convert a boolean to a string"
   },
-  "Native: @fileExists": {
-    "prefix": "@fileExists",
+  "Native: @file_exists": {
+    "prefix": "@file_exists",
     "body": [
-      "@fileExists(${1:path})$0"
+      "@file_exists(${1:path})$0"
     ],
     "description": "Check whether a file or path exists"
   },
@@ -488,17 +488,17 @@
     ],
     "description": "Get the number of command-line arguments"
   },
-  "Native: @parseInt": {
-    "prefix": "@parseInt",
+  "Native: @parse_int": {
+    "prefix": "@parse_int",
     "body": [
-      "@parseInt(${1:string})$0"
+      "@parse_int(${1:string})$0"
     ],
     "description": "Parse a string into an i64"
   },
-  "Native: @parseFloat": {
-    "prefix": "@parseFloat",
+  "Native: @parse_float": {
+    "prefix": "@parse_float",
     "body": [
-      "@parseFloat(${1:string})$0"
+      "@parse_float(${1:string})$0"
     ],
     "description": "Parse a string into an f64"
   },
@@ -516,115 +516,115 @@
     ],
     "description": "Read all of stdin until EOF"
   },
-  "Native: @listPush": {
-    "prefix": "@listPush",
+  "Native: @list_push": {
+    "prefix": "@list_push",
     "body": [
-      "@listPush(${1:list}, ${2:value})$0"
+      "@list_push(${1:list}, ${2:value})$0"
     ],
     "description": "Push a value onto the end of a list"
   },
-  "Native: @listPop": {
-    "prefix": "@listPop",
+  "Native: @list_pop": {
+    "prefix": "@list_pop",
     "body": [
-      "@listPop(${1:list})$0"
+      "@list_pop(${1:list})$0"
     ],
     "description": "Remove and return the last value in a list"
   },
-  "Native: @listIndexOf": {
-    "prefix": "@listIndexOf",
+  "Native: @list_index_of": {
+    "prefix": "@list_index_of",
     "body": [
-      "@listIndexOf(${1:list}, ${2:value})$0"
+      "@list_index_of(${1:list}, ${2:value})$0"
     ],
     "description": "Return the first index of a matching value in a list"
   },
-  "Native: @listInsert": {
-    "prefix": "@listInsert",
+  "Native: @list_insert": {
+    "prefix": "@list_insert",
     "body": [
-      "@listInsert(${1:list}, ${2:index}, ${3:value})$0"
+      "@list_insert(${1:list}, ${2:index}, ${3:value})$0"
     ],
     "description": "Insert a value into a list at an index"
   },
-  "Native: @listRemove": {
-    "prefix": "@listRemove",
+  "Native: @list_remove": {
+    "prefix": "@list_remove",
     "body": [
-      "@listRemove(${1:list}, ${2:index})$0"
+      "@list_remove(${1:list}, ${2:index})$0"
     ],
     "description": "Remove and return the value at an index"
   },
-  "Native: @listClear": {
-    "prefix": "@listClear",
+  "Native: @list_clear": {
+    "prefix": "@list_clear",
     "body": [
-      "@listClear(${1:list})$0"
+      "@list_clear(${1:list})$0"
     ],
     "description": "Remove every value from a list"
   },
-  "Native: @listContains": {
-    "prefix": "@listContains",
+  "Native: @list_contains": {
+    "prefix": "@list_contains",
     "body": [
-      "@listContains(${1:list}, ${2:value})$0"
+      "@list_contains(${1:list}, ${2:value})$0"
     ],
     "description": "Check whether a list contains a value"
   },
-  "Native: @listCopy": {
-    "prefix": "@listCopy",
+  "Native: @list_copy": {
+    "prefix": "@list_copy",
     "body": [
-      "@listCopy(${1:list})$0"
+      "@list_copy(${1:list})$0"
     ],
     "description": "Copy a list into a new list"
   },
-  "Native: @listLen": {
-    "prefix": "@listLen",
+  "Native: @list_len": {
+    "prefix": "@list_len",
     "body": [
-      "@listLen(${1:list})$0"
+      "@list_len(${1:list})$0"
     ],
     "description": "Get the number of elements in a list"
   },
-  "Native: @listIsEmpty": {
-    "prefix": "@listIsEmpty",
+  "Native: @list_is_empty": {
+    "prefix": "@list_is_empty",
     "body": [
-      "@listIsEmpty(${1:list})$0"
+      "@list_is_empty(${1:list})$0"
     ],
     "description": "Check whether a list is empty"
   },
-  "Native: @listEqual": {
-    "prefix": "@listEqual",
+  "Native: @list_equal": {
+    "prefix": "@list_equal",
     "body": [
-      "@listEqual(${1:list1}, ${2:list2})$0"
+      "@list_equal(${1:list1}, ${2:list2})$0"
     ],
     "description": "Check whether two lists have equal values"
   },
-  "Native: @listSlice": {
-    "prefix": "@listSlice",
+  "Native: @list_slice": {
+    "prefix": "@list_slice",
     "body": [
-      "@listSlice(${1:list}, ${2:start}, ${3:end})$0"
+      "@list_slice(${1:list}, ${2:start}, ${3:end})$0"
     ],
     "description": "Copy a range of a list into a new list"
   },
-  "Native: @listConcat": {
-    "prefix": "@listConcat",
+  "Native: @list_concat": {
+    "prefix": "@list_concat",
     "body": [
-      "@listConcat(${1:list1}, ${2:list2})$0"
+      "@list_concat(${1:list1}, ${2:list2})$0"
     ],
     "description": "Concatenate two lists into a new list"
   },
-  "Native: @listReverse": {
-    "prefix": "@listReverse",
+  "Native: @list_reverse": {
+    "prefix": "@list_reverse",
     "body": [
-      "@listReverse(${1:list})$0"
+      "@list_reverse(${1:list})$0"
     ],
     "description": "Reverse a list into a new list"
   },
-  "Native: @listJoin": {
-    "prefix": "@listJoin",
+  "Native: @list_join": {
+    "prefix": "@list_join",
     "body": [
-      "@listJoin(${1:list}, ${2:separator})$0"
+      "@list_join(${1:list}, ${2:separator})$0"
     ],
     "description": "Join a list of strings into one string"
   },
-  "Native: @strConcat": {
-    "prefix": "@strConcat",
+  "Native: @str_concat": {
+    "prefix": "@str_concat",
     "body": [
-      "@strConcat(${1:strings})$0"
+      "@str_concat(${1:strings})$0"
     ],
     "description": "Concatenate a list of strings into one string"
   },
@@ -635,52 +635,52 @@
     ],
     "description": "Check whether a value is of a named type"
   },
-  "Native: @isNumber": {
-    "prefix": "@isNumber",
+  "Native: @is_number": {
+    "prefix": "@is_number",
     "body": [
-      "@isNumber(${1:value})$0"
+      "@is_number(${1:value})$0"
     ],
     "description": "Check whether a value is a number"
   },
-  "Native: @isFunction": {
-    "prefix": "@isFunction",
+  "Native: @is_function": {
+    "prefix": "@is_function",
     "body": [
-      "@isFunction(${1:value})$0"
+      "@is_function(${1:value})$0"
     ],
     "description": "Check whether a value is a function"
   },
-  "Native: @isBool": {
-    "prefix": "@isBool",
+  "Native: @is_bool": {
+    "prefix": "@is_bool",
     "body": [
-      "@isBool(${1:value})$0"
+      "@is_bool(${1:value})$0"
     ],
     "description": "Check whether a value is a bool"
   },
-  "Native: @isString": {
-    "prefix": "@isString",
+  "Native: @is_string": {
+    "prefix": "@is_string",
     "body": [
-      "@isString(${1:value})$0"
+      "@is_string(${1:value})$0"
     ],
     "description": "Check whether a value is a string"
   },
-  "Native: @isNil": {
-    "prefix": "@isNil",
+  "Native: @is_nil": {
+    "prefix": "@is_nil",
     "body": [
-      "@isNil(${1:value})$0"
+      "@is_nil(${1:value})$0"
     ],
     "description": "Check whether a value is nil"
   },
-  "Native: @strLen": {
-    "prefix": "@strLen",
+  "Native: @str_len": {
+    "prefix": "@str_len",
     "body": [
-      "@strLen(${1:string})$0"
+      "@str_len(${1:string})$0"
     ],
     "description": "Get the number of bytes in a string"
   },
-  "Native: @strIsEmpty": {
-    "prefix": "@strIsEmpty",
+  "Native: @str_is_empty": {
+    "prefix": "@str_is_empty",
     "body": [
-      "@strIsEmpty(${1:string})$0"
+      "@str_is_empty(${1:string})$0"
     ],
     "description": "Check whether a string is empty"
   },
@@ -754,157 +754,157 @@
     ],
     "description": "Stop the program with an error message"
   },
-  "Native: @strContains": {
-    "prefix": "@strContains",
+  "Native: @str_contains": {
+    "prefix": "@str_contains",
     "body": [
-      "@strContains(${1:string}, ${2:substring})$0"
+      "@str_contains(${1:string}, ${2:substring})$0"
     ],
     "description": "Check whether a string contains another string"
   },
-  "Native: @strStartsWith": {
-    "prefix": "@strStartsWith",
+  "Native: @str_starts_with": {
+    "prefix": "@str_starts_with",
     "body": [
-      "@strStartsWith(${1:string}, ${2:prefix})$0"
+      "@str_starts_with(${1:string}, ${2:prefix})$0"
     ],
     "description": "Check whether a string starts with another string"
   },
-  "Native: @strEndsWith": {
-    "prefix": "@strEndsWith",
+  "Native: @str_ends_with": {
+    "prefix": "@str_ends_with",
     "body": [
-      "@strEndsWith(${1:string}, ${2:suffix})$0"
+      "@str_ends_with(${1:string}, ${2:suffix})$0"
     ],
     "description": "Check whether a string ends with another string"
   },
-  "Native: @strTrim": {
-    "prefix": "@strTrim",
+  "Native: @str_trim": {
+    "prefix": "@str_trim",
     "body": [
-      "@strTrim(${1:string})$0"
+      "@str_trim(${1:string})$0"
     ],
     "description": "Remove spaces, tabs, and newlines from both ends of a string"
   },
-  "Native: @strToUpper": {
-    "prefix": "@strToUpper",
+  "Native: @str_to_upper": {
+    "prefix": "@str_to_upper",
     "body": [
-      "@strToUpper(${1:string})$0"
+      "@str_to_upper(${1:string})$0"
     ],
     "description": "Change the letters in a string to upper case"
   },
-  "Native: @strToLower": {
-    "prefix": "@strToLower",
+  "Native: @str_to_lower": {
+    "prefix": "@str_to_lower",
     "body": [
-      "@strToLower(${1:string})$0"
+      "@str_to_lower(${1:string})$0"
     ],
     "description": "Change the letters in a string to lower case"
   },
-  "Native: @strRepeat": {
-    "prefix": "@strRepeat",
+  "Native: @str_repeat": {
+    "prefix": "@str_repeat",
     "body": [
-      "@strRepeat(${1:string}, ${2:count})$0"
+      "@str_repeat(${1:string}, ${2:count})$0"
     ],
     "description": "Repeat a string a number of times"
   },
-  "Native: @strSplit": {
-    "prefix": "@strSplit",
+  "Native: @str_split": {
+    "prefix": "@str_split",
     "body": [
-      "@strSplit(${1:string}, ${2:separator})$0"
+      "@str_split(${1:string}, ${2:separator})$0"
     ],
     "description": "Split a string into a list of strings"
   },
-  "Native: @strToBytes": {
-    "prefix": "@strToBytes",
+  "Native: @str_to_bytes": {
+    "prefix": "@str_to_bytes",
     "body": [
-      "@strToBytes(${1:string})$0"
+      "@str_to_bytes(${1:string})$0"
     ],
     "description": "Convert a string to a list of its bytes"
   },
-  "Native: @strIndexOf": {
-    "prefix": "@strIndexOf",
+  "Native: @str_index_of": {
+    "prefix": "@str_index_of",
     "body": [
-      "@strIndexOf(${1:string}, ${2:substring})$0"
+      "@str_index_of(${1:string}, ${2:substring})$0"
     ],
     "description": "Get the position of a string inside another string, or -1 if it isn't there"
   },
-  "Native: @strSlice": {
-    "prefix": "@strSlice",
+  "Native: @str_slice": {
+    "prefix": "@str_slice",
     "body": [
-      "@strSlice(${1:string}, ${2:start}, ${3:end})$0"
+      "@str_slice(${1:string}, ${2:start}, ${3:end})$0"
     ],
     "description": "Copy a range of a string into a new string"
   },
-  "Native: @strReplace": {
-    "prefix": "@strReplace",
+  "Native: @str_replace": {
+    "prefix": "@str_replace",
     "body": [
-      "@strReplace(${1:string}, ${2:old}, ${3:new})$0"
+      "@str_replace(${1:string}, ${2:old}, ${3:new})$0"
     ],
     "description": "Replace the first match of a string inside another string"
   },
-  "Native: @strReplaceAll": {
-    "prefix": "@strReplaceAll",
+  "Native: @str_replace_all": {
+    "prefix": "@str_replace_all",
     "body": [
-      "@strReplaceAll(${1:string}, ${2:old}, ${3:new})$0"
+      "@str_replace_all(${1:string}, ${2:old}, ${3:new})$0"
     ],
     "description": "Replace every match of a string inside another string"
   },
-  "Native: @arrLen": {
-    "prefix": "@arrLen",
+  "Native: @arr_len": {
+    "prefix": "@arr_len",
     "body": [
-      "@arrLen(${1:array})$0"
+      "@arr_len(${1:array})$0"
     ],
     "description": "Get the number of elements in an array, as an `i64`"
   },
-  "Native: @arrContains": {
-    "prefix": "@arrContains",
+  "Native: @arr_contains": {
+    "prefix": "@arr_contains",
     "body": [
-      "@arrContains(${1:array}, ${2:value})$0"
+      "@arr_contains(${1:array}, ${2:value})$0"
     ],
     "description": "Returns if an array contains a value"
   },
-  "Native: @arrEqual": {
-    "prefix": "@arrEqual",
+  "Native: @arr_equal": {
+    "prefix": "@arr_equal",
     "body": [
-      "@arrEqual(${1:a}, ${2:b})$0"
+      "@arr_equal(${1:a}, ${2:b})$0"
     ],
     "description": "Shallow compares two arrays' values for equality"
   },
-  "Native: @arrCopy": {
-    "prefix": "@arrCopy",
+  "Native: @arr_copy": {
+    "prefix": "@arr_copy",
     "body": [
-      "@arrCopy(${1:array})$0"
+      "@arr_copy(${1:array})$0"
     ],
     "description": "Copy an array to a new array of the same length"
   },
-  "Native: @arrReverse": {
-    "prefix": "@arrReverse",
+  "Native: @arr_reverse": {
+    "prefix": "@arr_reverse",
     "body": [
-      "@arrReverse(${1:array})$0"
+      "@arr_reverse(${1:array})$0"
     ],
     "description": "Returns a new array with the items of an array in reverse order, with the same length"
   },
-  "Native: @arrJoin": {
-    "prefix": "@arrJoin",
+  "Native: @arr_join": {
+    "prefix": "@arr_join",
     "body": [
-      "@arrJoin(${1:array}, ${2:separator})$0"
+      "@arr_join(${1:array}, ${2:separator})$0"
     ],
     "description": "Concatenates every element of an array of strings into one string, separated by a separator string"
   },
-  "Native: @arrSlice": {
-    "prefix": "@arrSlice",
+  "Native: @arr_slice": {
+    "prefix": "@arr_slice",
     "body": [
-      "@arrSlice(${1:array}, ${2:start}, ${3:end})$0"
+      "@arr_slice(${1:array}, ${2:start}, ${3:end})$0"
     ],
     "description": "Copies the items from a start index up to an end index of an array into a new list"
   },
-  "Native: @arrConcat": {
-    "prefix": "@arrConcat",
+  "Native: @arr_concat": {
+    "prefix": "@arr_concat",
     "body": [
-      "@arrConcat(${1:a}, ${2:b})$0"
+      "@arr_concat(${1:a}, ${2:b})$0"
     ],
     "description": "Concatenates two arrays into a new list"
   },
-  "Native: @arrToList": {
-    "prefix": "@arrToList",
+  "Native: @arr_to_list": {
+    "prefix": "@arr_to_list",
     "body": [
-      "@arrToList(${1:array})$0"
+      "@arr_to_list(${1:array})$0"
     ],
     "description": "Copies an array to a new list, which can grow and shrink"
   }

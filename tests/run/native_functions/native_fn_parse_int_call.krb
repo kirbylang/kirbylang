@@ -1,8 +1,8 @@
-fun main(): unit { @println(@parseInt("123"));
-@println(@parseInt("-45"));
-@println(@parseInt("+7"));
-@println(@parseInt("0"));
-@println(@parseInt("007"));
-@println(@parseInt("9223372036854775807"));
-@println(@parseInt("-9223372036854775808"));
-@println(@typeof(@parseInt("1"))); }
+fun main(): unit { @println(@parse_int("123"));
+@println(@parse_int("-45"));
+@println(@parse_int("+7"));
+@println(@parse_int("0"));
+@println(@parse_int("007"));
+@println(@parse_int("9223372036854775807"));
+@println(@parse_int("-9223372036854775808"));
+@println(@typeof(@parse_int("1"))); }

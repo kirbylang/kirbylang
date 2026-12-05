@@ -1,1 +1,1 @@
-fun main(): unit { let number: i64 = @parseFloat("1"); }
+fun main(): unit { let number: i64 = @parse_float("1"); }

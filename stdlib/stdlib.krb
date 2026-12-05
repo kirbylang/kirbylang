@@ -102,56 +102,56 @@ impl Date {
         Self.new(@now());
 
     pub fun from_parts(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64): Self {
-        @assert(year >= 1 and year <= 9999, $"Year must be between 1-9999: {@numberToString(year)}");
+        @assert(year >= 1 and year <= 9999, $"Year must be between 1-9999: {@number_to_string(year)}");
         
         let days_in_month = Self.days_in_month(year, month);
 
-        @assert(day >= 1 and day <= days_in_month, $"Day must be between 1-{days_in_month}: {@numberToString(day)}");
-        @assert(hour >= 0 and hour <= 23, $"Hour must be between 0-23: {@numberToString(hour)}");
-        @assert(minute >= 0 and minute <= 59, $"Minute must be between 0-59: {@numberToString(minute)}");
-        @assert(second >= 0 and second <= 59, $"Second must be between 0-59: {@numberToString(second)}");
+        @assert(day >= 1 and day <= days_in_month, $"Day must be between 1-{days_in_month}: {@number_to_string(day)}");
+        @assert(hour >= 0 and hour <= 23, $"Hour must be between 0-23: {@number_to_string(hour)}");
+        @assert(minute >= 0 and minute <= 59, $"Minute must be between 0-59: {@number_to_string(minute)}");
+        @assert(second >= 0 and second <= 59, $"Second must be between 0-59: {@number_to_string(second)}");
 
         Self.new(Self.parts_to_timestamp(year, month, day, hour, minute, second))
     }
     
     pub fun from(value: string): Self {
-        let parts: [string] = @strSplit(value, " ");
+        let parts: [string] = @str_split(value, " ");
         
-        @assert(@listLen(parts) == 2, $"invalid input string. expected 2 parts but got {@numberToString(@listLen(parts))}");
+        @assert(@list_len(parts) == 2, $"invalid input string. expected 2 parts but got {@number_to_string(@list_len(parts))}");
         
         let date_part: string = parts[0];
         let time_part: string = parts[1];
 
         @println($"DEBUG: date_part: {date_part}; time_part: {time_part}");
 
-        let date_parts = @strSplit(date_part, "-");
+        let date_parts = @str_split(date_part, "-");
 
-        @assert(@listLen(date_parts) == 3, $"invalid input string. expected 3 date parts but got {@numberToString(@listLen(date_parts))}");
+        @assert(@list_len(date_parts) == 3, $"invalid input string. expected 3 date parts but got {@number_to_string(@list_len(date_parts))}");
 
         let year_str: string = date_parts[0];
-        let year = @parseInt(year_str);
+        let year = @parse_int(year_str);
 
         let month_str: string = date_parts[1];
-        let month = @parseInt(month_str);
+        let month = @parse_int(month_str);
 
         let day_str: string = date_parts[2];
-        let day = @parseInt(day_str);
+        let day = @parse_int(day_str);
 
-        let time_parts = @strSplit(time_part, ":");
+        let time_parts = @str_split(time_part, ":");
 
-        let time_parts_str: string = @listJoin(time_parts, ", ");
+        let time_parts_str: string = @list_join(time_parts, ", ");
 
-        @assert(@listLen(time_parts) == 3,
-            $"invalid input string. expected 3 time parts but got {@numberToString(@listLen(time_parts))}: '{time_parts_str}'");
+        @assert(@list_len(time_parts) == 3,
+            $"invalid input string. expected 3 time parts but got {@number_to_string(@list_len(time_parts))}: '{time_parts_str}'");
 
         let hour_str: string = time_parts[0];
-        let hour = @parseInt(hour_str);
+        let hour = @parse_int(hour_str);
 
         let minute_str: string = time_parts[1];
-        let minute = @parseInt(minute_str);
+        let minute = @parse_int(minute_str);
 
         let second_str: string = time_parts[2];
-        let second = @parseInt(second_str);
+        let second = @parse_int(second_str);
         
         Self.from_parts(year, month, day, hour, minute, second)
     }
@@ -171,7 +171,7 @@ impl Date {
     fun is_valid_month(month: i64): bool = month >= 1 and month <= 12;
 
     fun days_in_month(year: i64, month: i64): i64 {
-        @assert(Self.is_valid_month(month), $"Month must be between 1-12: {@numberToString(month)}");
+        @assert(Self.is_valid_month(month), $"Month must be between 1-12: {@number_to_string(month)}");
 
         let lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
         
@@ -219,9 +219,9 @@ impl Date {
     }
 
     fun pad_zeros(num: i64, length: i64): string {
-        var str = @numberToString(num);
+        var str = @number_to_string(num);
 
-        while (@strLen(str) < length) {
+        while (@str_len(str) < length) {
             str = "0" + str;
         }
 
@@ -252,13 +252,13 @@ impl Eq for Date {
 
 impl string {
     // Length in bytes
-    pub fun len(self): i64 = @strLen(self);
+    pub fun len(self): i64 = @str_len(self);
 
-    pub fun trim(self): string = @strTrim(self);
-    pub fun slice(self, start: i64, end: i64): string = @strSlice(self, start, end);
-    pub fun split(self, separator: string): [string] = @strSplit(self, separator);
-    pub fun repeat[T: Display](self, count: i64): string = @strRepeat(self, count);
-    pub fun to_lower[T: Display](self): string = @strToLower(self);
+    pub fun trim(self): string = @str_trim(self);
+    pub fun slice(self, start: i64, end: i64): string = @str_slice(self, start, end);
+    pub fun split(self, separator: string): [string] = @str_split(self, separator);
+    pub fun repeat[T: Display](self, count: i64): string = @str_repeat(self, count);
+    pub fun to_lower[T: Display](self): string = @str_to_lower(self);
 }
 
 impl f64 {
@@ -405,7 +405,7 @@ impl f32 {
 // Traits for the primitive types
 
 impl Display for i8 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for i8 {
@@ -446,7 +446,7 @@ impl Neg for i8 {
 }
 
 impl Display for i16 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for i16 {
@@ -487,7 +487,7 @@ impl Neg for i16 {
 }
 
 impl Display for i32 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for i32 {
@@ -528,7 +528,7 @@ impl Neg for i32 {
 }
 
 impl Display for i64 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for i64 {
@@ -569,7 +569,7 @@ impl Neg for i64 {
 }
 
 impl Display for u8 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for u8 {
@@ -606,7 +606,7 @@ impl Mod for u8 {
 }
 
 impl Display for u16 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for u16 {
@@ -643,7 +643,7 @@ impl Mod for u16 {
 }
 
 impl Display for u32 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for u32 {
@@ -680,7 +680,7 @@ impl Mod for u32 {
 }
 
 impl Display for u64 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for u64 {
@@ -717,7 +717,7 @@ impl Mod for u64 {
 }
 
 impl Display for f32 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for f32 {
@@ -764,7 +764,7 @@ impl Neg for f32 {
 }
 
 impl Display for f64 {
-    fun toString(self): string = @numberToString(self);
+    fun toString(self): string = @number_to_string(self);
 }
 
 impl Eq for f64 {
@@ -827,7 +827,7 @@ impl Add for string {
 }
 
 impl Display for bool {
-    fun toString(self): string = @boolToString(self);
+    fun toString(self): string = @bool_to_string(self);
 }
 
 impl Eq for bool {
@@ -856,37 +856,37 @@ impl Default for unit {
 
 impl[T] [T] {
     // Number of items
-    pub fun len(self): i64 = @listLen(self);
+    pub fun len(self): i64 = @list_len(self);
 
-    pub fun isEmpty(self): bool = @listIsEmpty(self);
+    pub fun isEmpty(self): bool = @list_is_empty(self);
 
     // Adds an item at the end
-    pub fun push(self, item: T): unit = @listPush(self, item);
+    pub fun push(self, item: T): unit = @list_push(self, item);
 
     // Removes and returns the last item
-    pub fun pop(self): T = @listPop(self);
+    pub fun pop(self): T = @list_pop(self);
 
     // Puts an item at `index`, moving the items after it up
-    pub fun insert(self, index: i64, item: T): unit = @listInsert(self, index, item);
+    pub fun insert(self, index: i64, item: T): unit = @list_insert(self, index, item);
 
     // Removes and returns the item at `index`
-    pub fun remove(self, index: i64): T = @listRemove(self, index);
+    pub fun remove(self, index: i64): T = @list_remove(self, index);
 
-    pub fun clear(self): unit = @listClear(self);
+    pub fun clear(self): unit = @list_clear(self);
 
-    pub fun contains(self, item: T): bool = @listContains(self, item);
+    pub fun contains(self, item: T): bool = @list_contains(self, item);
 
     // A new list with the same items
-    pub fun copy(self): [T] = @listCopy(self);
+    pub fun copy(self): [T] = @list_copy(self);
 
     // A new list with the items in the opposite order
-    pub fun reverse(self): [T] = @listReverse(self);
+    pub fun reverse(self): [T] = @list_reverse(self);
 
     // A new list with the items from `start` up to, not including, `end`
-    pub fun slice(self, start: i64, end: i64): [T] = @listSlice(self, start, end);
+    pub fun slice(self, start: i64, end: i64): [T] = @list_slice(self, start, end);
 
     // A new list with the items of `self`, then the items of `other`
-    pub fun concat(self, other: [T]): [T] = @listConcat(self, other);
+    pub fun concat(self, other: [T]): [T] = @list_concat(self, other);
 
     pub fun filter(self, filter: fun (T) => bool): [T] {
         let results: [T] = [];
@@ -936,31 +936,31 @@ impl[T] [T] {
         acc
     }
 
-    pub fun index_of(self, item: T): i64 = @listIndexOf(self, item);
+    pub fun index_of(self, item: T): i64 = @list_index_of(self, item);
 }
 
 type ReducerFn[T, U] = fun (U, T, i64, [T]) => U;
 
 impl[T, const N] [T; N] {
     // Number of items
-    pub fun len(self): i64 = @arrLen(self);
+    pub fun len(self): i64 = @arr_len(self);
 
-    pub fun contains(self, item: T): bool = @arrContains(self, item);
+    pub fun contains(self, item: T): bool = @arr_contains(self, item);
 
     // A new array with the same items
-    pub fun copy(self): [T; N] = @arrCopy(self);
+    pub fun copy(self): [T; N] = @arr_copy(self);
 
     // A new array with the items in the opposite order
-    pub fun reverse(self): [T; N] = @arrReverse(self);
+    pub fun reverse(self): [T; N] = @arr_reverse(self);
 
     // A list with the items from `start` up to, not including, `end`
-    pub fun slice(self, start: i64, end: i64): [T] = @arrSlice(self, start, end);
+    pub fun slice(self, start: i64, end: i64): [T] = @arr_slice(self, start, end);
 
     // A list with the items of `self`, then the items of `other`
-    pub fun concat[const M](self, other: [T; M]): [T] = @arrConcat(self, other);
+    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
 
     // A list with the same items
-    pub fun toList(self): [T] = @arrToList(self);
+    pub fun toList(self): [T] = @arr_to_list(self);
 }
 
 // Natives, which are written in C. `number` accepts any number kind, and
@@ -968,69 +968,69 @@ impl[T, const N] [T; N] {
 
 native fun @abs(value: f64): f64;
 native fun @argc(): i64;
-native fun @arrConcat[T, const N, const M](a: [T; N], b: [T; M]): [T];
-native fun @arrContains[T, const N](array: [T; N], item: T): bool;
-native fun @arrCopy[T, const N](array: [T; N]): [T; N];
-native fun @arrEqual[T, const N](a: [T; N], b: [T; N]): bool;
-native fun @arrJoin[const N](array: [string; N], separator: string): string;
-native fun @arrLen[T, const N](array: [T; N]): i64;
-native fun @arrReverse[T, const N](array: [T; N]): [T; N];
-native fun @arrSlice[T, const N](array: [T; N], start: integer, end: integer): [T];
-native fun @arrToList[T, const N](array: [T; N]): [T];
+native fun @arr_concat[T, const N, const M](a: [T; N], b: [T; M]): [T];
+native fun @arr_contains[T, const N](array: [T; N], item: T): bool;
+native fun @arr_copy[T, const N](array: [T; N]): [T; N];
+native fun @arr_equal[T, const N](a: [T; N], b: [T; N]): bool;
+native fun @arr_join[const N](array: [string; N], separator: string): string;
+native fun @arr_len[T, const N](array: [T; N]): i64;
+native fun @arr_reverse[T, const N](array: [T; N]): [T; N];
+native fun @arr_slice[T, const N](array: [T; N], start: integer, end: integer): [T];
+native fun @arr_to_list[T, const N](array: [T; N]): [T];
 native fun @assert(condition: bool, message: string): unit;
-native fun @boolToString(value: bool): string;
+native fun @bool_to_string(value: bool): string;
 native fun @ceil(value: f64): f64;
 native fun @clock(): f64;
 native fun @exit(code: i64): unit;
-native fun @fileExists(path: string): bool;
+native fun @file_exists(path: string): bool;
 native fun @floor(value: f64): f64;
 native fun @getenv(name: string): string;
-native fun @listClear[T](list: [T]): unit;
-native fun @listConcat[T](a: [T], b: [T]): [T];
-native fun @listContains[T](list: [T], item: T): bool;
-native fun @listCopy[T](list: [T]): [T];
-native fun @listEqual[T](a: [T], b: [T]): bool;
-native fun @listIndexOf[T](list: [T], item: T): i64;
-native fun @listInsert[T](list: [T], index: integer, item: T): unit;
-native fun @listIsEmpty[T](list: [T]): bool;
-native fun @listJoin(list: [string], separator: string): string;
-native fun @listLen[T](list: [T]): i64;
-native fun @listPop[T](list: [T]): T;
-native fun @listPush[T](list: [T], item: T): unit;
-native fun @listRemove[T](list: [T], index: integer): T;
-native fun @listReverse[T](list: [T]): [T];
-native fun @listSlice[T](list: [T], start: integer, end: integer): [T];
+native fun @list_clear[T](list: [T]): unit;
+native fun @list_concat[T](a: [T], b: [T]): [T];
+native fun @list_contains[T](list: [T], item: T): bool;
+native fun @list_copy[T](list: [T]): [T];
+native fun @list_equal[T](a: [T], b: [T]): bool;
+native fun @list_index_of[T](list: [T], item: T): i64;
+native fun @list_insert[T](list: [T], index: integer, item: T): unit;
+native fun @list_is_empty[T](list: [T]): bool;
+native fun @list_join(list: [string], separator: string): string;
+native fun @list_len[T](list: [T]): i64;
+native fun @list_pop[T](list: [T]): T;
+native fun @list_push[T](list: [T], item: T): unit;
+native fun @list_remove[T](list: [T], index: integer): T;
+native fun @list_reverse[T](list: [T]): [T];
+native fun @list_slice[T](list: [T], start: integer, end: integer): [T];
 native fun @max(a: f64, b: f64): f64;
 native fun @min(a: f64, b: f64): f64;
 native fun @now(): i64;
-native fun @numberToString(value: number): string;
+native fun @number_to_string(value: number): string;
 native fun @panic(message: string): unit;
-native fun @parseFloat(text: string): f64;
-native fun @parseInt(text: string): i64;
+native fun @parse_float(text: string): f64;
+native fun @parse_int(text: string): i64;
 native fun @pow(base: f64, exponent: f64): f64;
 native fun @rand(): f64;
 native fun @rand01(): f64;
-native fun @randBetween(min: i64, max: i64): i64;
-native fun @readFileToString(path: string): string;
+native fun @rand_between(min: i64, max: i64): i64;
+native fun @read_file_to_string(path: string): string;
 native fun @round(value: f64): f64;
 native fun @setenv(name: string, value: string): unit;
 native fun @sqrt(value: f64): f64;
-native fun @strConcat(parts: [string]): string;
-native fun @strContains(text: string, part: string): bool;
-native fun @strEndsWith(text: string, suffix: string): bool;
-native fun @strIndexOf(text: string, part: string): i64;
-native fun @strIsEmpty(text: string): bool;
-native fun @strLen(text: string): i64;
-native fun @strRepeat(text: string, count: i64): string;
-native fun @strReplace(text: string, part: string, replacement: string): string;
-native fun @strReplaceAll(text: string, part: string, replacement: string): string;
-native fun @strSlice(text: string, start: integer, end: integer): string;
-native fun @strSplit(text: string, separator: string): [string];
-native fun @strStartsWith(text: string, prefix: string): bool;
-native fun @strToBytes(text: string): [u8];
-native fun @strToLower(text: string): string;
-native fun @strToUpper(text: string): string;
-native fun @strTrim(text: string): string;
+native fun @str_concat(parts: [string]): string;
+native fun @str_contains(text: string, part: string): bool;
+native fun @str_ends_with(text: string, suffix: string): bool;
+native fun @str_index_of(text: string, part: string): i64;
+native fun @str_is_empty(text: string): bool;
+native fun @str_len(text: string): i64;
+native fun @str_repeat(text: string, count: i64): string;
+native fun @str_replace(text: string, part: string, replacement: string): string;
+native fun @str_replace_all(text: string, part: string, replacement: string): string;
+native fun @str_slice(text: string, start: integer, end: integer): string;
+native fun @str_split(text: string, separator: string): [string];
+native fun @str_starts_with(text: string, prefix: string): bool;
+native fun @str_to_bytes(text: string): [u8];
+native fun @str_to_lower(text: string): string;
+native fun @str_to_upper(text: string): string;
+native fun @str_trim(text: string): string;
 native fun @trunc(value: f64): f64;
 native fun @version(): string;
-native fun @writeStringToFile(path: string, contents: string): unit;
+native fun @write_string_to_file(path: string, contents: string): unit;

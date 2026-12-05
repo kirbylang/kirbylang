@@ -1,1 +1,1 @@
-fun main(): unit { @println(@listReverse(nil)); }
+fun main(): unit { @println(@list_reverse(nil)); }

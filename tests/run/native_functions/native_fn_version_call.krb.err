@@ -10,9 +10,9 @@
 0006    | OP_CONSTANT         2 'EXPECTED_KIRBY_VERSION'
 0008    | OP_CALL             1
 0010    4 OP_GET_GLOBAL       3 '@println'
-0012    | OP_GET_GLOBAL       4 '@strConcat'
+0012    | OP_GET_GLOBAL       4 '@str_concat'
 0014    | OP_CONSTANT         5 '@version() returns version from VERSION.txt: '
-0016    | OP_GET_GLOBAL       6 '@boolToString'
+0016    | OP_GET_GLOBAL       6 '@bool_to_string'
 0018    | OP_GET_LOCAL        2
 0020    | OP_GET_LOCAL        1
 0022    | OP_EQUAL

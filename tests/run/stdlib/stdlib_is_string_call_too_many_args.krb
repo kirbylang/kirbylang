@@ -1,1 +1,1 @@
-fun main(): unit { @println(@isString("Hello", "World")); }
+fun main(): unit { @println(@is_string("Hello", "World")); }

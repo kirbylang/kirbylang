@@ -1,1 +1,1 @@
-fun main(): unit { @println(@isFunction(@ceil, @ceil)); }
+fun main(): unit { @println(@is_function(@ceil, @ceil)); }

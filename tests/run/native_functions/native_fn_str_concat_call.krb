@@ -1,4 +1,4 @@
-fun main(): unit { @println(@strConcat(["Hello", ", ", "World", "!"]));
-@println(@strConcat(["one"]));
-@println(@strConcat([]));
-@println(@typeof(@strConcat(["a", "b"]))); }
+fun main(): unit { @println(@str_concat(["Hello", ", ", "World", "!"]));
+@println(@str_concat(["one"]));
+@println(@str_concat([]));
+@println(@typeof(@str_concat(["a", "b"]))); }

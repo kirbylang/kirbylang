@@ -8,7 +8,7 @@
 0002    | OP_CONSTANT         1 'World'
 0004    | OP_LIST             2
 0006    4 OP_GET_GLOBAL       2 '@println'
-0008    | OP_GET_GLOBAL       3 '@listIndexOf'
+0008    | OP_GET_GLOBAL       3 '@list_index_of'
 0010    | OP_GET_LOCAL        1
 0012    | OP_CONSTANT         1 'World'
 0014    | OP_CALL             2

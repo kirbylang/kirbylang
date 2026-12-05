@@ -1,6 +1,6 @@
-fun main(): unit { @println("[" + @strTrim("  hello  ") + "]");
-@println("[" + @strTrim("\t\n hi \r\n") + "]");
-@println("[" + @strTrim("no-trim") + "]");
-@println("[" + @strTrim("   ") + "]");
-@println("[" + @strTrim("") + "]");
-@println("[" + @strTrim(" a  b ") + "]"); }
+fun main(): unit { @println("[" + @str_trim("  hello  ") + "]");
+@println("[" + @str_trim("\t\n hi \r\n") + "]");
+@println("[" + @str_trim("no-trim") + "]");
+@println("[" + @str_trim("   ") + "]");
+@println("[" + @str_trim("") + "]");
+@println("[" + @str_trim(" a  b ") + "]"); }

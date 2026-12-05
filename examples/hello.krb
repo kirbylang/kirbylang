@@ -2,7 +2,7 @@
 
 fun main(): unit {
   var name: string = @prompt("Name: ");
-  var n = @parseInt(@prompt("!#: "));
+  var n = @parse_int(@prompt("!#: "));
 
   @println($"Hello {name}{"!".repeat(n)}");
 }

@@ -114,9 +114,9 @@
 0000   44 OP_CONSTANT         0 'FOUR'
 0002    | OP_RETURN
 == describe ==
-0000   48 OP_GET_GLOBAL       0 '@strConcat'
+0000   48 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_CONSTANT         1 'number '
-0004    | OP_GET_GLOBAL       2 '@numberToString'
+0004    | OP_GET_GLOBAL       2 '@number_to_string'
 0006    | OP_GET_LOCAL        1
 0008    | OP_CALL             1
 0010    | OP_LIST             2
@@ -157,7 +157,7 @@
 0004    | OP_MULTIPLY
 0005    | OP_RETURN
 == shown ==
-0000   72 OP_GET_GLOBAL       0 '@strConcat'
+0000   72 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_CONSTANT         1 '<'
 0004    | OP_GET_GLOBAL       2 'i64.Display.toString'
 0006    | OP_GET_LOCAL        1

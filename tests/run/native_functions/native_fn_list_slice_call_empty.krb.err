@@ -9,7 +9,7 @@
 0004    | OP_CONSTANT         2 '30'
 0006    | OP_LIST             3
 0008    4 OP_GET_GLOBAL       3 '@println'
-0010    | OP_GET_GLOBAL       4 '@listSlice'
+0010    | OP_GET_GLOBAL       4 '@list_slice'
 0012    | OP_GET_LOCAL        1
 0014    | OP_CONSTANT         5 '0'
 0016    | OP_CONSTANT         5 '0'

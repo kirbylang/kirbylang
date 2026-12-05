@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 2 of '@strStartsWith' takes string.
+[line 1] Error: Expected string, got i64. Argument 2 of '@str_starts_with' takes string.

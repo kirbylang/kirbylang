@@ -5,9 +5,9 @@
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@strConcat'
+0002    | OP_GET_GLOBAL       1 '@str_concat'
 0004    | OP_CONSTANT         2 '['
-0006    | OP_GET_GLOBAL       3 '@strTrim'
+0006    | OP_GET_GLOBAL       3 '@str_trim'
 0008    | OP_CONSTANT         4 '  hello  '
 0010    | OP_CALL             1
 0012    | OP_CONSTANT         5 ']'
@@ -16,9 +16,9 @@
 0018    | OP_CALL             1
 0020    | OP_POP
 0021    2 OP_GET_GLOBAL       0 '@println'
-0023    | OP_GET_GLOBAL       1 '@strConcat'
+0023    | OP_GET_GLOBAL       1 '@str_concat'
 0025    | OP_CONSTANT         2 '['
-0027    | OP_GET_GLOBAL       3 '@strTrim'
+0027    | OP_GET_GLOBAL       3 '@str_trim'
 0029    | OP_CONSTANT         6 '	
  hi 
 '
@@ -29,9 +29,9 @@
 0039    | OP_CALL             1
 0041    | OP_POP
 0042    3 OP_GET_GLOBAL       0 '@println'
-0044    | OP_GET_GLOBAL       1 '@strConcat'
+0044    | OP_GET_GLOBAL       1 '@str_concat'
 0046    | OP_CONSTANT         2 '['
-0048    | OP_GET_GLOBAL       3 '@strTrim'
+0048    | OP_GET_GLOBAL       3 '@str_trim'
 0050    | OP_CONSTANT         7 'no-trim'
 0052    | OP_CALL             1
 0054    | OP_CONSTANT         5 ']'
@@ -40,9 +40,9 @@
 0060    | OP_CALL             1
 0062    | OP_POP
 0063    4 OP_GET_GLOBAL       0 '@println'
-0065    | OP_GET_GLOBAL       1 '@strConcat'
+0065    | OP_GET_GLOBAL       1 '@str_concat'
 0067    | OP_CONSTANT         2 '['
-0069    | OP_GET_GLOBAL       3 '@strTrim'
+0069    | OP_GET_GLOBAL       3 '@str_trim'
 0071    | OP_CONSTANT         8 '   '
 0073    | OP_CALL             1
 0075    | OP_CONSTANT         5 ']'
@@ -51,9 +51,9 @@
 0081    | OP_CALL             1
 0083    | OP_POP
 0084    5 OP_GET_GLOBAL       0 '@println'
-0086    | OP_GET_GLOBAL       1 '@strConcat'
+0086    | OP_GET_GLOBAL       1 '@str_concat'
 0088    | OP_CONSTANT         2 '['
-0090    | OP_GET_GLOBAL       3 '@strTrim'
+0090    | OP_GET_GLOBAL       3 '@str_trim'
 0092    | OP_CONSTANT         9 ''
 0094    | OP_CALL             1
 0096    | OP_CONSTANT         5 ']'
@@ -62,9 +62,9 @@
 0102    | OP_CALL             1
 0104    | OP_POP
 0105    6 OP_GET_GLOBAL       0 '@println'
-0107    | OP_GET_GLOBAL       1 '@strConcat'
+0107    | OP_GET_GLOBAL       1 '@str_concat'
 0109    | OP_CONSTANT         2 '['
-0111    | OP_GET_GLOBAL       3 '@strTrim'
+0111    | OP_GET_GLOBAL       3 '@str_trim'
 0113    | OP_CONSTANT        10 ' a  b '
 0115    | OP_CALL             1
 0117    | OP_CONSTANT         5 ']'

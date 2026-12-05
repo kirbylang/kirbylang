@@ -1,2 +1,2 @@
-var length = @strLen("abc");
+var length = @str_len("abc");
 @println(length);

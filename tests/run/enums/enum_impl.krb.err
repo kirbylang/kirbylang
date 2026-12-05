@@ -58,7 +58,7 @@
 0025    | OP_CALL             1
 0027    | OP_POP
 0028   46 OP_GET_GLOBAL       2 '@println'
-0030    | OP_GET_GLOBAL       5 '@strConcat'
+0030    | OP_GET_GLOBAL       5 '@str_concat'
 0032    | OP_CONSTANT         6 'now '
 0034    | OP_GET_LOCAL        1
 0036    | OP_INVOKE        (0 args)    3 'Display.toString'

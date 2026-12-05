@@ -1,5 +1,5 @@
-fun main(): unit { @println(@parseFloat("1e3"));
-@println(@parseFloat("2.5E-4"));
-@println(@parseFloat("-1.5e+2"));
-@println(@parseFloat("+7e0"));
-@println(@parseFloat("1e-400")); }
+fun main(): unit { @println(@parse_float("1e3"));
+@println(@parse_float("2.5E-4"));
+@println(@parse_float("-1.5e+2"));
+@println(@parse_float("+7e0"));
+@println(@parse_float("1e-400")); }

@@ -10,7 +10,7 @@
 0015    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'a'
-0002    3 OP_GET_GLOBAL       1 '@listCopy'
+0002    3 OP_GET_GLOBAL       1 '@list_copy'
 0004    | OP_GET_GLOBAL       0 'a'
 0006    | OP_CALL             1
 0008    5 OP_GET_GLOBAL       2 '@println'
@@ -18,21 +18,21 @@
 0012    | OP_CALL             1
 0014    | OP_POP
 0015    7 OP_GET_GLOBAL       2 '@println'
-0017    | OP_GET_GLOBAL       4 '@listEqual'
+0017    | OP_GET_GLOBAL       4 '@list_equal'
 0019    | OP_GET_GLOBAL       0 'a'
 0021    | OP_GET_LOCAL        1
 0023    | OP_CALL             2
 0025    | OP_CALL             1
 0027    | OP_POP
 0028    8 OP_GET_GLOBAL       2 '@println'
-0030    | OP_GET_GLOBAL       4 '@listEqual'
+0030    | OP_GET_GLOBAL       4 '@list_equal'
 0032    | OP_GET_LOCAL        1
 0034    | OP_GET_LOCAL        2
 0036    | OP_CALL             2
 0038    | OP_CALL             1
 0040    | OP_POP
 0041    9 OP_GET_GLOBAL       2 '@println'
-0043    | OP_GET_GLOBAL       4 '@listEqual'
+0043    | OP_GET_GLOBAL       4 '@list_equal'
 0045    | OP_GET_GLOBAL       0 'a'
 0047    | OP_GET_LOCAL        2
 0049    | OP_CALL             2
@@ -48,21 +48,21 @@
 0066    | OP_CALL             1
 0068    | OP_POP
 0069   15 OP_GET_GLOBAL       2 '@println'
-0071    | OP_GET_GLOBAL       4 '@listEqual'
+0071    | OP_GET_GLOBAL       4 '@list_equal'
 0073    | OP_GET_GLOBAL       0 'a'
 0075    | OP_GET_LOCAL        1
 0077    | OP_CALL             2
 0079    | OP_CALL             1
 0081    | OP_POP
 0082   16 OP_GET_GLOBAL       2 '@println'
-0084    | OP_GET_GLOBAL       4 '@listEqual'
+0084    | OP_GET_GLOBAL       4 '@list_equal'
 0086    | OP_GET_LOCAL        1
 0088    | OP_GET_LOCAL        2
 0090    | OP_CALL             2
 0092    | OP_CALL             1
 0094    | OP_POP
 0095   17 OP_GET_GLOBAL       2 '@println'
-0097    | OP_GET_GLOBAL       4 '@listEqual'
+0097    | OP_GET_GLOBAL       4 '@list_equal'
 0099    | OP_GET_GLOBAL       0 'a'
 0101    | OP_GET_LOCAL        2
 0103    | OP_CALL             2

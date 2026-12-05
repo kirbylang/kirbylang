@@ -5,49 +5,49 @@
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@strIndexOf'
+0002    | OP_GET_GLOBAL       1 '@str_index_of'
 0004    | OP_CONSTANT         2 'hello world'
 0006    | OP_CONSTANT         3 'o'
 0008    | OP_CALL             2
 0010    | OP_CALL             1
 0012    | OP_POP
 0013    2 OP_GET_GLOBAL       0 '@println'
-0015    | OP_GET_GLOBAL       1 '@strIndexOf'
+0015    | OP_GET_GLOBAL       1 '@str_index_of'
 0017    | OP_CONSTANT         2 'hello world'
 0019    | OP_CONSTANT         4 'world'
 0021    | OP_CALL             2
 0023    | OP_CALL             1
 0025    | OP_POP
 0026    3 OP_GET_GLOBAL       0 '@println'
-0028    | OP_GET_GLOBAL       1 '@strIndexOf'
+0028    | OP_GET_GLOBAL       1 '@str_index_of'
 0030    | OP_CONSTANT         5 'hello'
 0032    | OP_CONSTANT         6 'xyz'
 0034    | OP_CALL             2
 0036    | OP_CALL             1
 0038    | OP_POP
 0039    4 OP_GET_GLOBAL       0 '@println'
-0041    | OP_GET_GLOBAL       1 '@strIndexOf'
+0041    | OP_GET_GLOBAL       1 '@str_index_of'
 0043    | OP_CONSTANT         5 'hello'
 0045    | OP_CONSTANT         7 ''
 0047    | OP_CALL             2
 0049    | OP_CALL             1
 0051    | OP_POP
 0052    5 OP_GET_GLOBAL       0 '@println'
-0054    | OP_GET_GLOBAL       1 '@strIndexOf'
+0054    | OP_GET_GLOBAL       1 '@str_index_of'
 0056    | OP_CONSTANT         7 ''
 0058    | OP_CONSTANT         8 'a'
 0060    | OP_CALL             2
 0062    | OP_CALL             1
 0064    | OP_POP
 0065    6 OP_GET_GLOBAL       0 '@println'
-0067    | OP_GET_GLOBAL       1 '@strIndexOf'
+0067    | OP_GET_GLOBAL       1 '@str_index_of'
 0069    | OP_CONSTANT         7 ''
 0071    | OP_CONSTANT         7 ''
 0073    | OP_CALL             2
 0075    | OP_CALL             1
 0077    | OP_POP
 0078    7 OP_GET_GLOBAL       0 '@println'
-0080    | OP_GET_GLOBAL       1 '@strIndexOf'
+0080    | OP_GET_GLOBAL       1 '@str_index_of'
 0082    | OP_CONSTANT         9 'aaa'
 0084    | OP_CONSTANT        10 'aa'
 0086    | OP_CALL             2

@@ -1,2 +1,2 @@
 let a: [i64; 2] = [1, 2];
-fun main(): unit { @listPush(a, 3); }
+fun main(): unit { @list_push(a, 3); }

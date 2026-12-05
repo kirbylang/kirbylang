@@ -1,1 +1,1 @@
-fun main(): unit { @listCopy(); }
+fun main(): unit { @list_copy(); }

@@ -5,7 +5,7 @@
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0002    | OP_GET_GLOBAL       1 '@str_replace_all'
 0004    | OP_CONSTANT         2 'a-b-c'
 0006    | OP_CONSTANT         3 '-'
 0008    | OP_CONSTANT         4 '+'
@@ -13,7 +13,7 @@
 0012    | OP_CALL             1
 0014    | OP_POP
 0015    2 OP_GET_GLOBAL       0 '@println'
-0017    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0017    | OP_GET_GLOBAL       1 '@str_replace_all'
 0019    | OP_CONSTANT         5 'banana'
 0021    | OP_CONSTANT         6 'an'
 0023    | OP_CONSTANT         7 'AN'
@@ -21,7 +21,7 @@
 0027    | OP_CALL             1
 0029    | OP_POP
 0030    3 OP_GET_GLOBAL       0 '@println'
-0032    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0032    | OP_GET_GLOBAL       1 '@str_replace_all'
 0034    | OP_CONSTANT         8 'aaa'
 0036    | OP_CONSTANT         9 'aa'
 0038    | OP_CONSTANT        10 'b'
@@ -29,7 +29,7 @@
 0042    | OP_CALL             1
 0044    | OP_POP
 0045    4 OP_GET_GLOBAL       0 '@println'
-0047    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0047    | OP_GET_GLOBAL       1 '@str_replace_all'
 0049    | OP_CONSTANT        11 'hello'
 0051    | OP_CONSTANT        12 'xyz'
 0053    | OP_CONSTANT        13 '!'
@@ -37,7 +37,7 @@
 0057    | OP_CALL             1
 0059    | OP_POP
 0060    5 OP_GET_GLOBAL       0 '@println'
-0062    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0062    | OP_GET_GLOBAL       1 '@str_replace_all'
 0064    | OP_CONSTANT        14 'abab'
 0066    | OP_CONSTANT        15 'ab'
 0068    | OP_CONSTANT        16 ''
@@ -45,7 +45,7 @@
 0072    | OP_CALL             1
 0074    | OP_POP
 0075    6 OP_GET_GLOBAL       0 '@println'
-0077    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0077    | OP_GET_GLOBAL       1 '@str_replace_all'
 0079    | OP_CONSTANT        17 'a.b.c'
 0081    | OP_CONSTANT        18 '.'
 0083    | OP_CONSTANT        19 '..'
@@ -53,7 +53,7 @@
 0087    | OP_CALL             1
 0089    | OP_POP
 0090    7 OP_GET_GLOBAL       0 '@println'
-0092    | OP_GET_GLOBAL       1 '@strReplaceAll'
+0092    | OP_GET_GLOBAL       1 '@str_replace_all'
 0094    | OP_CONSTANT        16 ''
 0096    | OP_CONSTANT        20 'a'
 0098    | OP_CONSTANT        10 'b'

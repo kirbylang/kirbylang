@@ -5,7 +5,7 @@ fun lessThan[T: Ord](a: T, b: T): bool = a < b;
 
 fun main(): unit {
     // Infinity minus infinity is NaN
-    let big = @parseFloat("1e308") * 10.0;
+    let big = @parse_float("1e308") * 10.0;
     let nan = big - big;
     let low = 0.0 - big;
     let zero: f64 = 0.0;

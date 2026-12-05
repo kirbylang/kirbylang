@@ -160,7 +160,7 @@ typedef struct {
   AstNode *right;
   /**
    * `+` on two strings. The compiler has no types, so the type checker sets
-   * this to let it join chains of strings with @strConcat.
+   * this to let it join chains of strings with @str_concat.
    */
   bool isStringConcat;
   /**
@@ -864,7 +864,7 @@ typedef struct {
 ### Interpolated Strings
 
 `$"Hello {name}!"`. The type checker sets each part's `conversion`, and the
-compiler joins the parts with `@strConcat`.
+compiler joins the parts with `@str_concat`.
 
 ```c
 /**
@@ -873,8 +873,8 @@ compiler joins the parts with `@strConcat`.
 typedef enum {
   STRING_CONVERSION_UNDEFINED, // not yet chosen by the type checker
   STRING_CONVERSION_STRING,    // already a string
-  STRING_CONVERSION_NUMBER,    // @numberToString
-  STRING_CONVERSION_BOOL,      // @boolToString
+  STRING_CONVERSION_NUMBER,    // @number_to_string
+  STRING_CONVERSION_BOOL,      // @bool_to_string
   STRING_CONVERSION_DISPLAY,   // toString(), from the type's Display impl
 } StringConversion;
 

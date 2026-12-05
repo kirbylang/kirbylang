@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got f64. Argument 1 of '@parseFloat' takes string.
+[line 1] Error: Expected string, got f64. Argument 1 of '@parse_float' takes string.

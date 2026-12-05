@@ -1,3 +1,3 @@
 var value = "Hello World";
 
-fun main(): unit { @listPop(value); }
+fun main(): unit { @list_pop(value); }

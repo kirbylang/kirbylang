@@ -1,6 +1,6 @@
-fun main(): unit { @println(@parseFloat("1.5"));
-@println(@parseFloat("-0.25"));
-@println(@parseFloat("+3"));
-@println(@parseFloat("42"));
-@println(@parseFloat("0.1"));
-@println(@typeof(@parseFloat("1"))); }
+fun main(): unit { @println(@parse_float("1.5"));
+@println(@parse_float("-0.25"));
+@println(@parse_float("+3"));
+@println(@parse_float("42"));
+@println(@parse_float("0.1"));
+@println(@typeof(@parse_float("1"))); }

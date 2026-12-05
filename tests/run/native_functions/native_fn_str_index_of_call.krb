@@ -1,7 +1,7 @@
-fun main(): unit { @println(@strIndexOf("hello world", "o"));
-@println(@strIndexOf("hello world", "world"));
-@println(@strIndexOf("hello", "xyz"));
-@println(@strIndexOf("hello", ""));
-@println(@strIndexOf("", "a"));
-@println(@strIndexOf("", ""));
-@println(@strIndexOf("aaa", "aa")); }
+fun main(): unit { @println(@str_index_of("hello world", "o"));
+@println(@str_index_of("hello world", "world"));
+@println(@str_index_of("hello", "xyz"));
+@println(@str_index_of("hello", ""));
+@println(@str_index_of("", "a"));
+@println(@str_index_of("", ""));
+@println(@str_index_of("aaa", "aa")); }

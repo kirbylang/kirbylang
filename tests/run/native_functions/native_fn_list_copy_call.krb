@@ -1,6 +1,6 @@
 var a: [i64] = [1, 2, 3];
 fun main(): unit { var b = a;
-var c = @listCopy(a);
+var c = @list_copy(a);
 
 a[0] = 100;
 

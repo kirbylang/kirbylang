@@ -1,1 +1,1 @@
-fun main(): unit { @listJoin(); }
+fun main(): unit { @list_join(); }

@@ -80,7 +80,7 @@ fun prompt_for_guess(): string {
 
 // Pick a random word from the word list
 fun pick_random_word(): string {
-    let list: [string] = @arrToList(POSSIBLE_WORDS);
+    let list: [string] = @arr_to_list(POSSIBLE_WORDS);
     let random_idx = list_rand_index(list);
     
     POSSIBLE_WORDS[random_idx]
@@ -144,7 +144,7 @@ fun render_word(word: string, guesses: [string]): string {
         );
     }
 
-    $"Word: {@listJoin(chars, "")}"
+    $"Word: {@list_join(chars, "")}"
 }
 
 let MAX_GUESSES = 6;
@@ -228,7 +228,7 @@ let POSSIBLE_WORDS: [string; 15] = [
 
 // Get a random index from a list
 fun list_rand_index[T](list: [T]): i64 {
-     let random_idx = @randBetween(0, list.len() - 1);
+     let random_idx = @rand_between(0, list.len() - 1);
 
      random_idx
 }

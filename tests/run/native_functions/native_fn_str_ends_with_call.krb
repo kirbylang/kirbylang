@@ -1,5 +1,5 @@
-fun main(): unit { @println(@strEndsWith("hello", "lo"));
-@println(@strEndsWith("hello", "he"));
-@println(@strEndsWith("hello", ""));
-@println(@strEndsWith("lo", "hello"));
-@println(@strEndsWith("hello", "hello")); }
+fun main(): unit { @println(@str_ends_with("hello", "lo"));
+@println(@str_ends_with("hello", "he"));
+@println(@str_ends_with("hello", ""));
+@println(@str_ends_with("lo", "hello"));
+@println(@str_ends_with("hello", "hello")); }

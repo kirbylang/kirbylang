@@ -1,1 +1,1 @@
-fun main(): unit { @randBetween(true, true); }
+fun main(): unit { @rand_between(true, true); }

@@ -1,1 +1,1 @@
-fun main(): unit { @println(@isBool(true, true)); }
+fun main(): unit { @println(@is_bool(true, true)); }

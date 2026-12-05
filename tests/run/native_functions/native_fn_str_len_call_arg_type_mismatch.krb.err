@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got an array. Argument 1 of '@strLen' takes string.
+[line 1] Error: Expected string, got an array. Argument 1 of '@str_len' takes string.

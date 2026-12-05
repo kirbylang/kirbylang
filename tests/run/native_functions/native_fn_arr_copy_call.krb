@@ -1,5 +1,5 @@
 let a = [1, 2, 3];
-fun main(): unit { let b = @arrCopy(a);
+fun main(): unit { let b = @arr_copy(a);
 b[0] = 100;
 @println(a);
 @println(b);

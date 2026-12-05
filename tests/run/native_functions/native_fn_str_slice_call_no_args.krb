@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strSlice()); }
+fun main(): unit { @println(@str_slice()); }

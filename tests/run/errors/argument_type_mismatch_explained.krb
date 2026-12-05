@@ -49,7 +49,7 @@ fun main(): unit {
   // Error: a concrete parameter of a list method
   numbers.insert("a", 1);
   // Error: a native function
-  @strLen(1);
+  @str_len(1);
   // Error: a trait method, counting the value as the first argument
   Greet.greet(Counter {}, "a");
   // Error: a function without a name

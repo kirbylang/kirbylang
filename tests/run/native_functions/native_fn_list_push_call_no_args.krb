@@ -1,1 +1,1 @@
-fun main(): unit { @listPush(); }
+fun main(): unit { @list_push(); }

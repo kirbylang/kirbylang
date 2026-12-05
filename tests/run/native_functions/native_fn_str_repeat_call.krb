@@ -1,4 +1,4 @@
-fun main(): unit { @println(@strRepeat("ab", 3));
-@println(@strRepeat("x", 1));
-@println(@strRepeat("ab", 0));
-@println(@strRepeat("", 5)); }
+fun main(): unit { @println(@str_repeat("ab", 3));
+@println(@str_repeat("x", 1));
+@println(@str_repeat("ab", 0));
+@println(@str_repeat("", 5)); }

@@ -1,5 +1,5 @@
 fun main(): unit {
     let values: [string] = ["Hello", "World"];
 
-    @println(@listIndexOf(values, "Not Found"));
+    @println(@list_index_of(values, "Not Found"));
 }

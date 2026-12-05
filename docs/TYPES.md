@@ -365,7 +365,7 @@ the standard library:
 
 ```
 impl string {
-    pub fun len(self): i64 = @strLen(self);
+    pub fun len(self): i64 = @str_len(self);
 }
 ```
 
@@ -464,14 +464,14 @@ for every list and `impl[T, const N] [T; N]` for every array:
 
 ```
 impl[T] [T] {
-    pub fun len(self): i64 = @listLen(self);
-    pub fun copy(self): [T] = @listCopy(self);
+    pub fun len(self): i64 = @list_len(self);
+    pub fun copy(self): [T] = @list_copy(self);
 }
 
 impl[T, const N] [T; N] {
-    pub fun len(self): i64 = @arrLen(self);
-    pub fun copy(self): [T; N] = @arrCopy(self);
-    pub fun concat[const M](self, other: [T; M]): [T] = @arrConcat(self, other);
+    pub fun len(self): i64 = @arr_len(self);
+    pub fun copy(self): [T; N] = @arr_copy(self);
+    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
 }
 ```
 
@@ -643,7 +643,7 @@ struct Box {
 }
 
 impl Display for Box {
-    fun toString(self): string = @numberToString(self.value);
+    fun toString(self): string = @number_to_string(self.value);
 }
 
 fun main(): unit {
@@ -966,36 +966,36 @@ The standard library declares each native's type with `native`, which is a
 function declaration with no body, for a function written in C:
 
 ```
-native fun @listPop[T](list: [T]): T;
+native fun @list_pop[T](list: [T]): T;
 ```
 
 Only the standard library can use `native`, and the name starts with `@`.
 
 List natives are typed by their element type, written `T` in their
-signatures. `@listPop` is `fun ([T]) => T`, so popping from a list of `i64`
-gives an `i64`, and `@listPush(numbers, 2.5)` is an error when `numbers` holds
-`i64`s. Positions, such as the index of `@listInsert`, take an integer of any
+signatures. `@list_pop` is `fun ([T]) => T`, so popping from a list of `i64`
+gives an `i64`, and `@list_push(numbers, 2.5)` is an error when `numbers` holds
+`i64`s. Positions, such as the index of `@list_insert`, take an integer of any
 kind.
 
 ```
 fun main(): unit {
     let words: [string] = ["a", "b"];
-    let last = @listPop(words);   // string
-    @listPush(words, 1);          // Error: Expected string, got i64.
+    let last = @list_pop(words);   // string
+    @list_push(words, 1);          // Error: Expected string, got i64.
 }
 ```
 
-Array natives, such as `@arrLen` and `@arrCopy`, also take the array's length
+Array natives, such as `@arr_len` and `@arr_copy`, also take the array's length
 as a parameter, declared with `const`:
 
 ```
-native fun @arrCopy[T, const N](array: [T; N]): [T; N];
-native fun @arrEqual[T, const N](a: [T; N], b: [T; N]): bool;
-native fun @arrConcat[T, const N, const M](a: [T; N], b: [T; M]): [T];
+native fun @arr_copy[T, const N](array: [T; N]): [T; N];
+native fun @arr_equal[T, const N](a: [T; N], b: [T; N]): bool;
+native fun @arr_concat[T, const N, const M](a: [T; N], b: [T; M]): [T];
 ```
 
 Copying a `[i64; 3]` gives a `[i64; 3]`, and comparing arrays of different
-lengths is an error. `@arrSlice` and `@arrConcat` give a list, because the
+lengths is an error. `@arr_slice` and `@arr_concat` give a list, because the
 length of the result isn't a length the type system can work out.
 
 Inside the body of a function or method, a `const` parameter is one fixed

@@ -140,7 +140,7 @@ static void test_only_the_stdlib_adds_methods_to_primitives(void) {
   typchkSessionBegin();
 
   assert(checkStdlibUnit("impl string {\n"
-                         "  pub fun twice(self): i64 = @strLen(self) * 2;\n"
+                         "  pub fun twice(self): i64 = @str_len(self) * 2;\n"
                          "}"));
 
   // The method outlives the unit that declared it
@@ -186,8 +186,8 @@ static void test_self_in_a_primitive_impl_is_the_primitive(void) {
 
   assert(checkStdlibUnit(
       "impl string {\n"
-      "  pub fun same(self, other: Self): bool = @strLen(self) == "
-      "@strLen(other);\n"
+      "  pub fun same(self, other: Self): bool = @str_len(self) == "
+      "@str_len(other);\n"
       "  pub fun me(self): Self {\n"
       "    let copy: Self = self;\n"
       "    copy\n"

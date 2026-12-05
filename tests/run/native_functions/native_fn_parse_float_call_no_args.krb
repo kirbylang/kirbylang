@@ -1,1 +1,1 @@
-fun main(): unit { var number = @parseFloat(); }
+fun main(): unit { var number = @parse_float(); }

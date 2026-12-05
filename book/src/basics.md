@@ -150,7 +150,7 @@ Kirby doesn't support coercion to booleans. A condition has to be a `bool`.
 fun main(): unit {
     let values: [bool] = [];
 
-    @println(if (values) $"Has {@listLen(values)} items" else "List is empty!");
+    @println(if (values) $"Has {@list_len(values)} items" else "List is empty!");
 }
 ```
 
@@ -181,7 +181,7 @@ fun main(): unit {
 fun main(): unit {
     @println("Hello".len()); // 5
     @println("Hello " + "World"); // Hello World
-    @println(@strToUpper("Hello")); // HELLO
+    @println(@str_to_upper("Hello")); // HELLO
 }
 ```
 
@@ -413,8 +413,8 @@ for any item type:
 
 ```
 impl[T, const N] [T; N] {
-    pub fun copy(self): [T; N] = @arrCopy(self);
-    pub fun concat[const M](self, other: [T; M]): [T] = @arrConcat(self, other);
+    pub fun copy(self): [T; N] = @arr_copy(self);
+    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
 }
 ```
 
@@ -760,7 +760,7 @@ fun main(): unit {
 ```
 
 `==` on two lists, or two arrays, is only `true` when both sides are the same
-object. To compare the items use `@listEqual` or `@arrEqual`.
+object. To compare the items use `@list_equal` or `@arr_equal`.
 
 A list can be taken apart with a pattern, such as `let [a, b] = names;`. See
 [list patterns](#list-patterns).
@@ -1015,7 +1015,7 @@ These are prefixed with `@`.
 fun main(): unit {
     @assert(1 + 1 == 2, "math is broken");
 
-    @println(@parseInt("42") + 1); // 43
+    @println(@parse_int("42") + 1); // 43
 
     @panic("stop here"); // panic: stop here
 }

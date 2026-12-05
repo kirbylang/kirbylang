@@ -1,2 +1,2 @@
 let xs: [i64] = [1, 2];
-fun main(): unit { @println(@arrLen(xs)); }
+fun main(): unit { @println(@arr_len(xs)); }

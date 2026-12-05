@@ -2,6 +2,6 @@ var array: [i64] = [1, 2, 3];
 
 fun main(): unit { @println(array);
 
-@listClear(array);
+@list_clear(array);
 
 @println(array); }

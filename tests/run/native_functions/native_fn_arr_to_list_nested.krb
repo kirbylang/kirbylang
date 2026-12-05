@@ -1,4 +1,4 @@
 let m = [[1, 2], [3, 4]];
-fun main(): unit { let rows = @arrToList(m);
-@println(@arrLen(rows[0]));
+fun main(): unit { let rows = @arr_to_list(m);
+@println(@arr_len(rows[0]));
 @println(rows); }

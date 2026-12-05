@@ -5,7 +5,7 @@
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@listReverse'
+0002    | OP_GET_GLOBAL       1 '@list_reverse'
 0004    | OP_CONSTANT         2 '1'
 0006    | OP_CONSTANT         3 '2'
 0008    | OP_CONSTANT         4 '3'

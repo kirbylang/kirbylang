@@ -14,7 +14,7 @@ fun main(): unit {
 
   @println($"{arg}\n");
 
-  let n = @parseInt(arg);
+  let n = @parse_int(arg);
 
   let end = @clock();
   let time_taken = end - start;

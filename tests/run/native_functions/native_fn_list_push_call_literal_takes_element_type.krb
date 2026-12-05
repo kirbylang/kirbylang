@@ -1,6 +1,6 @@
 let floats: [f64] = [1.5];
-fun main(): unit { @listPush(floats, 2);
-@listInsert(floats, 0, 3);
+fun main(): unit { @list_push(floats, 2);
+@list_insert(floats, 0, 3);
 @println(floats);
 @println(@typeof(floats[0]));
-@println(@listContains(floats, 2)); }
+@println(@list_contains(floats, 2)); }

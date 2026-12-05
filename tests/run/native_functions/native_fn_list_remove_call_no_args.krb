@@ -1,1 +1,1 @@
-fun main(): unit { @listRemove(); }
+fun main(): unit { @list_remove(); }

@@ -1,5 +1,5 @@
-fun main(): unit { @println(@strStartsWith("hello", "he"));
-@println(@strStartsWith("hello", "lo"));
-@println(@strStartsWith("hello", ""));
-@println(@strStartsWith("he", "hello"));
-@println(@strStartsWith("hello", "hello")); }
+fun main(): unit { @println(@str_starts_with("hello", "he"));
+@println(@str_starts_with("hello", "lo"));
+@println(@str_starts_with("hello", ""));
+@println(@str_starts_with("he", "hello"));
+@println(@str_starts_with("hello", "hello")); }

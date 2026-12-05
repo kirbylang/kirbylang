@@ -1,4 +1,4 @@
 let xs: [i64] = [1];
-fun main(): unit { @listPush(xs, 2);
-@println(@listLen(xs));
-@println(@listPop(xs)); }
+fun main(): unit { @list_push(xs, 2);
+@println(@list_len(xs));
+@println(@list_pop(xs)); }

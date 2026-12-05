@@ -9,7 +9,7 @@
 0014   10 OP_NIL
 0015    | OP_RETURN
 == main ==
-0000    2 OP_GET_GLOBAL       0 '@listInsert'
+0000    2 OP_GET_GLOBAL       0 '@list_insert'
 0002    | OP_GET_GLOBAL       1 'array'
 0004    | OP_CONSTANT         2 '1'
 0006    | OP_CONSTANT         3 '9'
@@ -20,7 +20,7 @@
 0015    | OP_CALL             1
 0017    | OP_POP
 0018    4 OP_GET_GLOBAL       4 '@println'
-0020    | OP_GET_GLOBAL       5 '@listRemove'
+0020    | OP_GET_GLOBAL       5 '@list_remove'
 0022    | OP_GET_GLOBAL       1 'array'
 0024    | OP_CONSTANT         6 '0'
 0026    | OP_CALL             2
@@ -31,7 +31,7 @@
 0035    | OP_CALL             1
 0037    | OP_POP
 0038    6 OP_GET_GLOBAL       4 '@println'
-0040    | OP_GET_GLOBAL       7 '@listSlice'
+0040    | OP_GET_GLOBAL       7 '@list_slice'
 0042    | OP_GET_GLOBAL       1 'array'
 0044    | OP_CONSTANT         8 '1'
 0046    | OP_CONSTANT         9 '3'
@@ -39,7 +39,7 @@
 0050    | OP_CALL             1
 0052    | OP_POP
 0053    7 OP_GET_GLOBAL       4 '@println'
-0055    | OP_GET_GLOBAL      10 '@strSlice'
+0055    | OP_GET_GLOBAL      10 '@str_slice'
 0057    | OP_CONSTANT        11 'hello'
 0059    | OP_CONSTANT         2 '1'
 0061    | OP_CONSTANT        12 '3'
@@ -47,13 +47,13 @@
 0065    | OP_CALL             1
 0067    | OP_POP
 0068    8 OP_GET_GLOBAL       4 '@println'
-0070    | OP_GET_GLOBAL      13 '@isNumber'
+0070    | OP_GET_GLOBAL      13 '@is_number'
 0072    | OP_CONSTANT        14 '5'
 0074    | OP_CALL             1
 0076    | OP_CALL             1
 0078    | OP_POP
 0079    9 OP_GET_GLOBAL       4 '@println'
-0081    | OP_GET_GLOBAL      13 '@isNumber'
+0081    | OP_GET_GLOBAL      13 '@is_number'
 0083    | OP_CONSTANT        15 '5'
 0085    | OP_CALL             1
 0087    | OP_CALL             1

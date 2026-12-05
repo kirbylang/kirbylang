@@ -4,5 +4,5 @@ fun main(): unit {
   var path = @prompt("File: ");
   var text = @prompt("Text: ");
 
-  @writeStringToFile(path, text);
+  @write_string_to_file(path, text);
 }

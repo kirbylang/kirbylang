@@ -1,2 +1,2 @@
 var count = -1;
-fun main(): unit { @println(@strRepeat("ab", count)); }
+fun main(): unit { @println(@str_repeat("ab", count)); }

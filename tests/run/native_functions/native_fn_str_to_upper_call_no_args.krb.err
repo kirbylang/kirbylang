@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@strToUpper' expects 1 argument(s), got 0.
+[line 1] Error at ')': '@str_to_upper' expects 1 argument(s), got 0.

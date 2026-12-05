@@ -1,2 +1,2 @@
-fun main(): unit { @println(@listIsEmpty([]));
-@println(@listLen([])); }
+fun main(): unit { @println(@list_is_empty([]));
+@println(@list_len([])); }

@@ -1,1 +1,1 @@
-fun main(): unit { @listIsEmpty(); }
+fun main(): unit { @list_is_empty(); }

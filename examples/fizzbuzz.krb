@@ -7,7 +7,7 @@ fun fizzbuzz(n: i64): string =
     else n.toString();
 
 fun main(): unit {
-    var limit = @parseInt(@prompt("limit: "));
+    var limit = @parse_int(@prompt("limit: "));
 
     for (var i = 1; i <= limit; i = i + 1) {
         @println(fizzbuzz(i));
