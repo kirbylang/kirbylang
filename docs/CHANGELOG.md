@@ -20,6 +20,7 @@
 
 ## Next
 
+- VS Code extension: the names in a pattern are highlighted as variables, as in `let [a, b, ..] = list;` and `let (a, (b, _)) = nested;`. The fields in `Point { x, y }` are highlighted as properties in struct literals and struct patterns, whether written as a shorthand or with a value, including the last field of a literal that spans several lines and has no trailing comma. A `_` in a pattern has its own scope, `variable.language.wildcard`
 - `_` in a pattern takes a value without declaring a variable: `let (_, b) = pair;`, `let Point { x, y: _ } = point;` and `let [_, last] = scores;`. It can appear any number of times in one pattern and in nested patterns. A struct pattern still has to list every field, and a private field taken by `_` is still an error. Outside a pattern `_` is an ordinary name, so `let _ = 5;` still declares a variable. Before this, `_` in a pattern declared a variable called `_`, and a second one was an `Already declared in this scope.` error
   - One new AST node, `NODE_PATTERN_WILDCARD` (46)
 - An array pattern can end with `..` to take an array with more items than the pattern names: `let [first, second, ..] = scores;` needs an array with at least 2 items. `..` has to be the last item and can't have a name. A shorter array is a type error, such as `Expected an array with at least 3 items, got [i64; 2].`
