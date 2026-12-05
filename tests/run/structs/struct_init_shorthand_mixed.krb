@@ -1,0 +1,12 @@
+struct Point {
+    pub x: f64;
+    pub y: f64;
+}
+
+fun main(): unit {
+    let x: f64 = 1;
+    let point = Point { x, y: x + 1.5, };
+
+    @println(point.x);
+    @println(point.y);
+}

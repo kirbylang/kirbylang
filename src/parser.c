@@ -896,9 +896,16 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
         }
       }
 
-      consume(p, TOKEN_COLON, "Expect ':' after field name.");
+      AstNode *value;
 
-      AstNode *value = expression(p);
+      if (check(p, TOKEN_COMMA) || check(p, TOKEN_RIGHT_BRACE)) {
+        // `Point { x }` is `Point { x: x }`
+        value = astAlloc(NODE_VARIABLE, fieldName.line);
+        value->as.variable.name = fieldName;
+      } else {
+        consume(p, TOKEN_COLON, "Expect ':' after field name.");
+        value = expression(p);
+      }
 
       if (fieldCount < 255) {
         fieldBuf[fieldCount].name = fieldName;

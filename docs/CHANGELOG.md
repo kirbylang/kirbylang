@@ -20,6 +20,7 @@
 
 ## Next
 
+- A struct literal can leave out `: value` when a variable has the field's name: `Point { x, y }` is `Point { x: x, y: y }`, and it can be mixed with other fields, as in `Point { x, y: 2 }`
 - A type error for an argument, struct field, assigned variable or return value says where the expected type was declared
   - An argument names the function and its position: with `fun move_to(x: i64, y: i64): unit {}`, the call `move_to(1, "up")` says `Expected i64, got string. Argument 2 of 'move_to' takes i64.`
   - A struct field names the field and the struct: with `struct Point { pub var x: i64; }`, `Point { x: "left" }` says `Expected i64, got string. Field 'x' of Point is i64.`

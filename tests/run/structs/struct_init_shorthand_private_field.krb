@@ -1,0 +1,8 @@
+struct Point {
+    x: f64;
+}
+
+fun main(): unit {
+    let x: f64 = 1;
+    let point = Point { x };
+}

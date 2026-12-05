@@ -84,9 +84,9 @@ struct Transition {
 impl Transition {
     // Create a new transition
     pub fun new(on: Event, from: State, to: State): Self = Self {
-        on: on,
-        from: from,
-        to: to
+        on,
+        from,
+        to
     };
 
     // Tests if this transition would apply

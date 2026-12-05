@@ -148,6 +148,10 @@ fun main(): unit {
 }
 ```
 
+A field whose value is a variable of the same name can leave out the colon and
+the value: `Box { value }` is `Box { value: value }`. It can be mixed with
+other fields, as in `Point { x, y: 2 }`.
+
 #### Generic Structs
 
 A struct can declare type parameters in brackets. They are written as

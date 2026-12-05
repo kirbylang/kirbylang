@@ -1065,6 +1065,24 @@ fun main(): unit {
 }
 ```
 
+When a variable has the same name as the field, write the name once. `Size {
+width, height }` is the same as `Size { width: width, height: height }`, and
+the two forms can be mixed.
+
+```krb
+struct Size {
+    pub width: i64;
+    pub height: i64;
+}
+
+fun main(): unit {
+    let width = 2;
+    let size = Size { width, height: 3 };
+
+    @println(size.width * size.height); // 6
+}
+```
+
 #### Private Fields
 
 Fields without `pub` are private. Only the code in the struct's
