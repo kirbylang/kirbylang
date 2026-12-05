@@ -62,6 +62,8 @@ fun main(): unit {
 }
 ```
 
+A list can be destructured with a pattern: `let [a, b] = names;` declares `a` and `b` with the item type. A list can have any length, so the length is checked when the program runs. The pattern has to have exactly as many items as the list, and a different count stops the program with `Expected a list with 3 items, got a list with 2 items.` `[]` only matches an empty list. A pattern that ends with `..`, such as `[a, b, ..]`, takes any list with at least that many items, and can't name the items it ignores. A shorter list stops the program with `Expected a list with at least 2 items, got a list with 1 item.` `..` has to be the last item, and `[..]` matches any list. List patterns nest with struct and tuple patterns. See [Destructuring](#destructuring) under Structs.
+
 ### Arrays
 
 An array holds a fixed number of items that all share one type. The length is part of the type and is written after the item type: `[i64; 3]` is an array of three `i64`s. The length is a whole number literal, and `[i64; 0]` is allowed.
@@ -87,7 +89,7 @@ An index that is a number literal past the end of an array is an error when the 
 
 Two array types are the same type when both the item type and the length match. `[i64; 3]` is not `[i64; 4]`, and neither is `[i64]`. A list is never accepted where an array is expected, and an array is never accepted where a list is expected.
 
-An array or a list can be destructured with a pattern: `let [a, b] = pair;` declares `a` and `b` with the item type, and `[]` matches no items. The pattern has to have exactly as many items as the value. For an array the length is known, so a wrong count is a type error such as `Expected an array with 3 items, got [i64; 2].` For a list the length is checked when the program runs. A pattern that ends with `..`, such as `[a, b, ..]`, takes any value with at least that many items, and can't name the items it ignores. A list that is too short stops the program with `Expected a list with at least 2 items, got a list with 1 item.`, and a short array is a type error such as `Expected an array with at least 3 items, got [i64; 2].` `..` has to be the last item, and `[..]` matches any list or array. Array patterns nest with struct and tuple patterns. See [Destructuring](#destructuring) under Structs.
+An array can be destructured with a pattern: `let [a, b] = pair;` declares `a` and `b` with the item type. The pattern has to have exactly as many items as the array, and because the length is part of the type, a wrong count is a type error such as `Expected an array with 3 items, got [i64; 2].` `[]` only matches an array with no items. A pattern that ends with `..`, such as `[a, b, ..]`, takes any array with at least that many items, and can't name the items it ignores. A shorter array is a type error such as `Expected an array with at least 3 items, got [i64; 2].` `..` has to be the last item, and `[..]` matches any array. Array patterns nest with struct and tuple patterns. See [Destructuring](#destructuring) under Structs.
 
 ### Tuples
 

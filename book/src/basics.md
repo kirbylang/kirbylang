@@ -443,45 +443,52 @@ fun main(): unit {
 }
 ```
 
-#### Destructuring An Array Or List
+#### Destructuring An Array
 
-A pattern in `[ ]` takes the items of an array or a list apart, the same way a
-struct or tuple pattern does. The pattern has to have exactly as many items as
-the value.
+A pattern in `[ ]` takes the items of an array apart into new variables. Each
+variable gets the array's item type, and the pattern has to name every item.
 
 ```krb
 fun main(): unit {
-    let [first, second, third] = [10, 20, 30];
+    let scores = [100, 53, 77];
+    let [first, second, third] = scores;
     let [[a, b], [c, d]] = [[1, 2], [3, 4]];
 
-    @println(first + second + third); // 60
+    @println(first + second + third); // 230
     @println(a + b + c + d); // 10
 }
 ```
 
-The length of an array is part of its type, so a pattern with the wrong number
-of items is an error when the program is compiled. The length of a list is only
-known when the program runs, so a list with the wrong length stops the program
-with `Expected a list with 3 items, got a list with 2 items.` The pattern `[]`
-matches an empty list or array.
-
-End a pattern with `..` to take a value that has more items than the pattern
-names. The pattern then needs at least as many items as it names, and the extra
-items are ignored. `..` has to be the last item, and it can't have a name.
+The length is part of an array's type, so the compiler knows when the pattern
+has the wrong number of items. This is an error before the program runs:
 
 ```krb
 fun main(): unit {
-    let numbers: [i64] = [1, 2, 3, 4];
-    let [first, second, ..] = numbers;
-
-    @println(first + second); // 3
+    let scores = [100, 53, 77];
+    let [a, b] = scores; // Expected an array with 2 items, got [i64; 3].
 }
 ```
 
-A list that is too short stops the program with
-`Expected a list with at least 3 items, got a list with 2 items.` For an array
-that is too short, the error is found when the program is compiled. The pattern
-`[..]` matches any list or array.
+To take only the first items, end the pattern with `..`. It stands for all the
+items that are left. It has to be the last item in the pattern and it can't have a
+name, so the items it covers can't be used. The array needs at least as many items
+as the pattern names, and a shorter array is an error before the program runs:
+`Expected an array with at least 3 items, got [i64; 2].`
+
+```krb
+fun main(): unit {
+    let scores = [100, 53, 77];
+    let [best, ..] = scores;
+
+    @println(best); // 100
+}
+```
+
+The pattern `[..]` fits any array. The pattern `[]` only fits an array with no
+items, so it is an error for any other array.
+
+A [list](#destructuring-a-list) is taken apart with the same brackets, but its
+length is only known while the program runs.
 
 ### Lists
 
@@ -798,6 +805,67 @@ fun main(): unit {
 
 `==` on two lists, or two arrays, is only `true` when both sides are the same
 object. To compare the items use `@listEqual` or `@arrEqual`.
+
+#### Destructuring A List
+
+A pattern in `[ ]` takes the items of a list apart into new variables. Each
+variable gets the list's item type.
+
+```krb
+fun main(): unit {
+    let scores: [i64] = [100, 53, 77, 41];
+    let [first, second, third, fourth] = scores;
+
+    @println(first + fourth); // 141
+}
+```
+
+A list can have any length, so the compiler can't know if the pattern fits. The
+length is checked when the program runs, and if it is different the program
+stops with an error:
+
+```krb
+fun main(): unit {
+    let scores: [i64] = [100, 53, 77, 41];
+    let [a, b, c] = scores; // Expected a list with 3 items, got a list with 4 items.
+}
+```
+
+To take only the first items, end the pattern with `..`. It stands for all the
+items that are left. It has to be the last item in the pattern and it can't have a
+name, so the items it covers can't be used. The list needs at least as many items
+as the pattern names. A shorter list stops the program with
+`Expected a list with at least 2 items, got a list with 1 item.`
+
+```krb
+fun main(): unit {
+    let scores: [i64] = [100, 53, 77, 41];
+    let [best, second, ..] = scores;
+
+    @println(best - second); // 47
+}
+```
+
+Because the length is unknown, check it first when the list might be short:
+
+```krb
+fun main(): unit {
+    let scores: [i64] = [100];
+
+    if (scores.len() >= 2) {
+        let [best, second, ..] = scores;
+
+        @println(best - second);
+    }
+}
+```
+
+The pattern `[..]` fits any list. The pattern `[]` only fits an empty list, and
+any other list stops the program.
+
+An [array](#destructuring-an-array) is taken apart with the same brackets, but
+its length is part of its type, so a pattern with the wrong number of items is
+caught before the program runs.
 
 ### Tuples
 
@@ -1163,8 +1231,8 @@ variable immutable, and `var` makes every variable assignable. Changing one
 doesn't change the struct.
 
 To use another name, write the new name after a colon: `Size { width: w }`.
-A field can hold a pattern too, which destructures a struct or a tuple inside a
-struct:
+A field can hold a pattern too, which destructures a struct, a tuple, an array or
+a list inside a struct:
 
 ```krb
 struct Point {
