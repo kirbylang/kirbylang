@@ -1,1 +1,1 @@
-[line 2] Error: Expected [T; _], got [i64].
+[line 2] Error: Expected [_; _], got [i64].

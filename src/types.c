@@ -1273,9 +1273,10 @@ TypeMember typeTraitStaticMethodAt(Type *type, int index) {
   return type->as.trait_.staticMethods[index];
 }
 
-// Whether typeToStringUnbound is printing, so an array length that no value has
-// filled in is written as `_`
+// Whether an unbound printer is running, so an array length or type parameter
+// that no value has filled in is written as `_`
 static bool blankUnboundLengths = false;
+static bool blankUnboundParams = false;
 
 static void appendArrayLength(StrBuf *sb, const Type *array) {
   const Type *param = array->as.array.lengthParam;
@@ -1372,13 +1373,25 @@ static void appendTypeName(StrBuf *sb, Type *type) {
     sb_append(sb, ")");
     break;
   case TYPE_GENERIC_PARAM:
-    sb_appendf(sb, "%.*s", type->as.genericParam.name.length,
-               internedNameChars(type->as.genericParam.name));
+    if (blankUnboundParams && !type->as.genericParam.isOpaque)
+      sb_append(sb, "_");
+    else
+      sb_appendf(sb, "%.*s", type->as.genericParam.name.length,
+                 internedNameChars(type->as.genericParam.name));
     break;
   }
 }
 
 const char *typeToStringUnbound(Type *type) {
+  blankUnboundLengths = true;
+  blankUnboundParams = true;
+  const char *result = typeToString(type);
+  blankUnboundLengths = false;
+  blankUnboundParams = false;
+  return result;
+}
+
+const char *typeToStringUnboundLengths(Type *type) {
   blankUnboundLengths = true;
   const char *result = typeToString(type);
   blankUnboundLengths = false;

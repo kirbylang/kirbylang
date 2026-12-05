@@ -1,0 +1,2 @@
+[line 11] Error: Expected fun (i64) => i64, got fun (i64) => Box[i64].
+[line 12] Error: Expected fun (i64) => i64, got fun (_, _) => (_, _).

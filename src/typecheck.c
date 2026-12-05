@@ -2559,12 +2559,14 @@ static void typchkUnmetBoundText(TypeEnv *env, Type *arg, InternedName bound,
     snprintf(out, size,
              "%s implements %.*s, but a primitive can't be used with a bound "
              "yet",
-             typeToStringUnbound(arg), bound.length, internedNameChars(bound));
+             typeToStringUnboundLengths(arg), bound.length,
+             internedNameChars(bound));
     return;
   }
 
-  snprintf(out, size, "%s doesn't implement %.*s", typeToStringUnbound(arg),
-           bound.length, internedNameChars(bound));
+  snprintf(out, size, "%s doesn't implement %.*s",
+           typeToStringUnboundLengths(arg), bound.length,
+           internedNameChars(bound));
 }
 
 // Checks the type arguments of the generic struct or alias `owner` against the
