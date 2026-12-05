@@ -1725,7 +1725,7 @@ static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
  *
  * struct Struct[T, U] {}
  * fun sum[T](a: T, b: T): T = a + b;
- * fun show[T: Display](x: T): string = x.toString();
+ * fun show[T: Display](x: T): string = x.to_string();
  *
  * `boundBuf` receives the traits after each `:`, separated by `+`, and a count
  * of 0 for a parameter without any. It is NULL where bounds aren't supported,

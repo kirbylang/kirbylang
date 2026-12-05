@@ -81,7 +81,7 @@
 0137    | OP_CALL             1
 0139    | OP_CALL             1
 0141    | OP_POP
-0142   22 OP_GET_GLOBAL      18 'array.toList'
+0142   22 OP_GET_GLOBAL      18 'array.to_list'
 0144    | OP_GET_LOCAL        1
 0146    | OP_CALL             1
 0148   23 OP_GET_GLOBAL      19 'list.push'

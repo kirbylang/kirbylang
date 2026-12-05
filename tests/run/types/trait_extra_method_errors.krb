@@ -3,7 +3,7 @@ struct Point {
 }
 
 impl Display for Point {
-    pub fun toString(self): string = "Point";
+    pub fun to_string(self): string = "Point";
     pub fun extra(self): f64 = self.x;
 }
 

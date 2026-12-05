@@ -3,7 +3,7 @@ struct Money {
 }
 
 impl Display for Money {
-  fun toString(self): string = $"{self.cents} cents";
+  fun to_string(self): string = $"{self.cents} cents";
 }
 
 impl Eq for Money {
@@ -14,7 +14,7 @@ impl Ord for Money {
   fun cmp(self, other: Self): i64 = self.cents - other.cents;
 }
 
-fun show[T: Display](x: T): string = x.toString();
+fun show[T: Display](x: T): string = x.to_string();
 
 fun showTwice[U: Display](x: U): string = show(x) + " " + show(x);
 

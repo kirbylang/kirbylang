@@ -15,11 +15,11 @@ struct Label {
 }
 
 impl Label {
-    pub fun toString(self): string = "own";
+    pub fun to_string(self): string = "own";
 }
 
 impl Display for Label {
-    fun toString(self): string = self.text;
+    fun to_string(self): string = self.text;
 }
 
 struct Key {
@@ -43,8 +43,8 @@ fun main(): unit {
     let label = Label { text: "shown" };
     @println(label);
     @println($"{label}");
-    @println(label.toString());
-    @println(Display.toString(label));
+    @println(label.to_string());
+    @println(Display.to_string(label));
 
     let k = Key { id: 1 };
     @println(k == Key { id: 1 });

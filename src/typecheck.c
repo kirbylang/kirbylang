@@ -2140,7 +2140,7 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
 }
 
 // Infer the type of a binary expression
-// Does the type have a Display impl, and so a toString() method?
+// Does the type have a Display impl, and so a to_string() method?
 static bool typeImplementsDisplay(TypeEnv *env, Type *type) {
   return typchkTypeImplementsTrait(
       env, type, internTokenName(tokenFromCString("Display")));

@@ -7,5 +7,5 @@ impl Point {
 }
 
 impl Display for Point {
-    fun toString(self): string = "Point";
+    fun to_string(self): string = "Point";
 }

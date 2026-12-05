@@ -14,7 +14,7 @@ enum(u16) Status {
 }
 
 impl Display for Color {
-    fun toString(self): string = if (self == Color::Red) "red" else "green";
+    fun to_string(self): string = if (self == Color::Red) "red" else "green";
 }
 
 fun main(): unit {

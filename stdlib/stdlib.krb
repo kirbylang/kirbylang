@@ -1,5 +1,5 @@
 trait Display {
-    fun toString(self): string;
+    fun to_string(self): string;
 }
 
 trait Eq {
@@ -230,7 +230,7 @@ impl Date {
 }
 
 impl Display for Date {
-    fun toString(self): string { 
+    fun to_string(self): string { 
         let month = Date.pad_zeros(self.month, 2);
         let day = Date.pad_zeros(self.day, 2);
         let hour = Date.pad_zeros(self.hour, 2);
@@ -405,7 +405,7 @@ impl f32 {
 // Traits for the primitive types
 
 impl Display for i8 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for i8 {
@@ -446,7 +446,7 @@ impl Neg for i8 {
 }
 
 impl Display for i16 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for i16 {
@@ -487,7 +487,7 @@ impl Neg for i16 {
 }
 
 impl Display for i32 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for i32 {
@@ -528,7 +528,7 @@ impl Neg for i32 {
 }
 
 impl Display for i64 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for i64 {
@@ -569,7 +569,7 @@ impl Neg for i64 {
 }
 
 impl Display for u8 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for u8 {
@@ -606,7 +606,7 @@ impl Mod for u8 {
 }
 
 impl Display for u16 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for u16 {
@@ -643,7 +643,7 @@ impl Mod for u16 {
 }
 
 impl Display for u32 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for u32 {
@@ -680,7 +680,7 @@ impl Mod for u32 {
 }
 
 impl Display for u64 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for u64 {
@@ -717,7 +717,7 @@ impl Mod for u64 {
 }
 
 impl Display for f32 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for f32 {
@@ -764,7 +764,7 @@ impl Neg for f32 {
 }
 
 impl Display for f64 {
-    fun toString(self): string = @number_to_string(self);
+    fun to_string(self): string = @number_to_string(self);
 }
 
 impl Eq for f64 {
@@ -811,7 +811,7 @@ impl Neg for f64 {
 }
 
 impl Display for string {
-    fun toString(self): string = self;
+    fun to_string(self): string = self;
 }
 
 impl Eq for string {
@@ -827,7 +827,7 @@ impl Add for string {
 }
 
 impl Display for bool {
-    fun toString(self): string = @bool_to_string(self);
+    fun to_string(self): string = @bool_to_string(self);
 }
 
 impl Eq for bool {
@@ -839,7 +839,7 @@ impl Default for bool {
 }
 
 impl Display for unit {
-    fun toString(self): string = "nil";
+    fun to_string(self): string = "nil";
 }
 
 impl Eq for unit {
@@ -858,7 +858,7 @@ impl[T] [T] {
     // Number of items
     pub fun len(self): i64 = @list_len(self);
 
-    pub fun isEmpty(self): bool = @list_is_empty(self);
+    pub fun is_empty(self): bool = @list_is_empty(self);
 
     // Adds an item at the end
     pub fun push(self, item: T): unit = @list_push(self, item);
@@ -907,7 +907,7 @@ impl[T] [T] {
     pub fun find(self, filter: fun (T) => bool): T {
         let filtered = self.filter(filter);
 
-        @assert(!filtered.isEmpty(), "Expected filtered list to have one or more items");
+        @assert(!filtered.is_empty(), "Expected filtered list to have one or more items");
 
         filtered[0]
     }
@@ -960,7 +960,7 @@ impl[T, const N] [T; N] {
     pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
 
     // A list with the same items
-    pub fun toList(self): [T] = @arr_to_list(self);
+    pub fun to_list(self): [T] = @arr_to_list(self);
 }
 
 // Natives, which are written in C. `number` accepts any number kind, and

@@ -1,4 +1,4 @@
-fun show[T: Display](x: T): string = x.toString();
+fun show[T: Display](x: T): string = x.to_string();
 
 fun outer[U](x: U): string = show(x);
 

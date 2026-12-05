@@ -1,7 +1,7 @@
 enum Color { Red, Green }
 
 impl Display for Color {
-    fun toString(self): string {
+    fun to_string(self): string {
         if (self == Color::Red) "red" else "green"
     }
 }

@@ -11,7 +11,7 @@ trait Describe {
 }
 
 impl Describe for i64 {
-    fun describe(self, prefix: string): string = prefix + self.toString();
+    fun describe(self, prefix: string): string = prefix + self.to_string();
     fun kind(): string = "i64";
 }
 
@@ -57,8 +57,8 @@ fun main(): unit {
     @println(items[2]);
 
     let array: [i64; 2] = [8, 9];
-    let toList = array.toList;
-    @println(toList()[1]);
+    let to_list = array.to_list;
+    @println(to_list()[1]);
     let concat = array.concat;
     @println(concat([10]).len());
 }

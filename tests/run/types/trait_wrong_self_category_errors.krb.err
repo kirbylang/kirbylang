@@ -1,2 +1,2 @@
-[line 6] Error at 'toString': 'toString' is an instance method on trait 'Display' -- add 'self'.
-[line 5] Error at 'Display': 'Point' is missing 'toString', required by trait 'Display'.
+[line 6] Error at 'to_string': 'to_string' is an instance method on trait 'Display' -- add 'self'.
+[line 5] Error at 'Display': 'Point' is missing 'to_string', required by trait 'Display'.

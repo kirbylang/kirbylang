@@ -10,8 +10,8 @@
 0016    | OP_FIELD            4 'y' public mutable
 0020    4 OP_POP
 0021    6 OP_GET_GLOBAL       2 'Point'
-0023    7 OP_CLOSURE          6 <fn toString>
-0025    | OP_TRAIT_METHOD     5 'toString'    7 'Display.toString'
+0023    7 OP_CLOSURE          6 <fn to_string>
+0025    | OP_TRAIT_METHOD     5 'to_string'    7 'Display.to_string'
 0028    8 OP_POP
 0029   10 OP_GET_GLOBAL       2 'Point'
 0031   11 OP_CLOSURE          9 <fn equals>
@@ -29,7 +29,7 @@
 == main ==
 0000   16 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'a'
-0004    | OP_INVOKE        (0 args)    2 'toString'
+0004    | OP_INVOKE        (0 args)    2 'to_string'
 0007    | OP_CALL             1
 0009    | OP_POP
 0010   17 OP_GET_GLOBAL       0 '@println'
@@ -40,7 +40,7 @@
 0021    | OP_POP
 0022    | OP_NIL
 0023    | OP_RETURN
-== toString ==
+== to_string ==
 0000    7 OP_CONSTANT         0 'Point'
 0002    | OP_RETURN
 == equals ==

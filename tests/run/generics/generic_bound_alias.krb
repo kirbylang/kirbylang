@@ -3,12 +3,12 @@ struct Money {
 }
 
 impl Display for Money {
-  fun toString(self): string = $"${self.cents}";
+  fun to_string(self): string = $"${self.cents}";
 }
 
 type Showable[T: Display] = [T];
 
-fun first[T: Display](items: Showable[T]): string = items[0].toString();
+fun first[T: Display](items: Showable[T]): string = items[0].to_string();
 
 fun main(): unit {
   let items: Showable[Money] = [Money { cents: 3 }];

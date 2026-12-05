@@ -465,7 +465,7 @@ fun main(): unit {
 
 #### `@print`
 
-Write a value to stdout without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout without a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -476,7 +476,7 @@ fun main(): unit {
 
 #### `@println`
 
-Write a value to stdout, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout, followed by a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -489,7 +489,7 @@ fun main(): unit {
 
 #### `@eprint`
 
-Write a value to stderr without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr without a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -499,7 +499,7 @@ fun main(): unit {
 
 #### `@eprintln`
 
-Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {

@@ -10,8 +10,8 @@
 0015    | OP_FIELD            5 'cents' public mutable
 0019    3 OP_POP
 0020    5 OP_GET_GLOBAL       4 'Money'
-0022    6 OP_CLOSURE          7 <fn toString>
-0024    | OP_TRAIT_METHOD     6 'toString'    8 'Display.toString'
+0022    6 OP_CLOSURE          7 <fn to_string>
+0024    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
 0027    7 OP_POP
 0028    9 OP_GET_GLOBAL       4 'Money'
 0030   10 OP_CLOSURE         10 <fn equals>
@@ -27,10 +27,10 @@
 0010    | OP_POP
 0011   15 OP_GET_GLOBAL       1 '@str_concat'
 0013    | OP_GET_LOCAL        1
-0015    | OP_INVOKE        (0 args)    2 'Display.toString'
+0015    | OP_INVOKE        (0 args)    2 'Display.to_string'
 0018    | OP_CONSTANT         3 ' is the same as '
 0020    | OP_GET_LOCAL        2
-0022    | OP_INVOKE        (0 args)    2 'Display.toString'
+0022    | OP_INVOKE        (0 args)    2 'Display.to_string'
 0025    | OP_LIST             3
 0027    | OP_CALL             1
 0029    | OP_RETURN
@@ -38,10 +38,10 @@
 0033    | OP_POP
 0034   18 OP_GET_GLOBAL       1 '@str_concat'
 0036    | OP_GET_LOCAL        1
-0038    | OP_INVOKE        (0 args)    2 'Display.toString'
+0038    | OP_INVOKE        (0 args)    2 'Display.to_string'
 0041    | OP_CONSTANT         4 ' differs from '
 0043    | OP_GET_LOCAL        2
-0045    | OP_INVOKE        (0 args)    2 'Display.toString'
+0045    | OP_INVOKE        (0 args)    2 'Display.to_string'
 0048    | OP_LIST             3
 0050    | OP_CALL             1
 0052    | OP_RETURN
@@ -74,7 +74,7 @@
 0049    | OP_POP
 0050   24 OP_NIL
 0051    | OP_RETURN
-== toString ==
+== to_string ==
 0000    6 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_CONSTANT         1 '$'
 0004    | OP_GET_GLOBAL       2 '@number_to_string'

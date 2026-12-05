@@ -246,7 +246,7 @@ typedef struct {
   int argCount;
   /**
    * A call to @print, @println, @eprint, or @eprintln whose argument's type
-   * implements Display, so it's converted with toString() first. Natives
+   * implements Display, so it's converted with to_string() first. Natives
    * can't call Kirby methods, so the compiler does it. Set by the type
    * checker, because the compiler has no types.
    */
@@ -875,7 +875,7 @@ typedef enum {
   STRING_CONVERSION_STRING,    // already a string
   STRING_CONVERSION_NUMBER,    // @number_to_string
   STRING_CONVERSION_BOOL,      // @bool_to_string
-  STRING_CONVERSION_DISPLAY,   // toString(), from the type's Display impl
+  STRING_CONVERSION_DISPLAY,   // to_string(), from the type's Display impl
 } StringConversion;
 
 typedef struct {

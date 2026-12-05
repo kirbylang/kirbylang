@@ -326,20 +326,20 @@ The `abs` of the smallest integer, such as `-128` for an `i8`, is an overflow er
 
 Numbers, strings, bools and `()` also have the methods of the standard traits, which can be called like any method:
 
-| Type                          | Methods                                                        |
-| ----------------------------- | -------------------------------------------------------------- |
-| every number type             | `toString`, `equals`, `cmp`, `add`, `sub`, `mul`, `div`, `mod` |
-| signed integers, `f64`, `f32` | `neg`                                                          |
-| `string`                      | `toString`, `equals`, `add`                                    |
-| `bool`                        | `toString`, `equals`                                           |
-| `unit`                        | `toString`, `equals`, `cmp`                                    |
+| Type                          | Methods                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| every number type             | `to_string`, `equals`, `cmp`, `add`, `sub`, `mul`, `div`, `mod` |
+| signed integers, `f64`, `f32` | `neg`                                                           |
+| `string`                      | `to_string`, `equals`, `add`                                    |
+| `bool`                        | `to_string`, `equals`                                           |
+| `unit`                        | `to_string`, `equals`, `cmp`                                    |
 
 `cmp` gives `-1`, `0` or `1`.
 
 ```kirby
 fun main(): unit {
     let a: u8 = 7;
-    @println(a.toString()); // 7
+    @println(a.to_string()); // 7
     @println(a.cmp(3)); // 1
     @println(a.add(3)); // 10
     @println("ab".add("cd")); // abcd
@@ -392,8 +392,8 @@ before the program runs. Any other bad index stops the program with an error.
 #### Array Methods
 
 An array has `len`, `contains`, `copy`, `reverse`, `slice`, `concat` and
-`toList`. `copy` and `reverse` give an array of the same length, and `slice`,
-`concat` and `toList` give a list.
+`to_list`. `copy` and `reverse` give an array of the same length, and `slice`,
+`concat` and `to_list` give a list.
 
 ```kirby
 fun main(): unit {
@@ -423,7 +423,7 @@ other length and gives a list.
 
 Only the standard library can declare `const` parameters, and `const` is a
 reserved word. A function of your own names one length, such as `[i64; 3]`. To
-accept any number of items, take a list and pass `a.toList()`.
+accept any number of items, take a list and pass `a.to_list()`.
 
 ```krb
 fun total(numbers: [i64]): i64 {
@@ -439,7 +439,7 @@ fun total(numbers: [i64]): i64 {
 fun main(): unit {
     let three = [1, 2, 3];
 
-    @println(total(three.toList())); // 6
+    @println(total(three.to_list())); // 6
 }
 ```
 
@@ -592,19 +592,19 @@ fun main(): unit {
 }
 ```
 
-#### [T].isEmpty
+#### [T].is_empty
 
 Returns if a list is empty or not.
 
-> fun isEmpty([T]): bool;
+> fun is_empty([T]): bool;
 
 ```kirby
 fun main(): unit {
     let a: [u8] = [];
     let b: [u8] = [1, 2, 3];
 
-    @println(a.isEmpty()); // true
-    @println(b.isEmpty()); // false
+    @println(a.is_empty()); // true
+    @println(b.is_empty()); // false
 }
 ```
 
@@ -745,7 +745,7 @@ fun main(): unit {
 
 ---
 
-A list has `len`, `isEmpty`, `push`, `pop`, `insert`, `remove`, `clear`,
+A list has `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`,
 `contains`, `copy`, `reverse`, `slice` and `concat`.
 
 ```kirby
@@ -1246,7 +1246,7 @@ impl Color {
 }
 
 impl Display for Color {
-    fun toString(self): string = if (self.isRed()) "red" else "green";
+    fun to_string(self): string = if (self.isRed()) "red" else "green";
 }
 
 fun main(): unit {
@@ -1601,18 +1601,18 @@ struct Point {
 }
 
 impl Point {
-    pub fun toString(self): string = "own";
+    pub fun to_string(self): string = "own";
 }
 
 impl Display for Point {
-    fun toString(self): string = "trait";
+    fun to_string(self): string = "trait";
 }
 
 fun main(): unit {
     let p = Point { x: 1, y: 2 };
 
-    @println(p.toString()); // own
-    @println(Display.toString(p)); // trait
+    @println(p.to_string()); // own
+    @println(Display.to_string(p)); // trait
 }
 ```
 
@@ -1650,7 +1650,7 @@ These traits are always in scope:
 
 | Trait     | Method                                | Used by               |
 | --------- | ------------------------------------- | --------------------- |
-| `Display` | `fun toString(self): string`          | printing and `$"{x}"` |
+| `Display` | `fun to_string(self): string`         | printing and `$"{x}"` |
 | `Eq`      | `fun equals(self, other: Self): bool` | `==` `!=`             |
 | `Ord`     | `fun cmp(self, other: Self): i64`     | `<` `>` `<=` `>=`     |
 | `Default` | `fun default(): Self`                 | `Type.default()`      |
@@ -1667,7 +1667,7 @@ struct Point {
 }
 
 impl Display for Point {
-    fun toString(self): string = $"Point({self.x})";
+    fun to_string(self): string = $"Point({self.x})";
 }
 
 fun main(): unit {

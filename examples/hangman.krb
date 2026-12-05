@@ -27,7 +27,7 @@ fun main(): unit {
 
     // Check if all the letters to guess have been guessed
     fun check_for_winner(): unit {
-        if (letters_to_guess.isEmpty()) {
+        if (letters_to_guess.is_empty()) {
             @eprintln("You win!");
             @exit(0);
         } 

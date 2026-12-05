@@ -8,14 +8,14 @@
 0011    | OP_FIELD            3 'value' private immutable
 0015    3 OP_POP
 0016   11 OP_GET_GLOBAL       2 'Box'
-0018   12 OP_CLOSURE          5 <fn toString>
-0020    | OP_TRAIT_METHOD     4 'toString'    6 'Display.toString'
+0018   12 OP_CLOSURE          5 <fn to_string>
+0020    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0023   13 OP_POP
 0024    5 OP_GET_GLOBAL       2 'Box'
 0026    6 OP_CLOSURE          8 <fn new>
 0028    | OP_METHOD           7 'new'
-0030    8 OP_CLOSURE          9 <fn toString>
-0032    | OP_METHOD           4 'toString'
+0030    8 OP_CLOSURE          9 <fn to_string>
+0032    | OP_METHOD           4 'to_string'
 0034    9 OP_POP
 0035   19 OP_NIL
 0036    | OP_RETURN
@@ -24,14 +24,14 @@
 0002    | OP_CONSTANT         2 '100'
 0004    | OP_INVOKE        (1 args)    1 'new'
 0007   16 OP_GET_LOCAL        1
-0009    | OP_INVOKE        (0 args)    3 'toString'
+0009    | OP_INVOKE        (0 args)    3 'to_string'
 0012   18 OP_GET_GLOBAL       4 '@println'
 0014    | OP_GET_LOCAL        2
 0016    | OP_CALL             1
 0018    | OP_POP
 0019    | OP_NIL
 0020    | OP_RETURN
-== toString ==
+== to_string ==
 0000   12 OP_CONSTANT         0 'Hello World'
 0002    | OP_RETURN
 == new ==
@@ -40,7 +40,7 @@
 0004    | OP_GET_LOCAL        1
 0006    | OP_STRUCT_INIT      1
 0008    | OP_RETURN
-== toString ==
+== to_string ==
 0000    8 OP_GET_LOCAL        0
 0002    | OP_GET_PROPERTY     0 'value'
 0004    | OP_RETURN

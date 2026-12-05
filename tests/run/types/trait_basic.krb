@@ -4,8 +4,8 @@ struct Point {
 }
 
 impl Display for Point {
-    pub fun toString(self): string = "Point";
+    pub fun to_string(self): string = "Point";
 }
 
 var p = Point { x: 1, y: 2 };
-fun main(): unit { @println(p.toString()); }
+fun main(): unit { @println(p.to_string()); }

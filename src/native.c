@@ -268,7 +268,7 @@ static Value listLenNative(VM *vm, int argCount, Value *args) {
 
 // @print, @println, @eprint, and @eprintln write a value the way the print
 // statement does. A value whose type implements Display arrives already
-// converted: the compiler calls its toString() first.
+// converted: the compiler calls its to_string() first.
 
 static Value printNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@print", 1, argCount);

@@ -8,8 +8,8 @@
 0011    | OP_FIELD            3 'value' public mutable
 0015    3 OP_POP
 0016   11 OP_GET_GLOBAL       2 'Box'
-0018   12 OP_CLOSURE          5 <fn toString>
-0020    | OP_TRAIT_METHOD     4 'toString'    6 'Display.toString'
+0018   12 OP_CLOSURE          5 <fn to_string>
+0020    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0023   13 OP_POP
 0024   14 OP_NIL
 0025    | OP_RETURN
@@ -19,11 +19,11 @@
 0004    | OP_CONSTANT         2 'value'
 0006    | OP_CONSTANT         3 '1'
 0008    | OP_STRUCT_INIT      1
-0010    | OP_INVOKE        (0 args)    4 'Display.toString'
+0010    | OP_INVOKE        (0 args)    4 'Display.to_string'
 0013    | OP_CALL             1
 0015    | OP_POP
 0016    | OP_NIL
 0017    | OP_RETURN
-== toString ==
+== to_string ==
 0000   12 OP_CONSTANT         0 'a box'
 0002    | OP_RETURN

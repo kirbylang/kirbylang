@@ -3,7 +3,7 @@ struct Dog {
 }
 
 impl Display for Dog {
-  fun toString(self): string = self.name;
+  fun to_string(self): string = self.name;
 }
 
 struct Box[T] {
@@ -11,9 +11,9 @@ struct Box[T] {
 }
 
 impl Box[T] {
-  pub fun describe[U: Display](self, extra: U): string = extra.toString();
+  pub fun describe[U: Display](self, extra: U): string = extra.to_string();
 
-  pub fun label[U: Display](extra: U): string = extra.toString();
+  pub fun label[U: Display](extra: U): string = extra.to_string();
 }
 
 fun main(): unit {

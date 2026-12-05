@@ -3,15 +3,15 @@ struct Dog {
 }
 
 impl Display for Dog {
-  fun toString(self): string = self.name;
+  fun to_string(self): string = self.name;
 }
 
 fun label[T, U: Display](first: T, second: U): T {
-  @println(second.toString());
+  @println(second.to_string());
   return first;
 }
 
-fun both[A: Display, B: Display](a: A, b: B): string = a.toString() + b.toString();
+fun both[A: Display, B: Display](a: A, b: B): string = a.to_string() + b.to_string();
 
 fun main(): unit {
   @println(label(42, Dog { name: "Rex" }));

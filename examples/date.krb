@@ -3,7 +3,7 @@ fun main(): unit {
 
   @println(now);
 
-  let now2 = Date.from(now.toString());
+  let now2 = Date.from(now.to_string());
 
   @println(now2);
 
@@ -12,5 +12,5 @@ fun main(): unit {
 
   let date = Date.new(0);
 
-  @assert(date.toString() == "1970-01-01 00:00:00", "Date did not initalize correctly");
+  @assert(date.to_string() == "1970-01-01 00:00:00", "Date did not initalize correctly");
 }

@@ -12,8 +12,8 @@
 0020    | OP_TRAIT_METHOD     4 'default'    6 'Default.default'
 0023   18 OP_POP
 0024   20 OP_GET_GLOBAL       2 'StringBuilder'
-0026   21 OP_CLOSURE          8 <fn toString>
-0028    | OP_TRAIT_METHOD     7 'toString'    9 'Display.toString'
+0026   21 OP_CLOSURE          8 <fn to_string>
+0028    | OP_TRAIT_METHOD     7 'to_string'    9 'Display.to_string'
 0031   22 OP_POP
 0032    5 OP_GET_GLOBAL       2 'StringBuilder'
 0034    7 OP_CLOSURE         11 <fn new>
@@ -34,7 +34,7 @@
 0017    | OP_INVOKE        (1 args)    2 'add'
 0020   29 OP_GET_GLOBAL       6 '@println'
 0022    | OP_GET_LOCAL        1
-0024    | OP_INVOKE        (0 args)    7 'toString'
+0024    | OP_INVOKE        (0 args)    7 'to_string'
 0027    | OP_CALL             1
 0029    | OP_POP
 0030    | OP_NIL
@@ -44,7 +44,7 @@
 0002    | OP_CONSTANT         2 ''
 0004    | OP_INVOKE        (1 args)    1 'new'
 0007    | OP_RETURN
-== toString ==
+== to_string ==
 0000   21 OP_GET_LOCAL        0
 0002    | OP_GET_PROPERTY     0 'string'
 0004    | OP_RETURN

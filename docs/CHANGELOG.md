@@ -20,10 +20,11 @@
 
 ## Next
 
+- **Breaking**: the standard library method names `toString`, `isEmpty` and `toList` are now `to_string`, `is_empty` and `to_list`. `Display`'s method is `to_string`, so a type that implements `Display` has to name its method `to_string`, and `$"{x}"` and `@println(x)` call it by that name. The old names are no longer defined, so `n.toString()` is `Can't access '.toString' on a i64.` The entries below keep the names that were current when they were written
+  - A unit test checks that every `fun` name in the standard library has no capital letter after a lower case letter or digit
 - **Breaking**: native function names are snake_case. Each capital letter becomes an underscore and a lower case letter, so `@strConcat` is now `@str_concat`, `@parseInt` is `@parse_int`, `@listIsEmpty` is `@list_is_empty` and `@readFileToString` is `@read_file_to_string`. All 53 names with a capital letter changed, and a name that was already lower case, such as `@println` or `@rand01`, did not. The old names are no longer defined, so a call to one is `Undefined variable '@strConcat'.` The entries below this one keep the names that were current when they were written
   - A unit test checks that every native name is lower case words joined by single underscores
   - The VS Code hover files and snippets use the new names
-
 - VS Code extension: the names in a pattern are highlighted as variables, as in `let [a, b, ..] = list;` and `let (a, (b, _)) = nested;`. The fields in `Point { x, y }` are highlighted as properties in struct literals and struct patterns, whether written as a shorthand or with a value, including the last field of a literal that spans several lines and has no trailing comma. A `_` in a pattern has its own scope, `variable.language.wildcard`
 - `_` in a pattern takes a value without declaring a variable: `let (_, b) = pair;`, `let Point { x, y: _ } = point;` and `let [_, last] = scores;`. It can appear any number of times in one pattern and in nested patterns. A struct pattern still has to list every field, and a private field taken by `_` is still an error. Outside a pattern `_` is an ordinary name, so `let _ = 5;` still declares a variable. Before this, `_` in a pattern declared a variable called `_`, and a second one was an `Already declared in this scope.` error
   - One new AST node, `NODE_PATTERN_WILDCARD` (46)

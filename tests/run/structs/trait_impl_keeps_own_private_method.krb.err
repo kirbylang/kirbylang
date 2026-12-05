@@ -17,7 +17,7 @@
 0012    | OP_CONSTANT         7 '4'
 0014    | OP_CONSTANT         8 '5'
 0016    | OP_INVOKE        (6 args)    2 'from_parts'
-0019    | OP_INVOKE        (0 args)    9 'Display.toString'
+0019    | OP_INVOKE        (0 args)    9 'Display.to_string'
 0022    | OP_CALL             1
 0024    | OP_POP
 0025   18 OP_NIL

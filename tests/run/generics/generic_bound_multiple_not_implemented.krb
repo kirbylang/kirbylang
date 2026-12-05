@@ -3,10 +3,10 @@ struct Money {
 }
 
 impl Display for Money {
-  fun toString(self): string = $"${self.cents}";
+  fun to_string(self): string = $"${self.cents}";
 }
 
-fun describe[T: Display + Eq](a: T, b: T): string = a.toString();
+fun describe[T: Display + Eq](a: T, b: T): string = a.to_string();
 
 fun main(): unit {
   @println(describe(Money { cents: 5 }, Money { cents: 5 }));

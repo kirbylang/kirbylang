@@ -11,7 +11,7 @@ impl Scale for Box {
 }
 
 impl Display for Box {
-    fun toString(self): string = "Box";
+    fun to_string(self): string = "Box";
 }
 
 fun trace(label: string, value: i64): i64 {
@@ -29,7 +29,7 @@ fun twice[T: Scale](x: T): i64 = Scale.scale(x, Scale.scale(x, 1));
 fun main(): unit {
     let b = Box { n: 2 };
     @println(Scale.scale(b, Scale.scale(b, 3)));
-    @println(Display.toString(b).len());
+    @println(Display.to_string(b).len());
     @println(twice(b));
     @println(Scale.scale(makeBox(5), trace("argument", 2)));
 }

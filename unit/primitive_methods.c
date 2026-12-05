@@ -475,7 +475,7 @@ static void test_only_the_stdlib_implements_builtin_traits(void) {
 
   for (int i = 0; i < kindCount; i++) {
     char *program = format("impl Display for %1$s {\n"
-                           "  fun toString(self): string = \"x\";\n"
+                           "  fun to_string(self): string = \"x\";\n"
                            "}",
                            kinds[i].type, kinds[i].value);
     char *errors = errorsOf(program, false);

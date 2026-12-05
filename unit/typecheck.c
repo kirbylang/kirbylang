@@ -1323,22 +1323,22 @@ static void test_program_trait_basic_impl_and_call(void) {
                             "  pub var x: f64;\n"
                             "}\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "}\n"
                             "var p = Point { x: 1 };\n"
-                            "@println(p.toString());\n");
+                            "@println(p.to_string());\n");
   assert(ok);
 }
 
 static void test_program_trait_missing_method_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("trait MyDisplay {\n"
-                            "  fun toString(self): string;\n"
+                            "  fun to_string(self): string;\n"
                             "  fun debug(self): string;\n"
                             "}\n"
                             "struct Point { pub var x: f64; }\n"
                             "impl MyDisplay for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "}\n");
   assert(!ok);
 }
@@ -1347,7 +1347,7 @@ static void test_program_trait_extra_method_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "  pub fun extra(self): f64 = self.x;\n"
                             "}\n");
   assert(!ok);
@@ -1357,7 +1357,7 @@ static void test_program_trait_wrong_signature_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): f64 = self.x;\n"
+                            "  pub fun to_string(self): f64 = self.x;\n"
                             "}\n");
   assert(!ok);
 }
@@ -1366,10 +1366,10 @@ static void test_program_trait_coherence_duplicate_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"a\";\n"
+                            "  pub fun to_string(self): string = \"a\";\n"
                             "}\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"b\";\n"
+                            "  pub fun to_string(self): string = \"b\";\n"
                             "}\n");
   assert(!ok);
 }
@@ -1405,7 +1405,7 @@ static void test_program_trait_unknown_trait_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl NotATrait for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "}\n");
   assert(!ok);
 }
@@ -1537,12 +1537,12 @@ static void test_program_trait_alongside_plain_impl(void) {
       "  pub fun increment(self): unit { self.count = self.count + 1; }\n"
       "}\n"
       "impl Display for Counter {\n"
-      "  pub fun toString(self): string = \"Counter\";\n"
+      "  pub fun to_string(self): string = \"Counter\";\n"
       "}\n"
       "var c = Counter { count: 0 };\n"
       "c.increment();\n"
       "@println(c.count);\n"
-      "@println(c.toString());\n");
+      "@println(c.to_string());\n");
   assert(ok);
 }
 
@@ -1550,10 +1550,10 @@ static void test_program_trait_method_without_pub_is_callable(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  fun toString(self): string = \"Point\";\n"
+                            "  fun to_string(self): string = \"Point\";\n"
                             "}\n"
                             "var p = Point { x: 1 };\n"
-                            "@println(p.toString());\n");
+                            "@println(p.to_string());\n");
   assert(ok);
 }
 

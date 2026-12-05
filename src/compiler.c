@@ -849,7 +849,7 @@ static void compileNativeCall(const char *name, AstNode *arg) {
  * the stack.
  *
  * Conversions differ in shape: a native call wraps the value, but
- * Display's toString() is called on the value after it's compiled.
+ * Display's to_string() is called on the value after it's compiled.
  */
 static void compileToString(AstNode *expr, StringConversion conversion) {
   switch (conversion) {
@@ -1123,9 +1123,9 @@ static void compileTraitOperator(BinaryNode *b) {
 }
 
 // Replaces the value on top of the stack with the string its Display impl's
-// toString() returns.
+// to_string() returns.
 static void emitDisplayToString(void) {
-  emitBytes(OP_INVOKE, traitMethodConstant("Display", 7, "toString", 8));
+  emitBytes(OP_INVOKE, traitMethodConstant("Display", 7, "to_string", 9));
   emitByte(0);
 }
 

@@ -20,5 +20,5 @@ fun main(): unit {
     // With nothing to take a type from, the number is an i64
     let y: i64 = 5.max(6);
     @println(y);
-    @println(5.toString());
+    @println(5.to_string());
 }

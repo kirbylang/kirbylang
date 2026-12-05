@@ -5,14 +5,14 @@ struct Box {
 impl Box {
     pub fun new(value: f64): Self = Self { value: value };
 
-    pub fun toString(self): f64 = self.value;
+    pub fun to_string(self): f64 = self.value;
 }
 
 impl Display for Box {
-    fun toString(self): string = "Hello World";
+    fun to_string(self): string = "Hello World";
 }
 
 fun main(): unit { let box = Box.new(100);
-var n: f64 = box.toString();
+var n: f64 = box.to_string();
 
 @println(n); }

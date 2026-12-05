@@ -16,8 +16,8 @@
 0027    | OP_FIELD           11 'cents' public mutable
 0031    3 OP_POP
 0032    5 OP_GET_GLOBAL      10 'Money'
-0034    6 OP_CLOSURE         13 <fn toString>
-0036    | OP_TRAIT_METHOD    12 'toString'   14 'Display.toString'
+0034    6 OP_CLOSURE         13 <fn to_string>
+0036    | OP_TRAIT_METHOD    12 'to_string'   14 'Display.to_string'
 0039    7 OP_POP
 0040    9 OP_GET_GLOBAL      10 'Money'
 0042   10 OP_CLOSURE         16 <fn equals>
@@ -31,7 +31,7 @@
 0057    | OP_RETURN
 == show ==
 0000   17 OP_GET_LOCAL        1
-0002    | OP_INVOKE        (0 args)    0 'Display.toString'
+0002    | OP_INVOKE        (0 args)    0 'Display.to_string'
 0005    | OP_RETURN
 == showTwice ==
 0000   19 OP_GET_GLOBAL       0 '@str_concat'
@@ -81,7 +81,7 @@
 0041    | OP_POP
 0042   28 OP_NIL
 0043    | OP_RETURN
-== toString ==
+== to_string ==
 0000    6 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_GET_GLOBAL       1 '@number_to_string'
 0004    | OP_GET_LOCAL        0

@@ -9,7 +9,7 @@ impl Counter {
 }
 
 impl Display for Counter {
-    pub fun toString(self): string = "Counter";
+    pub fun to_string(self): string = "Counter";
 }
 
 var c = Counter { count: 0 };
@@ -17,4 +17,4 @@ fun main(): unit { c.increment();
 c.increment();
 
 @println(c.count);
-@println(c.toString()); }
+@println(c.to_string()); }

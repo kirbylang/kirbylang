@@ -18,7 +18,7 @@ impl Default for StringBuilder {
 }
 
 impl Display for StringBuilder {
-    pub fun toString(self): string = self.string;
+    pub fun to_string(self): string = self.string;
 }
 
 fun main(): unit { var builder = StringBuilder.default()
@@ -26,4 +26,4 @@ fun main(): unit { var builder = StringBuilder.default()
     .add(" ")
     .add("World");
 
-@println(builder.toString()); }
+@println(builder.to_string()); }

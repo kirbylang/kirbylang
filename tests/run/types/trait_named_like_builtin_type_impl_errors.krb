@@ -8,7 +8,7 @@ struct Invoice {
 
 // The trait above was rejected, so there is no trait to implement
 impl string for Invoice {
-    fun format(self): string = self.total.toString();
+    fun format(self): string = self.total.to_string();
 }
 
 fun main(): unit {}

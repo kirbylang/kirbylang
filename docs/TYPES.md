@@ -221,7 +221,7 @@ enum Color {
 }
 
 impl Display for Color {
-    fun toString(self): string = if (self == Color::Red) "red" else "green";
+    fun to_string(self): string = if (self == Color::Red) "red" else "green";
 }
 
 fun main(): unit {
@@ -412,11 +412,11 @@ These types can also implement traits:
 
 ```
 impl Display for string {
-    fun toString(self): string = self;
+    fun to_string(self): string = self;
 }
 ```
 
-`"abc".toString()` is a plain call of the function `string.Display.toString`.
+`"abc".to_string()` is a plain call of the function `string.Display.to_string`.
 The impl must give every method the trait asks for, with the trait's signature,
 and a type implements a trait once. A trait with a supertrait needs an impl of
 the supertrait too. A method of the type itself wins over a trait method of the
@@ -488,11 +488,11 @@ A method declares its own parameters after its name, as in
 the receiver's type. `impl[T] [T]` and `impl[T, const N] [T; N]` are separate,
 so the same method name can be in both.
 
-A list gets `len`, `isEmpty`, `push`, `pop`, `insert`, `remove`, `clear`,
+A list gets `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`,
 `contains`, `copy`, `reverse`, `slice` and `concat`. An array gets `len`,
-`contains`, `copy`, `reverse`, `slice`, `concat` and `toList`. Each calls the
+`contains`, `copy`, `reverse`, `slice`, `concat` and `to_list`. Each calls the
 native function of the same name. The ones that return a list (`slice`,
-`concat`, `toList` of an array) return a list and not an array.
+`concat`, `to_list` of an array) return a list and not an array.
 
 Only the standard library can write these blocks, even for a trait you declare,
 and a user file gets `You can't write an impl for a list or array in user
@@ -529,7 +529,7 @@ fun main(): unit {
 #### Calling A Trait's Method By Name
 
 When a type has a method of its own with the same name as a trait's method, the
-type's own method wins, so `point.toString()` calls it. `Trait.method(value)`
+type's own method wins, so `point.to_string()` calls it. `Trait.method(value)`
 calls the trait's version instead:
 
 ```
@@ -539,24 +539,24 @@ struct Point {
 }
 
 impl Point {
-    pub fun toString(self): string = "own";
+    pub fun to_string(self): string = "own";
 }
 
 impl Display for Point {
-    fun toString(self): string = "trait";
+    fun to_string(self): string = "trait";
 }
 
 fun main(): unit {
     let p = Point { x: 1, y: 2 };
 
-    @println(p.toString());           // own
-    @println(Display.toString(p));    // trait
+    @println(p.to_string());           // own
+    @println(Display.to_string(p));    // trait
 }
 ```
 
 The value is the first argument, and the others follow it, so
 `Scale.scale(a, 3)` is the trait's `scale` called on `a` with `3`. It works for
-a struct, for a primitive that implements the trait (`Display.toString(7)`), and
+a struct, for a primitive that implements the trait (`Display.to_string(7)`), and
 for a value of a type parameter whose bound includes the trait. It is an error
 when the value's type doesn't implement the trait (`i64 doesn't implement
 Greet.`), when the trait has no such method, and for a static method of the
@@ -564,13 +564,13 @@ trait, which is called on a type. A method named through its trait has to be
 called, so `let f = Greet.hello;` is an error.
 
 Code that is written for a trait always runs the trait's version. A call
-through a type parameter's bound (`x.toString()` with `T: Display`), an
+through a type parameter's bound (`x.to_string()` with `T: Display`), an
 operator (`a + b` runs `Add`'s `add`, `==` runs `Eq`'s `equals`) and printing
-(`@println(point)` and `$"{point}"` run `Display`'s `toString`) all do, even
+(`@println(point)` and `$"{point}"` run `Display`'s `to_string`) all do, even
 when the type has its own method with the same name. At run time a struct keeps
-each trait method under the trait's name, such as `Display.toString`, and these
+each trait method under the trait's name, such as `Display.to_string`, and these
 calls use it. The method is also stored under its plain name, unless the type has
-its own method of that name, so `p.toString()` above runs the type's own method
+its own method of that name, so `p.to_string()` above runs the type's own method
 no matter which impl was loaded first.
 
 #### Builtin traits
@@ -633,7 +633,7 @@ fun main(): unit {
 
 ```
 trait Display {
-    fun toString(self): string;
+    fun to_string(self): string;
 }
 ```
 
@@ -643,13 +643,13 @@ struct Box {
 }
 
 impl Display for Box {
-    fun toString(self): string = @number_to_string(self.value);
+    fun to_string(self): string = @number_to_string(self.value);
 }
 
 fun main(): unit {
     let box = Box { value: 123 };
 
-    box.toString(); // "123"
+    box.to_string(); // "123"
 }
 ```
 

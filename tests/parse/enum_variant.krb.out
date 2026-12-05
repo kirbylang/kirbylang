@@ -1,1 +1,1 @@
-(fun main () : unit (block (let red Color::Red) (let same (== Color::Red Self::Red)) (call (get Color::Red toString))))
+(fun main () : unit (block (let red Color::Red) (let same (== Color::Red Self::Red)) (call (get Color::Red to_string))))

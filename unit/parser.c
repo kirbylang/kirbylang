@@ -167,17 +167,17 @@ static void test_the_stdlib_can_impl_lists_and_arrays(void) {
   expectStdlibAst("impl[T] [T] { pub fun first(self): T = self[0]; }",
                   "(impl[T] [T] (pub-method first))\n");
   expectStdlibAst(
-      "impl[T] Display for [T] { fun toString(self): string = \"\"; }",
-      "(impl[T] Display for [T] (pub-method toString))\n");
+      "impl[T] Display for [T] { fun to_string(self): string = \"\"; }",
+      "(impl[T] Display for [T] (pub-method to_string))\n");
   expectStdlibAst(
       "impl[T, const N] [T; N] { pub fun first(self): T = self[0]; }",
       "(impl[T const N] [T; N] (pub-method first))\n");
   expectStdlibAst("impl[T] [T; _] { pub fun first(self): T = self[0]; }",
                   "(impl[T] [T; _] (pub-method first))\n");
-  expectStdlibAst("impl[const N, T] Display for [T; N] { fun toString(self): "
+  expectStdlibAst("impl[const N, T] Display for [T; N] { fun to_string(self): "
                   "string = \"\"; }",
                   "(impl[const N T] Display for [T; N] (pub-method "
-                  "toString))\n");
+                  "to_string))\n");
 
   // A number is read, and the checker rejects it
   expectStdlibAst("impl[T] [T; 3] { pub fun first(self): T = self[0]; }",
@@ -326,11 +326,11 @@ static void test_user_code_can_not_impl_a_list_or_array(void) {
 }
 
 static void test_user_code_can_impl_structs(void) {
-  ParseResult result =
-      parseText("struct Box { pub var value: i64; }\n"
-                "impl Box { pub fun get(self): i64 = self.value; }\n"
-                "impl Display for Box { fun toString(self): string = \"\"; }\n",
-                false);
+  ParseResult result = parseText(
+      "struct Box { pub var value: i64; }\n"
+      "impl Box { pub fun get(self): i64 = self.value; }\n"
+      "impl Display for Box { fun to_string(self): string = \"\"; }\n",
+      false);
   assert(!result.hadError);
   assert(strcmp(result.errors, "") == 0);
   freeResult(&result);
@@ -529,12 +529,12 @@ int main(void) {
       "(fun first[T U] (a : T b : U) : T a)\n"
       "(fun main () : unit (block (call @println (call first 1 \"two\"))))\n");
 
-  assert_ast(
-      "../tests/run/types/trait_basic.krb",
-      "(struct Point (pub-field x : f64) (pub-field y : f64))\n"
-      "(impl Display for Point (pub-method toString))\n"
-      "(var p (struct-init Point (field x 1) (field y 2)))\n"
-      "(fun main () : unit (block (call @println (call (get p toString)))))\n");
+  assert_ast("../tests/run/types/trait_basic.krb",
+             "(struct Point (pub-field x : f64) (pub-field y : f64))\n"
+             "(impl Display for Point (pub-method to_string))\n"
+             "(var p (struct-init Point (field x 1) (field y 2)))\n"
+             "(fun main () : unit (block (call @println (call (get p "
+             "to_string)))))\n");
 
   assert_ast("../tests/run/types/trait_supertrait.krb",
              "(trait MyEq (method equals (self other : Self) : bool))\n"

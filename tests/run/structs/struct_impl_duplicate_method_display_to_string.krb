@@ -1,11 +1,11 @@
 struct Struct {}
 
 impl Display for Struct {
-    fun toString(self): string = "Struct";
+    fun to_string(self): string = "Struct";
 }
 
 impl Struct {
-    pub fun toString(self): string = "Struct!";
+    pub fun to_string(self): string = "Struct!";
 }
 
 fun main(): unit {}

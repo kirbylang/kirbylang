@@ -1,7 +1,7 @@
 fun main(): unit {
   let a = true;
-  @println(a.toString());
-  @println(false.toString());
+  @println(a.to_string());
+  @println(false.to_string());
   @println(a.equals(true));
   @println(a.equals(false));
 }
