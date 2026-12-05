@@ -1,4 +1,4 @@
 let xs: [string] = [];
-fun main(): unit { @listPush(xs, "a");
+fun main(): unit { @list_push(xs, "a");
 @println(xs);
 @println(@typeof(xs)); }

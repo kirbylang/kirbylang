@@ -2,18 +2,18 @@
 
 Kirby has several builtin functions (native functions) available.
 
-Builtin functions are prefixed, which makes them easy to tell apart from user functions. e.g. `@strLen`, `@getenv`
+Builtin functions are prefixed, which makes them easy to tell apart from user functions. e.g. `@str_len`, `@getenv`
 
 This also makes `@` a reserved character in identifiers.
 
 Many of these are also [methods](./standard-library.md#methods-on-primitive-types),
-such as `list.push(item)` for `@listPush(list, item)`.
+such as `list.push(item)` for `@list_push(list, item)`.
 
 ## Lists
 
 These work on lists `[T]` of any item type.
 
-### `@listClear`
+### `@list_clear`
 
 Clears all values from a list.
 
@@ -21,13 +21,13 @@ Clears all values from a list.
 fun main(): unit {
     var list: [i64] = [1, 2, 3];
 
-    @listClear(list);
+    @list_clear(list);
 
     @println(list); // []
 }
 ```
 
-### `@listConcat`
+### `@list_concat`
 
 Concatenates two lists into a new list.
 
@@ -35,7 +35,7 @@ Concatenates two lists into a new list.
 fun main(): unit {
     var a: [i64] = [1, 2, 3];
     var b: [i64] = [4, 5, 6];
-    var c = @listConcat(a, b);
+    var c = @list_concat(a, b);
 
     @println(a); // [1, 2, 3]
     @println(b); // [4, 5, 6]
@@ -43,7 +43,7 @@ fun main(): unit {
 }
 ```
 
-### `@listContains`
+### `@list_contains`
 
 Returns if a list contains a value.
 
@@ -51,12 +51,12 @@ Returns if a list contains a value.
 fun main(): unit {
     var list: [i64] = [1, 2, 3];
 
-    @println(@listContains(list, 2)); // true
-    @println(@listContains(list, 99)); // false
+    @println(@list_contains(list, 2)); // true
+    @println(@list_contains(list, 99)); // false
 }
 ```
 
-### `@listCopy`
+### `@list_copy`
 
 Copy a list to a new list.
 
@@ -64,7 +64,7 @@ Copy a list to a new list.
 fun main(): unit {
     var a: [i64] = [1, 2, 3];
     var b = a;
-    var c = @listCopy(a);
+    var c = @list_copy(a);
 
     a[0] = 100;
 
@@ -74,7 +74,7 @@ fun main(): unit {
 }
 ```
 
-### `@listEqual`
+### `@list_equal`
 
 Shallow compares two lists' values for equality.
 
@@ -82,34 +82,34 @@ Shallow compares two lists' values for equality.
 fun main(): unit {
     var a: [i64] = [1, 2, 3];
     var b = a;
-    var c = @listCopy(a);
+    var c = @list_copy(a);
 
-    @println(@listEqual(a, b)); // true
-    @println(@listEqual(b, c)); // true
-    @println(@listEqual(a, c)); // true
+    @println(@list_equal(a, b)); // true
+    @println(@list_equal(b, c)); // true
+    @println(@list_equal(a, c)); // true
 
     c[0] = 100;
 
-    @println(@listEqual(a, c)); // false
+    @println(@list_equal(a, c)); // false
 }
 ```
 
-### `@listIndexOf`
+### `@list_index_of`
 
 Return index of value if it's found in the list.
 
 ```kirby
 let values: [string] = ["Hello", "World"];
 
-@println(@listIndexOf(values, "World"));     //  1
-@println(@listIndexOf(values, "Not Found")); // -1
+@println(@list_index_of(values, "World"));     //  1
+@println(@list_index_of(values, "Not Found")); // -1
 ```
 
 ## Reference
 
-https://kirbylang.github.io/kirbylang/reference/builtin-functions.html#listindexof
+https://kirbylang.github.io/kirbylang/reference/builtin-functions.html#list_index_of
 
-### `@listInsert`
+### `@list_insert`
 
 Insert a value into a list at a specific index.
 
@@ -117,36 +117,36 @@ Insert a value into a list at a specific index.
 fun main(): unit {
     var list: [string] = [];
 
-    @listInsert(list, 0, "Hello");
-    @listInsert(list, 1, "World");
+    @list_insert(list, 0, "Hello");
+    @list_insert(list, 1, "World");
 
     @println(list); // [Hello, World]
 }
 ```
 
-### `@listIsEmpty`
+### `@list_is_empty`
 
 Returns if a list is empty or not.
 
 ```kirby
 fun main(): unit {
-    @println(@listIsEmpty([])); // true
-    @println(@listIsEmpty([1, 2, 3])); // false
+    @println(@list_is_empty([])); // true
+    @println(@list_is_empty([1, 2, 3])); // false
 }
 ```
 
-### `@listLen`
+### `@list_len`
 
 Get the number of elements in a list, as an `i64`.
 
 ```kirby
 fun main(): unit {
-    @println(@listLen([1, 2, 3])); // 3
-    @println(@listLen([])); // 0
+    @println(@list_len([1, 2, 3])); // 3
+    @println(@list_len([])); // 0
 }
 ```
 
-### `@listJoin`
+### `@list_join`
 
 Concatenates every element of a list into one string, separated by a separator string. Every element must already be a string.
 
@@ -154,27 +154,27 @@ Concatenates every element of a list into one string, separated by a separator s
 fun main(): unit {
     var parts: [string] = ["kirby", "is", "a", "language"];
 
-    @println(@listJoin(parts, " ")); // kirby is a language
-    @println(@listJoin(parts, ", ")); // kirby, is, a, language
-    @println(@listJoin(parts, "")); // kirbyisalanguage
+    @println(@list_join(parts, " ")); // kirby is a language
+    @println(@list_join(parts, ", ")); // kirby, is, a, language
+    @println(@list_join(parts, "")); // kirbyisalanguage
 }
 ```
 
-### `@listPop`
+### `@list_pop`
 
 Remove and return the last value in a list. It is an error if the list is empty.
 
 ```kirby
 fun main(): unit {
     var list: [string] = ["Hello", "World"];
-    var poppedValue = @listPop(list);
+    var popped_value = @list_pop(list);
 
     @println(list); // [Hello]
-    @println(poppedValue); // World
+    @println(popped_value); // World
 }
 ```
 
-### `@listPush`
+### `@list_push`
 
 Push a value onto the end of a list.
 
@@ -182,49 +182,49 @@ Push a value onto the end of a list.
 fun main(): unit {
     var list: [string] = [];
 
-    @listPush(list, "Hello");
-    @listPush(list, "World");
+    @list_push(list, "Hello");
+    @list_push(list, "World");
 
     @println(list); // [Hello, World]
 }
 ```
 
-### `@listRemove`
+### `@list_remove`
 
 Remove and return the value at a specific index. It is an error if the index is outside the list.
 
 ```kirby
 fun main(): unit {
     var list: [i64] = [1, 2, 3];
-    var removed = @listRemove(list, 0);
+    var removed = @list_remove(list, 0);
 
     @println(list); // [2, 3]
     @println(removed); // 1
 }
 ```
 
-### `@listReverse`
+### `@list_reverse`
 
 Get a new list with the items in the opposite order. The original list isn't changed.
 
 ```kirby
 fun main(): unit {
     var list: [i64] = [1, 2, 3];
-    let reversed = @listReverse(list);
+    let reversed = @list_reverse(list);
 
     @println(reversed); // [3, 2, 1]
     @println(list); // [1, 2, 3]
 }
 ```
 
-### `@listSlice`
+### `@list_slice`
 
 Copy the items from `start` up to, but not including, `end` into a new list. Positions count from `0`, and `start` can't be after `end`. When they are equal, the result is empty.
 
 ```kirby
 fun main(): unit {
     var list: [i64] = [10, 20, 30, 40, 50];
-    var slice = @listSlice(list, 1, 4);
+    var slice = @list_slice(list, 1, 4);
 
     @println(slice); // [20, 30, 40]
 }
@@ -236,18 +236,18 @@ These work on fixed size arrays such as `[i64; 3]`, of any length. Their
 declarations in the standard library take the length as a `const` parameter:
 
 ```
-native fun @arrCopy[T, const N](array: [T; N]): [T; N];
-native fun @arrEqual[T, const N](a: [T; N], b: [T; N]): bool;
-native fun @arrConcat[T, const N, const M](a: [T; N], b: [T; M]): [T];
+native fun @arr_copy[T, const N](array: [T; N]): [T; N];
+native fun @arr_equal[T, const N](a: [T; N], b: [T; N]): bool;
+native fun @arr_concat[T, const N, const M](a: [T; N], b: [T; M]): [T];
 ```
 
-So `@arrCopy` gives back an array of the same length, `@arrEqual` needs two arrays
-of one length, and `@arrConcat` takes any two lengths. Only the standard library
+So `@arr_copy` gives back an array of the same length, `@arr_equal` needs two arrays
+of one length, and `@arr_concat` takes any two lengths. Only the standard library
 can declare `const` parameters.
 
-An array can't change length, so there are no push or pop functions. Use the `@list` functions on a list `[i64]`, and `@arrToList` to turn an array into a list.
+An array can't change length, so there are no push or pop functions. Use the `@list` functions on a list `[i64]`, and `@arr_to_list` to turn an array into a list.
 
-### `@arrLen`
+### `@arr_len`
 
 Get the number of elements in an array, as an `i64`. The length is part of the array's type, so it is known when the program is compiled.
 
@@ -255,11 +255,11 @@ Get the number of elements in an array, as an `i64`. The length is part of the a
 fun main(): unit {
     let a = [1, 2, 3];
 
-    @println(@arrLen(a)); // 3
+    @println(@arr_len(a)); // 3
 }
 ```
 
-### `@arrContains`
+### `@arr_contains`
 
 Returns if an array contains a value.
 
@@ -267,12 +267,12 @@ Returns if an array contains a value.
 fun main(): unit {
     let a = [1, 2, 3];
 
-    @println(@arrContains(a, 2)); // true
-    @println(@arrContains(a, 99)); // false
+    @println(@arr_contains(a, 2)); // true
+    @println(@arr_contains(a, 99)); // false
 }
 ```
 
-### `@arrEqual`
+### `@arr_equal`
 
 Shallow compares two arrays' values for equality. Both arrays must have the same length and item type.
 
@@ -281,18 +281,18 @@ fun main(): unit {
     let a = [1, 2, 3];
     let b = [1, 2, 3];
 
-    @println(@arrEqual(a, b)); // true
+    @println(@arr_equal(a, b)); // true
 }
 ```
 
-### `@arrCopy`
+### `@arr_copy`
 
 Copy an array to a new array of the same length.
 
 ```kirby
 fun main(): unit {
     let a = [1, 2, 3];
-    let b = @arrCopy(a);
+    let b = @arr_copy(a);
 
     b[0] = 100;
 
@@ -301,7 +301,7 @@ fun main(): unit {
 }
 ```
 
-### `@arrReverse`
+### `@arr_reverse`
 
 Returns a new array with the items of an array in reverse order, with the same length.
 
@@ -309,11 +309,11 @@ Returns a new array with the items of an array in reverse order, with the same l
 fun main(): unit {
     let a = [1, 2, 3];
 
-    @println(@arrReverse(a)); // [3, 2, 1]
+    @println(@arr_reverse(a)); // [3, 2, 1]
 }
 ```
 
-### `@arrJoin`
+### `@arr_join`
 
 Concatenates every element of an array of strings into one string, separated by a separator string.
 
@@ -321,24 +321,24 @@ Concatenates every element of an array of strings into one string, separated by 
 fun main(): unit {
     let parts = ["kirby", "is", "a", "language"];
 
-    @println(@arrJoin(parts, " ")); // kirby is a language
+    @println(@arr_join(parts, " ")); // kirby is a language
 }
 ```
 
-### `@arrSlice`
+### `@arr_slice`
 
 Copies the items from a start index up to an end index of an array into a new list. The result is a list because its length isn't known when the program is compiled. Positions count from `0`, and `start` can't be after `end`. When they are equal, the result is empty.
 
 ```kirby
 fun main(): unit {
     let a = [10, 20, 30, 40, 50];
-    let slice = @arrSlice(a, 1, 4);
+    let slice = @arr_slice(a, 1, 4);
 
     @println(slice); // [20, 30, 40]
 }
 ```
 
-### `@arrConcat`
+### `@arr_concat`
 
 Concatenates two arrays into a new list. The result is a list because its length isn't known when the program is compiled.
 
@@ -347,20 +347,20 @@ fun main(): unit {
     let a = [1, 2, 3];
     let b = [4, 5, 6];
 
-    @println(@arrConcat(a, b)); // [1, 2, 3, 4, 5, 6]
+    @println(@arr_concat(a, b)); // [1, 2, 3, 4, 5, 6]
 }
 ```
 
-### `@arrToList`
+### `@arr_to_list`
 
 Copies an array to a new list, which can grow and shrink.
 
 ```kirby
 fun main(): unit {
     let a = [1, 2, 3];
-    let list = @arrToList(a);
+    let list = @arr_to_list(a);
 
-    @listPush(list, 4);
+    @list_push(list, 4);
 
     @println(list); // [1, 2, 3, 4]
 }
@@ -465,7 +465,7 @@ fun main(): unit {
 
 #### `@print`
 
-Write a value to stdout without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout without a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -476,7 +476,7 @@ fun main(): unit {
 
 #### `@println`
 
-Write a value to stdout, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stdout, followed by a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -489,7 +489,7 @@ fun main(): unit {
 
 #### `@eprint`
 
-Write a value to stderr without a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr without a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -499,7 +499,7 @@ fun main(): unit {
 
 #### `@eprintln`
 
-Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ```kirby
 fun main(): unit {
@@ -533,7 +533,7 @@ fun main(): unit {
 
 ### Files
 
-#### `@fileExists`
+#### `@file_exists`
 
 Returns if a file or path exists at a given path.
 
@@ -541,7 +541,7 @@ Returns if a file or path exists at a given path.
 fun main(): unit {
     let path = @prompt("File Path: ");
 
-    if (!@fileExists(path)) {
+    if (!@file_exists(path)) {
       @println("File doesn't exist '" + path + "'");
 
       @exit(1)
@@ -551,19 +551,19 @@ fun main(): unit {
 }
 ```
 
-#### `@readFileToString`
+#### `@read_file_to_string`
 
 Read the file at a path into a string.
 
 ```kirby
 fun main(): unit {
-    let text = @readFileToString("./path/to/file.txt");
+    let text = @read_file_to_string("./path/to/file.txt");
 
     @println(text);
 }
 ```
 
-#### `@writeStringToFile`
+#### `@write_string_to_file`
 
 Write a string to a file at a given path.
 
@@ -572,7 +572,7 @@ fun main(): unit {
     var path = @prompt("File: ");
     var text = @prompt("Text: ");
 
-    @writeStringToFile(path, text);
+    @write_string_to_file(path, text);
 }
 ```
 
@@ -688,37 +688,37 @@ fun main(): unit {
 
 ## Numbers
 
-### `@numberToString`
+### `@number_to_string`
 
 Convert a number of any type to a string.
 
 ```kirby
 fun main(): unit {
-    @println(@numberToString(123)); // 123
-    @println(@numberToString(255u8)); // 255
+    @println(@number_to_string(123)); // 123
+    @println(@number_to_string(255u8)); // 255
 }
 ```
 
-### `@parseFloat`
+### `@parse_float`
 
 Parse a number such as `1.5` or `-2` into an `f64`.
 
 ```kirby
 fun main(): unit {
-    @println(@parseFloat("1.5")); // 1.5
-    @println(@parseFloat("42")); // 42
-    @println(@parseFloat("2.5e-4")); // 0.00025
+    @println(@parse_float("1.5")); // 1.5
+    @println(@parse_float("42")); // 42
+    @println(@parse_float("2.5e-4")); // 0.00025
 }
 ```
 
-### `@parseInt`
+### `@parse_int`
 
 Parse a string of digits (with an optional sign `+` or `-`) into an `i64`.
 
 ```kirby
 fun main(): unit {
-    @println(@parseInt("123")); // 123
-    @println(@parseInt("-45")); // -45
+    @println(@parse_int("123")); // 123
+    @println(@parse_int("-45")); // -45
 }
 ```
 
@@ -744,197 +744,197 @@ fun main(): unit {
 }
 ```
 
-### `@randBetween`
+### `@rand_between`
 
 Get a random whole number from min to max, as an `i64`. Both `min` and `max` can be returned, and every number in the range is equally likely.
 
 ```kirby
 fun main(): unit {
-    @println(@randBetween(1, 10)); // for example, 3
+    @println(@rand_between(1, 10)); // for example, 3
 }
 ```
 
 ## Strings
 
-### `@boolToString`
+### `@bool_to_string`
 
 Convert a boolean to a string.
 
 ```kirby
 fun main(): unit {
-    @println(@boolToString(true)); // true
+    @println(@bool_to_string(true)); // true
 }
 ```
 
-### `@strContains`
+### `@str_contains`
 
 Returns if a string contains another string.
 
 ```kirby
 fun main(): unit {
-    @println(@strContains("hello world", "lo wo")); // true
-    @println(@strContains("hello", "xyz")); // false
+    @println(@str_contains("hello world", "lo wo")); // true
+    @println(@str_contains("hello", "xyz")); // false
 }
 ```
 
-### `@strEndsWith`
+### `@str_ends_with`
 
 Returns if a string ends with another string.
 
 ```kirby
 fun main(): unit {
-    @println(@strEndsWith("hello", "lo")); // true
-    @println(@strEndsWith("hello", "he")); // false
+    @println(@str_ends_with("hello", "lo")); // true
+    @println(@str_ends_with("hello", "he")); // false
 }
 ```
 
-### `@strIndexOf`
+### `@str_index_of`
 
 Get the position where a string first appears in another string, counting from 0, as an `i64`. Returns `-1` if it does not appear.
 
 ```kirby
 fun main(): unit {
-    @println(@strIndexOf("hello world", "world")); // 6
-    @println(@strIndexOf("hello", "xyz")); // -1
+    @println(@str_index_of("hello world", "world")); // 6
+    @println(@str_index_of("hello", "xyz")); // -1
 }
 ```
 
-### `@strToBytes`
+### `@str_to_bytes`
 
 Convert a string to a list of `u8` bytes, one element per byte, in order. The elements are `u8`, so bytes 128..255 are preserved.
 
 ```kirby
 fun main(): unit {
-    let bytes: [u8] = @strToBytes("AB");
+    let bytes: [u8] = @str_to_bytes("AB");
     @println(bytes[0]); // 65
     @println(bytes[1]); // 66
 }
 ```
 
-### `@strIsEmpty`
+### `@str_is_empty`
 
 Returns if a string's length is zero or not.
 
 ```kirby
 fun main(): unit {
-    @println(@strIsEmpty("")); // true
-    @println(@strIsEmpty("Hello World")); // false
+    @println(@str_is_empty("")); // true
+    @println(@str_is_empty("Hello World")); // false
 }
 ```
 
-### `@strLen`
+### `@str_len`
 
 Get the number of bytes in a string, as an `i64`.
 
 ```kirby
 fun main(): unit {
-    @println(@strLen("Hello, World!")); // 13
-    @println(@strLen("")); // 0
+    @println(@str_len("Hello, World!")); // 13
+    @println(@str_len("")); // 0
 }
 ```
 
-### `@strRepeat`
+### `@str_repeat`
 
 Repeat a string a number of times. The count must be a whole number, zero or more.
 
 ```kirby
 fun main(): unit {
-    @println(@strRepeat("ab", 3)); // ababab
-    @println(@strRepeat("ab", 0)); // (empty string)
+    @println(@str_repeat("ab", 3)); // ababab
+    @println(@str_repeat("ab", 0)); // (empty string)
 }
 ```
 
-### `@strReplace`
+### `@str_replace`
 
 Replace the first place a string appears in another string. Returns the string unchanged if it does not appear, or if the string to replace is empty.
 
 ```kirby
 fun main(): unit {
-    @println(@strReplace("a-b-c", "-", "+")); // a+b-c
+    @println(@str_replace("a-b-c", "-", "+")); // a+b-c
 }
 ```
 
-### `@strReplaceAll`
+### `@str_replace_all`
 
 Replace every place a string appears in another string. Returns the string unchanged if it does not appear, or if the string to replace is empty.
 
 ```kirby
 fun main(): unit {
-    @println(@strReplaceAll("a-b-c", "-", "+")); // a+b+c
+    @println(@str_replace_all("a-b-c", "-", "+")); // a+b+c
 }
 ```
 
-### `@strSlice`
+### `@str_slice`
 
 Get the part of a string from `start` up to, but not including, `end`. Both are whole positions from 0 to the length of the string. It is an error if either is outside the string, is not a whole number, or if `start` is after `end`.
 
 ```kirby
 fun main(): unit {
-    @println(@strSlice("hello world", 0, 5)); // hello
-    @println(@strSlice("hello world", 6, 11)); // world
+    @println(@str_slice("hello world", 0, 5)); // hello
+    @println(@str_slice("hello world", 6, 11)); // world
 }
 ```
 
-### `@strConcat`
+### `@str_concat`
 
 Concatenate a list of strings into one string. Every element must already be a string.
 
 ```kirby
 fun main(): unit {
-    @println(@strConcat(["Hello", ", ", "World"])); // Hello, World
-    @println(@strConcat([])); // an empty string
+    @println(@str_concat(["Hello", ", ", "World"])); // Hello, World
+    @println(@str_concat([])); // an empty string
 }
 ```
 
-### `@strSplit`
+### `@str_split`
 
 Split a string into a list of strings at each place the separator appears. An empty separator splits the string into single character strings.
 
 ```kirby
 fun main(): unit {
-    @println(@strSplit("a,b,c", ",")); // [a, b, c]
-    @println(@strSplit("abc", "")); // [a, b, c]
+    @println(@str_split("a,b,c", ",")); // [a, b, c]
+    @println(@str_split("abc", "")); // [a, b, c]
 }
 ```
 
-### `@strStartsWith`
+### `@str_starts_with`
 
 Returns if a string starts with another string.
 
 ```kirby
 fun main(): unit {
-    @println(@strStartsWith("hello", "he")); // true
-    @println(@strStartsWith("hello", "lo")); // false
+    @println(@str_starts_with("hello", "he")); // true
+    @println(@str_starts_with("hello", "lo")); // false
 }
 ```
 
-### `@strToLower`
+### `@str_to_lower`
 
 Change the letters `A` to `Z` in a string to lower case. Other characters are not changed.
 
 ```kirby
 fun main(): unit {
-    @println(@strToLower("Hello, World!")); // hello, world!
+    @println(@str_to_lower("Hello, World!")); // hello, world!
 }
 ```
 
-### `@strToUpper`
+### `@str_to_upper`
 
 Change the letters `a` to `z` in a string to upper case. Other characters are not changed.
 
 ```kirby
 fun main(): unit {
-    @println(@strToUpper("Hello, World!")); // HELLO, WORLD!
+    @println(@str_to_upper("Hello, World!")); // HELLO, WORLD!
 }
 ```
 
-### `@strTrim`
+### `@str_trim`
 
 Remove spaces, tabs, and newlines from both ends of a string.
 
 ```kirby
 fun main(): unit {
-    @println("[" + @strTrim("  hello  ") + "]"); // [hello]
+    @println("[" + @str_trim("  hello  ") + "]"); // [hello]
 }
 ```
 
@@ -946,9 +946,9 @@ Exit with an exit code.
 
 ```kirby
 fun main(): unit {
-    var exitCode = 1;
+    var exit_code = 1;
 
-    @exit(exitCode);
+    @exit(exit_code);
 }
 ```
 
@@ -968,9 +968,9 @@ A number held in a variable is checked while the program runs.
 
 ```kirby
 fun main(): unit {
-    let exitCode = -1;
+    let exit_code = -1;
 
-    @exit(exitCode); // function @exit expects argument 1 to be greater than or equal to 0 but got -1.
+    @exit(exit_code); // function @exit expects argument 1 to be greater than or equal to 0 but got -1.
 }
 ```
 
@@ -1018,7 +1018,7 @@ fun main(): unit {
 
 Returns whether a value is of the named type.
 
-The second argument is a name that `@typeof` returns, such as `"bool"`, `"string"`, `"i64"`, `"function"` or `"nil"`. There is no name that matches every number type, so use `@isNumber` for that.
+The second argument is a name that `@typeof` returns, such as `"bool"`, `"string"`, `"i64"`, `"function"` or `"nil"`. There is no name that matches every number type, so use `@is_number` for that.
 
 ```kirby
 fun main(): unit {
@@ -1028,19 +1028,19 @@ fun main(): unit {
 }
 ```
 
-### `@isBool`
+### `@is_bool`
 
 Returns if a value is a bool or not.
 
 ```kirby
 fun main(): unit {
-    @println(@isBool(false)); // true
+    @println(@is_bool(false)); // true
 
-    @println(@isBool(123)); // false
+    @println(@is_bool(123)); // false
 }
 ```
 
-### `@isFunction`
+### `@is_function`
 
 Returns if a value is a function or not.
 
@@ -1048,41 +1048,41 @@ Returns if a value is a function or not.
 fun sum(a: i64, b: i64): i64 = a + b;
 
 fun main(): unit {
-    @println(@isFunction(@ceil)); // true
-    @println(@isFunction(sum)); // true
-    @println(@isFunction(123)); // false
+    @println(@is_function(@ceil)); // true
+    @println(@is_function(sum)); // true
+    @println(@is_function(123)); // false
 }
 ```
 
-### `@isNil`
+### `@is_nil`
 
 Returns if a value is `nil` or not.
 
 ```kirby
 fun main(): unit {
-    @println(@isNil(nil)); // true
-    @println(@isNil(123)); // false
+    @println(@is_nil(nil)); // true
+    @println(@is_nil(123)); // false
 }
 ```
 
-### `@isNumber`
+### `@is_number`
 
 Returns if a value is a number or not.
 
 ```kirby
 fun main(): unit {
-    @println(@isNumber(123)); // true
-    @println(@isNumber("Hello World")); // false
+    @println(@is_number(123)); // true
+    @println(@is_number("Hello World")); // false
 }
 ```
 
-### `@isString`
+### `@is_string`
 
 Returns if a value is a string or not.
 
 ```kirby
 fun main(): unit {
-    @println(@isString("Hello World")); // true
-    @println(@isString(123)); // false
+    @println(@is_string("Hello World")); // true
+    @println(@is_string(123)); // false
 }
 ```

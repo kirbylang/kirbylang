@@ -3,7 +3,7 @@ struct Dog {
 }
 
 impl Display for Dog {
-  fun toString(self): string = $"Dog {self.name}";
+  fun to_string(self): string = $"Dog {self.name}";
 }
 
 fun announce[T: Display](x: T): unit {

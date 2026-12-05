@@ -10,20 +10,20 @@ fun main(): unit { @println(@exit);
 @println(@rand01);
 @println(@typeof(@rand01));
 
-@println(@randBetween);
-@println(@typeof(@randBetween));
+@println(@rand_between);
+@println(@typeof(@rand_between));
 
 @println(@ceil);
 @println(@typeof(@ceil));
 
-@println(@readFileToString);
-@println(@typeof(@readFileToString));
+@println(@read_file_to_string);
+@println(@typeof(@read_file_to_string));
 
-@println(@writeStringToFile);
-@println(@typeof(@writeStringToFile));
+@println(@write_string_to_file);
+@println(@typeof(@write_string_to_file));
 
-@println(@fileExists);
-@println(@typeof(@fileExists));
+@println(@file_exists);
+@println(@typeof(@file_exists));
 
 @println(@getenv);
 @println(@typeof(@getenv));
@@ -31,11 +31,11 @@ fun main(): unit { @println(@exit);
 @println(@setenv);
 @println(@typeof(@setenv));
 
-@println(@strLen);
-@println(@typeof(@strLen));
+@println(@str_len);
+@println(@typeof(@str_len));
 
-@println(@listLen);
-@println(@typeof(@listLen));
+@println(@list_len);
+@println(@typeof(@list_len));
 
 @println(@typeof);
 @println(@typeof(@typeof));
@@ -55,65 +55,65 @@ fun main(): unit { @println(@exit);
 @println(@stdin);
 @println(@typeof(@stdin));
 
-@println(@parseInt);
-@println(@typeof(@parseInt));
+@println(@parse_int);
+@println(@typeof(@parse_int));
 
-@println(@parseFloat);
-@println(@typeof(@parseFloat));
+@println(@parse_float);
+@println(@typeof(@parse_float));
 
-@println(@numberToString);
-@println(@typeof(@numberToString));
+@println(@number_to_string);
+@println(@typeof(@number_to_string));
 
-@println(@listPush);
-@println(@typeof(@listPush));
+@println(@list_push);
+@println(@typeof(@list_push));
 
-@println(@listPop);
-@println(@typeof(@listPop));
+@println(@list_pop);
+@println(@typeof(@list_pop));
 
-@println(@listInsert);
-@println(@typeof(@listInsert));
+@println(@list_insert);
+@println(@typeof(@list_insert));
 
-@println(@listRemove);
-@println(@typeof(@listRemove));
+@println(@list_remove);
+@println(@typeof(@list_remove));
 
-@println(@listCopy);
-@println(@typeof(@listCopy));
+@println(@list_copy);
+@println(@typeof(@list_copy));
 
-@println(@listIsEmpty);
-@println(@typeof(@listIsEmpty));
+@println(@list_is_empty);
+@println(@typeof(@list_is_empty));
 
-@println(@listEqual);
-@println(@typeof(@listEqual));
+@println(@list_equal);
+@println(@typeof(@list_equal));
 
-@println(@listSlice);
-@println(@typeof(@listSlice));
+@println(@list_slice);
+@println(@typeof(@list_slice));
 
-@println(@listConcat);
-@println(@typeof(@listConcat));
+@println(@list_concat);
+@println(@typeof(@list_concat));
 
-@println(@listReverse);
-@println(@typeof(@listReverse));
+@println(@list_reverse);
+@println(@typeof(@list_reverse));
 
 @println(@is);
 @println(@typeof(@is));
 
-@println(@isNumber);
-@println(@typeof(@isNumber));
+@println(@is_number);
+@println(@typeof(@is_number));
 
-@println(@isFunction);
-@println(@typeof(@isFunction));
+@println(@is_function);
+@println(@typeof(@is_function));
 
-@println(@isBool);
-@println(@typeof(@isBool));
+@println(@is_bool);
+@println(@typeof(@is_bool));
 
-@println(@isNil);
-@println(@typeof(@isNil));
+@println(@is_nil);
+@println(@typeof(@is_nil));
 
-@println(@isString);
-@println(@typeof(@isString));
+@println(@is_string);
+@println(@typeof(@is_string));
 
-@println(@strIsEmpty);
-@println(@typeof(@strIsEmpty));
+@println(@str_is_empty);
+@println(@typeof(@str_is_empty));
 
 @println(@assert);
 @println(@typeof(@assert));
@@ -145,38 +145,38 @@ fun main(): unit { @println(@exit);
 @println(@max);
 @println(@typeof(@max));
 
-@println(@strContains);
-@println(@typeof(@strContains));
+@println(@str_contains);
+@println(@typeof(@str_contains));
 
-@println(@strIndexOf);
-@println(@typeof(@strIndexOf));
+@println(@str_index_of);
+@println(@typeof(@str_index_of));
 
-@println(@strSlice);
-@println(@typeof(@strSlice));
+@println(@str_slice);
+@println(@typeof(@str_slice));
 
-@println(@strSplit);
-@println(@typeof(@strSplit));
+@println(@str_split);
+@println(@typeof(@str_split));
 
-@println(@strTrim);
-@println(@typeof(@strTrim));
+@println(@str_trim);
+@println(@typeof(@str_trim));
 
-@println(@strToUpper);
-@println(@typeof(@strToUpper));
+@println(@str_to_upper);
+@println(@typeof(@str_to_upper));
 
-@println(@strToLower);
-@println(@typeof(@strToLower));
+@println(@str_to_lower);
+@println(@typeof(@str_to_lower));
 
-@println(@strStartsWith);
-@println(@typeof(@strStartsWith));
+@println(@str_starts_with);
+@println(@typeof(@str_starts_with));
 
-@println(@strEndsWith);
-@println(@typeof(@strEndsWith));
+@println(@str_ends_with);
+@println(@typeof(@str_ends_with));
 
-@println(@strRepeat);
-@println(@typeof(@strRepeat));
+@println(@str_repeat);
+@println(@typeof(@str_repeat));
 
-@println(@strReplace);
-@println(@typeof(@strReplace));
+@println(@str_replace);
+@println(@typeof(@str_replace));
 
-@println(@strReplaceAll);
-@println(@typeof(@strReplaceAll)); }
+@println(@str_replace_all);
+@println(@typeof(@str_replace_all)); }

@@ -10,7 +10,7 @@
 0015    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'a'
-0002    3 OP_GET_GLOBAL       1 '@listCopy'
+0002    3 OP_GET_GLOBAL       1 '@list_copy'
 0004    | OP_GET_GLOBAL       0 'a'
 0006    | OP_CALL             1
 0008    5 OP_GET_GLOBAL       0 'a'

@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strConcat(["a"], ["b"])); }
+fun main(): unit { @println(@str_concat(["a"], ["b"])); }

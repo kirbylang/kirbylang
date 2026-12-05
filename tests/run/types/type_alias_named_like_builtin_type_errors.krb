@@ -12,6 +12,6 @@ fun main(): unit {
     // The population is too large for an i32
     let population: i64 = 8000000000;
     let city: string = "Lisbon";
-    let isCapital: bool = true;
+    let is_capital: bool = true;
     let latitude: f64 = 38.7;
 }

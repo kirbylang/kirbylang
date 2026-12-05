@@ -3,7 +3,7 @@ struct Money {
 }
 
 impl Display for Money {
-  fun toString(self): string = $"${self.cents}";
+  fun to_string(self): string = $"${self.cents}";
 }
 
 impl Eq for Money {

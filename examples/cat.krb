@@ -8,12 +8,12 @@ fun main(): unit {
 
   let path: string = @argv(1);
 
-  if (!@fileExists(path)) {
+  if (!@file_exists(path)) {
     @println($"File doesn't exist '{path}'");
     @exit(1);
   }
 
-  let fileText = @readFileToString(path);
+  let file_text = @read_file_to_string(path);
 
-  @println(fileText);
+  @println(file_text);
 }

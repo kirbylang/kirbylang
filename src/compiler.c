@@ -813,14 +813,14 @@ static void emitGetNative(const char *name) {
 }
 
 /**
- * Joining strings: `@strConcat([s1, s2, ...])`.
+ * Joining strings: `@str_concat([s1, s2, ...])`.
  *
  * Shared by string interpolation and `+` chains of strings. It copies each
  * string once, instead of copying a growing result for every string added.
  * Call emitNativeStrConcatStart, compile the strings, then call
  * emitNativeStrConcatEnd.
  */
-static void emitNativeStrConcatStart(void) { emitGetNative("@strConcat"); }
+static void emitNativeStrConcatStart(void) { emitGetNative("@str_concat"); }
 
 static void emitNativeStrConcatEnd(int count, int line) {
   assert(count <= UINT8_MAX);
@@ -837,7 +837,7 @@ static void emitNativeStrConcatEnd(int count, int line) {
  * the way the type checker chose.
  */
 
-// Calls a native with a single argument, e.g. `@numberToString(n)`
+// Calls a native with a single argument, e.g. `@number_to_string(n)`
 static void compileNativeCall(const char *name, AstNode *arg) {
   emitGetNative(name);
   compileExpr(arg);
@@ -849,7 +849,7 @@ static void compileNativeCall(const char *name, AstNode *arg) {
  * the stack.
  *
  * Conversions differ in shape: a native call wraps the value, but
- * Display's toString() is called on the value after it's compiled.
+ * Display's to_string() is called on the value after it's compiled.
  */
 static void compileToString(AstNode *expr, StringConversion conversion) {
   switch (conversion) {
@@ -861,10 +861,10 @@ static void compileToString(AstNode *expr, StringConversion conversion) {
     compileExpr(expr);
     break;
   case STRING_CONVERSION_NUMBER:
-    compileNativeCall("@numberToString", expr);
+    compileNativeCall("@number_to_string", expr);
     break;
   case STRING_CONVERSION_BOOL:
-    compileNativeCall("@boolToString", expr);
+    compileNativeCall("@bool_to_string", expr);
     break;
   case STRING_CONVERSION_DISPLAY:
     compileExpr(expr);
@@ -1123,9 +1123,9 @@ static void compileTraitOperator(BinaryNode *b) {
 }
 
 // Replaces the value on top of the stack with the string its Display impl's
-// toString() returns.
+// to_string() returns.
 static void emitDisplayToString(void) {
-  emitBytes(OP_INVOKE, traitMethodConstant("Display", 7, "toString", 8));
+  emitBytes(OP_INVOKE, traitMethodConstant("Display", 7, "to_string", 9));
   emitByte(0);
 }
 

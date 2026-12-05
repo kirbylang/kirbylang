@@ -9,14 +9,14 @@
 0013    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@arrJoin'
+0002    | OP_GET_GLOBAL       1 '@arr_join'
 0004    | OP_GET_GLOBAL       2 'parts'
 0006    | OP_CONSTANT         3 ' '
 0008    | OP_CALL             2
 0010    | OP_CALL             1
 0012    | OP_POP
 0013    3 OP_GET_GLOBAL       0 '@println'
-0015    | OP_GET_GLOBAL       1 '@arrJoin'
+0015    | OP_GET_GLOBAL       1 '@arr_join'
 0017    | OP_GET_GLOBAL       2 'parts'
 0019    | OP_CONSTANT         4 ''
 0021    | OP_CALL             2

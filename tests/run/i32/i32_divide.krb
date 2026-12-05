@@ -2,5 +2,5 @@ fun main(): unit { @println(7i32 / 2i32);
 let neg: i32 = (-10) as i32;
 @println(neg / 3i32);
 let min: i32 = (-2147483648) as i32;
-let negOne: i32 = (-1) as i32;
-@println(min % negOne); }
+let neg_one: i32 = (-1) as i32;
+@println(min % neg_one); }

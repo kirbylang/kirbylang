@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strToUpper()); }
+fun main(): unit { @println(@str_to_upper()); }

@@ -70,7 +70,7 @@ int main(void) {
   };
 
   assert_token_types(
-      "@strLen();", nativeRefExpected,
+      "@str_len();", nativeRefExpected,
       (int)(sizeof(nativeRefExpected) / sizeof(nativeRefExpected[0])));
 
   TokenType numberExpected[] = {

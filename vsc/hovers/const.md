@@ -4,6 +4,6 @@ Declare an array length as a parameter. Only the standard library can use `const
 
 ```kirby
 impl[T, const N] [T; N] {
-    pub fun copy(self): [T; N] = @arrCopy(self);
+    pub fun copy(self): [T; N] = @arr_copy(self);
 }
 ```

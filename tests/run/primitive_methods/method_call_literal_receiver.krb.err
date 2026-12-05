@@ -92,7 +92,7 @@
 0158    | OP_CALL             1
 0160    | OP_POP
 0161   23 OP_GET_GLOBAL       1 '@println'
-0163    | OP_GET_GLOBAL      18 'i64.Display.toString'
+0163    | OP_GET_GLOBAL      18 'i64.Display.to_string'
 0165    | OP_CONSTANT        16 '5'
 0167    | OP_CALL             1
 0169    | OP_CALL             1

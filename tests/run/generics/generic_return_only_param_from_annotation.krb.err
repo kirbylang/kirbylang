@@ -40,7 +40,7 @@
 0030    | OP_POP
 0031   22 OP_GET_GLOBAL       7 'empty'
 0033    | OP_CALL             0
-0035   23 OP_GET_GLOBAL       8 '@listPush'
+0035   23 OP_GET_GLOBAL       8 '@list_push'
 0037    | OP_GET_LOCAL        2
 0039    | OP_CONSTANT         9 'a'
 0041    | OP_CALL             2
@@ -60,7 +60,7 @@
 0006    | OP_STRUCT_INIT      1
 0008    | OP_RETURN
 == push ==
-0000    9 OP_GET_GLOBAL       0 '@listPush'
+0000    9 OP_GET_GLOBAL       0 '@list_push'
 0002    | OP_GET_LOCAL        0
 0004    | OP_GET_PROPERTY     1 'items'
 0006    | OP_GET_LOCAL        1
@@ -69,7 +69,7 @@
 0011   10 OP_NIL
 0012    | OP_RETURN
 == len ==
-0000   12 OP_GET_GLOBAL       0 '@listLen'
+0000   12 OP_GET_GLOBAL       0 '@list_len'
 0002    | OP_GET_LOCAL        0
 0004    | OP_GET_PROPERTY     1 'items'
 0006    | OP_CALL             1

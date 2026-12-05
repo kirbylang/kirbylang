@@ -1,1 +1,1 @@
-fun main(): unit { @println(@parseInt("")); }
+fun main(): unit { @println(@parse_int("")); }

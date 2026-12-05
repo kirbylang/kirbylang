@@ -6,4 +6,4 @@ fun names(): [string] {
 
 fun numbers(): [i64] = empty();
 
-fun main(): unit { @println(@listLen(names()) + @listLen(numbers())); }
+fun main(): unit { @println(@list_len(names()) + @list_len(numbers())); }

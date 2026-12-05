@@ -1,2 +1,2 @@
 let a = [1];
-fun main(): unit { @arrLen(a, a); }
+fun main(): unit { @arr_len(a, a); }

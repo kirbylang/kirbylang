@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@strSplit' expects 2 argument(s), got 0.
+[line 1] Error at ')': '@str_split' expects 2 argument(s), got 0.

@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strSplit()); }
+fun main(): unit { @println(@str_split()); }

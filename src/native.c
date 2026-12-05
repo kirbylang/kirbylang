@@ -134,15 +134,15 @@ static Value rand01Native(VM *vm, int argCount, Value *args) {
 }
 
 static Value randBetweenNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@randBetween", 2, argCount);
-  assertArgIsNumber(vm, "@randBetween", args, 0);
-  assertArgIsNumber(vm, "@randBetween", args, 1);
+  assertArgCount(vm, "@rand_between", 2, argCount);
+  assertArgIsNumber(vm, "@rand_between", args, 0);
+  assertArgIsNumber(vm, "@rand_between", args, 1);
 
   int64_t min = args[0].as.number.as.i64;
   int64_t max = args[1].as.number.as.i64;
 
   if (min > max) {
-    raiseError(vm, "function @randBetween expects argument 1 to be less than "
+    raiseError(vm, "function @rand_between expects argument 1 to be less than "
                    "or equal to argument 2.");
   }
 
@@ -167,8 +167,8 @@ Value fileExists(char *filename) {
 }
 
 static Value fileExistsNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@fileExists", 1, argCount);
-  assertArgIsString(vm, "@fileExists", args, 0);
+  assertArgCount(vm, "@file_exists", 1, argCount);
+  assertArgIsString(vm, "@file_exists", args, 0);
 
   Value value = args[0];
 
@@ -178,8 +178,8 @@ static Value fileExistsNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value readFileToStringNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@readFileToString", 1, argCount);
-  assertArgIsString(vm, "@readFileToString", args, 0);
+  assertArgCount(vm, "@read_file_to_string", 1, argCount);
+  assertArgIsString(vm, "@read_file_to_string", args, 0);
 
   Value value = args[0];
 
@@ -190,9 +190,9 @@ static Value readFileToStringNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value writeStringToFileNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@writeStringToFile", 2, argCount);
-  assertArgIsString(vm, "@writeStringToFile", args, 0);
-  assertArgIsString(vm, "@writeStringToFile", args, 1);
+  assertArgCount(vm, "@write_string_to_file", 2, argCount);
+  assertArgIsString(vm, "@write_string_to_file", args, 0);
+  assertArgIsString(vm, "@write_string_to_file", args, 1);
 
   Value path_arg = args[0];
   Value text_arg = args[1];
@@ -253,22 +253,22 @@ static Value setEnvNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value strLenNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strLen", 1, argCount);
-  assertArgIsString(vm, "@strLen", args, 0);
+  assertArgCount(vm, "@str_len", 1, argCount);
+  assertArgIsString(vm, "@str_len", args, 0);
 
   return NUMBER_I64_VAL(AS_STRING(args[0])->length);
 }
 
 static Value listLenNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listLen", 1, argCount);
-  assertArgIsList(vm, "@listLen", args, 0);
+  assertArgCount(vm, "@list_len", 1, argCount);
+  assertArgIsList(vm, "@list_len", args, 0);
 
   return NUMBER_I64_VAL(AS_LIST(args[0])->count);
 }
 
 // @print, @println, @eprint, and @eprintln write a value the way the print
 // statement does. A value whose type implements Display arrives already
-// converted: the compiler calls its toString() first.
+// converted: the compiler calls its to_string() first.
 
 static Value printNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@print", 1, argCount);
@@ -342,13 +342,13 @@ static Value isNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value isNumberNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@isNumber", 1, argCount);
+  assertArgCount(vm, "@is_number", 1, argCount);
 
   return BOOL_VAL(IS_NUMBER(args[0]));
 }
 
 static Value isFunctionNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@isFunction", 1, argCount);
+  assertArgCount(vm, "@is_function", 1, argCount);
 
   Value value = args[0];
 
@@ -358,7 +358,7 @@ static Value isFunctionNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value isBoolNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@isBool", 1, argCount);
+  assertArgCount(vm, "@is_bool", 1, argCount);
 
   Value value = args[0];
 
@@ -368,7 +368,7 @@ static Value isBoolNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value isStringNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@isString", 1, argCount);
+  assertArgCount(vm, "@is_string", 1, argCount);
 
   Value value = args[0];
 
@@ -378,7 +378,7 @@ static Value isStringNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value isNilNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@isNil", 1, argCount);
+  assertArgCount(vm, "@is_nil", 1, argCount);
 
   Value value = args[0];
 
@@ -388,8 +388,8 @@ static Value isNilNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listPushNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listPush", 2, argCount);
-  assertArgIsList(vm, "@listPush", args, 0);
+  assertArgCount(vm, "@list_push", 2, argCount);
+  assertArgIsList(vm, "@list_push", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
   Value value = args[1];
@@ -400,8 +400,8 @@ static Value listPushNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listPopNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listPop", 1, argCount);
-  assertArgIsList(vm, "@listPop", args, 0);
+  assertArgCount(vm, "@list_pop", 1, argCount);
+  assertArgIsList(vm, "@list_pop", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
 
@@ -418,8 +418,8 @@ static Value listPopNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listIndexOfNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listIndexOf", 2, argCount);
-  assertArgIsList(vm, "@listIndexOf", args, 0);
+  assertArgCount(vm, "@list_index_of", 2, argCount);
+  assertArgIsList(vm, "@list_index_of", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
   Value value = args[1];
@@ -438,12 +438,12 @@ static Value listIndexOfNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listInsertNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listInsert", 3, argCount);
-  assertArgIsList(vm, "@listInsert", args, 0);
-  assertArgIsNumber(vm, "@listInsert", args, 1);
+  assertArgCount(vm, "@list_insert", 3, argCount);
+  assertArgIsList(vm, "@list_insert", args, 0);
+  assertArgIsNumber(vm, "@list_insert", args, 1);
 
   ObjList *list = AS_LIST(args[0]);
-  assertWholeNumber(vm, "@listInsert", numberArg(args[1]), 1);
+  assertWholeNumber(vm, "@list_insert", numberArg(args[1]), 1);
   int index = (int)numberArg(args[1]);
   Value value = args[2];
 
@@ -461,12 +461,12 @@ static Value listInsertNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listRemoveNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listRemove", 2, argCount);
-  assertArgIsList(vm, "@listRemove", args, 0);
-  assertArgIsNumber(vm, "@listRemove", args, 1);
+  assertArgCount(vm, "@list_remove", 2, argCount);
+  assertArgIsList(vm, "@list_remove", args, 0);
+  assertArgIsNumber(vm, "@list_remove", args, 1);
 
   ObjList *list = AS_LIST(args[0]);
-  assertWholeNumber(vm, "@listRemove", numberArg(args[1]), 1);
+  assertWholeNumber(vm, "@list_remove", numberArg(args[1]), 1);
   int index = (int)numberArg(args[1]);
 
   assertIsInListBounds(vm, list, index);
@@ -489,8 +489,8 @@ static Value listRemoveNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listClearNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listClear", 1, argCount);
-  assertArgIsList(vm, "@listClear", args, 0);
+  assertArgCount(vm, "@list_clear", 1, argCount);
+  assertArgIsList(vm, "@list_clear", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
 
@@ -500,8 +500,8 @@ static Value listClearNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listContainsNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listContains", 2, argCount);
-  assertArgIsList(vm, "@listContains", args, 0);
+  assertArgCount(vm, "@list_contains", 2, argCount);
+  assertArgIsList(vm, "@list_contains", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
   Value value = args[1];
@@ -516,8 +516,8 @@ static Value listContainsNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listCopyNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listCopy", 1, argCount);
-  assertArgIsList(vm, "@listCopy", args, 0);
+  assertArgCount(vm, "@list_copy", 1, argCount);
+  assertArgIsList(vm, "@list_copy", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
   ObjList *listCopy = newList(vm->gc);
@@ -534,8 +534,8 @@ static Value listCopyNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listIsEmptyNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listIsEmpty", 1, argCount);
-  assertArgIsList(vm, "@listIsEmpty", args, 0);
+  assertArgCount(vm, "@list_is_empty", 1, argCount);
+  assertArgIsList(vm, "@list_is_empty", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
 
@@ -545,8 +545,8 @@ static Value listIsEmptyNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value strIsEmptyNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strIsEmpty", 1, argCount);
-  assertArgIsString(vm, "@strIsEmpty", args, 0);
+  assertArgCount(vm, "@str_is_empty", 1, argCount);
+  assertArgIsString(vm, "@str_is_empty", args, 0);
 
   ObjString *string = AS_STRING(args[0]);
 
@@ -556,9 +556,9 @@ static Value strIsEmptyNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listEqualNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listEqual", 2, argCount);
-  assertArgIsList(vm, "@listEqual", args, 0);
-  assertArgIsList(vm, "@listEqual", args, 1);
+  assertArgCount(vm, "@list_equal", 2, argCount);
+  assertArgIsList(vm, "@list_equal", args, 0);
+  assertArgIsList(vm, "@list_equal", args, 1);
 
   ObjList *list_a = AS_LIST(args[0]);
   ObjList *list_b = AS_LIST(args[1]);
@@ -582,26 +582,26 @@ static Value listEqualNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listSliceNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listSlice", 3, argCount);
-  assertArgIsList(vm, "@listSlice", args, 0);
-  assertArgIsNumber(vm, "@listSlice", args, 1);
-  assertArgIsNumber(vm, "@listSlice", args, 2);
+  assertArgCount(vm, "@list_slice", 3, argCount);
+  assertArgIsList(vm, "@list_slice", args, 0);
+  assertArgIsNumber(vm, "@list_slice", args, 1);
+  assertArgIsNumber(vm, "@list_slice", args, 2);
 
   ObjList *list = AS_LIST(args[0]);
 
   double start = numberArg(args[1]);
-  assertNonNegativeNumber(vm, "@listSlice", start, 1);
-  assertWholeNumber(vm, "@listSlice", start, 1);
+  assertNonNegativeNumber(vm, "@list_slice", start, 1);
+  assertWholeNumber(vm, "@list_slice", start, 1);
   assertIsInListBounds(vm, list, start);
 
   double end = numberArg(args[2]);
-  assertNonNegativeNumber(vm, "@listSlice", end, 2);
-  assertWholeNumber(vm, "@listSlice", end, 2);
+  assertNonNegativeNumber(vm, "@list_slice", end, 2);
+  assertWholeNumber(vm, "@list_slice", end, 2);
   assertIsInListBounds(vm, list, end);
 
   if (start > end) {
     runtimeError(vm,
-                 "function @listSlice expects argument 2 to be less than or "
+                 "function @list_slice expects argument 2 to be less than or "
                  "equal to argument 3.");
     exit(EXIT_CODE_RUNTIME_ERR);
   }
@@ -620,9 +620,9 @@ static Value listSliceNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listConcatNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listConcat", 2, argCount);
-  assertArgIsList(vm, "@listConcat", args, 0);
-  assertArgIsList(vm, "@listConcat", args, 1);
+  assertArgCount(vm, "@list_concat", 2, argCount);
+  assertArgIsList(vm, "@list_concat", args, 0);
+  assertArgIsList(vm, "@list_concat", args, 1);
 
   ObjList *array_a = AS_LIST(args[0]);
   ObjList *array_b = AS_LIST(args[1]);
@@ -645,8 +645,8 @@ static Value listConcatNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value listReverseNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listReverse", 1, argCount);
-  assertArgIsList(vm, "@listReverse", args, 0);
+  assertArgCount(vm, "@list_reverse", 1, argCount);
+  assertArgIsList(vm, "@list_reverse", args, 0);
 
   ObjList *array_a = AS_LIST(args[0]);
 
@@ -721,15 +721,15 @@ static Value joinStrings(VM *vm, const char *name, Value *values, int count,
  * implicit conversion to string.
  */
 static Value listJoinNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@listJoin", 2, argCount);
-  assertArgIsList(vm, "@listJoin", args, 0);
-  assertArgIsString(vm, "@listJoin", args, 1);
+  assertArgCount(vm, "@list_join", 2, argCount);
+  assertArgIsList(vm, "@list_join", args, 0);
+  assertArgIsString(vm, "@list_join", args, 1);
 
   ObjString *separator = AS_STRING(args[1]);
 
   ObjList *list = AS_LIST(args[0]);
 
-  return joinStrings(vm, "@listJoin", list->values, list->count,
+  return joinStrings(vm, "@list_join", list->values, list->count,
                      separator->chars, separator->length);
 }
 
@@ -739,24 +739,24 @@ static Value listJoinNative(VM *vm, int argCount, Value *args) {
  * non-string values themselves.
  */
 static Value strConcatNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strConcat", 1, argCount);
-  assertArgIsList(vm, "@strConcat", args, 0);
+  assertArgCount(vm, "@str_concat", 1, argCount);
+  assertArgIsList(vm, "@str_concat", args, 0);
 
   ObjList *list = AS_LIST(args[0]);
 
-  return joinStrings(vm, "@strConcat", list->values, list->count, "", 0);
+  return joinStrings(vm, "@str_concat", list->values, list->count, "", 0);
 }
 
 static Value arrLenNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrLen", 1, argCount);
-  assertArgIsArray(vm, "@arrLen", args, 0);
+  assertArgCount(vm, "@arr_len", 1, argCount);
+  assertArgIsArray(vm, "@arr_len", args, 0);
 
   return NUMBER_I64_VAL(AS_ARRAY(args[0])->count);
 }
 
 static Value arrContainsNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrContains", 2, argCount);
-  assertArgIsArray(vm, "@arrContains", args, 0);
+  assertArgCount(vm, "@arr_contains", 2, argCount);
+  assertArgIsArray(vm, "@arr_contains", args, 0);
 
   ObjArray *array = AS_ARRAY(args[0]);
   Value value = args[1];
@@ -771,9 +771,9 @@ static Value arrContainsNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value arrEqualNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrEqual", 2, argCount);
-  assertArgIsArray(vm, "@arrEqual", args, 0);
-  assertArgIsArray(vm, "@arrEqual", args, 1);
+  assertArgCount(vm, "@arr_equal", 2, argCount);
+  assertArgIsArray(vm, "@arr_equal", args, 0);
+  assertArgIsArray(vm, "@arr_equal", args, 1);
 
   ObjArray *a = AS_ARRAY(args[0]);
   ObjArray *b = AS_ARRAY(args[1]);
@@ -792,8 +792,8 @@ static Value arrEqualNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value arrCopyNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrCopy", 1, argCount);
-  assertArgIsArray(vm, "@arrCopy", args, 0);
+  assertArgCount(vm, "@arr_copy", 1, argCount);
+  assertArgIsArray(vm, "@arr_copy", args, 0);
 
   ObjArray *array = AS_ARRAY(args[0]);
   ObjArray *result = newArray(vm->gc, array->count);
@@ -806,8 +806,8 @@ static Value arrCopyNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value arrReverseNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrReverse", 1, argCount);
-  assertArgIsArray(vm, "@arrReverse", args, 0);
+  assertArgCount(vm, "@arr_reverse", 1, argCount);
+  assertArgIsArray(vm, "@arr_reverse", args, 0);
 
   ObjArray *array = AS_ARRAY(args[0]);
   ObjArray *result = newArray(vm->gc, array->count);
@@ -820,38 +820,39 @@ static Value arrReverseNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value arrJoinNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrJoin", 2, argCount);
-  assertArgIsArray(vm, "@arrJoin", args, 0);
-  assertArgIsString(vm, "@arrJoin", args, 1);
+  assertArgCount(vm, "@arr_join", 2, argCount);
+  assertArgIsArray(vm, "@arr_join", args, 0);
+  assertArgIsString(vm, "@arr_join", args, 1);
 
   ObjString *separator = AS_STRING(args[1]);
   ObjArray *array = AS_ARRAY(args[0]);
 
-  return joinStrings(vm, "@arrJoin", array->values, array->count,
+  return joinStrings(vm, "@arr_join", array->values, array->count,
                      separator->chars, separator->length);
 }
 
 static Value arrSliceNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrSlice", 3, argCount);
-  assertArgIsArray(vm, "@arrSlice", args, 0);
-  assertArgIsNumber(vm, "@arrSlice", args, 1);
-  assertArgIsNumber(vm, "@arrSlice", args, 2);
+  assertArgCount(vm, "@arr_slice", 3, argCount);
+  assertArgIsArray(vm, "@arr_slice", args, 0);
+  assertArgIsNumber(vm, "@arr_slice", args, 1);
+  assertArgIsNumber(vm, "@arr_slice", args, 2);
 
   ObjArray *array = AS_ARRAY(args[0]);
 
   double start = numberArg(args[1]);
-  assertNonNegativeNumber(vm, "@arrSlice", start, 1);
-  assertWholeNumber(vm, "@arrSlice", start, 1);
+  assertNonNegativeNumber(vm, "@arr_slice", start, 1);
+  assertWholeNumber(vm, "@arr_slice", start, 1);
   assertIsInArrayBounds(vm, array, start);
 
   double end = numberArg(args[2]);
-  assertNonNegativeNumber(vm, "@arrSlice", end, 2);
-  assertWholeNumber(vm, "@arrSlice", end, 2);
+  assertNonNegativeNumber(vm, "@arr_slice", end, 2);
+  assertWholeNumber(vm, "@arr_slice", end, 2);
   assertIsInArrayBounds(vm, array, end);
 
   if (start > end) {
-    runtimeError(vm, "function @arrSlice expects argument 2 to be less than or "
-                     "equal to argument 3.");
+    runtimeError(vm,
+                 "function @arr_slice expects argument 2 to be less than or "
+                 "equal to argument 3.");
     exit(EXIT_CODE_RUNTIME_ERR);
   }
 
@@ -869,9 +870,9 @@ static Value arrSliceNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value arrConcatNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrConcat", 2, argCount);
-  assertArgIsArray(vm, "@arrConcat", args, 0);
-  assertArgIsArray(vm, "@arrConcat", args, 1);
+  assertArgCount(vm, "@arr_concat", 2, argCount);
+  assertArgIsArray(vm, "@arr_concat", args, 0);
+  assertArgIsArray(vm, "@arr_concat", args, 1);
 
   ObjArray *a = AS_ARRAY(args[0]);
   ObjArray *b = AS_ARRAY(args[1]);
@@ -894,8 +895,8 @@ static Value arrConcatNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value arrToListNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@arrToList", 1, argCount);
-  assertArgIsArray(vm, "@arrToList", args, 0);
+  assertArgCount(vm, "@arr_to_list", 1, argCount);
+  assertArgIsArray(vm, "@arr_to_list", args, 0);
 
   ObjArray *array = AS_ARRAY(args[0]);
   ObjList *result = newList(vm->gc);
@@ -1117,19 +1118,19 @@ static void parseArgError(VM *vm, const char *function, const char *expectation,
 }
 
 static Value parseIntNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@parseInt", 1, argCount);
-  assertArgIsString(vm, "@parseInt", args, 0);
+  assertArgCount(vm, "@parse_int", 1, argCount);
+  assertArgIsString(vm, "@parse_int", args, 0);
 
   ObjString *text = AS_STRING(args[0]);
 
   if (!isNumberText(text->chars, text->length, NUMBER_TEXT_WHOLE))
-    parseArgError(vm, "@parseInt", "a whole number", text);
+    parseArgError(vm, "@parse_int", "a whole number", text);
 
   errno = 0;
   long long value = strtoll(text->chars, NULL, 10);
 
   if (errno == ERANGE)
-    parseArgError(vm, "@parseInt",
+    parseArgError(vm, "@parse_int",
                   "a whole number from -9223372036854775808 to "
                   "9223372036854775807",
                   text);
@@ -1138,26 +1139,26 @@ static Value parseIntNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value parseFloatNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@parseFloat", 1, argCount);
-  assertArgIsString(vm, "@parseFloat", args, 0);
+  assertArgCount(vm, "@parse_float", 1, argCount);
+  assertArgIsString(vm, "@parse_float", args, 0);
 
   ObjString *text = AS_STRING(args[0]);
 
   if (!isNumberText(text->chars, text->length, NUMBER_TEXT_DECIMAL))
-    parseArgError(vm, "@parseFloat", "a number such as 1.5 or 2.5e-4", text);
+    parseArgError(vm, "@parse_float", "a number such as 1.5 or 2.5e-4", text);
 
   errno = 0;
   double value = strtod(text->chars, NULL);
 
   if (errno == ERANGE && isinf(value))
-    parseArgError(vm, "@parseFloat", "a number small enough for an f64", text);
+    parseArgError(vm, "@parse_float", "a number small enough for an f64", text);
 
   return NUMBER_F64_VAL(value);
 }
 
 static Value numberToStringNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@numberToString", 1, argCount);
-  assertArgIsAnyNumber(vm, "@numberToString", args, 0);
+  assertArgCount(vm, "@number_to_string", 1, argCount);
+  assertArgIsAnyNumber(vm, "@number_to_string", args, 0);
 
   Value value = args[0];
 
@@ -1170,8 +1171,8 @@ static Value numberToStringNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value boolToStringNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@boolToString", 1, argCount);
-  assertArgIsBool(vm, "@boolToString", args, 0);
+  assertArgCount(vm, "@bool_to_string", 1, argCount);
+  assertArgIsBool(vm, "@bool_to_string", args, 0);
 
   const char *text = AS_BOOL(args[0]) ? "true" : "false";
 
@@ -1306,9 +1307,9 @@ static int findBytes(const char *haystack, int haystackLength, int start,
 }
 
 static Value strContainsNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strContains", 2, argCount);
-  assertArgIsString(vm, "@strContains", args, 0);
-  assertArgIsString(vm, "@strContains", args, 1);
+  assertArgCount(vm, "@str_contains", 2, argCount);
+  assertArgIsString(vm, "@str_contains", args, 0);
+  assertArgIsString(vm, "@str_contains", args, 1);
 
   ObjString *string = AS_STRING(args[0]);
   ObjString *sub = AS_STRING(args[1]);
@@ -1320,9 +1321,9 @@ static Value strContainsNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value strStartsWithNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strStartsWith", 2, argCount);
-  assertArgIsString(vm, "@strStartsWith", args, 0);
-  assertArgIsString(vm, "@strStartsWith", args, 1);
+  assertArgCount(vm, "@str_starts_with", 2, argCount);
+  assertArgIsString(vm, "@str_starts_with", args, 0);
+  assertArgIsString(vm, "@str_starts_with", args, 1);
 
   ObjString *string = AS_STRING(args[0]);
   ObjString *prefix = AS_STRING(args[1]);
@@ -1334,9 +1335,9 @@ static Value strStartsWithNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value strEndsWithNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strEndsWith", 2, argCount);
-  assertArgIsString(vm, "@strEndsWith", args, 0);
-  assertArgIsString(vm, "@strEndsWith", args, 1);
+  assertArgCount(vm, "@str_ends_with", 2, argCount);
+  assertArgIsString(vm, "@str_ends_with", args, 0);
+  assertArgIsString(vm, "@str_ends_with", args, 1);
 
   ObjString *string = AS_STRING(args[0]);
   ObjString *suffix = AS_STRING(args[1]);
@@ -1354,8 +1355,8 @@ static bool isTrimmedChar(char c) {
 }
 
 static Value strTrimNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strTrim", 1, argCount);
-  assertArgIsString(vm, "@strTrim", args, 0);
+  assertArgCount(vm, "@str_trim", 1, argCount);
+  assertArgIsString(vm, "@str_trim", args, 0);
 
   ObjString *string = AS_STRING(args[0]);
 
@@ -1398,29 +1399,29 @@ static Value changeAsciiCase(VM *vm, ObjString *string, bool toUpper) {
 }
 
 static Value strToUpperNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strToUpper", 1, argCount);
-  assertArgIsString(vm, "@strToUpper", args, 0);
+  assertArgCount(vm, "@str_to_upper", 1, argCount);
+  assertArgIsString(vm, "@str_to_upper", args, 0);
 
   return changeAsciiCase(vm, AS_STRING(args[0]), true);
 }
 
 static Value strToLowerNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strToLower", 1, argCount);
-  assertArgIsString(vm, "@strToLower", args, 0);
+  assertArgCount(vm, "@str_to_lower", 1, argCount);
+  assertArgIsString(vm, "@str_to_lower", args, 0);
 
   return changeAsciiCase(vm, AS_STRING(args[0]), false);
 }
 
 static Value strRepeatNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strRepeat", 2, argCount);
-  assertArgIsString(vm, "@strRepeat", args, 0);
-  assertArgIsNumber(vm, "@strRepeat", args, 1);
+  assertArgCount(vm, "@str_repeat", 2, argCount);
+  assertArgIsString(vm, "@str_repeat", args, 0);
+  assertArgIsNumber(vm, "@str_repeat", args, 1);
 
   ObjString *string = AS_STRING(args[0]);
   double number = numberArg(args[1]);
 
-  assertNonNegativeNumber(vm, "@strRepeat", number, 1);
-  assertWholeNumber(vm, "@strRepeat", number, 1);
+  assertNonNegativeNumber(vm, "@str_repeat", number, 1);
+  assertWholeNumber(vm, "@str_repeat", number, 1);
 
   // A count of 0 repeats nothing
   if (string->length == 0 || number < 1) {
@@ -1431,7 +1432,7 @@ static Value strRepeatNative(VM *vm, int argCount, Value *args) {
   // converting to int keeps the conversion and the multiplication from
   // overflowing.
   if (!(number <= (double)(INT_MAX - 1) / string->length)) {
-    raiseError(vm, "function @strRepeat result is too large.");
+    raiseError(vm, "function @str_repeat result is too large.");
   }
 
   int count = (int)number;
@@ -1461,9 +1462,9 @@ static void appendStringCopy(VM *vm, ObjList *array, const char *chars,
 }
 
 static Value strSplitNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strSplit", 2, argCount);
-  assertArgIsString(vm, "@strSplit", args, 0);
-  assertArgIsString(vm, "@strSplit", args, 1);
+  assertArgCount(vm, "@str_split", 2, argCount);
+  assertArgIsString(vm, "@str_split", args, 0);
+  assertArgIsString(vm, "@str_split", args, 1);
 
   ObjString *string = AS_STRING(args[0]);
   ObjString *separator = AS_STRING(args[1]);
@@ -1496,9 +1497,9 @@ static Value strSplitNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value strIndexOfNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strIndexOf", 2, argCount);
-  assertArgIsString(vm, "@strIndexOf", args, 0);
-  assertArgIsString(vm, "@strIndexOf", args, 1);
+  assertArgCount(vm, "@str_index_of", 2, argCount);
+  assertArgIsString(vm, "@str_index_of", args, 0);
+  assertArgIsString(vm, "@str_index_of", args, 1);
 
   ObjString *string = AS_STRING(args[0]);
   ObjString *sub = AS_STRING(args[1]);
@@ -1528,21 +1529,22 @@ static int assertStringPosition(VM *vm, const char *function, ObjString *string,
 }
 
 static Value strSliceNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strSlice", 3, argCount);
-  assertArgIsString(vm, "@strSlice", args, 0);
-  assertArgIsNumber(vm, "@strSlice", args, 1);
-  assertArgIsNumber(vm, "@strSlice", args, 2);
+  assertArgCount(vm, "@str_slice", 3, argCount);
+  assertArgIsString(vm, "@str_slice", args, 0);
+  assertArgIsNumber(vm, "@str_slice", args, 1);
+  assertArgIsNumber(vm, "@str_slice", args, 2);
 
   ObjString *string = AS_STRING(args[0]);
 
   int start =
-      assertStringPosition(vm, "@strSlice", string, numberArg(args[1]), 1);
+      assertStringPosition(vm, "@str_slice", string, numberArg(args[1]), 1);
   int end =
-      assertStringPosition(vm, "@strSlice", string, numberArg(args[2]), 2);
+      assertStringPosition(vm, "@str_slice", string, numberArg(args[2]), 2);
 
   if (start > end) {
-    runtimeError(vm, "function @strSlice expects argument 2 to be less than or "
-                     "equal to argument 3.");
+    runtimeError(vm,
+                 "function @str_slice expects argument 2 to be less than or "
+                 "equal to argument 3.");
     exit(EXIT_CODE_RUNTIME_ERR);
   }
 
@@ -1552,8 +1554,8 @@ static Value strSliceNative(VM *vm, int argCount, Value *args) {
 // Every byte of the string, in order, becomes one u8 element. The read is
 // cast to uint8_t so bytes 128..255 are preserved even where `char` is signed.
 static Value strToBytesNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@strToBytes", 1, argCount);
-  assertArgIsString(vm, "@strToBytes", args, 0);
+  assertArgCount(vm, "@str_to_bytes", 1, argCount);
+  assertArgIsString(vm, "@str_to_bytes", args, 0);
 
   ObjString *string = AS_STRING(args[0]);
 
@@ -1643,11 +1645,11 @@ static Value replaceMatches(VM *vm, const char *function, int argCount,
 }
 
 static Value strReplaceNative(VM *vm, int argCount, Value *args) {
-  return replaceMatches(vm, "@strReplace", argCount, args, false);
+  return replaceMatches(vm, "@str_replace", argCount, args, false);
 }
 
 static Value strReplaceAllNative(VM *vm, int argCount, Value *args) {
-  return replaceMatches(vm, "@strReplaceAll", argCount, args, true);
+  return replaceMatches(vm, "@str_replace_all", argCount, args, true);
 }
 
 const NativeDefinition nativeDefinitions[] = {
@@ -1656,26 +1658,26 @@ const NativeDefinition nativeDefinitions[] = {
     {"@exit", exitNative},
     {"@rand", randNative},
     {"@rand01", rand01Native},
-    {"@randBetween", randBetweenNative},
+    {"@rand_between", randBetweenNative},
     {"@ceil", ceilNative},
-    {"@readFileToString", readFileToStringNative},
-    {"@writeStringToFile", writeStringToFileNative},
-    {"@numberToString", numberToStringNative},
-    {"@boolToString", boolToStringNative},
-    {"@fileExists", fileExistsNative},
+    {"@read_file_to_string", readFileToStringNative},
+    {"@write_string_to_file", writeStringToFileNative},
+    {"@number_to_string", numberToStringNative},
+    {"@bool_to_string", boolToStringNative},
+    {"@file_exists", fileExistsNative},
     {"@getenv", getEnvNative},
     {"@setenv", setEnvNative},
-    {"@strLen", strLenNative},
-    {"@arrLen", arrLenNative},
-    {"@arrContains", arrContainsNative},
-    {"@arrEqual", arrEqualNative},
-    {"@arrCopy", arrCopyNative},
-    {"@arrReverse", arrReverseNative},
-    {"@arrJoin", arrJoinNative},
-    {"@arrSlice", arrSliceNative},
-    {"@arrConcat", arrConcatNative},
-    {"@arrToList", arrToListNative},
-    {"@listLen", listLenNative},
+    {"@str_len", strLenNative},
+    {"@arr_len", arrLenNative},
+    {"@arr_contains", arrContainsNative},
+    {"@arr_equal", arrEqualNative},
+    {"@arr_copy", arrCopyNative},
+    {"@arr_reverse", arrReverseNative},
+    {"@arr_join", arrJoinNative},
+    {"@arr_slice", arrSliceNative},
+    {"@arr_concat", arrConcatNative},
+    {"@arr_to_list", arrToListNative},
+    {"@list_len", listLenNative},
     {"@typeof", typeofNative},
     {"@print", printNative},
     {"@println", printlnNative},
@@ -1683,32 +1685,32 @@ const NativeDefinition nativeDefinitions[] = {
     {"@eprintln", eprintlnNative},
     {"@argv", argvNative},
     {"@argc", argcNative},
-    {"@parseInt", parseIntNative},
-    {"@parseFloat", parseFloatNative},
+    {"@parse_int", parseIntNative},
+    {"@parse_float", parseFloatNative},
     {"@prompt", promptNative},
     {"@stdin", stdinNative},
-    {"@listPush", listPushNative},
-    {"@listPop", listPopNative},
-    {"@listIndexOf", listIndexOfNative},
-    {"@listInsert", listInsertNative},
-    {"@listRemove", listRemoveNative},
-    {"@listClear", listClearNative},
-    {"@listContains", listContainsNative},
-    {"@listCopy", listCopyNative},
-    {"@listIsEmpty", listIsEmptyNative},
-    {"@listEqual", listEqualNative},
-    {"@listSlice", listSliceNative},
-    {"@listConcat", listConcatNative},
-    {"@listReverse", listReverseNative},
-    {"@listJoin", listJoinNative},
-    {"@strConcat", strConcatNative},
+    {"@list_push", listPushNative},
+    {"@list_pop", listPopNative},
+    {"@list_index_of", listIndexOfNative},
+    {"@list_insert", listInsertNative},
+    {"@list_remove", listRemoveNative},
+    {"@list_clear", listClearNative},
+    {"@list_contains", listContainsNative},
+    {"@list_copy", listCopyNative},
+    {"@list_is_empty", listIsEmptyNative},
+    {"@list_equal", listEqualNative},
+    {"@list_slice", listSliceNative},
+    {"@list_concat", listConcatNative},
+    {"@list_reverse", listReverseNative},
+    {"@list_join", listJoinNative},
+    {"@str_concat", strConcatNative},
     {"@is", isNative},
-    {"@isNumber", isNumberNative},
-    {"@isFunction", isFunctionNative},
-    {"@isBool", isBoolNative},
-    {"@isString", isStringNative},
-    {"@isNil", isNilNative},
-    {"@strIsEmpty", strIsEmptyNative},
+    {"@is_number", isNumberNative},
+    {"@is_function", isFunctionNative},
+    {"@is_bool", isBoolNative},
+    {"@is_string", isStringNative},
+    {"@is_nil", isNilNative},
+    {"@str_is_empty", strIsEmptyNative},
     {"@floor", floorNative},
     {"@round", roundNative},
     {"@trunc", truncNative},
@@ -1719,19 +1721,19 @@ const NativeDefinition nativeDefinitions[] = {
     {"@max", maxNative},
     {"@assert", assertNative},
     {"@panic", panicNative},
-    {"@strContains", strContainsNative},
-    {"@strStartsWith", strStartsWithNative},
-    {"@strEndsWith", strEndsWithNative},
-    {"@strTrim", strTrimNative},
-    {"@strToUpper", strToUpperNative},
-    {"@strToLower", strToLowerNative},
-    {"@strRepeat", strRepeatNative},
-    {"@strSplit", strSplitNative},
-    {"@strIndexOf", strIndexOfNative},
-    {"@strSlice", strSliceNative},
-    {"@strReplace", strReplaceNative},
-    {"@strReplaceAll", strReplaceAllNative},
-    {"@strToBytes", strToBytesNative},
+    {"@str_contains", strContainsNative},
+    {"@str_starts_with", strStartsWithNative},
+    {"@str_ends_with", strEndsWithNative},
+    {"@str_trim", strTrimNative},
+    {"@str_to_upper", strToUpperNative},
+    {"@str_to_lower", strToLowerNative},
+    {"@str_repeat", strRepeatNative},
+    {"@str_split", strSplitNative},
+    {"@str_index_of", strIndexOfNative},
+    {"@str_slice", strSliceNative},
+    {"@str_replace", strReplaceNative},
+    {"@str_replace_all", strReplaceAllNative},
+    {"@str_to_bytes", strToBytesNative},
     {"@now", nowNative}};
 
 const int nativeDefinitionCount =

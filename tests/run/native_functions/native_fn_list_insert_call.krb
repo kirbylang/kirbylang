@@ -1,6 +1,6 @@
 var array: [string] = ["Testing"];
 
-fun main(): unit { @listInsert(array, 0, "Hello");
-@listInsert(array, 1, "World");
+fun main(): unit { @list_insert(array, 0, "Hello");
+@list_insert(array, 1, "World");
 
 @println(array); }

@@ -4,7 +4,7 @@ struct Point {
 }
 
 impl Display for Point {
-    pub fun toString(self): string = "Point";
+    pub fun to_string(self): string = "Point";
 }
 
 impl Eq for Point {
@@ -13,5 +13,5 @@ impl Eq for Point {
 
 var a = Point { x: 1, y: 2 };
 
-fun main(): unit { @println(a.toString());
+fun main(): unit { @println(a.to_string());
 @println(a.equals(a)); }

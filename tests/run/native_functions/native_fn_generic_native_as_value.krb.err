@@ -4,7 +4,7 @@
 0004    4 OP_NIL
 0005    | OP_RETURN
 == main ==
-0000    1 OP_GET_GLOBAL       0 '@listPop'
+0000    1 OP_GET_GLOBAL       0 '@list_pop'
 0002    2 OP_CONSTANT         1 '1'
 0004    | OP_CONSTANT         2 '2'
 0006    | OP_LIST             2

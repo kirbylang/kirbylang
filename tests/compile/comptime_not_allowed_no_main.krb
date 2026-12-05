@@ -10,7 +10,7 @@ var count = 0;
 let names = ["a", "b"];
 
 var start = @clock();
-let limit = @parseInt("5");
+let limit = @parse_int("5");
 var zoo = Zoo.init();
 var zoo_init = Zoo { animals: sum(limit, 1) };
 var first = names[0];

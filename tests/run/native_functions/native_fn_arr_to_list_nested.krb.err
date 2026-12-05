@@ -12,11 +12,11 @@
 0020    5 OP_NIL
 0021    | OP_RETURN
 == main ==
-0000    2 OP_GET_GLOBAL       0 '@arrToList'
+0000    2 OP_GET_GLOBAL       0 '@arr_to_list'
 0002    | OP_GET_GLOBAL       1 'm'
 0004    | OP_CALL             1
 0006    3 OP_GET_GLOBAL       2 '@println'
-0008    | OP_GET_GLOBAL       3 '@arrLen'
+0008    | OP_GET_GLOBAL       3 '@arr_len'
 0010    | OP_GET_LOCAL        1
 0012    | OP_CONSTANT         4 '0'
 0014    | OP_GET_INDEX

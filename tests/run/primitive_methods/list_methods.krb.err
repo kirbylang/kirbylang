@@ -15,7 +15,7 @@
 0016    | OP_CALL             1
 0018    | OP_POP
 0019    5 OP_GET_GLOBAL       3 '@println'
-0021    | OP_GET_GLOBAL       5 'list.isEmpty'
+0021    | OP_GET_GLOBAL       5 'list.is_empty'
 0023    | OP_GET_LOCAL        1
 0025    | OP_CALL             1
 0027    | OP_CALL             1
@@ -122,7 +122,7 @@
 0214    | OP_CALL             1
 0216    | OP_POP
 0217   27 OP_GET_GLOBAL       3 '@println'
-0219    | OP_GET_GLOBAL       5 'list.isEmpty'
+0219    | OP_GET_GLOBAL       5 'list.is_empty'
 0221    | OP_GET_LOCAL        1
 0223    | OP_CALL             1
 0225    | OP_CALL             1

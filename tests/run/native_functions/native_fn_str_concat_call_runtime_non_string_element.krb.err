@@ -12,12 +12,12 @@
 0010    | OP_CALL             1
 0012    | OP_LIST             2
 0014    3 OP_GET_GLOBAL       4 '@println'
-0016    | OP_GET_GLOBAL       5 '@strConcat'
+0016    | OP_GET_GLOBAL       5 '@str_concat'
 0018    | OP_GET_LOCAL        1
 0020    | OP_CALL             1
 0022    | OP_CALL             1
 0024    | OP_POP
 0025    | OP_NIL
 0026    | OP_RETURN
-function @strConcat expects every element of argument 1 to be a string but element 1 has type nil.
+function @str_concat expects every element of argument 1 to be a string but element 1 has type nil.
 [line 3] in main()

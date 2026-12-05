@@ -3,9 +3,9 @@ struct Account {
 }
 
 impl Account {
-    pub fun withBalance(amount: f64): Account = Account { _balance: amount };
+    pub fun with_balance(amount: f64): Account = Account { _balance: amount };
 
     pub fun balance(self): f64 = self._balance;
 }
 
-fun main(): unit { @println(Account.withBalance(250).balance()); }
+fun main(): unit { @println(Account.with_balance(250).balance()); }

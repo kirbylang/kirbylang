@@ -4,7 +4,7 @@
 0004    4 OP_NIL
 0005    | OP_RETURN
 == main ==
-0000    1 OP_GET_GLOBAL       0 '@arrLen'
+0000    1 OP_GET_GLOBAL       0 '@arr_len'
 0002    2 OP_CONSTANT         1 '1'
 0004    | OP_LIST             1
 0006    3 OP_GET_LOCAL        1
@@ -13,5 +13,5 @@
 0012    | OP_POP
 0013    | OP_NIL
 0014    | OP_RETURN
-function @arrLen expects argument 1 to be an array.
+function @arr_len expects argument 1 to be an array.
 [line 3] in main()

@@ -7,9 +7,9 @@ fun main(): unit {
   let three = [1, 2, 3];
 
   // Error: an array literal of another length
-  @arrEqual([1, 2], [1, 2, 3]);
+  @arr_equal([1, 2], [1, 2, 3]);
   // Error: an array variable of another length
-  @arrEqual([1, 2], three);
+  @arr_equal([1, 2], three);
   // Error: the length is part of `T`
   same([1], [1, 2]);
 }

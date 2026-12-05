@@ -5,8 +5,9 @@ description: Add or change a Kirby built-in native function (an @name function i
 
 # Add A Native Function
 
-Native functions are C functions the VM calls by name, such as `@strTrim(s)`.
-Names always start with `@`. The example below adds `@strReverse(s)`.
+Native functions are C functions the VM calls by name, such as `@str_trim(s)`.
+Names always start with `@` and are `snake_case`, and `just unit` fails on any
+other name. The example below adds `@str_reverse(s)`.
 
 ## Checklist
 
@@ -23,8 +24,8 @@ Names always start with `@`. The example below adds `@strReverse(s)`.
 
    ```c
    static Value strReverseNative(VM *vm, int argCount, Value *args) {
-     assertArgCount(vm, "@strReverse", 1, argCount);
-     assertArgIsString(vm, "@strReverse", args, 0);
+     assertArgCount(vm, "@str_reverse", 1, argCount);
+     assertArgIsString(vm, "@str_reverse", args, 0);
      ...
    }
    ```
@@ -39,16 +40,16 @@ Names always start with `@`. The example below adds `@strReverse(s)`.
      (search `Protect from GC` in `native.c`).
 
 3. **Register** it in the `nativeDefinitions[]` table at the end of
-   `src/native.c`: `{"@strReverse", strReverseNative},`
+   `src/native.c`: `{"@str_reverse", strReverseNative},`
 
 4. **Declare the type** (required: `just unit` fails without it) in
    `stdlib/stdlib.krb`:
-   `native fun @strReverse(text: string): string;`
+   `native fun @str_reverse(text: string): string;`
    - The declarations are in alphabetical order.
    - Any Kirby type works, including type parameters such as
-     `native fun @listPop[T](list: [T]): T;`. An array length is a `const`
+     `native fun @list_pop[T](list: [T]): T;`. An array length is a `const`
      parameter:
-     `native fun @arrCopy[T, const N](array: [T; N]): [T; N];`
+     `native fun @arr_copy[T, const N](array: [T; N]): [T; N];`
    - `number` (any number kind) and `integer` (any integer kind) can only be
      used in a native declaration.
    - If the type cannot be written yet, do not declare it. Instead add the
@@ -64,20 +65,20 @@ Names always start with `@`. The example below adds `@strReverse(s)`.
      `src/native_signatures.c`.
    - To call it as a method, such as `text.reverse()`, also add a method to
      the type's `impl` block in `stdlib/stdlib.krb`, as in
-     `pub fun len(self): i64 = @strLen(self);`.
+     `pub fun len(self): i64 = @str_len(self);`.
 
 5. **Docs**:
-   - `book/src/reference/builtin-functions.md`: a ``### `@strReverse` ``
+   - `book/src/reference/builtin-functions.md`: a ``### `@str_reverse` ``
      section in the right group, with a short description and a `kirby`
      example.
-   - `vsc/hovers/@strReverse.md`, in the format of `vsc/hovers/@now.md`: a
+   - `vsc/hovers/@str_reverse.md`, in the format of `vsc/hovers/@now.md`: a
      `kirby` block with the `native fun` declaration (leave it out if there is
      none), the same description, the example under `## Usage`, and the book
      link under `## Reference`.
    - If you added a method, list it in
      `book/src/reference/standard-library.md`, `book/src/basics.md` and
      `docs/TYPES.md`.
-   - `vsc/snippets.json`: a `"Native: @strReverse"` entry.
+   - `vsc/snippets.json`: a `"Native: @str_reverse"` entry.
    - `docs/CHANGELOG.md`: a bullet under `## Next`.
    - Syntax highlighting needs no change (the grammar matches any `@name`).
 
@@ -86,6 +87,6 @@ Names always start with `@`. The example below adds `@strReverse(s)`.
 
 ## Changing An Existing Native
 
-Search for the name: `rg -n '@strTrim'`. Update every place it appears, then
+Search for the name: `rg -n '@str_trim'`. Update every place it appears, then
 the tests and docs. If the type of an argument changes, update both the
 `assertArg*` call and the declaration in `stdlib/stdlib.krb`.

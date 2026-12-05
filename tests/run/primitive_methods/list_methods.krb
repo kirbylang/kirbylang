@@ -2,7 +2,7 @@ fun main(): unit {
     let xs: [i64] = [10, 20, 30];
 
     @println(xs.len());
-    @println(xs.isEmpty());
+    @println(xs.is_empty());
 
     xs.push(40);
     @println(xs.len());
@@ -24,6 +24,6 @@ fun main(): unit {
     @println(xs.concat(copy).len());
 
     xs.clear();
-    @println(xs.isEmpty());
+    @println(xs.is_empty());
     @println(xs.len());
 }

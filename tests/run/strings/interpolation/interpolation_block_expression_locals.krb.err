@@ -9,10 +9,10 @@
 0013    | OP_RETURN
 == describe ==
 0000    4 OP_CONSTANT         0 'Hello'
-0002    5 OP_GET_GLOBAL       1 '@strConcat'
+0002    5 OP_GET_GLOBAL       1 '@str_concat'
 0004    | OP_GET_LOCAL        1
 0006    | OP_CONSTANT         2 ', '
-0008    | OP_GET_GLOBAL       3 '@numberToString'
+0008    | OP_GET_GLOBAL       3 '@number_to_string'
 0010    | OP_CONSTANT         4 '2'
 0012    | OP_GET_LOCAL        6
 0014    | OP_CONSTANT         5 '3'
@@ -22,7 +22,7 @@
 0021    | OP_CONSTANT         6 ' times '
 0023    | OP_GET_GLOBAL       7 'name'
 0025    | OP_CONSTANT         8 ' and '
-0027    | OP_GET_GLOBAL       9 '@boolToString'
+0027    | OP_GET_GLOBAL       9 '@bool_to_string'
 0029    | OP_TRUE
 0030    | OP_GET_LOCAL       10
 0032    | OP_NOT
@@ -38,7 +38,7 @@
 0006    | OP_CALL             1
 0008    | OP_POP
 0009    9 OP_GET_GLOBAL       0 '@println'
-0011    | OP_GET_GLOBAL       2 '@strConcat'
+0011    | OP_GET_GLOBAL       2 '@str_concat'
 0013    | OP_CONSTANT         3 'a '
 0015    | OP_GET_GLOBAL       4 'name'
 0017    | OP_CONSTANT         5 ' b '
@@ -53,7 +53,7 @@
 0034    | OP_CALL             1
 0036    | OP_POP
 0037   10 OP_GET_GLOBAL       0 '@println'
-0039    | OP_GET_GLOBAL       2 '@strConcat'
+0039    | OP_GET_GLOBAL       2 '@str_concat'
 0041    | OP_CONSTANT         8 'a'
 0043    | OP_CONSTANT         9 'b'
 0045    | OP_GET_LOCAL        4

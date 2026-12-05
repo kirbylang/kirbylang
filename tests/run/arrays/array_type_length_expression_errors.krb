@@ -12,7 +12,7 @@ trait Shape {
     fun corners(self): [i64; four];
 }
 
-fun typeParam[T](x: [i64; T]): unit {}
+fun type_param[T](x: [i64; T]): unit {}
 
 fun f(x: [i64; 1 + 2]): [i64; -1] {}
 

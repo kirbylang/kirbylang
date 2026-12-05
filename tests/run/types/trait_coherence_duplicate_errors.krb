@@ -3,11 +3,11 @@ struct Point {
 }
 
 impl Display for Point {
-    pub fun toString(self): string = "first";
+    pub fun to_string(self): string = "first";
 }
 
 impl Display for Point {
-    pub fun toString(self): string = "second";
+    pub fun to_string(self): string = "second";
 }
 
 fun main(): unit {}

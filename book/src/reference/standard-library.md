@@ -11,14 +11,14 @@ See [builtin traits](../basics.md#builtin-traits).
 
 ## Methods On Primitive Types
 
-| Type                      | Methods                                                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `f64`, `f32`              | `abs`, `ceil`, `floor`, `max`, `min`, `pow`, `round`, `sqrt`, `trunc`                                          |
-| `i8`, `i16`, `i32`, `i64` | `abs`, `max`, `min`                                                                                            |
-| `u8`, `u16`, `u32`, `u64` | `max`, `min`                                                                                                   |
-| `string`                  | `len`                                                                                                          |
-| `[T]`                     | `len`, `isEmpty`, `push`, `pop`, `insert`, `remove`, `clear`, `contains`, `copy`, `reverse`, `slice`, `concat` |
-| `[T; n]`                  | `len`, `contains`, `copy`, `reverse`, `slice`, `concat`, `toList`                                              |
+| Type                      | Methods                                                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `f64`, `f32`              | `abs`, `ceil`, `floor`, `max`, `min`, `pow`, `round`, `sqrt`, `trunc`                                           |
+| `i8`, `i16`, `i32`, `i64` | `abs`, `max`, `min`                                                                                             |
+| `u8`, `u16`, `u32`, `u64` | `max`, `min`                                                                                                    |
+| `string`                  | `len`                                                                                                           |
+| `[T]`                     | `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`, `contains`, `copy`, `reverse`, `slice`, `concat` |
+| `[T; n]`                  | `len`, `contains`, `copy`, `reverse`, `slice`, `concat`, `to_list`                                              |
 
 ## Traits On Primitive Types
 

@@ -1,6 +1,6 @@
 let a = [1, 2, 3];
 let b = [1, 2, 3];
 let c = [1, 2, 4];
-fun main(): unit { @println(@arrEqual(a, a));
-@println(@arrEqual(a, b));
-@println(@arrEqual(a, c)); }
+fun main(): unit { @println(@arr_equal(a, a));
+@println(@arr_equal(a, b));
+@println(@arr_equal(a, c)); }

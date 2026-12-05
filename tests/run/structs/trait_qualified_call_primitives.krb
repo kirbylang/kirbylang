@@ -1,9 +1,9 @@
 fun main(): unit {
-    @println(Display.toString(7));
-    @println(Display.toString(2.5));
-    @println(Display.toString("text"));
-    @println(Display.toString(true));
-    @println(Display.toString(()));
+    @println(Display.to_string(7));
+    @println(Display.to_string(2.5));
+    @println(Display.to_string("text"));
+    @println(Display.to_string(true));
+    @println(Display.to_string(()));
     @println(Eq.equals(3, 3));
     @println(Eq.equals("a", "b"));
     @println(Ord.cmp(1, 2));

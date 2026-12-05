@@ -1,1 +1,1 @@
-fun main(): unit { @writeStringToFile("file.txt", "Hello, world!", true); }
+fun main(): unit { @write_string_to_file("file.txt", "Hello, world!", true); }

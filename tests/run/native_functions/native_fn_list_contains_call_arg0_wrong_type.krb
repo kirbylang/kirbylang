@@ -1,1 +1,1 @@
-fun main(): unit { @println(@listContains(nil, 2)); }
+fun main(): unit { @println(@list_contains(nil, 2)); }

@@ -5,9 +5,9 @@ struct Box[T] {
 
 fun wrap[T](item: T): Box[T] = Box { value: item };
 
-fun pairUp[T, U](left: T, right: U): (T, U) = (left, right);
+fun pair_up[T, U](left: T, right: U): (T, U) = (left, right);
 
 fun main(): unit {
-  let toNumber: fun (i64) => i64 = wrap;
-  let toNumbers: fun (i64) => i64 = pairUp;
+  let to_number: fun (i64) => i64 = wrap;
+  let to_numbers: fun (i64) => i64 = pair_up;
 }

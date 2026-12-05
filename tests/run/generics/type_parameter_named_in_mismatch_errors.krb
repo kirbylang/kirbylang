@@ -1,10 +1,10 @@
 struct P {}
 
-fun makeP(): P {
+fun make_p(): P {
     return P {};
 }
 
-fun takesNumber(n: i64): unit {}
+fun takes_number(n: i64): unit {}
 
 // Named like a built-in type
 fun hidden[string](x: string): unit {
@@ -13,15 +13,15 @@ fun hidden[string](x: string): unit {
 
 // Named like a struct
 fun both[P](x: P): P {
-    let p: P = makeP();
-    return makeP();
+    let p: P = make_p();
+    return make_p();
 }
 
 fun given[T](x: T): unit {
     let a: T = 1;
     let b: T = [1];
     let c: T = fun () {};
-    takesNumber(x);
+    takes_number(x);
 }
 
 fun missing[T](x: T): T {

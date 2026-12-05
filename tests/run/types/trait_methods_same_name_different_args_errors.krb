@@ -1,5 +1,5 @@
 trait Priced {
-    fun total(self, taxPercent: i64): i64;
+    fun total(self, tax_percent: i64): i64;
 }
 
 trait Counted {
@@ -9,7 +9,7 @@ trait Counted {
 struct Order {}
 
 impl Priced for Order {
-    fun total(self, taxPercent: i64): i64 = 100 + taxPercent;
+    fun total(self, tax_percent: i64): i64 = 100 + tax_percent;
 }
 
 impl Counted for Order {

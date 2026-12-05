@@ -22,15 +22,15 @@
 0022    | OP_JUMP            22 -> 60
 0025    | OP_POP
 0026    5 OP_GET_GLOBAL       0 '@println'
-0028    | OP_GET_GLOBAL       2 '@strConcat'
+0028    | OP_GET_GLOBAL       2 '@str_concat'
 0030    | OP_CONSTANT         3 'FAIL '
 0032    | OP_GET_LOCAL        1
 0034    | OP_CONSTANT         4 ': expected '
-0036    | OP_GET_GLOBAL       5 '@numberToString'
+0036    | OP_GET_GLOBAL       5 '@number_to_string'
 0038    | OP_GET_LOCAL        3
 0040    | OP_CALL             1
 0042    6 OP_CONSTANT         6 ' got '
-0044    | OP_GET_GLOBAL       5 '@numberToString'
+0044    | OP_GET_GLOBAL       5 '@number_to_string'
 0046    | OP_GET_LOCAL        2
 0048    | OP_CALL             1
 0050    | OP_LIST             6

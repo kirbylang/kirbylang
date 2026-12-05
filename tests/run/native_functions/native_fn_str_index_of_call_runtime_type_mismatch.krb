@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strIndexOf(@isNumber(1), "a")); }
+fun main(): unit { @println(@str_index_of(@is_number(1), "a")); }

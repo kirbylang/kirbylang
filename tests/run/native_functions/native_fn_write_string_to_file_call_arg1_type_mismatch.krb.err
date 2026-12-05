@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got bool. Argument 1 of '@writeStringToFile' takes string.
+[line 1] Error: Expected string, got bool. Argument 1 of '@write_string_to_file' takes string.

@@ -19,7 +19,7 @@
 0019    | OP_SET_LOCAL        1
 0021    | OP_POP
 0022    | OP_LOOP            22 -> 2
-0025    4 OP_GET_GLOBAL       3 '@listPush'
+0025    4 OP_GET_GLOBAL       3 '@list_push'
 0027    | OP_GET_GLOBAL       4 'a'
 0029    | OP_GET_LOCAL        1
 0031    | OP_CALL             2

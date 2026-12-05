@@ -395,31 +395,31 @@ static void test_native_call_without_a_signature_is_unchecked(void) {
 }
 
 static void test_generic_array_param_accepts_every_array(void) {
-  const char *listLen = "native fun @listLen[T](list: [T]): i64;";
+  const char *listLen = "native fun @list_len[T](list: [T]): i64;";
 
   typchkResetError();
   TypeEnv *env = checkProgramWithNatives(
-      listLen, "var a = @listLen([1, 2]); var b = @listLen([]); "
-               "var c = @listLen([\"x\"]);");
+      listLen, "var a = @list_len([1, 2]); var b = @list_len([]); "
+               "var c = @list_len([\"x\"]);");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("a")) ==
          typeNumber(NUMBER_KIND_I64));
   typchkSessionEnd();
 
   typchkResetError();
-  checkProgramWithNatives(listLen, "var d = @listLen(\"abc\");");
+  checkProgramWithNatives(listLen, "var d = @list_len(\"abc\");");
   assert(typchkHadError());
   typchkSessionEnd();
   typchkResetError();
 }
 
-#define TEST_MAP "native fun @testMap[T, U](list: [T], f: fun (T) => U): [U];"
+#define TEST_MAP "native fun @test_map[T, U](list: [T], f: fun (T) => U): [U];"
 
 static void test_generic_call_fills_params_from_a_lambda(void) {
   typchkResetError();
   TypeEnv *env = checkProgramWithNatives(
       TEST_MAP "native fun @text(value: number): string;",
-      "var names = @testMap([1, 2], fun (n) { @text(n) });");
+      "var names = @test_map([1, 2], fun (n) { @text(n) });");
   assert(!typchkHadError());
   Type *names = typchkTypeEnvLookup(env, tokenFromCString("names"));
   assert(names != NULL && names->kind == TYPE_LIST);
@@ -430,9 +430,9 @@ static void test_generic_call_fills_params_from_a_lambda(void) {
 static void test_generic_call_fills_three_params(void) {
   typchkResetError();
   TypeEnv *env = checkProgramWithNatives(
-      "native fun @testCombine[T, U, V](a: T, b: U, f: fun (T, U) => V): V;"
+      "native fun @test_combine[T, U, V](a: T, b: U, f: fun (T, U) => V): V;"
       "native fun @text(value: number): string;",
-      "var joined = @testCombine(1, \"a\", fun (n, s) { s + @text(n) });");
+      "var joined = @test_combine(1, \"a\", fun (n, s) { s + @text(n) });");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("joined")) == typeString());
   typchkSessionEnd();
@@ -440,7 +440,7 @@ static void test_generic_call_fills_three_params(void) {
 
 static void test_generic_call_reports_a_mismatch(void) {
   typchkResetError();
-  checkProgramWithNatives(TEST_MAP, "@testMap([1], fun (n: string) { n });");
+  checkProgramWithNatives(TEST_MAP, "@test_map([1], fun (n: string) { n });");
   assert(typchkHadError());
   typchkSessionEnd();
 }
@@ -448,7 +448,7 @@ static void test_generic_call_reports_a_mismatch(void) {
 static void test_generic_call_leaves_unfilled_params_unknown(void) {
   typchkResetError();
   TypeEnv *env = checkProgramWithNatives(
-      TEST_MAP, "var mapped = @testMap([], fun (n) { n });");
+      TEST_MAP, "var mapped = @test_map([], fun (n) { n });");
   assert(!typchkHadError());
   Type *mapped = typchkTypeEnvLookup(env, tokenFromCString("mapped"));
   assert(mapped != NULL && mapped->kind == TYPE_LIST);
@@ -459,7 +459,7 @@ static void test_generic_call_leaves_unfilled_params_unknown(void) {
 // A generic function used as a value has no single type to give it.
 static void test_generic_function_as_a_value_is_unknown(void) {
   typchkResetError();
-  TypeEnv *env = checkProgramWithNatives(TEST_MAP, "var map = @testMap;");
+  TypeEnv *env = checkProgramWithNatives(TEST_MAP, "var map = @test_map;");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("map")) == NULL);
   typchkSessionEnd();
@@ -974,7 +974,7 @@ static void test_struct_private_method_callable_from_own_impl_block(void) {
                       "  fun secret(self): string = \"hi\";\n"
                       "}\n"
                       "impl Greeter {\n"
-                      "  pub fun useSecret(self): string = self.secret();\n"
+                      "  pub fun use_secret(self): string = self.secret();\n"
                       "}\n");
   assert(ok);
 }
@@ -1061,11 +1061,11 @@ static void test_program_impl_before_struct_declaration(void) {
 static void test_program_mutually_recursive_functions(void) {
   typchkResetError();
   bool ok = typecheckSource(
-      "fun isEven(n: f64): bool { if (n == 0) return true; return "
-      "isOdd(n - 1); }\n"
-      "fun isOdd(n: f64): bool { if (n == 0) return false; return "
-      "isEven(n - 1); }\n"
-      "@println(isEven(10));\n");
+      "fun is_even(n: f64): bool { if (n == 0) return true; return "
+      "is_odd(n - 1); }\n"
+      "fun is_odd(n: f64): bool { if (n == 0) return false; return "
+      "is_even(n - 1); }\n"
+      "@println(is_even(10));\n");
   assert(ok);
 }
 
@@ -1258,9 +1258,9 @@ static void test_program_nested_closure_captures_self(void) {
   bool ok =
       typecheckSource("struct Struct { var value: f64; }\n"
                       "impl Struct {\n"
-                      "  pub fun printSelf(self): fun () => f64 {\n"
-                      "    fun innerClosure(): f64 { return self.value; }\n"
-                      "    return innerClosure;\n"
+                      "  pub fun print_self(self): fun () => f64 {\n"
+                      "    fun inner_closure(): f64 { return self.value; }\n"
+                      "    return inner_closure;\n"
                       "  }\n"
                       "}\n");
   assert(ok);
@@ -1323,22 +1323,22 @@ static void test_program_trait_basic_impl_and_call(void) {
                             "  pub var x: f64;\n"
                             "}\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "}\n"
                             "var p = Point { x: 1 };\n"
-                            "@println(p.toString());\n");
+                            "@println(p.to_string());\n");
   assert(ok);
 }
 
 static void test_program_trait_missing_method_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("trait MyDisplay {\n"
-                            "  fun toString(self): string;\n"
+                            "  fun to_string(self): string;\n"
                             "  fun debug(self): string;\n"
                             "}\n"
                             "struct Point { pub var x: f64; }\n"
                             "impl MyDisplay for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "}\n");
   assert(!ok);
 }
@@ -1347,7 +1347,7 @@ static void test_program_trait_extra_method_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "  pub fun extra(self): f64 = self.x;\n"
                             "}\n");
   assert(!ok);
@@ -1357,7 +1357,7 @@ static void test_program_trait_wrong_signature_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): f64 = self.x;\n"
+                            "  pub fun to_string(self): f64 = self.x;\n"
                             "}\n");
   assert(!ok);
 }
@@ -1366,10 +1366,10 @@ static void test_program_trait_coherence_duplicate_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"a\";\n"
+                            "  pub fun to_string(self): string = \"a\";\n"
                             "}\n"
                             "impl Display for Point {\n"
-                            "  pub fun toString(self): string = \"b\";\n"
+                            "  pub fun to_string(self): string = \"b\";\n"
                             "}\n");
   assert(!ok);
 }
@@ -1405,7 +1405,7 @@ static void test_program_trait_unknown_trait_fails(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl NotATrait for Point {\n"
-                            "  pub fun toString(self): string = \"Point\";\n"
+                            "  pub fun to_string(self): string = \"Point\";\n"
                             "}\n");
   assert(!ok);
 }
@@ -1537,12 +1537,12 @@ static void test_program_trait_alongside_plain_impl(void) {
       "  pub fun increment(self): unit { self.count = self.count + 1; }\n"
       "}\n"
       "impl Display for Counter {\n"
-      "  pub fun toString(self): string = \"Counter\";\n"
+      "  pub fun to_string(self): string = \"Counter\";\n"
       "}\n"
       "var c = Counter { count: 0 };\n"
       "c.increment();\n"
       "@println(c.count);\n"
-      "@println(c.toString());\n");
+      "@println(c.to_string());\n");
   assert(ok);
 }
 
@@ -1550,10 +1550,10 @@ static void test_program_trait_method_without_pub_is_callable(void) {
   typchkResetError();
   bool ok = typecheckSource("struct Point { pub var x: f64; }\n"
                             "impl Display for Point {\n"
-                            "  fun toString(self): string = \"Point\";\n"
+                            "  fun to_string(self): string = \"Point\";\n"
                             "}\n"
                             "var p = Point { x: 1 };\n"
-                            "@println(p.toString());\n");
+                            "@println(p.to_string());\n");
   assert(ok);
 }
 

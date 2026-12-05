@@ -1,1 +1,1 @@
-fun main(): unit { @println(@isFunction()); }
+fun main(): unit { @println(@is_function()); }

@@ -1,5 +1,5 @@
-fun main(): unit { @println(@isString("Hello"));
-@println(@isString(12345));
-@println(@isString(@ceil));
-@println(@isString(true));
-@println(@isString(nil)); }
+fun main(): unit { @println(@is_string("Hello"));
+@println(@is_string(12345));
+@println(@is_string(@ceil));
+@println(@is_string(true));
+@println(@is_string(nil)); }

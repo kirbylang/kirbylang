@@ -1,0 +1,4 @@
+fun main(): unit {
+    let n = 5;
+    @println(n.toString());
+}

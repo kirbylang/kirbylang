@@ -1,1 +1,1 @@
-fun main(): unit { @println(@isNumber(12345, 67890)); }
+fun main(): unit { @println(@is_number(12345, 67890)); }

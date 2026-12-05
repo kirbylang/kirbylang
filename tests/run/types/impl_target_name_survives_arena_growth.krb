@@ -8,7 +8,7 @@ impl Point {
 }
 
 impl Display for Point {
-  fun toString(self): string = "(" + @numberToString(self.x) + "," + @numberToString(self.y) + ")";
+  fun to_string(self): string = "(" + @number_to_string(self.x) + "," + @number_to_string(self.y) + ")";
 }
 
 impl Eq for Point {
@@ -123,4 +123,4 @@ let identifier98 = 98;
 let identifier99 = 99;
 
 fun main(): unit { let p = Point.new(identifier0, identifier99);
-@println(p.toString()); }
+@println(p.to_string()); }

@@ -35,7 +35,7 @@ Development [scripts](../scripts/README.md)
 | `src/loader.c`                   | Turns compiled code into the objects the VM runs                 |
 | `src/vm.c`                       | Runs the bytecode                                                |
 | `src/gc.c`                       | Garbage collector                                                |
-| `src/native.c`                   | Functions written in C, such as `@strLen`                        |
+| `src/native.c`                   | Functions written in C, such as `@str_len`                        |
 | `src/main.c`, `src/runtime.c`    | The `krb` command line, and the runtime `krb build` copies       |
 | `stdlib/stdlib.krb`              | The standard library, including the type of each native function |
 | `tests/`, `unit/`                | [End to end tests](../tests/README.md) and C unit tests          |
@@ -49,7 +49,7 @@ Development [scripts](../scripts/README.md)
 2. Write the C function in `src/native.c`, check its arguments with the helpers in
    `src/asserts.h`, and add it to `nativeDefinitions` in the same file.
 3. Declare its type in `stdlib/stdlib.krb`, such as
-   `native fun @strTrim(text: string): string;`. The declarations are in
+   `native fun @str_trim(text: string): string;`. The declarations are in
    alphabetical order. If its type can't be written yet, add its name to a list at
    the top of `unit/native_signatures.c` instead.
 4. If the type checker should reject some constant values, add a rule to

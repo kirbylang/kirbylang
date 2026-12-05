@@ -5,7 +5,7 @@ kirby <version>
 Enter some code or type 'help' for help or 'exit' to quit.
 
 == <script> ==
-0000    1 OP_GET_GLOBAL       1 '@strLen'
+0000    1 OP_GET_GLOBAL       1 '@str_len'
 0002    | OP_CONSTANT         2 'abc'
 0004    | OP_CALL             1
 0006    | OP_DEFINE_GLOBAL    0 'length'

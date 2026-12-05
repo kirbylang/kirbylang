@@ -5,7 +5,7 @@ struct Stack[T] {
 impl Stack[T] {
   pub fun new(): Self[T] = Self { items: [] };
 
-  pub fun size(self): i64 = @listLen(self.items);
+  pub fun size(self): i64 = @list_len(self.items);
 }
 
 fun main(): unit { let s = Stack.new(); }

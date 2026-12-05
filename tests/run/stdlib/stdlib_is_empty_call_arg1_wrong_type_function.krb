@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strIsEmpty(@ceil)); }
+fun main(): unit { @println(@str_is_empty(@ceil)); }

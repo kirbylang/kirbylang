@@ -3,20 +3,20 @@ struct Settings {
   pub retries: i64;
 }
 
-fun firstItem[T](items: [T]): T = items[0];
+fun first_item[T](items: [T]): T = items[0];
 
 fun countdown(start: i64): i64 = start;
 
-fun retryLimit(): i64 {
-  return firstItem;
+fun retry_limit(): i64 {
+  return first_item;
 }
 
 fun main(): unit {
-  let limit: i64 = firstItem;
-  let enabled: bool = firstItem;
-  let names: [string] = firstItem;
-  let settings = Settings { retries: firstItem };
-  let total = countdown(firstItem);
-  let sum = firstItem + 1;
-  let negated = -firstItem;
+  let limit: i64 = first_item;
+  let enabled: bool = first_item;
+  let names: [string] = first_item;
+  let settings = Settings { retries: first_item };
+  let total = countdown(first_item);
+  let sum = first_item + 1;
+  let negated = -first_item;
 }

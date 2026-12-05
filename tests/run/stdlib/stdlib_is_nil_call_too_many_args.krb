@@ -1,1 +1,1 @@
-fun main(): unit { @println(@isNil(nil, nil)); }
+fun main(): unit { @println(@is_nil(nil, nil)); }

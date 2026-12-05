@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 2 of '@strIndexOf' takes string.
+[line 1] Error: Expected string, got i64. Argument 2 of '@str_index_of' takes string.

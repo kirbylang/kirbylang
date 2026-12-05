@@ -104,6 +104,19 @@ E2E tests are file based snapshots. Full details are in `tests/README.md`.
 Exit codes: `0` ok, `64` usage error, `65` compile or type error, `70` runtime
 error, `71` OS/file error (`src/common.h`, `src/main.c`).
 
+## Kirby Conventions
+
+These apply to every `.krb` file, to Kirby code in the docs and in unit test
+strings, and to native function names.
+
+- `snake_case`: functions, methods, variables, parameters, fields, native
+  functions (`@str_concat`) and file names (`string_builder.krb`).
+- `PascalCase`: types, traits and enum variants (`Display`, `Point`,
+  `Color::Red`). Type parameters are short capitals (`T`, `U`).
+- `UPPER_SNAKE_CASE`: constants.
+- An acronym counts as one word: `parse_uuid` and `Uuid`.
+- `just unit` checks that native names and stdlib `fun` names are `snake_case`.
+
 ## C Conventions
 
 - Format: LLVM clang-format style (`.clang-format`). Use `just fmt` to format

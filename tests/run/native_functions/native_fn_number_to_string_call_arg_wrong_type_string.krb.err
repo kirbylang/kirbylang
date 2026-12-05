@@ -1,1 +1,1 @@
-[line 1] Error: Expected number, got string. Argument 1 of '@numberToString' takes number.
+[line 1] Error: Expected number, got string. Argument 1 of '@number_to_string' takes number.

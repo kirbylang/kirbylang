@@ -1,5 +1,5 @@
 impl Display for Undefined {
-    pub fun toString(self): string = "boo";
+    pub fun to_string(self): string = "boo";
 }
 
 fun main(): unit {}

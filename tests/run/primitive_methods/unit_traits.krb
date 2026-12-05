@@ -1,6 +1,6 @@
 fun main(): unit {
   let u: unit = ();
-  @println(u.toString());
+  @println(u.to_string());
   @println(u.equals(()));
   @println(u.cmp(()));
   @println(unit.default() == u);

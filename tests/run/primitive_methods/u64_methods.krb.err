@@ -53,8 +53,8 @@
 0087    | OP_CALL             1
 0089    | OP_POP
 0090   12 OP_GET_GLOBAL       3 '@println'
-0092    | OP_GET_GLOBAL       8 '@strConcat'
-0094    | OP_GET_GLOBAL       9 '@numberToString'
+0092    | OP_GET_GLOBAL       8 '@str_concat'
+0094    | OP_GET_GLOBAL       9 '@number_to_string'
 0096    | OP_GET_GLOBAL       5 'u64.min'
 0098    | OP_GET_GLOBAL       4 'u64.max'
 0100    | OP_GET_LOCAL        3

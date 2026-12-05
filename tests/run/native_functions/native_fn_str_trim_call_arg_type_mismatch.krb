@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strTrim(1)); }
+fun main(): unit { @println(@str_trim(1)); }

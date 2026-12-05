@@ -368,7 +368,7 @@ static void test_struct_trait_method_lookup_is_separate_from_instance(void) {
 
   Type *toStringType = typeFunction(NULL, 0, typeString());
   typeStructAddTraitMethod(accountStruct, (InternedName){0},
-                           tokenFromCString("toString"), toStringType,
+                           tokenFromCString("to_string"), toStringType,
                            /*hasSelf=*/true);
 
   Type *defaultType = typeFunction(NULL, 0, typeF64());
@@ -377,24 +377,24 @@ static void test_struct_trait_method_lookup_is_separate_from_instance(void) {
                            /*hasSelf=*/false);
 
   assert(typeStructTraitInstanceMethodLookup(
-             accountStruct, tokenFromCString("toString")) == toStringType);
+             accountStruct, tokenFromCString("to_string")) == toStringType);
   assert(typeStructTraitStaticMethodLookup(
              accountStruct, tokenFromCString("default")) == defaultType);
 
   // Not visible via the plain instance-method lookup.
   assert(typeStructInstanceMethodLookup(accountStruct,
-                                        tokenFromCString("toString")) == NULL);
+                                        tokenFromCString("to_string")) == NULL);
 
   // Not visible via the other trait-method category.
   assert(typeStructTraitStaticMethodLookup(
-             accountStruct, tokenFromCString("toString")) == NULL);
+             accountStruct, tokenFromCString("to_string")) == NULL);
 
   assert(typeStructTraitInstanceMethodLookup(
              accountStruct, tokenFromCString("default")) == NULL);
   assert(typeStructTraitInstanceMethodLookup(
-             typeF64(), tokenFromCString("toString")) == NULL);
+             typeF64(), tokenFromCString("to_string")) == NULL);
   assert(typeStructTraitInstanceMethodLookup(
-             NULL, tokenFromCString("toString")) == NULL);
+             NULL, tokenFromCString("to_string")) == NULL);
 }
 
 static void test_struct_trait_coherence_bookkeeping(void) {
@@ -424,7 +424,7 @@ static void test_struct_trait_coherence_bookkeeping(void) {
 
 static void test_trait_construction_and_method_lookup(void) {
   UninternedTypeMember instanceMethods[] = {
-      {tokenFromCString("toString"), typeFunction(NULL, 0, typeString())},
+      {tokenFromCString("to_string"), typeFunction(NULL, 0, typeString())},
   };
   UninternedTypeMember staticMethods[] = {
       {tokenFromCString("default"),
@@ -437,7 +437,7 @@ static void test_trait_construction_and_method_lookup(void) {
   assert(strcmp(typeToString(display), "Display") == 0);
 
   Type *found =
-      typeTraitInstanceMethodLookup(display, tokenFromCString("toString"));
+      typeTraitInstanceMethodLookup(display, tokenFromCString("to_string"));
   assert(found != NULL);
   assert(typesEqual(found, typeFunction(NULL, 0, typeString())));
   assert(typeTraitInstanceMethodLookup(display, tokenFromCString("missing")) ==
@@ -447,18 +447,18 @@ static void test_trait_construction_and_method_lookup(void) {
          NULL);
   assert(typeTraitStaticMethodLookup(display, tokenFromCString("default")) !=
          NULL);
-  assert(typeTraitStaticMethodLookup(display, tokenFromCString("toString")) ==
+  assert(typeTraitStaticMethodLookup(display, tokenFromCString("to_string")) ==
          NULL);
 
   assert(typeTraitInstanceMethodCount(display) == 1);
   TypeMember first = typeTraitInstanceMethodAt(display, 0);
-  assert(internedNameEqualsToken(first.name, tokenFromCString("toString")));
+  assert(internedNameEqualsToken(first.name, tokenFromCString("to_string")));
   assert(typeTraitStaticMethodCount(display) == 1);
 
   // Non-trait types and NULL are safe no-ops, same as the struct lookups.
   assert(typeTraitInstanceMethodLookup(typeF64(),
-                                       tokenFromCString("toString")) == NULL);
-  assert(typeTraitInstanceMethodLookup(NULL, tokenFromCString("toString")) ==
+                                       tokenFromCString("to_string")) == NULL);
+  assert(typeTraitInstanceMethodLookup(NULL, tokenFromCString("to_string")) ==
          NULL);
 }
 

@@ -1,7 +1,7 @@
 fun main(): unit {
   let a: f64 = 7.5;
   let b: f64 = 2.5;
-  @println(a.toString());
+  @println(a.to_string());
   @println(a.equals(b));
   @println(a.equals(7.5));
   @println(a.cmp(b));

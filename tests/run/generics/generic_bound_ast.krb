@@ -1,2 +1,2 @@
-fun show[T: Display, U](x: T, y: U): string = x.toString();
+fun show[T: Display, U](x: T, y: U): string = x.to_string();
 fun same[A: Eq](a: A, b: A): bool = a.equals(b);

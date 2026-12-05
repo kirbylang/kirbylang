@@ -19,7 +19,7 @@ the name of an earlier comptime `let`. A call, field access, indexing, or the na
 of a `var` is not a comptime value.
 
 ```krb
-let secondsPerDay = 24 * 60 * 60;
+let seconds_per_day = 24 * 60 * 60;
 var count = 0;
 
 var start = @clock(); // Error: A top-level 'var' can only be assigned a comptime value.
@@ -150,7 +150,7 @@ Kirby doesn't support coercion to booleans. A condition has to be a `bool`.
 fun main(): unit {
     let values: [bool] = [];
 
-    @println(if (values) $"Has {@listLen(values)} items" else "List is empty!");
+    @println(if (values) $"Has {@list_len(values)} items" else "List is empty!");
 }
 ```
 
@@ -181,7 +181,7 @@ fun main(): unit {
 fun main(): unit {
     @println("Hello".len()); // 5
     @println("Hello " + "World"); // Hello World
-    @println(@strToUpper("Hello")); // HELLO
+    @println(@str_to_upper("Hello")); // HELLO
 }
 ```
 
@@ -326,20 +326,20 @@ The `abs` of the smallest integer, such as `-128` for an `i8`, is an overflow er
 
 Numbers, strings, bools and `()` also have the methods of the standard traits, which can be called like any method:
 
-| Type                          | Methods                                                        |
-| ----------------------------- | -------------------------------------------------------------- |
-| every number type             | `toString`, `equals`, `cmp`, `add`, `sub`, `mul`, `div`, `mod` |
-| signed integers, `f64`, `f32` | `neg`                                                          |
-| `string`                      | `toString`, `equals`, `add`                                    |
-| `bool`                        | `toString`, `equals`                                           |
-| `unit`                        | `toString`, `equals`, `cmp`                                    |
+| Type                          | Methods                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| every number type             | `to_string`, `equals`, `cmp`, `add`, `sub`, `mul`, `div`, `mod` |
+| signed integers, `f64`, `f32` | `neg`                                                           |
+| `string`                      | `to_string`, `equals`, `add`                                    |
+| `bool`                        | `to_string`, `equals`                                           |
+| `unit`                        | `to_string`, `equals`, `cmp`                                    |
 
 `cmp` gives `-1`, `0` or `1`.
 
 ```kirby
 fun main(): unit {
     let a: u8 = 7;
-    @println(a.toString()); // 7
+    @println(a.to_string()); // 7
     @println(a.cmp(3)); // 1
     @println(a.add(3)); // 10
     @println("ab".add("cd")); // abcd
@@ -392,8 +392,8 @@ before the program runs. Any other bad index stops the program with an error.
 #### Array Methods
 
 An array has `len`, `contains`, `copy`, `reverse`, `slice`, `concat` and
-`toList`. `copy` and `reverse` give an array of the same length, and `slice`,
-`concat` and `toList` give a list.
+`to_list`. `copy` and `reverse` give an array of the same length, and `slice`,
+`concat` and `to_list` give a list.
 
 ```kirby
 fun main(): unit {
@@ -413,8 +413,8 @@ for any item type:
 
 ```
 impl[T, const N] [T; N] {
-    pub fun copy(self): [T; N] = @arrCopy(self);
-    pub fun concat[const M](self, other: [T; M]): [T] = @arrConcat(self, other);
+    pub fun copy(self): [T; N] = @arr_copy(self);
+    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
 }
 ```
 
@@ -423,7 +423,7 @@ other length and gives a list.
 
 Only the standard library can declare `const` parameters, and `const` is a
 reserved word. A function of your own names one length, such as `[i64; 3]`. To
-accept any number of items, take a list and pass `a.toList()`.
+accept any number of items, take a list and pass `a.to_list()`.
 
 ```krb
 fun total(numbers: [i64]): i64 {
@@ -439,7 +439,7 @@ fun total(numbers: [i64]): i64 {
 fun main(): unit {
     let three = [1, 2, 3];
 
-    @println(total(three.toList())); // 6
+    @println(total(three.to_list())); // 6
 }
 ```
 
@@ -592,19 +592,19 @@ fun main(): unit {
 }
 ```
 
-#### [T].isEmpty
+#### [T].is_empty
 
 Returns if a list is empty or not.
 
-> fun isEmpty([T]): bool;
+> fun is_empty([T]): bool;
 
 ```kirby
 fun main(): unit {
     let a: [u8] = [];
     let b: [u8] = [1, 2, 3];
 
-    @println(a.isEmpty()); // true
-    @println(b.isEmpty()); // false
+    @println(a.is_empty()); // true
+    @println(b.is_empty()); // false
 }
 ```
 
@@ -669,10 +669,10 @@ Remove and return the last value in a list. It is an error if the list is empty.
 fun main(): unit {
     let list: [string] = ["Hello", "World"];
 
-    let poppedValue = list.pop();
+    let popped_value = list.pop();
 
     @println(list); // [Hello]
-    @println(poppedValue); // World
+    @println(popped_value); // World
 }
 ```
 
@@ -745,7 +745,7 @@ fun main(): unit {
 
 ---
 
-A list has `len`, `isEmpty`, `push`, `pop`, `insert`, `remove`, `clear`,
+A list has `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`,
 `contains`, `copy`, `reverse`, `slice` and `concat`.
 
 ```kirby
@@ -760,7 +760,7 @@ fun main(): unit {
 ```
 
 `==` on two lists, or two arrays, is only `true` when both sides are the same
-object. To compare the items use `@listEqual` or `@arrEqual`.
+object. To compare the items use `@list_equal` or `@arr_equal`.
 
 A list can be taken apart with a pattern, such as `let [a, b] = names;`. See
 [list patterns](#list-patterns).
@@ -773,11 +773,11 @@ own type. A tuple of one item is written with a trailing comma, `(1,)`.
 An item is read by its position, starting at 0.
 
 ```kirby
-fun minMax(a: i64, b: i64): (i64, i64) =
+fun min_max(a: i64, b: i64): (i64, i64) =
     if (a < b) { (a, b) } else { (b, a) };
 
 fun main(): unit {
-    let range = minMax(9, 2);
+    let range = min_max(9, 2);
 
     @println(range.0); // 2
     @println(range.1); // 9
@@ -1015,7 +1015,7 @@ These are prefixed with `@`.
 fun main(): unit {
     @assert(1 + 1 == 2, "math is broken");
 
-    @println(@parseInt("42") + 1); // 43
+    @println(@parse_int("42") + 1); // 43
 
     @panic("stop here"); // panic: stop here
 }
@@ -1242,11 +1242,11 @@ enum Color {
 }
 
 impl Color {
-    pub fun isRed(self): bool = self == Color::Red;
+    pub fun is_red(self): bool = self == Color::Red;
 }
 
 impl Display for Color {
-    fun toString(self): string = if (self.isRed()) "red" else "green";
+    fun to_string(self): string = if (self.is_red()) "red" else "green";
 }
 
 fun main(): unit {
@@ -1254,7 +1254,7 @@ fun main(): unit {
 
     @println(color);                  // red
     @println(color == Color::Green);  // false
-    @println(color.isRed());          // true
+    @println(color.is_red());          // true
 }
 ```
 
@@ -1601,18 +1601,18 @@ struct Point {
 }
 
 impl Point {
-    pub fun toString(self): string = "own";
+    pub fun to_string(self): string = "own";
 }
 
 impl Display for Point {
-    fun toString(self): string = "trait";
+    fun to_string(self): string = "trait";
 }
 
 fun main(): unit {
     let p = Point { x: 1, y: 2 };
 
-    @println(p.toString()); // own
-    @println(Display.toString(p)); // trait
+    @println(p.to_string()); // own
+    @println(Display.to_string(p)); // trait
 }
 ```
 
@@ -1650,7 +1650,7 @@ These traits are always in scope:
 
 | Trait     | Method                                | Used by               |
 | --------- | ------------------------------------- | --------------------- |
-| `Display` | `fun toString(self): string`          | printing and `$"{x}"` |
+| `Display` | `fun to_string(self): string`         | printing and `$"{x}"` |
 | `Eq`      | `fun equals(self, other: Self): bool` | `==` `!=`             |
 | `Ord`     | `fun cmp(self, other: Self): i64`     | `<` `>` `<=` `>=`     |
 | `Default` | `fun default(): Self`                 | `Type.default()`      |
@@ -1667,7 +1667,7 @@ struct Point {
 }
 
 impl Display for Point {
-    fun toString(self): string = $"Point({self.x})";
+    fun to_string(self): string = $"Point({self.x})";
 }
 
 fun main(): unit {

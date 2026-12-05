@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 1 of '@strIsEmpty' takes string.
+[line 1] Error: Expected string, got i64. Argument 1 of '@str_is_empty' takes string.

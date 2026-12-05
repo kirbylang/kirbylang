@@ -2,5 +2,5 @@ fun make(): [i64] {
   return [1, 2];
 }
 fun main(): unit { let xs = make();
-@listPush(xs, 3);
+@list_push(xs, 3);
 @println(xs); }

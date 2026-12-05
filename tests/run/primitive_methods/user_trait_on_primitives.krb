@@ -69,5 +69,5 @@ impl Squarable for f64 {
 }
 
 impl Shown for i64 {
-    fun shown(self): string = "<" + self.toString() + ">";
+    fun shown(self): string = "<" + self.to_string() + ">";
 }

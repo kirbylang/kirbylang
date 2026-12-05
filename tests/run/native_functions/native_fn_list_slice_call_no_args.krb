@@ -1,1 +1,1 @@
-fun main(): unit { @listSlice(); }
+fun main(): unit { @list_slice(); }

@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strConcat(@strSplit("a,b,c", ","))); }
+fun main(): unit { @println(@str_concat(@str_split("a,b,c", ","))); }

@@ -6,10 +6,10 @@ impl Stack[T] {
   pub fun new(): Self[T] = Self { items: [] };
 
   pub fun push(self, item: T): unit {
-    @listPush(self.items, item);
+    @list_push(self.items, item);
   }
 
-  pub fun len(self): i64 = @listLen(self.items);
+  pub fun len(self): i64 = @list_len(self.items);
 }
 
 fun empty[T](): [T] = [];
@@ -20,5 +20,5 @@ s.push(2);
 @println(s.len());
 
 let words: [string] = empty();
-@listPush(words, "a");
+@list_push(words, "a");
 @println(words[0]); }

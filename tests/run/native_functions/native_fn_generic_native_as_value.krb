@@ -1,3 +1,3 @@
-fun main(): unit { let pop = @listPop;
+fun main(): unit { let pop = @list_pop;
 let xs: [i64] = [1, 2];
 @println(pop(xs)); }

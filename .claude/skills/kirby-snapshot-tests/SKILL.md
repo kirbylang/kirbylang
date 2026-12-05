@@ -49,8 +49,8 @@ fun main(): unit {
   checked by hand. Remove prints that prove nothing.
 - Keep programs small: for a successful run, `.err` is a bytecode listing that
   has to be reviewed.
-- Names follow Kirby style in nearby tests: `PascalCase` types and variants,
-  `camelCase` functions and variables.
+- Names follow the Kirby conventions in `AGENTS.md`: `PascalCase` types and
+  variants, `snake_case` functions, variables and fields.
 
 ## Errors
 

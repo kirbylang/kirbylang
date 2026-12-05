@@ -1,2 +1,2 @@
-fun main(): unit { let bytes = @strToBytes("A");
+fun main(): unit { let bytes = @str_to_bytes("A");
 let first: string = bytes[0]; }

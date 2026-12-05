@@ -76,8 +76,8 @@
 0128    | OP_CALL             1
 0130    | OP_POP
 0131   15 OP_GET_GLOBAL       4 '@println'
-0133    | OP_GET_GLOBAL      11 '@strConcat'
-0135    | OP_GET_GLOBAL      12 '@numberToString'
+0133    | OP_GET_GLOBAL      11 '@str_concat'
+0135    | OP_GET_GLOBAL      12 '@number_to_string'
 0137    | OP_GET_GLOBAL       5 'i64.abs'
 0139    | OP_GET_LOCAL        3
 0141    | OP_CALL             1

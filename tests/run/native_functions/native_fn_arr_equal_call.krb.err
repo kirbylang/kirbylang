@@ -20,21 +20,21 @@
 0035    | OP_RETURN
 == main ==
 0000    4 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@arrEqual'
+0002    | OP_GET_GLOBAL       1 '@arr_equal'
 0004    | OP_GET_GLOBAL       2 'a'
 0006    | OP_GET_GLOBAL       2 'a'
 0008    | OP_CALL             2
 0010    | OP_CALL             1
 0012    | OP_POP
 0013    5 OP_GET_GLOBAL       0 '@println'
-0015    | OP_GET_GLOBAL       1 '@arrEqual'
+0015    | OP_GET_GLOBAL       1 '@arr_equal'
 0017    | OP_GET_GLOBAL       2 'a'
 0019    | OP_GET_GLOBAL       3 'b'
 0021    | OP_CALL             2
 0023    | OP_CALL             1
 0025    | OP_POP
 0026    6 OP_GET_GLOBAL       0 '@println'
-0028    | OP_GET_GLOBAL       1 '@arrEqual'
+0028    | OP_GET_GLOBAL       1 '@arr_equal'
 0030    | OP_GET_GLOBAL       2 'a'
 0032    | OP_GET_GLOBAL       4 'c'
 0034    | OP_CALL             2

@@ -3,7 +3,7 @@ struct Point {
 }
 
 impl NotATrait for Point {
-    pub fun toString(self): string = "Point";
+    pub fun to_string(self): string = "Point";
 }
 
 fun main(): unit {}

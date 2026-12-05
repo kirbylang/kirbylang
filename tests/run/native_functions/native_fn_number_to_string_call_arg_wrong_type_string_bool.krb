@@ -1,1 +1,1 @@
-fun main(): unit { @numberToString(false); }
+fun main(): unit { @number_to_string(false); }

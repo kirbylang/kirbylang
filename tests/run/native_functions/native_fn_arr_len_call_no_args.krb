@@ -1,1 +1,1 @@
-fun main(): unit { @arrLen(); }
+fun main(): unit { @arr_len(); }

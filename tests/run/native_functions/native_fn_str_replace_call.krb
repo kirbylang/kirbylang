@@ -1,6 +1,6 @@
-fun main(): unit { @println(@strReplace("a-b-c", "-", "+"));
-@println(@strReplace("hello", "l", "L"));
-@println(@strReplace("hello", "xyz", "!"));
-@println(@strReplace("hello", "hello", ""));
-@println(@strReplace("abc", "b", "1234"));
-@println(@strReplace("", "a", "b")); }
+fun main(): unit { @println(@str_replace("a-b-c", "-", "+"));
+@println(@str_replace("hello", "l", "L"));
+@println(@str_replace("hello", "xyz", "!"));
+@println(@str_replace("hello", "hello", ""));
+@println(@str_replace("abc", "b", "1234"));
+@println(@str_replace("", "a", "b")); }

@@ -1,6 +1,6 @@
-fun main(): unit { @println(@strContains("hello world", "lo wo"));
-@println(@strContains("hello world", "xyz"));
-@println(@strContains("hello", ""));
-@println(@strContains("", "a"));
-@println(@strContains("", ""));
-@println(@strContains("abc", "abcd")); }
+fun main(): unit { @println(@str_contains("hello world", "lo wo"));
+@println(@str_contains("hello world", "xyz"));
+@println(@str_contains("hello", ""));
+@println(@str_contains("", "a"));
+@println(@str_contains("", ""));
+@println(@str_contains("abc", "abcd")); }

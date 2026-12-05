@@ -1,0 +1,30 @@
+#!/usr/bin/env krb run
+
+struct StringBuilder {
+    value: [string];
+}
+
+impl StringBuilder {
+    pub fun add(self, add: string): Self {
+        self.value.push(add);
+
+        self
+    }
+}
+
+impl Default for StringBuilder {
+    fun default(): Self = Self { value: [] };
+}
+
+impl Display for StringBuilder {
+    fun to_string(self): string = @str_concat(self.value);
+}
+
+fun main(): unit {
+    let builder = StringBuilder.default()
+        .add("Hello")
+        .add(" ")
+        .add("World");
+
+    @println(builder);
+}

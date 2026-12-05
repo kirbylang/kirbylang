@@ -1,1 +1,1 @@
-[line 3] Error: Expected integer, got unit. Argument 2 of '@listInsert' takes integer.
+[line 3] Error: Expected integer, got unit. Argument 2 of '@list_insert' takes integer.

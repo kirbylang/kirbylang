@@ -1,5 +1,5 @@
 trait bool {
-    fun isEnabled(self): bool;
+    fun is_enabled(self): bool;
 }
 
 trait string {
@@ -7,7 +7,7 @@ trait string {
 }
 
 trait i64 {
-    fun toCents(self): i64;
+    fun to_cents(self): i64;
 }
 
 fun main(): unit {}

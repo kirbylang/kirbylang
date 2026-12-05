@@ -7,13 +7,13 @@
 0008    | OP_RETURN
 == main ==
 0000    3 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@strConcat'
+0002    | OP_GET_GLOBAL       1 '@str_concat'
 0004    | OP_CONSTANT         2 'ok='
-0006    | OP_GET_GLOBAL       3 '@boolToString'
+0006    | OP_GET_GLOBAL       3 '@bool_to_string'
 0008    | OP_GET_GLOBAL       4 'ok'
 0010    | OP_CALL             1
 0012    | OP_CONSTANT         5 ', not ok='
-0014    | OP_GET_GLOBAL       3 '@boolToString'
+0014    | OP_GET_GLOBAL       3 '@bool_to_string'
 0016    | OP_GET_GLOBAL       4 'ok'
 0018    | OP_NOT
 0019    | OP_CALL             1

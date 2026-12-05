@@ -1,1 +1,1 @@
-(impl Display for u8 (pub-method toString))
+(impl Display for u8 (pub-method to_string))

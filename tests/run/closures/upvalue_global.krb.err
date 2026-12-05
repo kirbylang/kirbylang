@@ -4,9 +4,9 @@
 0004   18 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    1 OP_CLOSURE          5 <fn lambda0x1>
-0010    | OP_DEFINE_GLOBAL    4 'globalSet'
+0010    | OP_DEFINE_GLOBAL    4 'global_set'
 0012    2 OP_CLOSURE          7 <fn lambda0x2>
-0014    | OP_DEFINE_GLOBAL    6 'globalGet'
+0014    | OP_DEFINE_GLOBAL    6 'global_get'
 0016   19 OP_NIL
 0017    | OP_RETURN
 == setup ==
@@ -16,10 +16,10 @@
 0006    8 OP_CLOSURE          2 <fn get>
 0008      |                     local 1
 0010   10 OP_GET_LOCAL        2
-0012    | OP_SET_GLOBAL       3 'globalSet'
+0012    | OP_SET_GLOBAL       3 'global_set'
 0014    | OP_POP
 0015   11 OP_GET_LOCAL        3
-0017    | OP_SET_GLOBAL       4 'globalGet'
+0017    | OP_SET_GLOBAL       4 'global_get'
 0019    | OP_POP
 0020   12 OP_NIL
 0021    | OP_RETURN
@@ -40,10 +40,10 @@
 0000   15 OP_GET_GLOBAL       0 'setup'
 0002    | OP_CALL             0
 0004    | OP_POP
-0005   16 OP_GET_GLOBAL       1 'globalSet'
+0005   16 OP_GET_GLOBAL       1 'global_set'
 0007    | OP_CALL             0
 0009    | OP_POP
-0010   17 OP_GET_GLOBAL       2 'globalGet'
+0010   17 OP_GET_GLOBAL       2 'global_get'
 0012    | OP_CALL             0
 0014    | OP_POP
 0015   18 OP_NIL

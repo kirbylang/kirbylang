@@ -14,17 +14,17 @@ impl Greet for Shadowed {
     fun hello(self): string = "trait";
 }
 
-fun viaMethod[T: Greet](x: T): string = x.hello();
+fun via_method[T: Greet](x: T): string = x.hello();
 
-fun viaTrait[T: Greet](x: T): string = Greet.hello(x);
+fun via_trait[T: Greet](x: T): string = Greet.hello(x);
 
-fun twice[T: Greet](x: T): string = $"{viaMethod(x)} {viaTrait(x)}";
+fun twice[T: Greet](x: T): string = $"{via_method(x)} {via_trait(x)}";
 
 fun main(): unit {
     let s = Shadowed { n: 1 };
 
     @println(s.hello());
-    @println(viaMethod(s));
-    @println(viaTrait(s));
+    @println(via_method(s));
+    @println(via_trait(s));
     @println(twice(s));
 }

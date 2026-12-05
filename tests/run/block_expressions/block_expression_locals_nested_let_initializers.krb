@@ -9,11 +9,11 @@ fun nested(): i64 {
     a
 }
 
-fun afterLocals(): i64 {
+fun after_locals(): i64 {
     let x = 100;
     let y = { let n = 5; x + n };
     x + y
 }
 
 fun main(): unit { @println(nested());
-@println(afterLocals()); }
+@println(after_locals()); }

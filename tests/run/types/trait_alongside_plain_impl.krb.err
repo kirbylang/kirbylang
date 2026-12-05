@@ -8,8 +8,8 @@
 0011    | OP_FIELD            3 'count' public mutable
 0015    3 OP_POP
 0016   11 OP_GET_GLOBAL       2 'Counter'
-0018   12 OP_CLOSURE          5 <fn toString>
-0020    | OP_TRAIT_METHOD     4 'toString'    6 'Display.toString'
+0018   12 OP_CLOSURE          5 <fn to_string>
+0020    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0023   13 OP_POP
 0024    5 OP_GET_GLOBAL       2 'Counter'
 0026    8 OP_CLOSURE          8 <fn increment>
@@ -36,12 +36,12 @@
 0020    | OP_POP
 0021   20 OP_GET_GLOBAL       2 '@println'
 0023    | OP_GET_GLOBAL       0 'c'
-0025    | OP_INVOKE        (0 args)    4 'toString'
+0025    | OP_INVOKE        (0 args)    4 'to_string'
 0028    | OP_CALL             1
 0030    | OP_POP
 0031    | OP_NIL
 0032    | OP_RETURN
-== toString ==
+== to_string ==
 0000   12 OP_CONSTANT         0 'Counter'
 0002    | OP_RETURN
 == increment ==

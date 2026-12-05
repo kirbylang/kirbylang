@@ -1,2 +1,2 @@
-fun main(): unit { @println(@listLen(@strSplit("", ",")));
-@println(@strSplit("", ",")[0] == ""); }
+fun main(): unit { @println(@list_len(@str_split("", ",")));
+@println(@str_split("", ",")[0] == ""); }

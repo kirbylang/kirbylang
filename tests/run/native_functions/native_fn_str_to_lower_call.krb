@@ -1,4 +1,4 @@
-fun main(): unit { @println(@strToLower("Hello, World 123!"));
-@println(@strToLower("ALREADY lower"));
-@println(@strToLower(""));
-@println(@strToLower("CAFÉ")); }
+fun main(): unit { @println(@str_to_lower("Hello, World 123!"));
+@println(@str_to_lower("ALREADY lower"));
+@println(@str_to_lower(""));
+@println(@str_to_lower("CAFÉ")); }

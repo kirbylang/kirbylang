@@ -1,8 +1,0 @@
-#!/usr/bin/env krb run
-
-fun main(): unit {
-  var path = @prompt("File: ");
-  var text = @prompt("Text: ");
-
-  @writeStringToFile(path, text);
-}

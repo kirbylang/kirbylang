@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strConcat()); }
+fun main(): unit { @println(@str_concat()); }

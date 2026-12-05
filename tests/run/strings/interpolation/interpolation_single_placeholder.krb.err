@@ -13,7 +13,7 @@
 0004    | OP_CALL             1
 0006    | OP_POP
 0007    5 OP_GET_GLOBAL       0 '@println'
-0009    | OP_GET_GLOBAL       2 '@numberToString'
+0009    | OP_GET_GLOBAL       2 '@number_to_string'
 0011    | OP_GET_GLOBAL       3 'n'
 0013    | OP_CALL             1
 0015    | OP_CALL             1

@@ -4,7 +4,7 @@
 0004   24 OP_NIL
 0005    | OP_RETURN
 == main ==
-0000    1 OP_GET_GLOBAL       0 '@listJoin'
+0000    1 OP_GET_GLOBAL       0 '@list_join'
 0002    2 OP_CONSTANT         1 '! " # $ % & ' ( ) * + , - . /'
 0004    3 OP_CONSTANT         2 '0 1 2 3 4 5 6 7 8 9'
 0006    4 OP_CONSTANT         3 ': ; < = > ? @'
@@ -20,13 +20,13 @@
 0026    | OP_LIST            12
 0028   14 OP_CONSTANT        13 ' '
 0030    | OP_CALL             2
-0032   16 OP_GET_GLOBAL      14 '@strSplit'
+0032   16 OP_GET_GLOBAL      14 '@str_split'
 0034    | OP_GET_LOCAL        1
 0036    | OP_CONSTANT        13 ' '
 0038    | OP_CALL             2
 0040   18 OP_CONSTANT        15 '0'
 0042    | OP_GET_LOCAL        3
-0044    | OP_GET_GLOBAL      16 '@listLen'
+0044    | OP_GET_GLOBAL      16 '@list_len'
 0046    | OP_GET_LOCAL        2
 0048    | OP_CALL             1
 0050    | OP_LESS
@@ -43,7 +43,7 @@
 0071    | OP_GET_LOCAL        3
 0073    | OP_GET_INDEX
 0074   21 OP_GET_GLOBAL      18 '@print'
-0076    | OP_GET_GLOBAL      19 '@strConcat'
+0076    | OP_GET_GLOBAL      19 '@str_concat'
 0078    | OP_GET_LOCAL        4
 0080    | OP_CONSTANT        20 ' = '
 0082    | OP_LIST             2
@@ -51,7 +51,7 @@
 0086    | OP_CALL             1
 0088    | OP_POP
 0089   22 OP_GET_GLOBAL      21 '@println'
-0091    | OP_GET_GLOBAL      22 '@strToBytes'
+0091    | OP_GET_GLOBAL      22 '@str_to_bytes'
 0093    | OP_GET_LOCAL        4
 0095    | OP_CALL             1
 0097    | OP_CALL             1

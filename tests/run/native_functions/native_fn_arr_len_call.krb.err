@@ -12,19 +12,19 @@
 0019    | OP_RETURN
 == main ==
 0000    3 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@arrLen'
+0002    | OP_GET_GLOBAL       1 '@arr_len'
 0004    | OP_GET_GLOBAL       2 'a'
 0006    | OP_CALL             1
 0008    | OP_CALL             1
 0010    | OP_POP
 0011    4 OP_GET_GLOBAL       0 '@println'
-0013    | OP_GET_GLOBAL       1 '@arrLen'
+0013    | OP_GET_GLOBAL       1 '@arr_len'
 0015    | OP_GET_GLOBAL       3 'none'
 0017    | OP_CALL             1
 0019    | OP_CALL             1
 0021    | OP_POP
 0022    5 OP_GET_GLOBAL       0 '@println'
-0024    | OP_GET_GLOBAL       1 '@arrLen'
+0024    | OP_GET_GLOBAL       1 '@arr_len'
 0026    | OP_CONSTANT         2 'a'
 0028    | OP_CONSTANT         4 'b'
 0030    | OP_ARRAY            2
@@ -33,7 +33,7 @@
 0036    | OP_POP
 0037    6 OP_GET_GLOBAL       0 '@println'
 0039    | OP_GET_GLOBAL       5 '@typeof'
-0041    | OP_GET_GLOBAL       1 '@arrLen'
+0041    | OP_GET_GLOBAL       1 '@arr_len'
 0043    | OP_GET_GLOBAL       2 'a'
 0045    | OP_CALL             1
 0047    | OP_CALL             1

@@ -3,11 +3,11 @@ trait Describe {
 }
 
 trait Other {
-    fun toString(self): string;
+    fun to_string(self): string;
 }
 
 impl Display for f64 {
-    fun toString(self): string = "mine";
+    fun to_string(self): string = "mine";
 }
 
 impl Eq for string {
@@ -27,7 +27,7 @@ impl Describe for u8 {
 }
 
 impl Other for i64 {
-    fun toString(self): string = "other";
+    fun to_string(self): string = "other";
 }
 
 fun show[T: Describe](value: T): string = value.describe();
@@ -36,6 +36,6 @@ fun main(): unit {
     let n: u8 = 1;
     let m: i64 = 2;
     @println(show(n));
-    @println(m.toString());
+    @println(m.to_string());
     @println("s".describe());
 }

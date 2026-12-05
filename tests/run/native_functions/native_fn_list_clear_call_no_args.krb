@@ -1,1 +1,1 @@
-fun main(): unit { @listClear(); }
+fun main(): unit { @list_clear(); }

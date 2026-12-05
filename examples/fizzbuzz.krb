@@ -4,10 +4,10 @@ fun fizzbuzz(n: i64): string =
     if (n % 5 == 0 and n % 3 == 0) "FizzBuzz"
     else if (n % 3 == 0) "Fizz"
     else if (n % 5 == 0) "Buzz"
-    else n.toString();
+    else n.to_string();
 
 fun main(): unit {
-    var limit = @parseInt(@prompt("limit: "));
+    var limit = @parse_int(@prompt("limit: "));
 
     for (var i = 1; i <= limit; i = i + 1) {
         @println(fizzbuzz(i));

@@ -24,8 +24,8 @@
 0044    | OP_TRAIT_METHOD     8 'add'   10 'Add.add'
 0047   11 OP_POP
 0048   21 OP_GET_GLOBAL       4 'Label'
-0050   22 OP_CLOSURE         12 <fn toString>
-0052    | OP_TRAIT_METHOD    11 'toString'   13 'Display.toString'
+0050   22 OP_CLOSURE         12 <fn to_string>
+0052    | OP_TRAIT_METHOD    11 'to_string'   13 'Display.to_string'
 0055   23 OP_POP
 0056   33 OP_GET_GLOBAL       6 'Key'
 0058   34 OP_CLOSURE         15 <fn equals>
@@ -36,8 +36,8 @@
 0068    | OP_METHOD           8 'add'
 0070    7 OP_POP
 0071   17 OP_GET_GLOBAL       4 'Label'
-0073   18 OP_CLOSURE         18 <fn toString>
-0075    | OP_METHOD          11 'toString'
+0073   18 OP_CLOSURE         18 <fn to_string>
+0075    | OP_METHOD          11 'to_string'
 0077   19 OP_POP
 0078   29 OP_GET_GLOBAL       6 'Key'
 0080   30 OP_CLOSURE         19 <fn equals>
@@ -67,22 +67,22 @@
 0036    | OP_STRUCT_INIT      1
 0038   44 OP_GET_GLOBAL       4 '@println'
 0040    | OP_GET_LOCAL        3
-0042    | OP_INVOKE        (0 args)    9 'Display.toString'
+0042    | OP_INVOKE        (0 args)    9 'Display.to_string'
 0045    | OP_CALL             1
 0047    | OP_POP
 0048   45 OP_GET_GLOBAL       4 '@println'
 0050    | OP_GET_LOCAL        3
-0052    | OP_INVOKE        (0 args)    9 'Display.toString'
+0052    | OP_INVOKE        (0 args)    9 'Display.to_string'
 0055    | OP_CALL             1
 0057    | OP_POP
 0058   46 OP_GET_GLOBAL       4 '@println'
 0060    | OP_GET_LOCAL        3
-0062    | OP_INVOKE        (0 args)   10 'toString'
+0062    | OP_INVOKE        (0 args)   10 'to_string'
 0065    | OP_CALL             1
 0067    | OP_POP
 0068   47 OP_GET_GLOBAL       4 '@println'
 0070    | OP_GET_LOCAL        3
-0072    | OP_INVOKE        (0 args)    9 'Display.toString'
+0072    | OP_INVOKE        (0 args)    9 'Display.to_string'
 0075    | OP_CALL             1
 0077    | OP_POP
 0078   49 OP_GET_GLOBAL      11 'Key'
@@ -119,7 +119,7 @@
 0012    | OP_ADD
 0013    | OP_STRUCT_INIT      1
 0015    | OP_RETURN
-== toString ==
+== to_string ==
 0000   22 OP_GET_LOCAL        0
 0002    | OP_GET_PROPERTY     0 'text'
 0004    | OP_RETURN
@@ -136,7 +136,7 @@
 0004    | OP_CONSTANT         2 '0'
 0006    | OP_STRUCT_INIT      1
 0008    | OP_RETURN
-== toString ==
+== to_string ==
 0000   18 OP_CONSTANT         0 'own'
 0002    | OP_RETURN
 == equals ==

@@ -1,1 +1,1 @@
-fun main(): unit { @listConcat(); }
+fun main(): unit { @list_concat(); }

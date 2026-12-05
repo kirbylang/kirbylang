@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strRepeat()); }
+fun main(): unit { @println(@str_repeat()); }

@@ -1,1 +1,1 @@
-(impl Display for unit (pub-method toString))
+(impl Display for unit (pub-method to_string))

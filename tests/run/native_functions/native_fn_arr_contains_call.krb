@@ -1,4 +1,4 @@
 let a = [1, 2, 3];
-fun main(): unit { @println(@arrContains(a, 2));
-@println(@arrContains(a, 99));
-@println(@arrContains(["x", "y"], "y")); }
+fun main(): unit { @println(@arr_contains(a, 2));
+@println(@arr_contains(a, 99));
+@println(@arr_contains(["x", "y"], "y")); }

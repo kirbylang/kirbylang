@@ -1,6 +1,6 @@
-fun main(): unit { @println(@strIsEmpty(""));
-@println(@strIsEmpty("Hello World"));
-@println(@strIsEmpty(123));
-@println(@strIsEmpty(true));
-@println(@strIsEmpty(nil));
-@println(@strIsEmpty(@ceil)); }
+fun main(): unit { @println(@str_is_empty(""));
+@println(@str_is_empty("Hello World"));
+@println(@str_is_empty(123));
+@println(@str_is_empty(true));
+@println(@str_is_empty(nil));
+@println(@str_is_empty(@ceil)); }

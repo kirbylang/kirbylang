@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strRepeat("ab", "x")); }
+fun main(): unit { @println(@str_repeat("ab", "x")); }

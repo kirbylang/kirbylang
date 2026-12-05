@@ -19,7 +19,7 @@ fun main(): unit {
     let all = xs.concat([40, 50]);
     @println(all.len());
 
-    let list = xs.toList();
+    let list = xs.to_list();
     list.push(40);
     @println(list.len());
     @println(xs.len());

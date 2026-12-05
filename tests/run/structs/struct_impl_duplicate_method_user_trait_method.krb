@@ -9,7 +9,7 @@ impl Test for Struct {
 }
 
 impl Struct {
-    pub fun toString(self): string = "Struct!";
+    pub fun to_string(self): string = "Struct!";
     pub fun test(self): unit {}
 }
 

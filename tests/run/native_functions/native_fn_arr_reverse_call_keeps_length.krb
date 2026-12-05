@@ -1,2 +1,2 @@
-fun main(): unit { let b = @arrReverse([1, 2]);
+fun main(): unit { let b = @arr_reverse([1, 2]);
 @println(b[2]); }

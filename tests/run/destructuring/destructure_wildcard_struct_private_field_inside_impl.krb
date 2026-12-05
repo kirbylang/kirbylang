@@ -7,7 +7,7 @@ struct Account {
 impl Account {
     pub fun new(balance: f64, owner: string): Self = Self { balance: balance, owner: owner };
 
-    pub fun ownerName(self): string {
+    pub fun owner_name(self): string {
         let Account { balance: _, owner } = self;
 
         return owner;
@@ -15,5 +15,5 @@ impl Account {
 }
 
 fun main(): unit {
-    @println(Account.new(1, "Mia").ownerName());
+    @println(Account.new(1, "Mia").owner_name());
 }

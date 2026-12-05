@@ -1,1 +1,1 @@
-fun main(): unit { @boolToString("true"); }
+fun main(): unit { @bool_to_string("true"); }

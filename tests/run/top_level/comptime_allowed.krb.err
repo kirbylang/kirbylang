@@ -16,7 +16,7 @@
 0029    | OP_MULTIPLY
 0030    | OP_CONSTANT         9 '60'
 0032    | OP_MULTIPLY
-0033    | OP_DEFINE_GLOBAL    7 'secondsPerDay'
+0033    | OP_DEFINE_GLOBAL    7 'seconds_per_day'
 0035    6 OP_GET_GLOBAL       4 'Point'
 0037    | OP_CONSTANT         5 'x'
 0039    | OP_CONSTANT        11 '0'
@@ -55,7 +55,7 @@
 0005    | OP_SET_GLOBAL       0 'count'
 0007    | OP_POP
 0008   17 OP_GET_GLOBAL       2 '@println'
-0010    | OP_GET_GLOBAL       3 'secondsPerDay'
+0010    | OP_GET_GLOBAL       3 'seconds_per_day'
 0012    | OP_CALL             1
 0014    | OP_POP
 0015   18 OP_GET_GLOBAL       2 '@println'

@@ -1,2 +1,2 @@
 let parts = ["a", "b"];
-fun main(): unit { @arrJoin(parts, nil); }
+fun main(): unit { @arr_join(parts, nil); }

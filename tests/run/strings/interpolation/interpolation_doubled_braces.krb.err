@@ -13,9 +13,9 @@
 0004    | OP_CALL             1
 0006    | OP_POP
 0007    5 OP_GET_GLOBAL       0 '@println'
-0009    | OP_GET_GLOBAL       2 '@strConcat'
+0009    | OP_GET_GLOBAL       2 '@str_concat'
 0011    | OP_CONSTANT         3 '{'
-0013    | OP_GET_GLOBAL       4 '@numberToString'
+0013    | OP_GET_GLOBAL       4 '@number_to_string'
 0015    | OP_GET_GLOBAL       5 'n'
 0017    | OP_CALL             1
 0019    | OP_CONSTANT         6 '}'
@@ -24,7 +24,7 @@
 0025    | OP_CALL             1
 0027    | OP_POP
 0028    6 OP_GET_GLOBAL       0 '@println'
-0030    | OP_GET_GLOBAL       2 '@strConcat'
+0030    | OP_GET_GLOBAL       2 '@str_concat'
 0032    | OP_CONSTANT         7 '{name} is '
 0034    | OP_GET_GLOBAL       8 'name'
 0036    | OP_LIST             2

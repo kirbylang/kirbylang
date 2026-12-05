@@ -1,10 +1,10 @@
-fun main(): unit { var parts = @strSplit("a,b,c", ",");
+fun main(): unit { var parts = @str_split("a,b,c", ",");
 @println(parts);
-@println(@listLen(parts));
+@println(@list_len(parts));
 @println(parts[1]);
-@println(@strSplit("a,b,,c", ","));
-@println(@strSplit("a,b,", ","));
-@println(@strSplit(",a", ","));
-@println(@strSplit("abc", ","));
-@println(@strSplit("a--b--c", "--"));
-@println(@strSplit("aaa", "aa")); }
+@println(@str_split("a,b,,c", ","));
+@println(@str_split("a,b,", ","));
+@println(@str_split(",a", ","));
+@println(@str_split("abc", ","));
+@println(@str_split("a--b--c", "--"));
+@println(@str_split("aaa", "aa")); }

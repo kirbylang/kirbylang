@@ -2140,7 +2140,7 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
 }
 
 // Infer the type of a binary expression
-// Does the type have a Display impl, and so a toString() method?
+// Does the type have a Display impl, and so a to_string() method?
 static bool typeImplementsDisplay(TypeEnv *env, Type *type) {
   return typchkTypeImplementsTrait(
       env, type, internTokenName(tokenFromCString("Display")));
@@ -2693,7 +2693,7 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (type == NULL)
     return NULL;
 
-  // A generic native used as a value, such as `let pop = @listPop;`, has no
+  // A generic native used as a value, such as `let pop = @list_pop;`, has no
   // single type to give it.
   if (typeGenericParamCount(type) > 0 && !typchkIsGenericNonNative(type))
     return NULL;

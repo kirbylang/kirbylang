@@ -1,63 +1,63 @@
 # Opcodes
 
-| Index | Opcode                | Operand(s)                         |      Stack | Notes                                                                                                         |
-| ----: | --------------------- | ---------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------- |
-|   `0` | `OP_CONSTANT`         | `index`                            |         +1 |                                                                                                               |
-|   `1` | `OP_NIL`              |                                    |         +1 |                                                                                                               |
-|   `2` | `OP_TRUE`             |                                    |         +1 |                                                                                                               |
-|   `3` | `OP_FALSE`            |                                    |         +1 |                                                                                                               |
-|   `4` | `OP_ADD`              |                                    |      -2 +1 |                                                                                                               |
-|   `5` | `OP_SUBTRACT`         |                                    |      -2 +1 |                                                                                                               |
-|   `6` | `OP_MULTIPLY`         |                                    |      -2 +1 |                                                                                                               |
-|   `7` | `OP_DIVIDE`           |                                    |      -2 +1 |                                                                                                               |
-|   `8` | `OP_MODULO`           |                                    |      -2 +1 |                                                                                                               |
-|   `9` | `OP_NEGATE`           |                                    |      -1 +1 |                                                                                                               |
-|  `10` | `OP_PRINT`            |                                    |         -1 |                                                                                                               |
-|  `11` | `OP_RETURN`           |                                    |         -1 | Discards the call's frame, then pushes the value for the caller.                                              |
-|  `12` | `OP_EQUAL`            |                                    |      -2 +1 | Built-in equality. `==` on structs and generic parameters is compiled to `OP_INVOKE` of `equals` instead.     |
-|  `13` | `OP_NOT`              |                                    |      -1 +1 |                                                                                                               |
-|  `14` | `OP_POP`              |                                    |         -1 |                                                                                                               |
-|  `15` | `OP_CLOSE_UPVALUE`    |                                    |         -1 | Moves the captured value off the stack first.                                                                 |
-|  `16` | `OP_DEFINE_GLOBAL`    | `index`                            |         -1 |                                                                                                               |
-|  `17` | `OP_GET_GLOBAL`       | `index`                            |         +1 |                                                                                                               |
-|  `18` | `OP_SET_GLOBAL`       | `index`                            |          0 | Leaves the assigned value on the stack.                                                                       |
-|  `19` | `OP_GET_UPVALUE`      | `slot`                             |         +1 |                                                                                                               |
-|  `20` | `OP_SET_UPVALUE`      | `slot`                             |          0 | Leaves the assigned value on the stack.                                                                       |
-|  `21` | `OP_GET_LOCAL`        | `slot`                             |         +1 |                                                                                                               |
-|  `22` | `OP_SET_LOCAL`        | `slot`                             |          0 | Leaves the assigned value on the stack.                                                                       |
-|  `23` | `OP_JUMP_IF_FALSE`    | `jumpOffset`                       |          0 | Reads the condition without popping it.                                                                       |
-|  `24` | `OP_JUMP_IF_NOT_NIL`  | `jumpOffset`                       |          0 | Reads the value without popping it.                                                                           |
-|  `25` | `OP_JUMP`             | `jumpOffset`                       |          0 |                                                                                                               |
-|  `26` | `OP_LOOP`             | `jumpOffset`                       |          0 |                                                                                                               |
-|  `27` | `OP_GREATER`          |                                    |      -2 +1 |                                                                                                               |
-|  `28` | `OP_LESS`             |                                    |      -2 +1 |                                                                                                               |
-|  `29` | `OP_CALL`             | `argCount`                         |  -(n+1) +1 | Pops the callee and its n arguments.                                                                          |
-|  `30` | `OP_CLOSURE`          | `index`, `isLocal`, `upvalueIndex` |         +1 | See [below](#op_closure).                                                                                     |
-|  `31` | `OP_STRUCT`           | `index`                            |         +1 |                                                                                                               |
-|  `32` | `OP_STRUCT_INIT`      | `initFieldCount`                   | -(2n+1) +1 | Pops the struct and a name and value per field.                                                               |
-|  `33` | `OP_FIELD`            | `index`, `isPublic`, `isMutable`   |         -1 |                                                                                                               |
-|  `34` | `OP_GET_PROPERTY`     | `index`                            |      -1 +1 |                                                                                                               |
-|  `35` | `OP_SET_PROPERTY`     | `index`                            |      -2 +1 | Pops the object and value, then pushes the value.                                                             |
-|  `36` | `OP_METHOD`           | `index`                            |         -1 | Pops the method; the struct stays.                                                                            |
-|  `37` | `OP_INVOKE`           | `index`, `argCount`                |  -(n+1) +1 | Pops the receiver and its n arguments, and calls the method named by the constant at `index`.                 |
-|  `38` | `OP_LIST`             | `itemCount`                        |      -n +1 | Makes a list from the top n values.                                                                           |
-|  `39` | `OP_GET_INDEX`        |                                    |      -2 +1 |                                                                                                               |
-|  `40` | `OP_SET_INDEX`        |                                    |      -3 +1 |                                                                                                               |
-|  `41` | `OP_CLOSE_BLOCK_EXPR` | `localCount`                       |  -(n+1) +1 | Pops the block's value and its n locals, closing any captured ones, then pushes the value back.               |
-|  `42` | `OP_CAST`             | `targetType`                       |          0 | Converts the value to the target number kind; the result takes its place on the stack.                        |
-|  `43` | `OP_ARRAY`            | `itemCount`                        |      -n +1 | Makes an array from the top n values.                                                                         |
-|  `44` | `OP_TRAIT_METHOD`     | `index`, `index`                   |         -1 | Pops the method, like `OP_METHOD`, and binds it under a second name, the trait's, such as `Display.toString`. |
-|  `45` | `OP_LESS_EQUAL`       |                                    |      -2 +1 | False when either float is `NaN`.                                                                             |
-|  `46` | `OP_GREATER_EQUAL`    |                                    |      -2 +1 | False when either float is `NaN`.                                                                             |
-|  `47` | `OP_BIND_METHOD`      |                                    |      -2 +1 | Makes one value of a built-in type's method and the value it runs on.                                         |
-|  `48` | `OP_VARIANT`          | `index`                            |          0 | Adds the variant named by the constant to the enum on top of the stack.                                       |
-|  `49` | `OP_GET_VARIANT`      | `index`                            |          0 | The enum on top of the stack becomes its variant named by the constant.                                       |
-|  `50` | `OP_VARIANT_NUMBER`   | `index`                            |         -1 | Pops a number and gives it to the named variant of the enum below it.                                         |
-|  `51` | `OP_TUPLE`            | `itemCount`                        |      -n +1 | Makes a tuple from the top n values.                                                                         |
-|  `52` | `OP_GET_TUPLE_ITEM`   | `position`                         |          0 | The tuple on top of the stack becomes its item at the position.                                              |
-|  `53` | `OP_CHECK_LENGTH`     | `length`                           |         -1 | Pops a list or an array. It is a runtime error if it doesn't have exactly that many items.                   |
-|  `54` | `OP_GET_FIXED_INDEX`  | `index`                            |          0 | Like `OP_GET_INDEX`, with the index in the instruction. Replaces a list or array with its item.              |
-|  `55` | `OP_CHECK_MIN_LENGTH` | `length`                           |         -1 | Like `OP_CHECK_LENGTH`, but a list or an array with more items is fine.                                      |
+| Index | Opcode                | Operand(s)                         |      Stack | Notes                                                                                                          |
+| ----: | --------------------- | ---------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------- |
+|   `0` | `OP_CONSTANT`         | `index`                            |         +1 |                                                                                                                |
+|   `1` | `OP_NIL`              |                                    |         +1 |                                                                                                                |
+|   `2` | `OP_TRUE`             |                                    |         +1 |                                                                                                                |
+|   `3` | `OP_FALSE`            |                                    |         +1 |                                                                                                                |
+|   `4` | `OP_ADD`              |                                    |      -2 +1 |                                                                                                                |
+|   `5` | `OP_SUBTRACT`         |                                    |      -2 +1 |                                                                                                                |
+|   `6` | `OP_MULTIPLY`         |                                    |      -2 +1 |                                                                                                                |
+|   `7` | `OP_DIVIDE`           |                                    |      -2 +1 |                                                                                                                |
+|   `8` | `OP_MODULO`           |                                    |      -2 +1 |                                                                                                                |
+|   `9` | `OP_NEGATE`           |                                    |      -1 +1 |                                                                                                                |
+|  `10` | `OP_PRINT`            |                                    |         -1 |                                                                                                                |
+|  `11` | `OP_RETURN`           |                                    |         -1 | Discards the call's frame, then pushes the value for the caller.                                               |
+|  `12` | `OP_EQUAL`            |                                    |      -2 +1 | Built-in equality. `==` on structs and generic parameters is compiled to `OP_INVOKE` of `equals` instead.      |
+|  `13` | `OP_NOT`              |                                    |      -1 +1 |                                                                                                                |
+|  `14` | `OP_POP`              |                                    |         -1 |                                                                                                                |
+|  `15` | `OP_CLOSE_UPVALUE`    |                                    |         -1 | Moves the captured value off the stack first.                                                                  |
+|  `16` | `OP_DEFINE_GLOBAL`    | `index`                            |         -1 |                                                                                                                |
+|  `17` | `OP_GET_GLOBAL`       | `index`                            |         +1 |                                                                                                                |
+|  `18` | `OP_SET_GLOBAL`       | `index`                            |          0 | Leaves the assigned value on the stack.                                                                        |
+|  `19` | `OP_GET_UPVALUE`      | `slot`                             |         +1 |                                                                                                                |
+|  `20` | `OP_SET_UPVALUE`      | `slot`                             |          0 | Leaves the assigned value on the stack.                                                                        |
+|  `21` | `OP_GET_LOCAL`        | `slot`                             |         +1 |                                                                                                                |
+|  `22` | `OP_SET_LOCAL`        | `slot`                             |          0 | Leaves the assigned value on the stack.                                                                        |
+|  `23` | `OP_JUMP_IF_FALSE`    | `jumpOffset`                       |          0 | Reads the condition without popping it.                                                                        |
+|  `24` | `OP_JUMP_IF_NOT_NIL`  | `jumpOffset`                       |          0 | Reads the value without popping it.                                                                            |
+|  `25` | `OP_JUMP`             | `jumpOffset`                       |          0 |                                                                                                                |
+|  `26` | `OP_LOOP`             | `jumpOffset`                       |          0 |                                                                                                                |
+|  `27` | `OP_GREATER`          |                                    |      -2 +1 |                                                                                                                |
+|  `28` | `OP_LESS`             |                                    |      -2 +1 |                                                                                                                |
+|  `29` | `OP_CALL`             | `argCount`                         |  -(n+1) +1 | Pops the callee and its n arguments.                                                                           |
+|  `30` | `OP_CLOSURE`          | `index`, `isLocal`, `upvalueIndex` |         +1 | See [below](#op_closure).                                                                                      |
+|  `31` | `OP_STRUCT`           | `index`                            |         +1 |                                                                                                                |
+|  `32` | `OP_STRUCT_INIT`      | `initFieldCount`                   | -(2n+1) +1 | Pops the struct and a name and value per field.                                                                |
+|  `33` | `OP_FIELD`            | `index`, `isPublic`, `isMutable`   |         -1 |                                                                                                                |
+|  `34` | `OP_GET_PROPERTY`     | `index`                            |      -1 +1 |                                                                                                                |
+|  `35` | `OP_SET_PROPERTY`     | `index`                            |      -2 +1 | Pops the object and value, then pushes the value.                                                              |
+|  `36` | `OP_METHOD`           | `index`                            |         -1 | Pops the method; the struct stays.                                                                             |
+|  `37` | `OP_INVOKE`           | `index`, `argCount`                |  -(n+1) +1 | Pops the receiver and its n arguments, and calls the method named by the constant at `index`.                  |
+|  `38` | `OP_LIST`             | `itemCount`                        |      -n +1 | Makes a list from the top n values.                                                                            |
+|  `39` | `OP_GET_INDEX`        |                                    |      -2 +1 |                                                                                                                |
+|  `40` | `OP_SET_INDEX`        |                                    |      -3 +1 |                                                                                                                |
+|  `41` | `OP_CLOSE_BLOCK_EXPR` | `localCount`                       |  -(n+1) +1 | Pops the block's value and its n locals, closing any captured ones, then pushes the value back.                |
+|  `42` | `OP_CAST`             | `targetType`                       |          0 | Converts the value to the target number kind; the result takes its place on the stack.                         |
+|  `43` | `OP_ARRAY`            | `itemCount`                        |      -n +1 | Makes an array from the top n values.                                                                          |
+|  `44` | `OP_TRAIT_METHOD`     | `index`, `index`                   |         -1 | Pops the method, like `OP_METHOD`, and binds it under a second name, the trait's, such as `Display.to_string`. |
+|  `45` | `OP_LESS_EQUAL`       |                                    |      -2 +1 | False when either float is `NaN`.                                                                              |
+|  `46` | `OP_GREATER_EQUAL`    |                                    |      -2 +1 | False when either float is `NaN`.                                                                              |
+|  `47` | `OP_BIND_METHOD`      |                                    |      -2 +1 | Makes one value of a built-in type's method and the value it runs on.                                          |
+|  `48` | `OP_VARIANT`          | `index`                            |          0 | Adds the variant named by the constant to the enum on top of the stack.                                        |
+|  `49` | `OP_GET_VARIANT`      | `index`                            |          0 | The enum on top of the stack becomes its variant named by the constant.                                        |
+|  `50` | `OP_VARIANT_NUMBER`   | `index`                            |         -1 | Pops a number and gives it to the named variant of the enum below it.                                          |
+|  `51` | `OP_TUPLE`            | `itemCount`                        |      -n +1 | Makes a tuple from the top n values.                                                                           |
+|  `52` | `OP_GET_TUPLE_ITEM`   | `position`                         |          0 | The tuple on top of the stack becomes its item at the position.                                                |
+|  `53` | `OP_CHECK_LENGTH`     | `length`                           |         -1 | Pops a list or an array. It is a runtime error if it doesn't have exactly that many items.                     |
+|  `54` | `OP_GET_FIXED_INDEX`  | `index`                            |          0 | Like `OP_GET_INDEX`, with the index in the instruction. Replaces a list or array with its item.                |
+|  `55` | `OP_CHECK_MIN_LENGTH` | `length`                           |         -1 | Like `OP_CHECK_LENGTH`, but a list or an array with more items is fine.                                        |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

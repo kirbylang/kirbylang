@@ -15,7 +15,7 @@
 0007    | OP_CALL             1
 0009    | OP_POP
 0010    5 OP_GET_GLOBAL       0 '@println'
-0012    | OP_GET_GLOBAL       3 '@strConcat'
+0012    | OP_GET_GLOBAL       3 '@str_concat'
 0014    | OP_GET_GLOBAL       1 'a'
 0016    | OP_GET_GLOBAL       2 'b'
 0018    | OP_CONSTANT         4 'c'
@@ -24,7 +24,7 @@
 0024    | OP_CALL             1
 0026    | OP_POP
 0027    6 OP_GET_GLOBAL       0 '@println'
-0029    | OP_GET_GLOBAL       3 '@strConcat'
+0029    | OP_GET_GLOBAL       3 '@str_concat'
 0031    | OP_CONSTANT         5 'x'
 0033    | OP_GET_GLOBAL       1 'a'
 0035    | OP_GET_GLOBAL       2 'b'

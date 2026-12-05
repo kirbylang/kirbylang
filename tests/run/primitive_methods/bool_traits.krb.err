@@ -6,13 +6,13 @@
 == main ==
 0000    2 OP_TRUE
 0001    3 OP_GET_GLOBAL       0 '@println'
-0003    | OP_GET_GLOBAL       1 'bool.Display.toString'
+0003    | OP_GET_GLOBAL       1 'bool.Display.to_string'
 0005    | OP_GET_LOCAL        1
 0007    | OP_CALL             1
 0009    | OP_CALL             1
 0011    | OP_POP
 0012    4 OP_GET_GLOBAL       0 '@println'
-0014    | OP_GET_GLOBAL       1 'bool.Display.toString'
+0014    | OP_GET_GLOBAL       1 'bool.Display.to_string'
 0016    | OP_FALSE
 0017    | OP_CALL             1
 0019    | OP_CALL             1

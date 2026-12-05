@@ -6,6 +6,6 @@
 [line 46] Error: Expected i64, got string. Argument 1 of 'resize' takes i64.
 [line 48] Error: Expected i64, got string. Argument 2 of 'repeat' takes i64.
 [line 50] Error: Expected i64, got string. Argument 1 of 'insert' takes i64.
-[line 52] Error: Expected string, got i64. Argument 1 of '@strLen' takes string.
+[line 52] Error: Expected string, got i64. Argument 1 of '@str_len' takes string.
 [line 54] Error: Expected i64, got string. Argument 2 of 'greet' takes i64.
 [line 56] Error: Expected i64, got string. Argument 1 takes i64.

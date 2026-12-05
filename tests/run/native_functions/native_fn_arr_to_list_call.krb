@@ -1,6 +1,6 @@
 let a = [1, 2, 3];
-fun main(): unit { let xs = @arrToList(a);
-@listPush(xs, 4);
+fun main(): unit { let xs = @arr_to_list(a);
+@list_push(xs, 4);
 @println(xs);
 @println(a);
 @println(@typeof(xs)); }

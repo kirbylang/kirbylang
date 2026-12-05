@@ -1,1 +1,1 @@
-fun main(): unit { @println(@strContains("abc", "b", 1, 2)); }
+fun main(): unit { @println(@str_contains("abc", "b", 1, 2)); }

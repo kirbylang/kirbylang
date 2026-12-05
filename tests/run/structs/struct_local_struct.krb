@@ -1,4 +1,4 @@
-fun makeStruct() {
+fun make_struct() {
     struct Point {}
 
     impl Point {}

@@ -6,7 +6,7 @@ impl Stack[T] {
   pub fun new(): Self[T] = Self { items: [] };
 
   pub fun push(self, item: T): unit {
-    @listPush(self.items, item);
+    @list_push(self.items, item);
   }
 }
 

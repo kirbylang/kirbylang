@@ -14,8 +14,9 @@
 // them, but they aren't signed yet. The print natives also have their own
 // Display check.
 static const char *awaitingAnyTypeSignature[] = {
-    "@typeof", "@is",    "@isNumber", "@isFunction", "@isBool",   "@isString",
-    "@isNil",  "@print", "@println",  "@eprint",     "@eprintln",
+    "@typeof",  "@is",        "@is_number", "@is_function",
+    "@is_bool", "@is_string", "@is_nil",    "@print",
+    "@println", "@eprint",    "@eprintln",
 };
 
 // Natives that return nothing on some paths, so their type needs Option[T].
@@ -106,6 +107,38 @@ static void test_every_declaration_names_a_real_native_once(void) {
   }
 }
 
+// A native name is "@" followed by lower case words joined by single
+// underscores. Digits are allowed after the first letter.
+static bool isSnakeCaseNativeName(const char *name) {
+  if (name[0] != '@' || name[1] < 'a' || name[1] > 'z')
+    return false;
+
+  for (const char *c = name + 1; *c != '\0'; c++) {
+    bool isLower = *c >= 'a' && *c <= 'z';
+    bool isDigit = *c >= '0' && *c <= '9';
+
+    if (*c == '_') {
+      if (c[-1] == '_' || c[1] == '\0')
+        return false;
+    } else if (!isLower && !isDigit) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+static void test_every_native_name_is_snake_case(void) {
+  for (int i = 0; i < nativeDefinitionCount; i++) {
+    const char *name = nativeDefinitions[i].name;
+
+    if (!isSnakeCaseNativeName(name)) {
+      fprintf(stderr, "native '%s' is not snake_case\n", name);
+      assert(false);
+    }
+  }
+}
+
 static void checkStdlibIntoSession(void) {
   int count = 0;
   bool hadError = false;
@@ -134,11 +167,11 @@ static void test_declared_natives_have_their_types(void) {
 
   expectNativeType("@ceil", "fun (f64) => f64");
   expectNativeType("@clock", "fun () => f64");
-  expectNativeType("@strLen", "fun (string) => i64");
-  expectNativeType("@listLen", "fun ([T]) => i64");
-  expectNativeType("@listPop", "fun ([T]) => T");
-  expectNativeType("@strSlice", "fun (string, integer, integer) => string");
-  expectNativeType("@arrConcat", "fun ([T; N], [T; M]) => [T]");
+  expectNativeType("@str_len", "fun (string) => i64");
+  expectNativeType("@list_len", "fun ([T]) => i64");
+  expectNativeType("@list_pop", "fun ([T]) => T");
+  expectNativeType("@str_slice", "fun (string, integer, integer) => string");
+  expectNativeType("@arr_concat", "fun ([T; N], [T; M]) => [T]");
 
   assert(typchkTypeEnvLookupFunction(typchkSessionEnv(),
                                      tokenFromCString("@len")) == NULL);
@@ -179,6 +212,7 @@ int main(void) {
 
   test_every_native_is_declared_or_deliberately_deferred();
   test_every_declaration_names_a_real_native_once();
+  test_every_native_name_is_snake_case();
   test_declared_natives_have_their_types();
   test_a_user_function_does_not_collide_with_a_native();
 

@@ -3,7 +3,7 @@ struct Money {
 }
 
 impl Display for Money {
-  fun toString(self): string = $"${self.cents}";
+  fun to_string(self): string = $"${self.cents}";
 }
 
 struct Labeled[T: Display] {
@@ -15,7 +15,7 @@ impl Labeled[T] {
 
   pub fun label(self): string = $"<{self.value}>";
 
-  pub fun shout(self): string = self.value.toString();
+  pub fun shout(self): string = self.value.to_string();
 }
 
 fun wrap[T: Display](x: T): Labeled[T] = Labeled { value: x };

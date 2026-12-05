@@ -11,7 +11,7 @@
 0000    2 OP_CONSTANT         0 '0'
 0002    4 OP_CONSTANT         0 '0'
 0004    | OP_GET_LOCAL        3
-0006    | OP_GET_GLOBAL       1 '@listLen'
+0006    | OP_GET_GLOBAL       1 '@list_len'
 0008    | OP_GET_LOCAL        1
 0010    | OP_CALL             1
 0012    | OP_LESS

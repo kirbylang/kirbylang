@@ -1,8 +1,8 @@
 == <script> ==
 0000    2 OP_CLOSURE          1 <fn order>
 0002    | OP_DEFINE_GLOBAL    0 'order'
-0004    4 OP_CLOSURE          3 <fn lessThan>
-0006    | OP_DEFINE_GLOBAL    2 'lessThan'
+0004    4 OP_CLOSURE          3 <fn less_than>
+0006    | OP_DEFINE_GLOBAL    2 'less_than'
 0008   40 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012   41 OP_NIL
@@ -12,7 +12,7 @@
 0002    | OP_GET_LOCAL        2
 0004    | OP_INVOKE        (1 args)    0 'Ord.cmp'
 0007    | OP_RETURN
-== lessThan ==
+== less_than ==
 0000    4 OP_GET_LOCAL        1
 0002    | OP_GET_LOCAL        2
 0004    | OP_INVOKE        (1 args)    0 'Ord.cmp'
@@ -20,7 +20,7 @@
 0009    | OP_LESS
 0010    | OP_RETURN
 == main ==
-0000    8 OP_GET_GLOBAL       0 '@parseFloat'
+0000    8 OP_GET_GLOBAL       0 '@parse_float'
 0002    | OP_CONSTANT         1 '1e308'
 0004    | OP_CALL             1
 0006    | OP_CONSTANT         2 '10'
@@ -82,7 +82,7 @@
 0109    | OP_CALL             1
 0111    | OP_POP
 0112   21 OP_GET_GLOBAL       4 '@println'
-0114    | OP_GET_GLOBAL       7 'lessThan'
+0114    | OP_GET_GLOBAL       7 'less_than'
 0116    | OP_GET_LOCAL        2
 0118    | OP_GET_LOCAL        3
 0120    | OP_CALL             2

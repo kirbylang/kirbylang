@@ -1,4 +1,4 @@
-Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `toString()`.
+Write a value to stderr, followed by a newline. A struct that implements `Display` is written with its `to_string()`.
 
 ## Usage
 

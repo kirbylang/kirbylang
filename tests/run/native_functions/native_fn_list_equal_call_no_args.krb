@@ -1,1 +1,1 @@
-fun main(): unit { @listEqual(); }
+fun main(): unit { @list_equal(); }
