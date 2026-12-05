@@ -5286,6 +5286,28 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
   typchkCheckPatternListsEveryField(node, declaration);
 }
 
+static void typchkCheckTuplePattern(TypeEnv *env, AstNode *node,
+                                    Type *valueType) {
+  PatternTupleNode *pt = &node->as.patternTuple;
+
+  // A NULL value type means the value's own error was reported already
+  if (valueType == NULL) {
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  if (valueType->kind != TYPE_TUPLE || valueType->as.tuple.count != pt->count) {
+    typchkErrorAtNodeFmt(node, "Expected a tuple with %d %s, got %s.",
+                         pt->count, pt->count == 1 ? "item" : "items",
+                         typeToStringUnbound(valueType));
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  for (int i = 0; i < pt->count; i++)
+    typchkCheckPattern(env, pt->items[i], valueType->as.tuple.itemTypes[i]);
+}
+
 // Declares the names in `pattern`, each with the type of the part of the value
 // it takes. `type` is NULL when the value's type isn't known.
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
@@ -5297,8 +5319,7 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
     typchkCheckStructPattern(env, pattern, type);
     break;
   case NODE_PATTERN_TUPLE:
-    typchkErrorAtNode(pattern, "Tuple patterns aren't supported yet.");
-    typchkDeclarePatternUnknown(env, pattern);
+    typchkCheckTuplePattern(env, pattern, type);
     break;
   default:
     break;

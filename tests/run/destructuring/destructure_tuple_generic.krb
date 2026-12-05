@@ -1,0 +1,12 @@
+fun swap[A, B](p: (A, B)): (B, A) {
+    let (a, b) = p;
+
+    (b, a)
+}
+
+fun main(): unit {
+    let (text, number) = swap((1, "one"));
+
+    @println(text);
+    @println(number);
+}

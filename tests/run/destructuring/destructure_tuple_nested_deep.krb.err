@@ -1,0 +1,43 @@
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_TUPLE            2
+0006    | OP_CONSTANT         2 '3'
+0008    | OP_TUPLE            2
+0010    | OP_CONSTANT         3 '4'
+0012    | OP_TUPLE            2
+0014    | OP_GET_LOCAL        1
+0016    | OP_GET_TUPLE_ITEM    0
+0018    | OP_GET_LOCAL        2
+0020    | OP_GET_TUPLE_ITEM    0
+0022    | OP_GET_LOCAL        3
+0024    | OP_GET_TUPLE_ITEM    0
+0026    | OP_GET_LOCAL        3
+0028    | OP_GET_TUPLE_ITEM    1
+0030    | OP_GET_LOCAL        2
+0032    | OP_GET_TUPLE_ITEM    1
+0034    | OP_GET_LOCAL        1
+0036    | OP_GET_TUPLE_ITEM    1
+0038    4 OP_GET_GLOBAL       4 '@println'
+0040    | OP_GET_LOCAL        4
+0042    | OP_CONSTANT         5 '1000'
+0044    | OP_MULTIPLY
+0045    | OP_GET_LOCAL        5
+0047    | OP_CONSTANT         6 '100'
+0049    | OP_MULTIPLY
+0050    | OP_ADD
+0051    | OP_GET_LOCAL        6
+0053    | OP_CONSTANT         7 '10'
+0055    | OP_MULTIPLY
+0056    | OP_ADD
+0057    | OP_GET_LOCAL        7
+0059    | OP_ADD
+0060    | OP_CALL             1
+0062    | OP_POP
+0063    5 OP_NIL
+0064    | OP_RETURN

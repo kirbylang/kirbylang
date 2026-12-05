@@ -1,0 +1,11 @@
+struct Entry {
+    pub key: string;
+    pub pair: (i64, i64);
+}
+
+fun main(): unit {
+    let Entry { key, pair: (a, b) } = Entry { key: "k", pair: (1, 2) };
+
+    @println(key);
+    @println(a + b);
+}

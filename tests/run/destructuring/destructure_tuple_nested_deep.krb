@@ -1,0 +1,5 @@
+fun main(): unit {
+    let (((a, b), c), d) = (((1, 2), 3), 4);
+
+    @println(a * 1000 + b * 100 + c * 10 + d);
+}

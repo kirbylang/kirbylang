@@ -20,6 +20,7 @@
 
 ## Next
 
+- Destructuring a tuple with a pattern: `let (a, b) = pair;` declares `a` and `b` from the items, `(a,)` is the pattern for a one item tuple, and the pattern has to have as many items as the tuple. Tuple patterns nest with each other and with struct patterns, as in `let Entry { key, pair: (a, b) } = entry;`
 - Destructuring a struct with a pattern: `let Point { x, y } = point;` declares `x` and `y` from the fields, `var` makes them assignable, `Point { x: a }` names a variable `a`, and a field can hold another pattern, as in `Outer { inner: Box { value } }`. The pattern has to list every field. It works inside functions, and the top level isn't supported yet
 - A struct literal can leave out `: value` when a variable has the field's name: `Point { x, y }` is `Point { x: x, y: y }`, and it can be mixed with other fields, as in `Point { x, y: 2 }`
 - A type error for an argument, struct field, assigned variable or return value says where the expected type was declared

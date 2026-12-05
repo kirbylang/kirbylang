@@ -1,0 +1,9 @@
+struct Box {
+    pub value: i64;
+}
+
+fun main(): unit {
+    let (Box { value }, count) = (Box { value: 4 }, 2);
+
+    @println(value * count);
+}

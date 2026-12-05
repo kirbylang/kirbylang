@@ -1,0 +1,9 @@
+fun sum(p: (f64, f64)): f64 {
+    let (x, y) = p;
+
+    x + y
+}
+
+fun main(): unit {
+    @println(sum((1.5, 2)));
+}

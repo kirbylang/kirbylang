@@ -1566,34 +1566,49 @@ static int addHiddenLocal(int line) {
   return current->localCount++;
 }
 
+static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable);
+
+// Declares the variables of one part of a pattern. The part is read from the
+// value in the local at `slot` with `readOp`.
+static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
+                               OpCode readOp, uint8_t operand, int line) {
+  int hidden = -1;
+
+  if (part->kind == NODE_PATTERN_NAME) {
+    declareVariable(&part->as.patternName.name, isMutable);
+  } else {
+    hidden = addHiddenLocal(line);
+    if (hidden < 0)
+      return;
+  }
+
+  currentLine = line;
+  emitBytes(OP_GET_LOCAL, slot);
+  emitBytes(readOp, operand);
+  markInitialized();
+
+  if (hidden >= 0)
+    compilePatternFrom(part, (uint8_t)current->locals[hidden].slot, isMutable);
+}
+
 // Declares the variables of `pattern`. Each is read from the value held in
 // the local at `slot`.
 static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable) {
-  if (pattern->kind != NODE_PATTERN_STRUCT)
-    return;
+  if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
 
-  PatternStructNode *ps = &pattern->as.patternStruct;
+    for (int i = 0; i < ps->fieldCount; i++) {
+      PatternFieldNode *field = &ps->fields[i];
 
-  for (int i = 0; i < ps->fieldCount; i++) {
-    PatternFieldNode *field = &ps->fields[i];
-    AstNode *sub = field->pattern;
-    int hidden = -1;
-
-    if (sub->kind == NODE_PATTERN_NAME) {
-      declareVariable(&sub->as.patternName.name, isMutable);
-    } else {
-      hidden = addHiddenLocal(field->name.line);
-      if (hidden < 0)
-        return;
+      compilePatternPart(field->pattern, slot, isMutable, OP_GET_PROPERTY,
+                         identifierConstant(&field->name), field->name.line);
     }
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
 
-    currentLine = field->name.line;
-    emitBytes(OP_GET_LOCAL, slot);
-    emitBytes(OP_GET_PROPERTY, identifierConstant(&field->name));
-    markInitialized();
-
-    if (hidden >= 0)
-      compilePatternFrom(sub, (uint8_t)current->locals[hidden].slot, isMutable);
+    for (int i = 0; i < pt->count; i++)
+      compilePatternPart(pt->items[i], slot, isMutable, OP_GET_TUPLE_ITEM,
+                         (uint8_t)i, pt->items[i]->line);
   }
 }
 
