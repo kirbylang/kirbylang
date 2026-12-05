@@ -1,0 +1,6 @@
+fun main(): unit {
+    let [first, second] = ["one", "two"];
+
+    @println(second);
+    @println(first);
+}

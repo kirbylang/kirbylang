@@ -1,0 +1,7 @@
+// A list pattern with underscores still stops the program when the list is too short
+fun main(): unit {
+    let scores: [i64] = [7, 8];
+    let [_, _, _] = scores;
+
+    @println("not reached");
+}

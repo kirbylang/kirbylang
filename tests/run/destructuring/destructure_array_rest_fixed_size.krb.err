@@ -1,0 +1,39 @@
+== <script> ==
+0000    8 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    9 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_CONSTANT         3 '4'
+0008    | OP_ARRAY            4
+0010    3 OP_GET_LOCAL        1
+0012    | OP_GET_LOCAL        2
+0014    | OP_GET_FIXED_INDEX    0
+0016    4 OP_GET_LOCAL        1
+0018    | OP_GET_LOCAL        4
+0020    | OP_GET_FIXED_INDEX    0
+0022    | OP_GET_LOCAL        4
+0024    | OP_GET_FIXED_INDEX    1
+0026    | OP_GET_LOCAL        4
+0028    | OP_GET_FIXED_INDEX    2
+0030    | OP_GET_LOCAL        4
+0032    | OP_GET_FIXED_INDEX    3
+0034    6 OP_GET_GLOBAL       4 '@println'
+0036    | OP_GET_LOCAL        3
+0038    | OP_CALL             1
+0040    | OP_POP
+0041    7 OP_GET_GLOBAL       4 '@println'
+0043    | OP_GET_LOCAL        5
+0045    | OP_GET_LOCAL        6
+0047    | OP_ADD
+0048    | OP_GET_LOCAL        7
+0050    | OP_ADD
+0051    | OP_GET_LOCAL        8
+0053    | OP_ADD
+0054    | OP_CALL             1
+0056    | OP_POP
+0057    8 OP_NIL
+0058    | OP_RETURN

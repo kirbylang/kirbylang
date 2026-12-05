@@ -22,6 +22,7 @@ typedef enum {
   TOKEN_MODULO,
   // One or two character tokens.
   TOKEN_COLON_COLON,
+  TOKEN_DOT_DOT,
   TOKEN_BANG,
   TOKEN_BANG_EQUAL,
   TOKEN_EQUAL,

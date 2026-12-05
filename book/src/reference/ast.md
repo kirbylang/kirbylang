@@ -79,6 +79,7 @@ struct AstNode {
     PatternNameNode patternName;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
+    PatternArrayNode patternArray;
   } as;
 };
 ```
@@ -410,11 +411,15 @@ A `let` or `var` can destructure a value with a pattern instead of naming one
 variable: `let Box { value } = box;` and `let (a, b) = pair;`. It has no type
 annotation, and it needs an initializer.
 
-A pattern is a name, a struct pattern, or a tuple pattern. Patterns nest. In
+A pattern is a name, a wildcard, a struct pattern, a tuple pattern, or an array
+pattern. A wildcard is `_`, which takes a value without declaring a variable. It
+prints as `_`. Patterns nest. In
 `Point { x, y: v }`, the field `x` is the shorthand for `x: x`, so both fields
 hold a name pattern. `krb parse` prints a pattern declaration as
 `(let (pattern-struct Point (field x x) (field y v)) point)` and a tuple
-pattern as `(pattern-tuple a b)`.
+pattern as `(pattern-tuple a b)`. An array pattern prints as
+`(pattern-array a b)`, and
+`(pattern-array a b ..)` when it ends with `..`.
 
 ```c
 /**
@@ -422,7 +427,8 @@ pattern as `(pattern-tuple a b)`.
  */
 typedef struct {
   /**
-   * A NODE_PATTERN_STRUCT or NODE_PATTERN_TUPLE node.
+   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_STRUCT,
+   * NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
    */
   AstNode *pattern;
   AstNode *initializer;
@@ -464,6 +470,28 @@ typedef struct {
   AstNode **items;
   int count;
 } PatternTupleNode;
+
+/**
+ * An array pattern, e.g. `[a, b]` or `[a, b, ..]`. It takes a list or an array
+ * with exactly this many items, or at least this many when it ends with `..`.
+ * There can be none.
+ */
+typedef struct {
+  /**
+   * arena-allocated array of pattern nodes
+   */
+  AstNode **items;
+  int count;
+  /**
+   * Ends with `..`, which takes any items that are left
+   */
+  bool hasRest;
+  /**
+   * Set by the type checker. True when the length of the value is only known
+   * when the program runs, which is every list.
+   */
+  bool checkLength;
+} PatternArrayNode;
 ```
 
 ### Block Statement
@@ -928,3 +956,5 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  42 | `NODE_PATTERN_NAME`   |
 |  43 | `NODE_PATTERN_STRUCT` |
 |  44 | `NODE_PATTERN_TUPLE`  |
+|  45 | `NODE_PATTERN_ARRAY`  |
+|  46 | `NODE_PATTERN_WILDCARD` |

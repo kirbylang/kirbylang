@@ -1,0 +1,12 @@
+// Underscores work at every depth of a nested pattern
+struct Order {
+    pub id: i64;
+    pub item: (string, [i64; 2]);
+}
+
+fun main(): unit {
+    let Order { id: _, item: (name, [_, quantity]) } = Order { id: 1, item: ("pen", [2, 3]) };
+
+    @println(name);
+    @println(quantity);
+}

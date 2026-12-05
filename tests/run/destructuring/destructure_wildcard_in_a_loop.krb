@@ -1,0 +1,11 @@
+// A pattern with an underscore runs on every pass of a loop
+fun main(): unit {
+    var i = 0;
+
+    while (i < 3) {
+        let (_, doubled) = (i, i * 2);
+
+        @println(doubled);
+        i = i + 1;
+    }
+}

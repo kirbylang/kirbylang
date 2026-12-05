@@ -1,0 +1,5 @@
+fun main(): unit {
+    let [only] = [7];
+
+    @println(only);
+}

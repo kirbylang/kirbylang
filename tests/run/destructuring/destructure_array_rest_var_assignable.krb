@@ -1,0 +1,9 @@
+fun main(): unit {
+    let list: [i64] = [1, 2, 3];
+    var [a, ..] = list;
+
+    a = 10;
+
+    @println(a);
+    @println(list[0]);
+}

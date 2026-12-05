@@ -1,0 +1,9 @@
+fun main(): unit {
+    let bytes: [u8] = [1, 2];
+    let [a, b] = bytes;
+    let floats: [f64] = [1.5, 2];
+    let [x, y] = floats;
+
+    @println(a + b);
+    @println(x + y);
+}

@@ -1,0 +1,11 @@
+struct Holder {
+    pub name: string;
+    pub items: [i64];
+}
+
+fun main(): unit {
+    let Holder { items: [a, b], name } = Holder { name: "pair", items: [1, 2] };
+
+    @println(name);
+    @println(a + b);
+}

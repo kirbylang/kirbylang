@@ -1,0 +1,7 @@
+// A closure captures the names next to an underscore
+fun main(): unit {
+    let (_, label) = (1, "tag");
+    let show = fun(): unit { @println(label); };
+
+    show();
+}

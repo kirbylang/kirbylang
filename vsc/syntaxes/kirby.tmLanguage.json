@@ -13,11 +13,14 @@
     { "include": "#native-declaration" },
     { "include": "#function-declaration" },
     { "include": "#variant-access" },
+    { "include": "#pattern-declaration" },
     { "include": "#keywords" },
+    { "include": "#self-initializer" },
     { "include": "#constants" },
     { "include": "#natives" },
     { "include": "#primitive-types" },
     { "include": "#struct-initializer" },
+    { "include": "#struct-type-before-block" },
     { "include": "#field-name" },
     { "include": "#method-call" },
     { "include": "#property" },
@@ -260,8 +263,147 @@
       }
     },
     "struct-initializer": {
+      "begin": "(?<!\\):\\s)(?<!\\):)(?<!=>\\s)\\b([A-Za-z_][A-Za-z0-9_]*)\\b\\s*(\\{)",
+      "beginCaptures": {
+        "1": { "name": "entity.name.type.struct.krb" }
+      },
+      "end": "\\}",
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#struct-field-value" },
+        { "include": "#struct-shorthand-field" },
+        { "include": "#struct-next-line-field" },
+        { "match": "," },
+        { "include": "#nested-groups" },
+        { "include": "$self" }
+      ]
+    },
+    "self-initializer": {
+      "begin": "(?<!\\):\\s)(?<!\\):)(?<!=>\\s)\\b(Self)\\b\\s*(\\{)",
+      "beginCaptures": {
+        "1": { "name": "constant.language.krb" }
+      },
+      "end": "\\}",
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#struct-field-value" },
+        { "include": "#struct-shorthand-field" },
+        { "include": "#struct-next-line-field" },
+        { "match": "," },
+        { "include": "#nested-groups" },
+        { "include": "$self" }
+      ]
+    },
+    "struct-type-before-block": {
       "name": "entity.name.type.struct.krb",
       "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\{)"
+    },
+    "struct-field-value": {
+      "begin": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(:)",
+      "beginCaptures": {
+        "1": { "name": "variable.other.property.krb" },
+        "2": { "name": "punctuation.separator.key-value.krb" }
+      },
+      "end": "(?=[,}])",
+      "patterns": [
+        { "include": "#wildcard" },
+        { "include": "#nested-groups" },
+        { "include": "$self" }
+      ]
+    },
+    "struct-shorthand-field": {
+      "match": "(?:(?<=[{,])|^)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(?=[,}])",
+      "captures": {
+        "1": { "name": "variable.other.property.krb" }
+      }
+    },
+    "struct-next-line-field": {
+      "begin": "(?<=[{,])[ \\t]*\\n",
+      "end": "(?=[ \\t]*\\S)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "match": "^[ \\t]*([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(?=\\n)",
+          "captures": {
+            "1": { "name": "variable.other.property.krb" }
+          }
+        }
+      ]
+    },
+    "nested-groups": {
+      "patterns": [
+        { "begin": "\\(", "end": "\\)", "patterns": [{ "include": "$self" }] },
+        { "begin": "\\[", "end": "\\]", "patterns": [{ "include": "$self" }] },
+        { "begin": "\\{", "end": "\\}", "patterns": [{ "include": "$self" }] }
+      ]
+    },
+    "pattern-declaration": {
+      "begin": "\\b(let|var)\\b(?=\\s*(?:[(\\[]|[A-Za-z_][A-Za-z0-9_]*\\s*\\{))",
+      "beginCaptures": {
+        "1": { "name": "keyword.declaration.krb" }
+      },
+      "end": "(?==|;)",
+      "patterns": [{ "include": "#pattern-body" }]
+    },
+    "pattern-body": {
+      "patterns": [
+        { "include": "#wildcard" },
+        { "include": "#pattern-self-struct" },
+        { "include": "#pattern-struct" },
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "patterns": [{ "include": "#pattern-body" }]
+        },
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "patterns": [{ "include": "#pattern-body" }]
+        },
+        { "name": "keyword.operator.rest.krb", "match": "\\.\\." },
+        {
+          "name": "variable.other.readwrite.krb",
+          "match": "(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z0-9_]*\\b(?!\\s*[:{])"
+        }
+      ]
+    },
+    "pattern-struct": {
+      "begin": "\\b([A-Za-z_][A-Za-z0-9_]*)\\b\\s*(\\{)",
+      "beginCaptures": {
+        "1": { "name": "entity.name.type.struct.krb" }
+      },
+      "end": "\\}",
+      "patterns": [{ "include": "#pattern-struct-fields" }]
+    },
+    "pattern-self-struct": {
+      "begin": "\\b(Self)\\b\\s*(\\{)",
+      "beginCaptures": {
+        "1": { "name": "constant.language.krb" }
+      },
+      "end": "\\}",
+      "patterns": [{ "include": "#pattern-struct-fields" }]
+    },
+    "pattern-struct-fields": {
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#pattern-field-value" },
+        { "include": "#struct-shorthand-field" },
+        { "include": "#struct-next-line-field" },
+        { "match": "," }
+      ]
+    },
+    "pattern-field-value": {
+      "begin": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(:)",
+      "beginCaptures": {
+        "1": { "name": "variable.other.property.krb" },
+        "2": { "name": "punctuation.separator.key-value.krb" }
+      },
+      "end": "(?=[,}])",
+      "patterns": [{ "include": "#pattern-body" }]
+    },
+    "wildcard": {
+      "name": "variable.language.wildcard.krb",
+      "match": "(?<![A-Za-z0-9_])_(?![A-Za-z0-9_])"
     },
     "field-name": {
       "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(:)",
@@ -291,6 +433,10 @@
         {
           "name": "keyword.operator.logical.krb",
           "match": "(&&|\\|\\||!)"
+        },
+        {
+          "name": "keyword.operator.rest.krb",
+          "match": "\\.\\."
         },
         {
           "name": "keyword.operator.nullish.krb",

@@ -5137,6 +5137,10 @@ static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
     for (int i = 0; i < pattern->as.patternTuple.count; i++)
       typchkDeclarePatternUnknown(env, pattern->as.patternTuple.items[i]);
     break;
+  case NODE_PATTERN_ARRAY:
+    for (int i = 0; i < pattern->as.patternArray.count; i++)
+      typchkDeclarePatternUnknown(env, pattern->as.patternArray.items[i]);
+    break;
   default:
     break;
   }
@@ -5308,6 +5312,49 @@ static void typchkCheckTuplePattern(TypeEnv *env, AstNode *node,
     typchkCheckPattern(env, pt->items[i], valueType->as.tuple.itemTypes[i]);
 }
 
+static void typchkCheckArrayPattern(TypeEnv *env, AstNode *node,
+                                    Type *valueType) {
+  PatternArrayNode *pa = &node->as.patternArray;
+  Type *itemType;
+
+  // A NULL value type means the value's own error was reported already
+  if (valueType == NULL) {
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  if (valueType->kind == TYPE_LIST) {
+    itemType = valueType->as.list.elementType;
+    pa->checkLength = true;
+  } else if (valueType->kind == TYPE_ARRAY) {
+    itemType = valueType->as.array.elementType;
+
+    // An array's length is part of its type, unless a parameter stands for it
+    pa->checkLength = valueType->as.array.lengthParam != NULL;
+
+    if (!pa->checkLength &&
+        (pa->hasRest ? valueType->as.array.length < pa->count
+                     : valueType->as.array.length != pa->count)) {
+      typchkErrorAtNodeFmt(node, "Expected an array with %s%d %s, got %s.",
+                           pa->hasRest ? "at least " : "", pa->count,
+                           pa->count == 1 ? "item" : "items",
+                           typeToStringUnbound(valueType));
+      typchkDeclarePatternUnknown(env, node);
+      return;
+    }
+  } else {
+    typchkErrorAtNodeFmt(
+        node, "Expected a list or an array with %s%d %s, got %s.",
+        pa->hasRest ? "at least " : "", pa->count,
+        pa->count == 1 ? "item" : "items", typeToStringUnbound(valueType));
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  for (int i = 0; i < pa->count; i++)
+    typchkCheckPattern(env, pa->items[i], itemType);
+}
+
 // Declares the names in `pattern`, each with the type of the part of the value
 // it takes. `type` is NULL when the value's type isn't known.
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
@@ -5320,6 +5367,12 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
     break;
   case NODE_PATTERN_TUPLE:
     typchkCheckTuplePattern(env, pattern, type);
+    break;
+  case NODE_PATTERN_ARRAY:
+    typchkCheckArrayPattern(env, pattern, type);
+    break;
+  case NODE_PATTERN_WILDCARD:
+    // Takes any type and declares nothing
     break;
   default:
     break;

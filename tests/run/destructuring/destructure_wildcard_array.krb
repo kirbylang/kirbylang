@@ -1,0 +1,6 @@
+// An underscore in an array pattern skips an item
+fun main(): unit {
+    let [_, second, _] = [10, 20, 30];
+
+    @println(second);
+}

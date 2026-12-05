@@ -700,6 +700,24 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
+  case NODE_PATTERN_ARRAY:
+    sb_append(sb, "(pattern-array");
+
+    for (int i = 0; i < node->as.patternArray.count; i++) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.patternArray.items[i]);
+    }
+
+    if (node->as.patternArray.hasRest)
+      sb_append(sb, " ..");
+
+    sb_append(sb, ")");
+    break;
+
+  case NODE_PATTERN_WILDCARD:
+    sb_append(sb, "_");
+    break;
+
   case NODE_COUNT:
     sb_append(sb, "<invalid>");
     break;
@@ -803,6 +821,10 @@ void astPatternForEachName(const AstNode *pattern,
   case NODE_PATTERN_TUPLE:
     for (int i = 0; i < pattern->as.patternTuple.count; i++)
       astPatternForEachName(pattern->as.patternTuple.items[i], visit, context);
+    break;
+  case NODE_PATTERN_ARRAY:
+    for (int i = 0; i < pattern->as.patternArray.count; i++)
+      astPatternForEachName(pattern->as.patternArray.items[i], visit, context);
     break;
   default:
     break;

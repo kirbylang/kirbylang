@@ -1,0 +1,7 @@
+fun main(): unit {
+    let list: [i64] = [1, 2, 3, 4];
+    let [a, b, ..] = list;
+
+    @println(a);
+    @println(b);
+}

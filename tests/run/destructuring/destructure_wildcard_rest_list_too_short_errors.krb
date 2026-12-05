@@ -1,0 +1,7 @@
+// An underscore followed by .. still needs at least that many items
+fun main(): unit {
+    let scores: [i64] = [7];
+    let [_, _, ..] = scores;
+
+    @println("not reached");
+}

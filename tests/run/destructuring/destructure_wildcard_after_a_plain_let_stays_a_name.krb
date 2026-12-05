@@ -1,0 +1,8 @@
+// A pattern's underscore doesn't change an earlier variable called _
+fun main(): unit {
+    let _ = 5;
+    let (_, b) = (1, 2);
+
+    @println(_);
+    @println(b);
+}

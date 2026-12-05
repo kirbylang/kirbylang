@@ -1,0 +1,6 @@
+// An underscore in a top-level pattern isn't a global to read
+let (_, total) = ("sum", 12);
+
+fun main(): unit {
+    @println(_);
+}

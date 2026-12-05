@@ -1,0 +1,6 @@
+// Outside a pattern an underscore is an ordinary name
+fun main(): unit {
+    let _ = 5;
+
+    @println(_);
+}

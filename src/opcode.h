@@ -62,6 +62,12 @@ typedef enum {
   // Sentinel
   OP_TUPLE,          // 51; operand: item count
   OP_GET_TUPLE_ITEM, // 52; operand: position
+  OP_CHECK_LENGTH, // 53; operand: length; pops a list or array, which must have
+                   // it
+  OP_GET_FIXED_INDEX,  // 54; operand: index. Like OP_GET_INDEX, with the index
+                       // in the instruction
+  OP_CHECK_MIN_LENGTH, // 55; operand: length; like OP_CHECK_LENGTH, but at
+                       // least that many items is enough
   OP_COUNT,
 } OpCode;
 

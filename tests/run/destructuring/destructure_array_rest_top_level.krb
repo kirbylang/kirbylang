@@ -1,0 +1,6 @@
+let [a, b, ..] = [1, 2, 3, 4];
+let sum = a + b;
+
+fun main(): unit {
+    @println(sum);
+}

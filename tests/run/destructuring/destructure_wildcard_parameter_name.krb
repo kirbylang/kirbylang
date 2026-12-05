@@ -1,0 +1,8 @@
+// A function parameter called _ is not a pattern and stays a name
+fun double(_: i64): i64 {
+    return _ * 2;
+}
+
+fun main(): unit {
+    @println(double(4));
+}

@@ -1,0 +1,9 @@
+fun main(): unit {
+    let empty: [i64] = [];
+    let list: [string] = ["a", "b"];
+    let [..] = empty;
+    let [..] = list;
+    let [..] = [1, 2, 3];
+
+    @println("fits");
+}

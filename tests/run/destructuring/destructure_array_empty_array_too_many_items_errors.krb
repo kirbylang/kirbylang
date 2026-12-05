@@ -1,0 +1,4 @@
+fun main(): unit {
+    let values: [i64; 0] = [];
+    let [a] = values;
+}

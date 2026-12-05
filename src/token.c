@@ -22,6 +22,8 @@ const char *tokenTypeToString(TokenType type) {
     return "TOKEN_COLON";
   case TOKEN_COLON_COLON:
     return "TOKEN_COLON_COLON";
+  case TOKEN_DOT_DOT:
+    return "TOKEN_DOT_DOT";
   case TOKEN_DOT:
     return "TOKEN_DOT";
   case TOKEN_MINUS:

@@ -1,0 +1,2 @@
+[line 8] Error at '_': Point has no field '_'.
+[line 8] Error: The pattern for Point doesn't list the field 'y'.

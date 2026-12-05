@@ -62,6 +62,7 @@ static void test_token_to_cstring(void) {
   assert(strcmp("TOKEN_COMMA", tokenTypeToString(TOKEN_COMMA)) == 0);
   assert(strcmp("TOKEN_COLON", tokenTypeToString(TOKEN_COLON)) == 0);
   assert(strcmp("TOKEN_DOT", tokenTypeToString(TOKEN_DOT)) == 0);
+  assert(strcmp("TOKEN_DOT_DOT", tokenTypeToString(TOKEN_DOT_DOT)) == 0);
   assert(strcmp("TOKEN_MINUS", tokenTypeToString(TOKEN_MINUS)) == 0);
   assert(strcmp("TOKEN_PLUS", tokenTypeToString(TOKEN_PLUS)) == 0);
   assert(strcmp("TOKEN_SEMICOLON", tokenTypeToString(TOKEN_SEMICOLON)) == 0);
@@ -124,7 +125,7 @@ static void test_token_to_cstring(void) {
 }
 
 int main(void) {
-  assert(NumberOfDefinedTokens == 61);
+  assert(NumberOfDefinedTokens == 62);
   test_token_to_cstring();
   test_tokens_equal();
   test_token_text_equals();

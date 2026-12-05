@@ -55,6 +55,8 @@ typedef enum {
   NODE_PATTERN_NAME,
   NODE_PATTERN_STRUCT,
   NODE_PATTERN_TUPLE,
+  NODE_PATTERN_ARRAY,
+  NODE_PATTERN_WILDCARD, // `_` in a pattern; has no data
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -656,6 +658,18 @@ typedef struct {
   int count;
 } PatternTupleNode;
 
+// `[pattern, pattern]`. It takes a list or an array with exactly this many
+// items, or at least this many when it ends with `..`. There can be none.
+typedef struct {
+  AstNode **items;
+  int count;
+  // Ends with `..`, which takes any items that are left
+  bool hasRest;
+  // Set by the type checker. True when the length of the value is only known
+  // when the program runs, which is every list.
+  bool checkLength;
+} PatternArrayNode;
+
 /**
  * How a value becomes a string, e.g. in an interpolated string.
  */
@@ -740,6 +754,7 @@ struct AstNode {
     PatternNameNode patternName;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
+    PatternArrayNode patternArray;
   } as;
 };
 

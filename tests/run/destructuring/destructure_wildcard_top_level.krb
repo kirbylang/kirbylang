@@ -1,0 +1,7 @@
+// An underscore in a top-level pattern declares no global
+let (_, total) = ("sum", 12);
+let [_, last] = [1, 2];
+
+fun main(): unit {
+    @println(total + last);
+}

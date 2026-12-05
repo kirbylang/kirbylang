@@ -1,0 +1,8 @@
+// An underscore can stand for a whole nested part
+fun main(): unit {
+    let (_, (a, _)) = ((1, 2), (3, 4));
+    let [first, _] = [(5, 6), (7, 8)];
+
+    @println(a);
+    @println(first.0);
+}

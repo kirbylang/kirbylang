@@ -1,0 +1,5 @@
+fun main(): unit {
+    let ([a, b], count) = ([1, 2], 10);
+
+    @println((a + b) * count);
+}

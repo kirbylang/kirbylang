@@ -1,0 +1,76 @@
+== <script> ==
+0000   21 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   22 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    3 OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_ARRAY            2
+0008    | OP_GET_LOCAL        2
+0010    | OP_GET_FIXED_INDEX    0
+0012    | OP_GET_LOCAL        2
+0014    | OP_GET_FIXED_INDEX    1
+0016    4 OP_CONSTANT         3 '4'
+0018    7 OP_CONSTANT         4 '5'
+0020    | OP_CONSTANT         5 '6'
+0022    | OP_ARRAY            2
+0024    | OP_GET_LOCAL        6
+0026    | OP_GET_FIXED_INDEX    0
+0028    | OP_GET_LOCAL        6
+0030    | OP_GET_FIXED_INDEX    1
+0032    8 OP_CONSTANT         6 '7'
+0034   10 OP_GET_GLOBAL       7 '@println'
+0036    | OP_GET_LOCAL        7
+0038    | OP_GET_LOCAL        8
+0040    | OP_ADD
+0041    | OP_GET_LOCAL        9
+0043    | OP_ADD
+0044    | OP_GET_LOCAL        3
+0046    | OP_ADD
+0047    | OP_GET_LOCAL        4
+0049    | OP_ADD
+0050    | OP_GET_LOCAL        1
+0052    | OP_ADD
+0053    | OP_GET_LOCAL        5
+0055    | OP_ADD
+0056    | OP_CALL             1
+0058    | OP_POP
+0059   11 OP_POP
+0060    | OP_POP
+0061    | OP_POP
+0062    | OP_POP
+0063   13 OP_CONSTANT         8 '8'
+0065    | OP_CONSTANT         9 '9'
+0067    | OP_ARRAY            2
+0069    | OP_GET_LOCAL        6
+0071    | OP_GET_FIXED_INDEX    0
+0073    | OP_GET_LOCAL        6
+0075    | OP_GET_FIXED_INDEX    1
+0077   15 OP_GET_GLOBAL       7 '@println'
+0079    | OP_GET_LOCAL        1
+0081    | OP_CALL             1
+0083    | OP_POP
+0084   16 OP_GET_GLOBAL       7 '@println'
+0086    | OP_GET_LOCAL        3
+0088    | OP_CALL             1
+0090    | OP_POP
+0091   17 OP_GET_GLOBAL       7 '@println'
+0093    | OP_GET_LOCAL        4
+0095    | OP_CALL             1
+0097    | OP_POP
+0098   18 OP_GET_GLOBAL       7 '@println'
+0100    | OP_GET_LOCAL        5
+0102    | OP_CALL             1
+0104    | OP_POP
+0105   19 OP_GET_GLOBAL       7 '@println'
+0107    | OP_GET_LOCAL        7
+0109    | OP_CALL             1
+0111    | OP_POP
+0112   20 OP_GET_GLOBAL       7 '@println'
+0114    | OP_GET_LOCAL        8
+0116    | OP_CALL             1
+0118    | OP_POP
+0119   21 OP_NIL
+0120    | OP_RETURN
