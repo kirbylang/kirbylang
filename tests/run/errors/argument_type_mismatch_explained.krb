@@ -23,21 +23,21 @@ impl Greet for Counter {
   fun greet(self, times: i64): unit {}
 }
 
-fun plain(a: i64, b: u8): unit {}
-fun pair(value: (i64, i64)): unit {}
+fun paint(shade: i64, opacity: u8): unit {}
+fun place_at(position: (i64, i64)): unit {}
 fun run(f: fun (i64) => unit): unit {}
-fun mixed[T](value: T, count: i64): unit {}
+fun repeat[T](item: T, count: i64): unit {}
 
 fun main(): unit {
   let numbers: [i64] = [1];
-  let functions = (plain, 1);
+  let functions = (paint, 1);
 
   // Error: a function argument
-  plain("a", 1);
+  paint("a", 1);
   // Error: a number that doesn't fit
-  plain(1, 300);
+  paint(1, 300);
   // Error: inside a tuple
-  pair((1, "a"));
+  place_at((1, "a"));
   // Error: a lambda with the wrong number of parameters
   run(fun () {});
   // Error: a method argument
@@ -45,7 +45,7 @@ fun main(): unit {
   // Error: a concrete parameter of a generic struct's method
   Box { value: 1 }.resize("a");
   // Error: a concrete parameter of a generic function
-  mixed(1, "a");
+  repeat(1, "a");
   // Error: a concrete parameter of a list method
   numbers.insert("a", 1);
   // Error: a native function

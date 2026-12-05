@@ -15,13 +15,13 @@ impl Greet for Counter {
   fun greet(self, times: i64): unit {}
 }
 
-fun plain(a: i64, b: i64): unit {}
+fun move_to(x: i64, y: i64): unit {}
 
 fun main(): unit {
-  let functions = (plain, 1);
+  let functions = (move_to, 1);
 
   // Error: a function
-  plain(1);
+  move_to(1);
   // Error: a method
   Counter {}.add();
   // Error: a trait method, counting the value as the first argument
