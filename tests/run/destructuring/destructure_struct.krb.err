@@ -1,0 +1,25 @@
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    1 OP_STRUCT           2 'Box'
+0006    | OP_DEFINE_GLOBAL    2 'Box'
+0008    | OP_GET_GLOBAL       2 'Box'
+0010    2 OP_NIL
+0011    | OP_FIELD            3 'value' public immutable
+0015    3 OP_POP
+0016   11 OP_NIL
+0017    | OP_RETURN
+== main ==
+0000    6 OP_GET_GLOBAL       0 'Box'
+0002    | OP_CONSTANT         1 'value'
+0004    | OP_CONSTANT         2 '123'
+0006    | OP_STRUCT_INIT      1
+0008    7 OP_GET_LOCAL        1
+0010    | OP_GET_LOCAL        2
+0012    | OP_GET_PROPERTY     1 'value'
+0014    9 OP_GET_GLOBAL       3 '@println'
+0016    | OP_GET_LOCAL        3
+0018    | OP_CALL             1
+0020    | OP_POP
+0021   10 OP_NIL
+0022    | OP_RETURN

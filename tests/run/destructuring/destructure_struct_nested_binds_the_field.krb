@@ -1,0 +1,13 @@
+struct Box {
+    pub value: i64;
+}
+
+struct Outer {
+    pub inner: Box;
+}
+
+fun main(): unit {
+    let Outer { inner } = Outer { inner: Box { value: 4 } };
+
+    @println(inner.value);
+}

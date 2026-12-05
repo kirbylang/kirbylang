@@ -1,0 +1,48 @@
+== <script> ==
+0000   17 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    1 OP_STRUCT           2 'Pair'
+0006    | OP_DEFINE_GLOBAL    2 'Pair'
+0008    | OP_GET_GLOBAL       2 'Pair'
+0010    2 OP_NIL
+0011    | OP_FIELD            3 'a' public immutable
+0015    3 OP_NIL
+0016    | OP_FIELD            4 'b' public immutable
+0020    4 OP_POP
+0021   18 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000    7 OP_CONSTANT         0 '0'
+0002   11 OP_CLOSURE          1 <fn lambda0x1>
+0004      |                     local 1
+0006   13 OP_GET_LOCAL        2
+0008    | OP_CALL             0
+0010    | OP_GET_LOCAL        3
+0012    | OP_GET_PROPERTY     2 'a'
+0014    | OP_GET_LOCAL        3
+0016    | OP_GET_PROPERTY     3 'b'
+0018   15 OP_GET_GLOBAL       4 '@println'
+0020    | OP_GET_LOCAL        1
+0022    | OP_CALL             1
+0024    | OP_POP
+0025   16 OP_GET_GLOBAL       4 '@println'
+0027    | OP_GET_LOCAL        4
+0029    | OP_GET_LOCAL        5
+0031    | OP_ADD
+0032    | OP_CALL             1
+0034    | OP_POP
+0035   17 OP_NIL
+0036    | OP_RETURN
+== lambda0x1 ==
+0000    9 OP_GET_UPVALUE      0
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_ADD
+0005    | OP_SET_UPVALUE      0
+0007    | OP_POP
+0008   10 OP_GET_GLOBAL       1 'Pair'
+0010    | OP_CONSTANT         2 'a'
+0012    | OP_CONSTANT         0 '1'
+0014    | OP_CONSTANT         3 'b'
+0016    | OP_CONSTANT         4 '2'
+0018    | OP_STRUCT_INIT      2
+0020    | OP_RETURN

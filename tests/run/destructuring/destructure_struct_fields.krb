@@ -1,0 +1,13 @@
+struct Point {
+    pub x: f64;
+    pub y: string;
+    pub on: bool;
+}
+
+fun main(): unit {
+    let Point { x, y, on } = Point { x: 1.5, y: "up", on: true };
+
+    @println(x + 1);
+    @println(y);
+    @println(on);
+}

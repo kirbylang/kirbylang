@@ -1083,6 +1083,57 @@ fun main(): unit {
 }
 ```
 
+#### Destructuring
+
+A `let` or `var` can name several fields of a struct at once. This is called
+destructuring. Write the struct's name and the fields in `{ }` where the
+variable name would go.
+
+```krb
+struct Size {
+    pub width: i64;
+    pub height: i64;
+}
+
+fun main(): unit {
+    let size = Size { width: 2, height: 3 };
+    let Size { width, height } = size;
+
+    @println(width * height); // 6
+}
+```
+
+Each field becomes a variable with the field's name and type. `let` makes every
+variable immutable, and `var` makes every variable assignable. Changing one
+doesn't change the struct.
+
+To use another name, write the new name after a colon: `Size { width: w }`.
+A field can hold a pattern too, which destructures a struct inside a struct:
+
+```krb
+struct Point {
+    pub x: i64;
+    pub y: i64;
+}
+
+struct Rect {
+    pub corner: Point;
+    pub size: i64;
+}
+
+fun main(): unit {
+    let rect = Rect { corner: Point { x: 1, y: 2 }, size: 5 };
+    let Rect { corner: Point { x, y: top }, size } = rect;
+
+    @println(x + top + size); // 8
+}
+```
+
+The pattern has to list every field of the struct, and the value has to be that
+struct. A pattern can't have a type, and it needs a value to destructure. Reading
+a private field with a pattern follows the same rules as reading it with `.`.
+A pattern can't be used at the top level of a file yet.
+
 #### Private Fields
 
 Fields without `pub` are private. Only the code in the struct's

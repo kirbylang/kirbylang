@@ -1,0 +1,12 @@
+struct Box {
+    pub value: f64;
+}
+
+struct Other {
+    pub value: f64;
+}
+
+fun main(): unit {
+    let box = Box { value: 1 };
+    let Other { value } = box;
+}

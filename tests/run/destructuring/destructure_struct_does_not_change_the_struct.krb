@@ -1,0 +1,13 @@
+struct Box {
+    pub var value: i64;
+}
+
+fun main(): unit {
+    let box = Box { value: 1 };
+    var Box { value } = box;
+
+    value = 2;
+
+    @println(box.value);
+    @println(value);
+}

@@ -1370,9 +1370,163 @@ static AstNode *parseType(Parser *p) {
   return node;
 }
 
+static AstNode *pattern(Parser *p);
+
+// The rest of a struct pattern, after its `{`
+static AstNode *structPattern(Parser *p, Token name) {
+  PatternFieldNode fieldBuf[256];
+  int fieldCount = 0;
+
+  if (!check(p, TOKEN_RIGHT_BRACE)) {
+    do {
+      // Trailing comma
+      if (check(p, TOKEN_RIGHT_BRACE))
+        break;
+
+      if (fieldCount >= 255) {
+        error_at_current(p, "Can't have more than 255 fields.");
+      }
+
+      consume(p, TOKEN_IDENTIFIER, "Expect field name.");
+      Token fieldName = p->previous;
+
+      for (int i = 0; i < fieldCount; i++) {
+        if (fieldBuf[i].name.length == fieldName.length &&
+            memcmp(fieldBuf[i].name.start, fieldName.start,
+                   (size_t)fieldName.length) == 0) {
+          parse_error(p, "Duplicate field in struct pattern.");
+          break;
+        }
+      }
+
+      AstNode *fieldPattern;
+
+      if (match(p, TOKEN_COLON)) {
+        fieldPattern = pattern(p);
+      } else {
+        // `Point { x }` is `Point { x: x }`
+        fieldPattern = astAlloc(NODE_PATTERN_NAME, fieldName.line);
+        fieldPattern->as.patternName.name = fieldName;
+      }
+
+      if (fieldCount < 255) {
+        fieldBuf[fieldCount].name = fieldName;
+        fieldBuf[fieldCount].pattern = fieldPattern;
+        fieldCount++;
+      }
+    } while (match(p, TOKEN_COMMA));
+  }
+
+  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after struct pattern.");
+
+  PatternFieldNode *fields = NULL;
+  if (fieldCount > 0) {
+    fields =
+        (PatternFieldNode *)astAllocRaw(fieldCount * sizeof(PatternFieldNode));
+    memcpy(fields, fieldBuf, fieldCount * sizeof(PatternFieldNode));
+  }
+
+  AstNode *node = astAlloc(NODE_PATTERN_STRUCT, name.line);
+  node->as.patternStruct.name = name;
+  node->as.patternStruct.fields = fields;
+  node->as.patternStruct.fieldCount = fieldCount;
+
+  return node;
+}
+
+// The rest of a tuple pattern, after its `(`
+static AstNode *tuplePattern(Parser *p, int line) {
+  ArrayNodeData and;
+  arrayNodeDataInit(&and);
+
+  if (check(p, TOKEN_RIGHT_PAREN)) {
+    error_at_current(p, "A tuple pattern needs at least one item.");
+  } else {
+    arrayNodeDataWrite(&and, pattern(p));
+
+    if (!match(p, TOKEN_COMMA)) {
+      error_at_current(p,
+                       "Expect ',' after the first item of a tuple pattern.");
+    } else if (!check(p, TOKEN_RIGHT_PAREN)) {
+      // A `,` may only end a tuple pattern that has one item
+      do {
+        arrayNodeDataWrite(&and, pattern(p));
+      } while (match(p, TOKEN_COMMA));
+    }
+  }
+
+  if (and.count > MAX_TUPLE_ITEMS)
+    parse_error(p, "Too many items in a tuple pattern.");
+
+  consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after tuple pattern items.");
+
+  AstNode *node = astAlloc(NODE_PATTERN_TUPLE, line);
+  node->as.patternTuple.count = and.count;
+  node->as.patternTuple.items =
+      (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
+  if (and.count > 0)
+    memcpy(node->as.patternTuple.items, and.data,
+           and.count * sizeof(AstNode *));
+
+  arrayNodeDataFree(&and);
+
+  return node;
+}
+
+static AstNode *pattern(Parser *p) {
+  if (match(p, TOKEN_LEFT_PAREN))
+    return tuplePattern(p, p->previous.line);
+
+  consumeDeclarationIdentifier(p, "Expect a pattern.");
+  Token name = p->previous;
+
+  if (match(p, TOKEN_LEFT_BRACE))
+    return structPattern(p, name);
+
+  AstNode *node = astAlloc(NODE_PATTERN_NAME, name.line);
+  node->as.patternName.name = name;
+  return node;
+}
+
+// A `let` or `var` that starts with a pattern. `pattern_` is the pattern
+// already read, or NULL if it starts at the current token.
+static AstNode *patternDeclaration(Parser *p, bool isMutable,
+                                   AstNode *pattern_) {
+  int line = p->previous.line;
+
+  if (pattern_ == NULL)
+    pattern_ = pattern(p);
+
+  if (match(p, TOKEN_COLON)) {
+    parse_error(p, "A pattern can't have a type.");
+    parseType(p);
+  }
+
+  AstNode *initializer = NULL;
+  if (match(p, TOKEN_EQUAL))
+    initializer = expression(p);
+  else
+    parse_error(p, "A pattern needs an initializer.");
+
+  consume(p, TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
+
+  AstNode *node = astAlloc(NODE_PATTERN_DECL, line);
+  node->as.patternDecl.pattern = pattern_;
+  node->as.patternDecl.initializer = initializer;
+  node->as.patternDecl.isMutable = isMutable;
+  node->as.patternDecl.declEndLine = p->previous.line;
+  return node;
+}
+
 static AstNode *varDeclaration(Parser *p, bool isMutable) {
+  if (check(p, TOKEN_LEFT_PAREN))
+    return patternDeclaration(p, isMutable, NULL);
+
   consumeDeclarationIdentifier(p, "Expect variable name.");
   Token name = p->previous;
+
+  if (match(p, TOKEN_LEFT_BRACE))
+    return patternDeclaration(p, isMutable, structPattern(p, name));
 
   AstNode *declaredType = NULL;
   if (match(p, TOKEN_COLON)) {

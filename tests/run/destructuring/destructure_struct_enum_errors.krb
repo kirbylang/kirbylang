@@ -1,0 +1,8 @@
+enum Colors {
+    Red,
+    Green,
+}
+
+fun main(): unit {
+    let Colors { value } = Colors::Red;
+}

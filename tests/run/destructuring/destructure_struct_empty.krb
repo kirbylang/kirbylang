@@ -1,0 +1,7 @@
+struct Marker {}
+
+fun main(): unit {
+    let Marker {} = Marker {};
+
+    @println("ok");
+}

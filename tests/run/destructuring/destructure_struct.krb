@@ -1,0 +1,10 @@
+struct Box {
+    pub value: f64;
+}
+
+fun main(): unit {
+    let box = Box { value: 123 };
+    let Box { value } = box;
+
+    @println(value);
+}

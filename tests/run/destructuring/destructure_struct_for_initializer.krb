@@ -1,0 +1,11 @@
+struct Range {
+    pub start: i64;
+    pub end: i64;
+}
+
+fun main(): unit {
+    for (var Range { start, end } = Range { start: 0, end: 3 }; start < end;
+         start = start + 1) {
+        @println(start);
+    }
+}

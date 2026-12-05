@@ -51,6 +51,10 @@ typedef enum {
   NODE_VARIANT,
   NODE_TUPLE,
   NODE_TYPE_TUPLE,
+  NODE_PATTERN_DECL,
+  NODE_PATTERN_NAME,
+  NODE_PATTERN_STRUCT,
+  NODE_PATTERN_TUPLE,
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -619,6 +623,40 @@ typedef struct {
 } TupleNode;
 
 /**
+ * A `let` or `var` that destructures a value with a pattern, such as
+ * `let Box { value } = box;`. `pattern` is a NODE_PATTERN_* node.
+ */
+typedef struct {
+  AstNode *pattern;
+  AstNode *initializer;
+  int declEndLine;
+  bool isMutable;
+} PatternDeclNode;
+
+// A pattern that declares one variable
+typedef struct {
+  Token name;
+} PatternNameNode;
+
+typedef struct {
+  Token name;
+  AstNode *pattern;
+} PatternFieldNode;
+
+// `Name { field, field: pattern }`. A shorthand field holds a name pattern.
+typedef struct {
+  Token name;
+  PatternFieldNode *fields;
+  int fieldCount;
+} PatternStructNode;
+
+// `(pattern, pattern)`. There is at least one item.
+typedef struct {
+  AstNode **items;
+  int count;
+} PatternTupleNode;
+
+/**
  * How a value becomes a string, e.g. in an interpolated string.
  */
 typedef enum {
@@ -698,6 +736,10 @@ struct AstNode {
     VariantNode variant;
     TupleNode tuple;
     TypeTupleNode typeTuple;
+    PatternDeclNode patternDecl;
+    PatternNameNode patternName;
+    PatternStructNode patternStruct;
+    PatternTupleNode patternTuple;
   } as;
 };
 

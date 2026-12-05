@@ -1,0 +1,93 @@
+== <script> ==
+0000   26 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    1 OP_STRUCT           2 'Pair'
+0006    | OP_DEFINE_GLOBAL    2 'Pair'
+0008    | OP_GET_GLOBAL       2 'Pair'
+0010    2 OP_NIL
+0011    | OP_FIELD            3 'a' public immutable
+0015    3 OP_NIL
+0016    | OP_FIELD            4 'b' public immutable
+0020    4 OP_POP
+0021   27 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000    7 OP_CONSTANT         0 '1'
+0002    8 OP_GET_GLOBAL       1 'Pair'
+0004    | OP_CONSTANT         2 'a'
+0006    | OP_CONSTANT         3 '2'
+0008    | OP_CONSTANT         4 'b'
+0010    | OP_CONSTANT         5 '3'
+0012    | OP_STRUCT_INIT      2
+0014    | OP_GET_LOCAL        2
+0016    | OP_GET_PROPERTY     2 'a'
+0018    | OP_GET_LOCAL        2
+0020    | OP_GET_PROPERTY     4 'b'
+0022    9 OP_CONSTANT         6 '4'
+0024   12 OP_GET_GLOBAL       1 'Pair'
+0026    | OP_CONSTANT         2 'a'
+0028    | OP_CONSTANT         7 '5'
+0030    | OP_CONSTANT         4 'b'
+0032    | OP_CONSTANT         8 '6'
+0034    | OP_STRUCT_INIT      2
+0036    | OP_GET_LOCAL        6
+0038    | OP_GET_PROPERTY     2 'a'
+0040    | OP_GET_LOCAL        6
+0042    | OP_GET_PROPERTY     4 'b'
+0044   13 OP_CONSTANT         9 '7'
+0046   15 OP_GET_GLOBAL      10 '@println'
+0048    | OP_GET_LOCAL        7
+0050    | OP_GET_LOCAL        8
+0052    | OP_ADD
+0053    | OP_GET_LOCAL        9
+0055    | OP_ADD
+0056    | OP_GET_LOCAL        3
+0058    | OP_ADD
+0059    | OP_GET_LOCAL        4
+0061    | OP_ADD
+0062    | OP_GET_LOCAL        1
+0064    | OP_ADD
+0065    | OP_GET_LOCAL        5
+0067    | OP_ADD
+0068    | OP_CALL             1
+0070    | OP_POP
+0071   16 OP_POP
+0072    | OP_POP
+0073    | OP_POP
+0074    | OP_POP
+0075   18 OP_GET_GLOBAL       1 'Pair'
+0077    | OP_CONSTANT         2 'a'
+0079    | OP_CONSTANT        11 '8'
+0081    | OP_CONSTANT         4 'b'
+0083    | OP_CONSTANT        12 '9'
+0085    | OP_STRUCT_INIT      2
+0087    | OP_GET_LOCAL        6
+0089    | OP_GET_PROPERTY     2 'a'
+0091    | OP_GET_LOCAL        6
+0093    | OP_GET_PROPERTY     4 'b'
+0095   20 OP_GET_GLOBAL      10 '@println'
+0097    | OP_GET_LOCAL        1
+0099    | OP_CALL             1
+0101    | OP_POP
+0102   21 OP_GET_GLOBAL      10 '@println'
+0104    | OP_GET_LOCAL        3
+0106    | OP_CALL             1
+0108    | OP_POP
+0109   22 OP_GET_GLOBAL      10 '@println'
+0111    | OP_GET_LOCAL        4
+0113    | OP_CALL             1
+0115    | OP_POP
+0116   23 OP_GET_GLOBAL      10 '@println'
+0118    | OP_GET_LOCAL        5
+0120    | OP_CALL             1
+0122    | OP_POP
+0123   24 OP_GET_GLOBAL      10 '@println'
+0125    | OP_GET_LOCAL        7
+0127    | OP_CALL             1
+0129    | OP_POP
+0130   25 OP_GET_GLOBAL      10 '@println'
+0132    | OP_GET_LOCAL        8
+0134    | OP_CALL             1
+0136    | OP_POP
+0137   26 OP_NIL
+0138    | OP_RETURN

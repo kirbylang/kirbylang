@@ -1,0 +1,17 @@
+struct A {
+    pub b: B;
+}
+
+struct B {
+    pub c: C;
+}
+
+struct C {
+    pub n: i64;
+}
+
+fun main(): unit {
+    let A { b: B { c: C { n } } } = A { b: B { c: C { n: 3 } } };
+
+    @println(n);
+}

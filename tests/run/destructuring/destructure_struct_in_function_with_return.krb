@@ -1,0 +1,19 @@
+struct Pair {
+    pub a: i64;
+    pub b: i64;
+}
+
+fun pick(p: Pair): i64 {
+    let Pair { a, b } = p;
+
+    if (a > b) {
+        return a;
+    }
+
+    b
+}
+
+fun main(): unit {
+    @println(pick(Pair { a: 3, b: 2 }));
+    @println(pick(Pair { a: 1, b: 2 }));
+}

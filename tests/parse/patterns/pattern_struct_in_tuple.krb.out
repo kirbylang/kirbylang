@@ -1,0 +1,1 @@
+(let (pattern-tuple (pattern-struct Box (field value value)) count) pair)

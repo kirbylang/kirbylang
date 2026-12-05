@@ -1,0 +1,5 @@
+type Number = i64;
+
+fun main(): unit {
+    let Number { value } = 1;
+}

@@ -1548,6 +1548,74 @@ static void compileVarDecl(AstNode *node) {
   defineVariable(global);
 }
 
+// A local that nothing a program writes can refer to. It holds a value that a
+// pattern destructures.
+static int addHiddenLocal(int line) {
+  if (current->localCount == UINT8_COUNT) {
+    compilerErrorAt(line, NULL, 0, "Too many local variables in function.");
+    return -1;
+  }
+
+  Local *local = &current->locals[current->localCount];
+  local->slot = currentStackHeight();
+  local->name = tokenFromCString("");
+  local->depth = LOCAL_UNINITIALIZED;
+  local->isCaptured = false;
+  local->isMutable = false;
+
+  return current->localCount++;
+}
+
+// Declares the variables of `pattern`. Each is read from the value held in
+// the local at `slot`.
+static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable) {
+  if (pattern->kind != NODE_PATTERN_STRUCT)
+    return;
+
+  PatternStructNode *ps = &pattern->as.patternStruct;
+
+  for (int i = 0; i < ps->fieldCount; i++) {
+    PatternFieldNode *field = &ps->fields[i];
+    AstNode *sub = field->pattern;
+    int hidden = -1;
+
+    if (sub->kind == NODE_PATTERN_NAME) {
+      declareVariable(&sub->as.patternName.name, isMutable);
+    } else {
+      hidden = addHiddenLocal(field->name.line);
+      if (hidden < 0)
+        return;
+    }
+
+    currentLine = field->name.line;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitBytes(OP_GET_PROPERTY, identifierConstant(&field->name));
+    markInitialized();
+
+    if (hidden >= 0)
+      compilePatternFrom(sub, (uint8_t)current->locals[hidden].slot, isMutable);
+  }
+}
+
+static void compilePatternDecl(AstNode *node) {
+  PatternDeclNode *pd = &node->as.patternDecl;
+
+  // The type checker reports a pattern at the top level
+  if (current->scopeDepth == 0)
+    return;
+
+  int hidden = addHiddenLocal(node->line);
+  if (hidden < 0)
+    return;
+
+  uint8_t slot = (uint8_t)current->locals[hidden].slot;
+
+  compileExpr(pd->initializer);
+  currentLine = pd->declEndLine;
+  markInitialized();
+  compilePatternFrom(pd->pattern, slot, pd->isMutable);
+}
+
 static void compileFunction(FunctionNode *fn, FunctionType type) {
   FnCompiler compiler;
   initCompiler(&compiler, type, fn->isLambda ? NULL : &fn->name);
@@ -2034,6 +2102,10 @@ static void compileStmt(AstNode *node) {
 
   case NODE_VAR_DECL:
     compileVarDecl(node);
+    break;
+
+  case NODE_PATTERN_DECL:
+    compilePatternDecl(node);
     break;
 
   case NODE_BLOCK:

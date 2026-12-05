@@ -1,0 +1,1 @@
+[line 7] Error at 'Colors': 'Colors' is an enum, so a pattern can't destructure it.

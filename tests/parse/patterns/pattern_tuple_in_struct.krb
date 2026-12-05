@@ -1,0 +1,1 @@
+let Entry { key, pair: (a, b) } = entry;

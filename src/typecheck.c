@@ -1278,6 +1278,7 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
 static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
                                       Type *expected, Reason reason);
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
+static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type);
 static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node);
 static bool typchkStructMembersUnreliable(Type *type);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
@@ -5120,6 +5121,197 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
   typchkCheckGenericFunctionBody(env, fn, fnType, selfType);
 }
 
+// Declares every name in a pattern without a type, so one error in the pattern
+// doesn't cause more errors where the names are used.
+static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
+  switch (pattern->kind) {
+  case NODE_PATTERN_NAME:
+    typchkTypeEnvDeclare(env, pattern->as.patternName.name, NULL);
+    break;
+  case NODE_PATTERN_STRUCT:
+    for (int i = 0; i < pattern->as.patternStruct.fieldCount; i++)
+      typchkDeclarePatternUnknown(env,
+                                  pattern->as.patternStruct.fields[i].pattern);
+    break;
+  case NODE_PATTERN_TUPLE:
+    for (int i = 0; i < pattern->as.patternTuple.count; i++)
+      typchkDeclarePatternUnknown(env, pattern->as.patternTuple.items[i]);
+    break;
+  default:
+    break;
+  }
+}
+
+// The declaration of the struct a pattern names, or NULL after reporting why
+// there isn't one.
+static Type *typchkPatternStructDeclaration(TypeEnv *env,
+                                            PatternStructNode *ps) {
+  Type *structType;
+
+  if (tokenTextEquals(&ps->name, "Self")) {
+    structType = typchkTypeEnvGetImplTargetType(env);
+    if (structType == NULL) {
+      typchkErrorSelfIsNotAStruct(env, &ps->name);
+      return NULL;
+    }
+  } else {
+    // A parameter hides a struct or alias of the same name
+    if (typchkIsTypeParameter(env, ps->name)) {
+      typchkErrorAtTokenFmt(&ps->name,
+                            "'%.*s' is a type parameter, not a struct.",
+                            ps->name.length, ps->name.start);
+      return NULL;
+    }
+
+    structType = typchkTypeEnvLookupStruct(env, ps->name);
+
+    if (structType == NULL) {
+      Type **params;
+      int count;
+      Type *target = typchkAliasedType(env, ps->name, 0, &params, &count);
+
+      if (target != NULL && target->kind != TYPE_STRUCT) {
+        typchkErrorAtTokenFmt(&ps->name, "'%.*s' isn't a struct.",
+                              ps->name.length, ps->name.start);
+        return NULL;
+      }
+
+      if (target != NULL)
+        structType = typeStructDeclaration(target);
+    }
+  }
+
+  if (structType == NULL) {
+    typchkErrorAtTokenFmt(&ps->name, "Unknown struct '%.*s'.", ps->name.length,
+                          ps->name.start);
+    return NULL;
+  }
+
+  if (typeIsEnum(structType)) {
+    typchkErrorAtTokenFmt(&ps->name,
+                          "'%.*s' is an enum, so a pattern can't "
+                          "destructure it.",
+                          ps->name.length, ps->name.start);
+    return NULL;
+  }
+
+  return structType;
+}
+
+// Reports the fields of the struct that the pattern doesn't list
+static void typchkCheckPatternListsEveryField(AstNode *node,
+                                              Type *declaration) {
+  PatternStructNode *ps = &node->as.patternStruct;
+  InternedName missing[256];
+  int missingCount = 0;
+
+  for (int i = 0; i < declaration->as.struct_.fieldCount; i++) {
+    InternedName field = declaration->as.struct_.fields[i].name;
+    bool listed = false;
+
+    for (int j = 0; j < ps->fieldCount; j++) {
+      if (ps->fields[j].name.length == field.length &&
+          memcmp(ps->fields[j].name.start, internedNameChars(field),
+                 (size_t)field.length) == 0) {
+        listed = true;
+        break;
+      }
+    }
+
+    if (!listed && missingCount < 256)
+      missing[missingCount++] = field;
+  }
+
+  if (missingCount == 0)
+    return;
+
+  // `'a'`, `'a' and 'b'` or `'a', 'b' and 'c'`
+  StrBuf names;
+  sb_init(&names);
+
+  for (int i = 0; i < missingCount; i++) {
+    if (i > 0)
+      sb_append(&names, i == missingCount - 1 ? " and " : ", ");
+
+    sb_appendf(&names, "'%.*s'", missing[i].length,
+               internedNameChars(missing[i]));
+  }
+
+  typchkErrorAtNodeFmt(node,
+                       "The pattern for %.*s doesn't list the field%s %s.",
+                       ps->name.length, ps->name.start,
+                       missingCount == 1 ? "" : "s", names.data);
+  sb_free(&names);
+}
+
+static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
+                                     Type *valueType) {
+  PatternStructNode *ps = &node->as.patternStruct;
+  Type *declaration = typchkPatternStructDeclaration(env, ps);
+
+  // A NULL value type means the value's own error was reported already
+  if (declaration == NULL || valueType == NULL) {
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  if (valueType->kind != TYPE_STRUCT ||
+      typeStructDeclaration(valueType) != declaration) {
+    typchkErrorAtNodeFmt(node, "Expected %.*s, got %s.", ps->name.length,
+                         ps->name.start, typeToStringUnbound(valueType));
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  if (typchkStructMembersUnreliable(valueType)) {
+    typchkDeclarePatternUnknown(env, node);
+    return;
+  }
+
+  for (int i = 0; i < ps->fieldCount; i++) {
+    PatternFieldNode *field = &ps->fields[i];
+    Type *fieldType = typeStructFieldLookup(valueType, field->name);
+
+    if (fieldType == NULL) {
+      typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
+                            typeToStringUnbound(valueType), field->name.length,
+                            field->name.start);
+      typchkDeclarePatternUnknown(env, field->pattern);
+      continue;
+    }
+
+    typchkCheckPattern(env, field->pattern, fieldType);
+  }
+
+  typchkCheckPatternListsEveryField(node, declaration);
+}
+
+// Declares the names in `pattern`, each with the type of the part of the value
+// it takes. `type` is NULL when the value's type isn't known.
+static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
+  switch (pattern->kind) {
+  case NODE_PATTERN_NAME:
+    typchkTypeEnvDeclare(env, pattern->as.patternName.name, type);
+    break;
+  case NODE_PATTERN_STRUCT:
+    typchkCheckStructPattern(env, pattern, type);
+    break;
+  case NODE_PATTERN_TUPLE:
+    typchkErrorAtNode(pattern, "Tuple patterns aren't supported yet.");
+    typchkDeclarePatternUnknown(env, pattern);
+    break;
+  default:
+    break;
+  }
+}
+
+static void typchkCheckPatternDecl(TypeEnv *env, AstNode *node) {
+  PatternDeclNode *decl = &node->as.patternDecl;
+  Type *valueType = typchkInfer(env, decl->initializer);
+
+  typchkCheckPattern(env, decl->pattern, valueType);
+}
+
 void typchkCheckStmt(TypeEnv *env, AstNode *node) {
   switch (node->kind) {
   case NODE_EXPR_STMT:
@@ -5127,6 +5319,9 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
     break;
   case NODE_VAR_DECL:
     typchkCheckVarDecl(env, node);
+    break;
+  case NODE_PATTERN_DECL:
+    typchkCheckPatternDecl(env, node);
     break;
   case NODE_WHILE: {
     WhileNode *w = &node->as.while_;
@@ -6903,6 +7098,11 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
 
     case NODE_IMPL:
       checkImplMethodBodies(env, node);
+      break;
+
+    case NODE_PATTERN_DECL:
+      typchkErrorAtNode(node,
+                        "Destructuring at the top level isn't supported yet.");
       break;
 
     default:

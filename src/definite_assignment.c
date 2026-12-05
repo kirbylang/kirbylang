@@ -230,6 +230,10 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
     return false;
   }
 
+  case NODE_PATTERN_DECL:
+    daaCheckAssignmentExpr(daa, node->as.patternDecl.initializer);
+    return false;
+
   case NODE_WHILE: {
     WhileNode *while_ = &node->as.while_;
     daaCheckAssignmentExpr(daa, while_->condition);

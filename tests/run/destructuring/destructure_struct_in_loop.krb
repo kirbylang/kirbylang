@@ -1,0 +1,37 @@
+struct Pair {
+    pub a: i64;
+    pub b: i64;
+}
+
+fun main(): unit {
+    var i = 0;
+    var total = 0;
+
+    while (i < 4) {
+        let Pair { a, b } = Pair { a: i, b: i * 10 };
+
+        i = i + 1;
+
+        if (a == 2) {
+            continue;
+        }
+
+        total = total + a + b;
+    }
+
+    @println(total);
+
+    var n = 0;
+
+    while (true) {
+        let Pair { a, b } = Pair { a: n, b: 1 };
+
+        if (a + b > 3) {
+            break;
+        }
+
+        n = n + 1;
+    }
+
+    @println(n);
+}

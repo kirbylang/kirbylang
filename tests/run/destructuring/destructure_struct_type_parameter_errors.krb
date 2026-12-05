@@ -1,0 +1,9 @@
+struct Box {
+    pub value: f64;
+}
+
+fun take[T](x: T): unit {
+    let T { value } = x;
+}
+
+fun main(): unit {}
