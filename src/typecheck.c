@@ -3170,14 +3170,18 @@ static const Token *typchkCalleeName(const CallNode *c) {
 }
 
 // The reason for argument `index` of a call. A parameter whose declared type
-// names no generic parameter says which argument it is.
+// names no generic parameter says which argument it is. A parameter of a callee
+// with no generic parameters and no member type can't name one, so it isn't
+// searched.
 static Reason typchkArgumentReason(const CallNode *c, Reason member,
-                                   Type *calleeType, int index) {
+                                   Type *calleeType, int index,
+                                   bool calleeIsGeneric) {
   Reason reason = typchkMemberParam(member, index);
   Type *param = calleeType->as.function.paramTypes[index];
   Type *declared = reason.declared != NULL ? reason.declared : param;
 
-  if (declared == NULL || typeGenericParamCount(declared) > 0)
+  if (declared == NULL || ((calleeIsGeneric || reason.declared != NULL) &&
+                           typeGenericParamCount(declared) > 0))
     return reason;
 
   // `Trait.method(value, ...)` writes the value as its first argument
@@ -3219,7 +3223,7 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
   for (int i = 0; i < argCount; i++) {
     if (!typchkUnifyValue(env, args[i], calleeType->as.function.paramTypes[i],
                           bindings, genericCount, &sawUnknownArg,
-                          typchkArgumentReason(c, member, calleeType, i)))
+                          typchkArgumentReason(c, member, calleeType, i, true)))
       ok = false;
   }
 
@@ -3309,7 +3313,7 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
   for (int i = 0; i < argCount; i++) {
     Type *param = calleeType->as.function.paramTypes[i];
 
-    Reason argument = typchkArgumentReason(c, member, calleeType, i);
+    Reason argument = typchkArgumentReason(c, member, calleeType, i, false);
     Reason reason = typchkResolveReason(argument, argument.declared, param);
 
     if (args[i] != checkedArg) {

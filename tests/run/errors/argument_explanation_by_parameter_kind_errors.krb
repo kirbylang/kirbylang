@@ -1,0 +1,33 @@
+// An argument says which argument it is only when its parameter's type doesn't
+// depend on a generic parameter. Each line marked "Error" reports once.
+
+struct Crate[T] {
+  pub label: T;
+}
+
+impl Crate[T] {
+  pub fun add(self, item: T): unit {}
+  pub fun stack(self, layers: i64): unit {}
+}
+
+fun ship(boxes: i64, note: string): unit {}
+fun tag[T](item: T, copies: i64): unit {}
+fun pair_up[T](first: T, second: T): unit {}
+
+fun main(): unit {
+  let crate = Crate { label: "fruit" };
+  let weights: [i64] = [1];
+
+  // Error: a parameter of a plain function
+  ship("ten", "fragile");
+  // Error: a parameter that doesn't depend on the generic one
+  tag("fruit", "many");
+  // Error: a parameter filled in by the first argument
+  pair_up(1, "two");
+  // Error: a parameter of a generic struct's method that doesn't depend on T
+  crate.stack("tall");
+  // Error: a parameter of a generic struct's method that depends on T
+  crate.add(5);
+  // Error: a parameter of a list's method that depends on its items
+  weights.push("heavy");
+}
