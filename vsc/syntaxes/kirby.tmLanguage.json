@@ -293,6 +293,10 @@
           "match": "(&&|\\|\\||!)"
         },
         {
+          "name": "keyword.operator.rest.krb",
+          "match": "\\.\\."
+        },
+        {
           "name": "keyword.operator.nullish.krb",
           "match": "\\?\\?"
         },

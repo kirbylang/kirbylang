@@ -1,0 +1,7 @@
+struct Holder {
+    pub items: [i64];
+}
+
+fun main(): unit {
+    let Holder { items: [a, b] } = Holder { items: [1, 2, 3] };
+}

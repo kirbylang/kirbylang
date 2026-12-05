@@ -443,6 +443,46 @@ fun main(): unit {
 }
 ```
 
+#### Destructuring An Array Or List
+
+A pattern in `[ ]` takes the items of an array or a list apart, the same way a
+struct or tuple pattern does. The pattern has to have exactly as many items as
+the value.
+
+```krb
+fun main(): unit {
+    let [first, second, third] = [10, 20, 30];
+    let [[a, b], [c, d]] = [[1, 2], [3, 4]];
+
+    @println(first + second + third); // 60
+    @println(a + b + c + d); // 10
+}
+```
+
+The length of an array is part of its type, so a pattern with the wrong number
+of items is an error when the program is compiled. The length of a list is only
+known when the program runs, so a list with the wrong length stops the program
+with `Expected a list with 3 items, got a list with 2 items.` The pattern `[]`
+matches an empty list or array.
+
+End a pattern with `..` to take a value that has more items than the pattern
+names. The pattern then needs at least as many items as it names, and the extra
+items are ignored. `..` has to be the last item, and it can't have a name.
+
+```krb
+fun main(): unit {
+    let numbers: [i64] = [1, 2, 3, 4];
+    let [first, second, ..] = numbers;
+
+    @println(first + second); // 3
+}
+```
+
+A list that is too short stops the program with
+`Expected a list with at least 3 items, got a list with 2 items.` For an array
+that is too short, the error is found when the program is compiled. The pattern
+`[..]` matches any list or array.
+
 ### Lists
 
 Lists, `[T]`, are growable collections of homogeneous types.

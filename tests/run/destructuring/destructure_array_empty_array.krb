@@ -1,0 +1,6 @@
+fun main(): unit {
+    let values: [i64; 0] = [];
+    let [] = values;
+
+    @println("ok");
+}

@@ -1,0 +1,25 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    5 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_LIST             3
+0008    3 OP_GET_LOCAL        1
+0010    | OP_GET_LOCAL        2
+0012    | OP_CHECK_LENGTH     4
+0014    | OP_GET_LOCAL        2
+0016    | OP_GET_FIXED_INDEX    0
+0018    | OP_GET_LOCAL        2
+0020    | OP_GET_FIXED_INDEX    1
+0022    | OP_GET_LOCAL        2
+0024    | OP_GET_FIXED_INDEX    2
+0026    | OP_GET_LOCAL        2
+0028    | OP_GET_FIXED_INDEX    3
+0030    4 OP_NIL
+0031    | OP_RETURN
+Expected a list with 4 items, got a list with 3 items.
+[line 3] in main()

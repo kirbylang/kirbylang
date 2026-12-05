@@ -1,0 +1,4 @@
+fun main(): unit {
+    let grid: [[i64]] = [[1, 2], [3]];
+    let [[a, b], [c, d]] = grid;
+}

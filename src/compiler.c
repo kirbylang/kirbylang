@@ -1626,6 +1626,20 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable) {
     for (int i = 0; i < pt->count; i++)
       compilePatternPart(pt->items[i], slot, isMutable, OP_GET_TUPLE_ITEM,
                          (uint8_t)i, pt->items[i]->line);
+  } else if (pattern->kind == NODE_PATTERN_ARRAY) {
+    PatternArrayNode *pa = &pattern->as.patternArray;
+
+    // `[..]` takes any list or array
+    if (pa->checkLength && !(pa->hasRest && pa->count == 0)) {
+      currentLine = pattern->line;
+      emitBytes(OP_GET_LOCAL, slot);
+      emitBytes(pa->hasRest ? OP_CHECK_MIN_LENGTH : OP_CHECK_LENGTH,
+                (uint8_t)pa->count);
+    }
+
+    for (int i = 0; i < pa->count; i++)
+      compilePatternPart(pa->items[i], slot, isMutable, OP_GET_FIXED_INDEX,
+                         (uint8_t)i, pa->items[i]->line);
   }
 }
 

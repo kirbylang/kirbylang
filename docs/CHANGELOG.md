@@ -20,6 +20,10 @@
 
 ## Next
 
+- A list or array pattern can end with `..` to take a value with more items than the pattern names: `let [first, second, ..] = list;` needs at least 2 items. `..` has to be the last item and can't have a name. A list that is too short stops the program with `Expected a list with at least 2 items, got a list with 1 item.`, and a short array is a type error
+  - New token `TOKEN_DOT_DOT`, a `hasRest` field on `PatternArrayNode`, and new opcode `OP_CHECK_MIN_LENGTH` (55)
+- Destructuring a list or an array with a pattern: `let [a, b] = pair;` declares `a` and `b` from the first and second items. The pattern has to have as many items as the value. A list is checked when the program runs and fails with `Expected a list with 3 items, got a list with 2 items.`, while the length of an array is known, so a wrong pattern is a type error. `[]` matches an empty list or array. Array patterns nest with struct and tuple patterns
+  - New AST node `NODE_PATTERN_ARRAY`, and new opcodes `OP_CHECK_LENGTH` (53) and `OP_GET_FIXED_INDEX` (54)
 - Destructuring a tuple with a pattern: `let (a, b) = pair;` declares `a` and `b` from the items, `(a,)` is the pattern for a one item tuple, and the pattern has to have as many items as the tuple. Tuple patterns nest with each other and with struct patterns, as in `let Entry { key, pair: (a, b) } = entry;`
 - Destructuring a struct with a pattern: `let Point { x, y } = point;` declares `x` and `y` from the fields, `var` makes them assignable, `Point { x: a }` names a variable `a`, and a field can hold another pattern, as in `Outer { inner: Box { value } }`. The pattern has to list every field
 - Destructuring at the top level of a file: `let (a, b) = (1, 2);` declares a global for each name. The value has to be a comptime value, like any top-level `let` or `var`. The names of a `let` pattern count as comptime `let`s for the declarations after it, and the names of a `var` pattern don't. A pattern can't declare a name `main`

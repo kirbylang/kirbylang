@@ -1,0 +1,4 @@
+fun main(): unit {
+    let numbers = [1, 2];
+    let [a, b, c, ..] = numbers;
+}

@@ -1,0 +1,6 @@
+fun main(): unit {
+    let [a, b] = [1, 2];
+    let add = fun (n: i64): i64 { n + a + b };
+
+    @println(add(10));
+}

@@ -1423,6 +1423,54 @@ static InterpretResult run(void) {
       pushOnStack(AS_TUPLE(target)->items[position]);
       break;
     }
+    case OP_CHECK_LENGTH:
+    case OP_CHECK_MIN_LENGTH: {
+      bool atLeast = instruction == OP_CHECK_MIN_LENGTH;
+      int expected = READ_BYTE();
+      Value target = popFromStack();
+
+      if (!IS_LIST(target) && !IS_ARRAY(target)) {
+        runtimeError(&vm, "Can only destructure a list or an array.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      int count =
+          IS_LIST(target) ? AS_LIST(target)->count : AS_ARRAY(target)->count;
+
+      if (atLeast ? count < expected : count != expected) {
+        runtimeError(&vm, "Expected %s with %s%d %s, got %s with %d %s.",
+                     IS_LIST(target) ? "a list" : "an array",
+                     atLeast ? "at least " : "", expected,
+                     expected == 1 ? "item" : "items",
+                     IS_LIST(target) ? "a list" : "an array", count,
+                     count == 1 ? "item" : "items");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      break;
+    }
+    case OP_GET_FIXED_INDEX: {
+      int index = READ_BYTE();
+      Value target = popFromStack();
+
+      if (!IS_LIST(target) && !IS_ARRAY(target)) {
+        runtimeError(&vm, "Can only destructure a list or an array.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      int count =
+          IS_LIST(target) ? AS_LIST(target)->count : AS_ARRAY(target)->count;
+      Value *values =
+          IS_LIST(target) ? AS_LIST(target)->values : AS_ARRAY(target)->values;
+
+      if (index >= count) {
+        runtimeError(&vm, "Array index out of bounds.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      pushOnStack(values[index]);
+      break;
+    }
     case OP_GET_INDEX: {
       Value index = popFromStack();
       Value target = popFromStack();

@@ -18,6 +18,7 @@
 
 // A tuple's item count has to fit in one byte
 #define MAX_TUPLE_ITEMS UINT8_MAX
+#define MAX_ARRAY_PATTERN_ITEMS UINT8_MAX
 
 #ifndef TRACELN
 #define TRACELN(...) ((void)0)
@@ -1473,9 +1474,59 @@ static AstNode *tuplePattern(Parser *p, int line) {
   return node;
 }
 
+// The rest of an array pattern, after its `[`
+static AstNode *arrayPattern(Parser *p, int line) {
+  ArrayNodeData and;
+  arrayNodeDataInit(&and);
+  bool hasRest = false;
+
+  if (!check(p, TOKEN_RIGHT_BRACKET)) {
+    do {
+      // Trailing comma
+      if (check(p, TOKEN_RIGHT_BRACKET))
+        break;
+
+      if (match(p, TOKEN_DOT_DOT)) {
+        hasRest = true;
+        break;
+      }
+
+      arrayNodeDataWrite(&and, pattern(p));
+    } while (match(p, TOKEN_COMMA));
+  }
+
+  if (and.count > MAX_ARRAY_PATTERN_ITEMS)
+    parse_error(p, "Too many items in an array pattern.");
+
+  if (hasRest) {
+    match(p, TOKEN_COMMA);
+    consume(p, TOKEN_RIGHT_BRACKET,
+            "A '..' has to be the last item of an array pattern.");
+  } else {
+    consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after array pattern items.");
+  }
+
+  AstNode *node = astAlloc(NODE_PATTERN_ARRAY, line);
+  node->as.patternArray.count = and.count;
+  node->as.patternArray.items =
+      (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
+  if (and.count > 0)
+    memcpy(node->as.patternArray.items, and.data,
+           and.count * sizeof(AstNode *));
+  node->as.patternArray.hasRest = hasRest;
+  node->as.patternArray.checkLength = false;
+
+  arrayNodeDataFree(&and);
+
+  return node;
+}
+
 static AstNode *pattern(Parser *p) {
   if (match(p, TOKEN_LEFT_PAREN))
     return tuplePattern(p, p->previous.line);
+
+  if (match(p, TOKEN_LEFT_BRACKET))
+    return arrayPattern(p, p->previous.line);
 
   consumeDeclarationIdentifier(p, "Expect a pattern.");
   Token name = p->previous;
@@ -1519,7 +1570,7 @@ static AstNode *patternDeclaration(Parser *p, bool isMutable,
 }
 
 static AstNode *varDeclaration(Parser *p, bool isMutable) {
-  if (check(p, TOKEN_LEFT_PAREN))
+  if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACKET))
     return patternDeclaration(p, isMutable, NULL);
 
   consumeDeclarationIdentifier(p, "Expect variable name.");

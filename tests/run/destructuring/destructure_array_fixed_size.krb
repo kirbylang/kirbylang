@@ -1,0 +1,6 @@
+fun main(): unit {
+    let values: [i64; 3] = [1, 2, 3];
+    let [a, b, c] = values;
+
+    @println(a + b + c);
+}

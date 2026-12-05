@@ -1,0 +1,1 @@
+(let (pattern-array (pattern-struct Box (field value value)) (pattern-struct Box (field value other))) boxes)

@@ -113,6 +113,9 @@ Token scanToken(Scanner *scanner) {
     return makeToken(scanner,
                      match(scanner, ':') ? TOKEN_COLON_COLON : TOKEN_COLON);
   case '.':
+    if (match(scanner, '.'))
+      return makeToken(scanner, TOKEN_DOT_DOT);
+
     scanner->afterDot = true;
     return makeToken(scanner, TOKEN_DOT);
   case '-':

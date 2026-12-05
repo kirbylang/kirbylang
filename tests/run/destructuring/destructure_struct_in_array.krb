@@ -1,0 +1,10 @@
+struct Box {
+    pub value: i64;
+}
+
+fun main(): unit {
+    let boxes = [Box { value: 1 }, Box { value: 2 }];
+    let [Box { value }, Box { value: other }] = boxes;
+
+    @println(value + other);
+}

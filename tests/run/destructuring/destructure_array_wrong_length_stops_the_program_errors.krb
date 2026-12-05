@@ -1,0 +1,6 @@
+fun main(): unit {
+    let values: [i64] = [1, 2];
+    let [a, b, c] = values;
+
+    @println("not reached");
+}
