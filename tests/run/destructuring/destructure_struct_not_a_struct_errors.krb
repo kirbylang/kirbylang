@@ -1,0 +1,7 @@
+struct Box {
+    pub value: f64;
+}
+
+fun main(): unit {
+    let Box { value } = 1;
+}

@@ -1,0 +1,11 @@
+struct Box {
+    pub value: i64;
+}
+
+type Crate = Box;
+
+fun main(): unit {
+    let Crate { value } = Box { value: 9 };
+
+    @println(value);
+}

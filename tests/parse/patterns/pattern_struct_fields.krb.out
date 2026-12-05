@@ -1,0 +1,1 @@
+(let (pattern-struct Point (field x x) (field y y)) point)

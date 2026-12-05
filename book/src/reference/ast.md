@@ -75,6 +75,10 @@ struct AstNode {
     VariantNode variant;
     TupleNode tuple;
     TypeTupleNode typeTuple;
+    PatternDeclNode patternDecl;
+    PatternNameNode patternName;
+    PatternStructNode patternStruct;
+    PatternTupleNode patternTuple;
   } as;
 };
 ```
@@ -398,6 +402,68 @@ typedef struct {
   bool isMutable;
   bool isPublic;
 } VarDeclNode;
+```
+
+### Patterns
+
+A `let` or `var` can destructure a value with a pattern instead of naming one
+variable: `let Box { value } = box;` and `let (a, b) = pair;`. It has no type
+annotation, and it needs an initializer.
+
+A pattern is a name, a struct pattern, or a tuple pattern. Patterns nest. In
+`Point { x, y: v }`, the field `x` is the shorthand for `x: x`, so both fields
+hold a name pattern. `krb parse` prints a pattern declaration as
+`(let (pattern-struct Point (field x x) (field y v)) point)` and a tuple
+pattern as `(pattern-tuple a b)`.
+
+```c
+/**
+ * A `let` or `var` with a pattern, e.g. `let (a, b) = pair;`.
+ */
+typedef struct {
+  /**
+   * A NODE_PATTERN_STRUCT or NODE_PATTERN_TUPLE node.
+   */
+  AstNode *pattern;
+  AstNode *initializer;
+  int declEndLine;
+  bool isMutable;
+} PatternDeclNode;
+
+/**
+ * A pattern that declares one variable, e.g. `a`.
+ */
+typedef struct {
+  Token name;
+} PatternNameNode;
+
+typedef struct {
+  Token name;
+  AstNode *pattern;
+} PatternFieldNode;
+
+/**
+ * A struct pattern, e.g. `Point { x, y: v }`.
+ */
+typedef struct {
+  Token name;
+  /**
+   * arena-allocated, in the order written
+   */
+  PatternFieldNode *fields;
+  int fieldCount;
+} PatternStructNode;
+
+/**
+ * A tuple pattern, e.g. `(a, b)` or `(a,)`.
+ */
+typedef struct {
+  /**
+   * arena-allocated array of pattern nodes. There is at least one.
+   */
+  AstNode **items;
+  int count;
+} PatternTupleNode;
 ```
 
 ### Block Statement
@@ -815,46 +881,50 @@ void arrayNodeDataFree(ArrayNodeData *and);
 
 ### NodeKind
 
-| Idx | Token                |
-| --: | :------------------- |
-|   0 | `NODE_LITERAL`       |
-|   1 | `NODE_UNARY`         |
-|   2 | `NODE_BINARY`        |
-|   3 | `NODE_GROUPING`      |
-|   4 | `NODE_VARIABLE`      |
-|   5 | `NODE_ASSIGN`        |
-|   6 | `NODE_AND`           |
-|   7 | `NODE_OR`            |
-|   8 | `NODE_NULLISH`       |
-|   9 | `NODE_CALL`          |
-|  10 | `NODE_GET`           |
-|  11 | `NODE_SET`           |
-|  12 | `NODE_SELF`          |
-|  13 | `NODE_INDEX_GET`     |
-|  14 | `NODE_INDEX_SET`     |
-|  15 | `NODE_EXPR_STMT`     |
-|  16 | `NODE_VAR_DECL`      |
-|  17 | `NODE_BLOCK`         |
-|  18 | `NODE_IF`            |
-|  19 | `NODE_WHILE`         |
-|  20 | `NODE_FOR`           |
-|  21 | `NODE_RETURN`        |
-|  22 | `NODE_FUNCTION`      |
-|  23 | `NODE_STRUCT`        |
-|  24 | `NODE_STRUCT_INIT`   |
-|  25 | `NODE_IMPL`          |
-|  26 | `NODE_TRAIT`         |
-|  27 | `NODE_ARRAY`         |
-|  28 | `NODE_BREAK`         |
-|  29 | `NODE_CONTINUE`      |
-|  30 | `NODE_TYPE`          |
-|  31 | `NODE_TYPE_ALIAS`    |
-|  32 | `NODE_TYPE_FUNCTION` |
-|  33 | `NODE_TYPE_LIST`     |
-|  34 | `NODE_TYPE_ARRAY`    |
-|  35 | `NODE_INTERP_STRING` |
-|  36 | `NODE_CAST`          |
-|  37 | `NODE_ENUM`          |
-|  38 | `NODE_VARIANT`       |
-|  39 | `NODE_TUPLE`         |
-|  40 | `NODE_TYPE_TUPLE`    |
+| Idx | Token                 |
+| --: | :-------------------- |
+|   0 | `NODE_LITERAL`        |
+|   1 | `NODE_UNARY`          |
+|   2 | `NODE_BINARY`         |
+|   3 | `NODE_GROUPING`       |
+|   4 | `NODE_VARIABLE`       |
+|   5 | `NODE_ASSIGN`         |
+|   6 | `NODE_AND`            |
+|   7 | `NODE_OR`             |
+|   8 | `NODE_NULLISH`        |
+|   9 | `NODE_CALL`           |
+|  10 | `NODE_GET`            |
+|  11 | `NODE_SET`            |
+|  12 | `NODE_SELF`           |
+|  13 | `NODE_INDEX_GET`      |
+|  14 | `NODE_INDEX_SET`      |
+|  15 | `NODE_EXPR_STMT`      |
+|  16 | `NODE_VAR_DECL`       |
+|  17 | `NODE_BLOCK`          |
+|  18 | `NODE_IF`             |
+|  19 | `NODE_WHILE`          |
+|  20 | `NODE_FOR`            |
+|  21 | `NODE_RETURN`         |
+|  22 | `NODE_FUNCTION`       |
+|  23 | `NODE_STRUCT`         |
+|  24 | `NODE_STRUCT_INIT`    |
+|  25 | `NODE_IMPL`           |
+|  26 | `NODE_TRAIT`          |
+|  27 | `NODE_ARRAY`          |
+|  28 | `NODE_BREAK`          |
+|  29 | `NODE_CONTINUE`       |
+|  30 | `NODE_TYPE`           |
+|  31 | `NODE_TYPE_ALIAS`     |
+|  32 | `NODE_TYPE_FUNCTION`  |
+|  33 | `NODE_TYPE_LIST`      |
+|  34 | `NODE_TYPE_ARRAY`     |
+|  35 | `NODE_INTERP_STRING`  |
+|  36 | `NODE_CAST`           |
+|  37 | `NODE_ENUM`           |
+|  38 | `NODE_VARIANT`        |
+|  39 | `NODE_TUPLE`          |
+|  40 | `NODE_TYPE_TUPLE`     |
+|  41 | `NODE_PATTERN_DECL`   |
+|  42 | `NODE_PATTERN_NAME`   |
+|  43 | `NODE_PATTERN_STRUCT` |
+|  44 | `NODE_PATTERN_TUPLE`  |

@@ -1,0 +1,17 @@
+struct Account {
+    balance: f64;
+}
+
+impl Account {
+    pub fun new(balance: f64): Self = Self { balance: balance };
+
+    pub fun show(self): unit {
+        let Account { balance } = self;
+
+        @println(balance);
+    }
+}
+
+fun main(): unit {
+    Account.new(25).show();
+}

@@ -1,0 +1,1 @@
+(let (pattern-struct Entry (field key key) (field pair (pattern-tuple a b))) entry)

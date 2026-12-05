@@ -152,6 +152,20 @@ A field whose value is a variable of the same name can leave out the colon and
 the value: `Box { value }` is `Box { value: value }`. It can be mixed with
 other fields, as in `Point { x, y: 2 }`.
 
+#### Destructuring
+
+A `let` or `var` can destructure a struct with a pattern:
+`let Point { x, y } = point;` declares `x` and `y` with the types of the fields.
+`let` makes every variable immutable and `var` makes every variable
+assignable. `Point { x: a }` names the variable `a`, and a field can hold
+another pattern: `Outer { inner: Box { value } }`.
+
+The pattern has to list every field, the value has to be that struct, and a
+generic struct such as `Box` matches `Box[f64]` and gives its fields their
+types from the arguments. A pattern has no type annotation and needs an
+initializer. It can't destructure an enum, and it can't be used at the top level
+yet. Reading a private field follows the same rules as `point.x`.
+
 #### Generic Structs
 
 A struct can declare type parameters in brackets. They are written as

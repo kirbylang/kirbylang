@@ -1,0 +1,13 @@
+struct Box {
+    pub value: i64;
+}
+
+fun main(): unit {
+    var Box { value } = Box { value: 1 };
+    let bump = fun (): unit { value = value + 1; };
+
+    bump();
+    bump();
+
+    @println(value);
+}

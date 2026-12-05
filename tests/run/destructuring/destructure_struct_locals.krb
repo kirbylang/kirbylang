@@ -1,0 +1,26 @@
+struct Pair {
+    pub a: i64;
+    pub b: i64;
+}
+
+fun main(): unit {
+    let before = 1;
+    let Pair { a, b } = Pair { a: 2, b: 3 };
+    let after = 4;
+
+    {
+        let Pair { a: c, b: d } = Pair { a: 5, b: 6 };
+        let inside = 7;
+
+        @println(c + d + inside + a + b + before + after);
+    }
+
+    let Pair { a: e, b: f } = Pair { a: 8, b: 9 };
+
+    @println(before);
+    @println(a);
+    @println(b);
+    @println(after);
+    @println(e);
+    @println(f);
+}

@@ -1,0 +1,1 @@
+(var (pattern-struct Box (field value value)) box)

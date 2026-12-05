@@ -20,6 +20,7 @@
 
 ## Next
 
+- Destructuring a struct with a pattern: `let Point { x, y } = point;` declares `x` and `y` from the fields, `var` makes them assignable, `Point { x: a }` names a variable `a`, and a field can hold another pattern, as in `Outer { inner: Box { value } }`. The pattern has to list every field. It works inside functions, and the top level isn't supported yet
 - A struct literal can leave out `: value` when a variable has the field's name: `Point { x, y }` is `Point { x: x, y: y }`, and it can be mixed with other fields, as in `Point { x, y: 2 }`
 - A type error for an argument, struct field, assigned variable or return value says where the expected type was declared
   - An argument names the function and its position: with `fun move_to(x: i64, y: i64): unit {}`, the call `move_to(1, "up")` says `Expected i64, got string. Argument 2 of 'move_to' takes i64.`

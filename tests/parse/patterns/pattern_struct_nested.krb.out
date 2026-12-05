@@ -1,0 +1,1 @@
+(let (pattern-struct Outer (field inner (pattern-struct Box (field value value))) (field label label)) outer)

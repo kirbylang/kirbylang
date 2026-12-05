@@ -1,0 +1,15 @@
+struct Box {
+    pub value: i64;
+}
+
+struct Other {
+    pub value: i64;
+}
+
+struct Outer {
+    pub inner: Box;
+}
+
+fun main(): unit {
+    let Outer { inner: Other { value } } = Outer { inner: Box { value: 1 } };
+}

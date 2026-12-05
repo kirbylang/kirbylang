@@ -656,6 +656,50 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
+  case NODE_PATTERN_DECL:
+    sb_append(sb, node->as.patternDecl.isMutable ? "(var " : "(let ");
+    printNode(sb, node->as.patternDecl.pattern);
+
+    if (node->as.patternDecl.initializer != NULL) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.patternDecl.initializer);
+    }
+
+    sb_append(sb, ")");
+    break;
+
+  case NODE_PATTERN_NAME:
+    sb_append_token(sb, node->as.patternName.name);
+    break;
+
+  case NODE_PATTERN_STRUCT:
+    sb_append(sb, "(pattern-struct ");
+    sb_append_token(sb, node->as.patternStruct.name);
+
+    for (int i = 0; i < node->as.patternStruct.fieldCount; i++) {
+      PatternFieldNode *field = &node->as.patternStruct.fields[i];
+
+      sb_append(sb, " (field ");
+      sb_append_token(sb, field->name);
+      sb_append(sb, " ");
+      printNode(sb, field->pattern);
+      sb_append(sb, ")");
+    }
+
+    sb_append(sb, ")");
+    break;
+
+  case NODE_PATTERN_TUPLE:
+    sb_append(sb, "(pattern-tuple");
+
+    for (int i = 0; i < node->as.patternTuple.count; i++) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.patternTuple.items[i]);
+    }
+
+    sb_append(sb, ")");
+    break;
+
   case NODE_COUNT:
     sb_append(sb, "<invalid>");
     break;

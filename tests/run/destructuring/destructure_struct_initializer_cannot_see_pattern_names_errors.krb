@@ -1,0 +1,8 @@
+struct Pair {
+    pub a: i64;
+    pub b: i64;
+}
+
+fun main(): unit {
+    let Pair { a, b } = Pair { a: b, b: 1 };
+}

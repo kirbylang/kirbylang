@@ -1,0 +1,8 @@
+struct Box[T] {
+    pub value: T;
+}
+
+fun main(): unit {
+    let Box { value } = Box { value: 1 };
+    let text: string = value;
+}

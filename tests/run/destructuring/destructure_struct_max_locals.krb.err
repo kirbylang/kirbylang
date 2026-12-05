@@ -1,0 +1,870 @@
+== <script> ==
+0000   94 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    1 OP_STRUCT           2 'Pair'
+0006    | OP_DEFINE_GLOBAL    2 'Pair'
+0008    | OP_GET_GLOBAL       2 'Pair'
+0010    2 OP_NIL
+0011    | OP_FIELD            3 'a' public immutable
+0015    3 OP_NIL
+0016    | OP_FIELD            4 'b' public immutable
+0020    4 OP_POP
+0021   95 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000    7 OP_GET_GLOBAL       0 'Pair'
+0002    | OP_CONSTANT         1 'a'
+0004    | OP_CONSTANT         2 '0'
+0006    | OP_CONSTANT         3 'b'
+0008    | OP_CONSTANT         4 '1'
+0010    | OP_STRUCT_INIT      2
+0012    | OP_GET_LOCAL        1
+0014    | OP_GET_PROPERTY     1 'a'
+0016    | OP_GET_LOCAL        1
+0018    | OP_GET_PROPERTY     3 'b'
+0020    8 OP_GET_GLOBAL       0 'Pair'
+0022    | OP_CONSTANT         1 'a'
+0024    | OP_CONSTANT         4 '1'
+0026    | OP_CONSTANT         3 'b'
+0028    | OP_CONSTANT         4 '1'
+0030    | OP_STRUCT_INIT      2
+0032    | OP_GET_LOCAL        4
+0034    | OP_GET_PROPERTY     1 'a'
+0036    | OP_GET_LOCAL        4
+0038    | OP_GET_PROPERTY     3 'b'
+0040    9 OP_GET_GLOBAL       0 'Pair'
+0042    | OP_CONSTANT         1 'a'
+0044    | OP_CONSTANT         5 '2'
+0046    | OP_CONSTANT         3 'b'
+0048    | OP_CONSTANT         4 '1'
+0050    | OP_STRUCT_INIT      2
+0052    | OP_GET_LOCAL        7
+0054    | OP_GET_PROPERTY     1 'a'
+0056    | OP_GET_LOCAL        7
+0058    | OP_GET_PROPERTY     3 'b'
+0060   10 OP_GET_GLOBAL       0 'Pair'
+0062    | OP_CONSTANT         1 'a'
+0064    | OP_CONSTANT         6 '3'
+0066    | OP_CONSTANT         3 'b'
+0068    | OP_CONSTANT         4 '1'
+0070    | OP_STRUCT_INIT      2
+0072    | OP_GET_LOCAL       10
+0074    | OP_GET_PROPERTY     1 'a'
+0076    | OP_GET_LOCAL       10
+0078    | OP_GET_PROPERTY     3 'b'
+0080   11 OP_GET_GLOBAL       0 'Pair'
+0082    | OP_CONSTANT         1 'a'
+0084    | OP_CONSTANT         7 '4'
+0086    | OP_CONSTANT         3 'b'
+0088    | OP_CONSTANT         4 '1'
+0090    | OP_STRUCT_INIT      2
+0092    | OP_GET_LOCAL       13
+0094    | OP_GET_PROPERTY     1 'a'
+0096    | OP_GET_LOCAL       13
+0098    | OP_GET_PROPERTY     3 'b'
+0100   12 OP_GET_GLOBAL       0 'Pair'
+0102    | OP_CONSTANT         1 'a'
+0104    | OP_CONSTANT         8 '5'
+0106    | OP_CONSTANT         3 'b'
+0108    | OP_CONSTANT         4 '1'
+0110    | OP_STRUCT_INIT      2
+0112    | OP_GET_LOCAL       16
+0114    | OP_GET_PROPERTY     1 'a'
+0116    | OP_GET_LOCAL       16
+0118    | OP_GET_PROPERTY     3 'b'
+0120   13 OP_GET_GLOBAL       0 'Pair'
+0122    | OP_CONSTANT         1 'a'
+0124    | OP_CONSTANT         9 '6'
+0126    | OP_CONSTANT         3 'b'
+0128    | OP_CONSTANT         4 '1'
+0130    | OP_STRUCT_INIT      2
+0132    | OP_GET_LOCAL       19
+0134    | OP_GET_PROPERTY     1 'a'
+0136    | OP_GET_LOCAL       19
+0138    | OP_GET_PROPERTY     3 'b'
+0140   14 OP_GET_GLOBAL       0 'Pair'
+0142    | OP_CONSTANT         1 'a'
+0144    | OP_CONSTANT        10 '7'
+0146    | OP_CONSTANT         3 'b'
+0148    | OP_CONSTANT         4 '1'
+0150    | OP_STRUCT_INIT      2
+0152    | OP_GET_LOCAL       22
+0154    | OP_GET_PROPERTY     1 'a'
+0156    | OP_GET_LOCAL       22
+0158    | OP_GET_PROPERTY     3 'b'
+0160   15 OP_GET_GLOBAL       0 'Pair'
+0162    | OP_CONSTANT         1 'a'
+0164    | OP_CONSTANT        11 '8'
+0166    | OP_CONSTANT         3 'b'
+0168    | OP_CONSTANT         4 '1'
+0170    | OP_STRUCT_INIT      2
+0172    | OP_GET_LOCAL       25
+0174    | OP_GET_PROPERTY     1 'a'
+0176    | OP_GET_LOCAL       25
+0178    | OP_GET_PROPERTY     3 'b'
+0180   16 OP_GET_GLOBAL       0 'Pair'
+0182    | OP_CONSTANT         1 'a'
+0184    | OP_CONSTANT        12 '9'
+0186    | OP_CONSTANT         3 'b'
+0188    | OP_CONSTANT         4 '1'
+0190    | OP_STRUCT_INIT      2
+0192    | OP_GET_LOCAL       28
+0194    | OP_GET_PROPERTY     1 'a'
+0196    | OP_GET_LOCAL       28
+0198    | OP_GET_PROPERTY     3 'b'
+0200   17 OP_GET_GLOBAL       0 'Pair'
+0202    | OP_CONSTANT         1 'a'
+0204    | OP_CONSTANT        13 '10'
+0206    | OP_CONSTANT         3 'b'
+0208    | OP_CONSTANT         4 '1'
+0210    | OP_STRUCT_INIT      2
+0212    | OP_GET_LOCAL       31
+0214    | OP_GET_PROPERTY     1 'a'
+0216    | OP_GET_LOCAL       31
+0218    | OP_GET_PROPERTY     3 'b'
+0220   18 OP_GET_GLOBAL       0 'Pair'
+0222    | OP_CONSTANT         1 'a'
+0224    | OP_CONSTANT        14 '11'
+0226    | OP_CONSTANT         3 'b'
+0228    | OP_CONSTANT         4 '1'
+0230    | OP_STRUCT_INIT      2
+0232    | OP_GET_LOCAL       34
+0234    | OP_GET_PROPERTY     1 'a'
+0236    | OP_GET_LOCAL       34
+0238    | OP_GET_PROPERTY     3 'b'
+0240   19 OP_GET_GLOBAL       0 'Pair'
+0242    | OP_CONSTANT         1 'a'
+0244    | OP_CONSTANT        15 '12'
+0246    | OP_CONSTANT         3 'b'
+0248    | OP_CONSTANT         4 '1'
+0250    | OP_STRUCT_INIT      2
+0252    | OP_GET_LOCAL       37
+0254    | OP_GET_PROPERTY     1 'a'
+0256    | OP_GET_LOCAL       37
+0258    | OP_GET_PROPERTY     3 'b'
+0260   20 OP_GET_GLOBAL       0 'Pair'
+0262    | OP_CONSTANT         1 'a'
+0264    | OP_CONSTANT        16 '13'
+0266    | OP_CONSTANT         3 'b'
+0268    | OP_CONSTANT         4 '1'
+0270    | OP_STRUCT_INIT      2
+0272    | OP_GET_LOCAL       40
+0274    | OP_GET_PROPERTY     1 'a'
+0276    | OP_GET_LOCAL       40
+0278    | OP_GET_PROPERTY     3 'b'
+0280   21 OP_GET_GLOBAL       0 'Pair'
+0282    | OP_CONSTANT         1 'a'
+0284    | OP_CONSTANT        17 '14'
+0286    | OP_CONSTANT         3 'b'
+0288    | OP_CONSTANT         4 '1'
+0290    | OP_STRUCT_INIT      2
+0292    | OP_GET_LOCAL       43
+0294    | OP_GET_PROPERTY     1 'a'
+0296    | OP_GET_LOCAL       43
+0298    | OP_GET_PROPERTY     3 'b'
+0300   22 OP_GET_GLOBAL       0 'Pair'
+0302    | OP_CONSTANT         1 'a'
+0304    | OP_CONSTANT        18 '15'
+0306    | OP_CONSTANT         3 'b'
+0308    | OP_CONSTANT         4 '1'
+0310    | OP_STRUCT_INIT      2
+0312    | OP_GET_LOCAL       46
+0314    | OP_GET_PROPERTY     1 'a'
+0316    | OP_GET_LOCAL       46
+0318    | OP_GET_PROPERTY     3 'b'
+0320   23 OP_GET_GLOBAL       0 'Pair'
+0322    | OP_CONSTANT         1 'a'
+0324    | OP_CONSTANT        19 '16'
+0326    | OP_CONSTANT         3 'b'
+0328    | OP_CONSTANT         4 '1'
+0330    | OP_STRUCT_INIT      2
+0332    | OP_GET_LOCAL       49
+0334    | OP_GET_PROPERTY     1 'a'
+0336    | OP_GET_LOCAL       49
+0338    | OP_GET_PROPERTY     3 'b'
+0340   24 OP_GET_GLOBAL       0 'Pair'
+0342    | OP_CONSTANT         1 'a'
+0344    | OP_CONSTANT        20 '17'
+0346    | OP_CONSTANT         3 'b'
+0348    | OP_CONSTANT         4 '1'
+0350    | OP_STRUCT_INIT      2
+0352    | OP_GET_LOCAL       52
+0354    | OP_GET_PROPERTY     1 'a'
+0356    | OP_GET_LOCAL       52
+0358    | OP_GET_PROPERTY     3 'b'
+0360   25 OP_GET_GLOBAL       0 'Pair'
+0362    | OP_CONSTANT         1 'a'
+0364    | OP_CONSTANT        21 '18'
+0366    | OP_CONSTANT         3 'b'
+0368    | OP_CONSTANT         4 '1'
+0370    | OP_STRUCT_INIT      2
+0372    | OP_GET_LOCAL       55
+0374    | OP_GET_PROPERTY     1 'a'
+0376    | OP_GET_LOCAL       55
+0378    | OP_GET_PROPERTY     3 'b'
+0380   26 OP_GET_GLOBAL       0 'Pair'
+0382    | OP_CONSTANT         1 'a'
+0384    | OP_CONSTANT        22 '19'
+0386    | OP_CONSTANT         3 'b'
+0388    | OP_CONSTANT         4 '1'
+0390    | OP_STRUCT_INIT      2
+0392    | OP_GET_LOCAL       58
+0394    | OP_GET_PROPERTY     1 'a'
+0396    | OP_GET_LOCAL       58
+0398    | OP_GET_PROPERTY     3 'b'
+0400   27 OP_GET_GLOBAL       0 'Pair'
+0402    | OP_CONSTANT         1 'a'
+0404    | OP_CONSTANT        23 '20'
+0406    | OP_CONSTANT         3 'b'
+0408    | OP_CONSTANT         4 '1'
+0410    | OP_STRUCT_INIT      2
+0412    | OP_GET_LOCAL       61
+0414    | OP_GET_PROPERTY     1 'a'
+0416    | OP_GET_LOCAL       61
+0418    | OP_GET_PROPERTY     3 'b'
+0420   28 OP_GET_GLOBAL       0 'Pair'
+0422    | OP_CONSTANT         1 'a'
+0424    | OP_CONSTANT        24 '21'
+0426    | OP_CONSTANT         3 'b'
+0428    | OP_CONSTANT         4 '1'
+0430    | OP_STRUCT_INIT      2
+0432    | OP_GET_LOCAL       64
+0434    | OP_GET_PROPERTY     1 'a'
+0436    | OP_GET_LOCAL       64
+0438    | OP_GET_PROPERTY     3 'b'
+0440   29 OP_GET_GLOBAL       0 'Pair'
+0442    | OP_CONSTANT         1 'a'
+0444    | OP_CONSTANT        25 '22'
+0446    | OP_CONSTANT         3 'b'
+0448    | OP_CONSTANT         4 '1'
+0450    | OP_STRUCT_INIT      2
+0452    | OP_GET_LOCAL       67
+0454    | OP_GET_PROPERTY     1 'a'
+0456    | OP_GET_LOCAL       67
+0458    | OP_GET_PROPERTY     3 'b'
+0460   30 OP_GET_GLOBAL       0 'Pair'
+0462    | OP_CONSTANT         1 'a'
+0464    | OP_CONSTANT        26 '23'
+0466    | OP_CONSTANT         3 'b'
+0468    | OP_CONSTANT         4 '1'
+0470    | OP_STRUCT_INIT      2
+0472    | OP_GET_LOCAL       70
+0474    | OP_GET_PROPERTY     1 'a'
+0476    | OP_GET_LOCAL       70
+0478    | OP_GET_PROPERTY     3 'b'
+0480   31 OP_GET_GLOBAL       0 'Pair'
+0482    | OP_CONSTANT         1 'a'
+0484    | OP_CONSTANT        27 '24'
+0486    | OP_CONSTANT         3 'b'
+0488    | OP_CONSTANT         4 '1'
+0490    | OP_STRUCT_INIT      2
+0492    | OP_GET_LOCAL       73
+0494    | OP_GET_PROPERTY     1 'a'
+0496    | OP_GET_LOCAL       73
+0498    | OP_GET_PROPERTY     3 'b'
+0500   32 OP_GET_GLOBAL       0 'Pair'
+0502    | OP_CONSTANT         1 'a'
+0504    | OP_CONSTANT        28 '25'
+0506    | OP_CONSTANT         3 'b'
+0508    | OP_CONSTANT         4 '1'
+0510    | OP_STRUCT_INIT      2
+0512    | OP_GET_LOCAL       76
+0514    | OP_GET_PROPERTY     1 'a'
+0516    | OP_GET_LOCAL       76
+0518    | OP_GET_PROPERTY     3 'b'
+0520   33 OP_GET_GLOBAL       0 'Pair'
+0522    | OP_CONSTANT         1 'a'
+0524    | OP_CONSTANT        29 '26'
+0526    | OP_CONSTANT         3 'b'
+0528    | OP_CONSTANT         4 '1'
+0530    | OP_STRUCT_INIT      2
+0532    | OP_GET_LOCAL       79
+0534    | OP_GET_PROPERTY     1 'a'
+0536    | OP_GET_LOCAL       79
+0538    | OP_GET_PROPERTY     3 'b'
+0540   34 OP_GET_GLOBAL       0 'Pair'
+0542    | OP_CONSTANT         1 'a'
+0544    | OP_CONSTANT        30 '27'
+0546    | OP_CONSTANT         3 'b'
+0548    | OP_CONSTANT         4 '1'
+0550    | OP_STRUCT_INIT      2
+0552    | OP_GET_LOCAL       82
+0554    | OP_GET_PROPERTY     1 'a'
+0556    | OP_GET_LOCAL       82
+0558    | OP_GET_PROPERTY     3 'b'
+0560   35 OP_GET_GLOBAL       0 'Pair'
+0562    | OP_CONSTANT         1 'a'
+0564    | OP_CONSTANT        31 '28'
+0566    | OP_CONSTANT         3 'b'
+0568    | OP_CONSTANT         4 '1'
+0570    | OP_STRUCT_INIT      2
+0572    | OP_GET_LOCAL       85
+0574    | OP_GET_PROPERTY     1 'a'
+0576    | OP_GET_LOCAL       85
+0578    | OP_GET_PROPERTY     3 'b'
+0580   36 OP_GET_GLOBAL       0 'Pair'
+0582    | OP_CONSTANT         1 'a'
+0584    | OP_CONSTANT        32 '29'
+0586    | OP_CONSTANT         3 'b'
+0588    | OP_CONSTANT         4 '1'
+0590    | OP_STRUCT_INIT      2
+0592    | OP_GET_LOCAL       88
+0594    | OP_GET_PROPERTY     1 'a'
+0596    | OP_GET_LOCAL       88
+0598    | OP_GET_PROPERTY     3 'b'
+0600   37 OP_GET_GLOBAL       0 'Pair'
+0602    | OP_CONSTANT         1 'a'
+0604    | OP_CONSTANT        33 '30'
+0606    | OP_CONSTANT         3 'b'
+0608    | OP_CONSTANT         4 '1'
+0610    | OP_STRUCT_INIT      2
+0612    | OP_GET_LOCAL       91
+0614    | OP_GET_PROPERTY     1 'a'
+0616    | OP_GET_LOCAL       91
+0618    | OP_GET_PROPERTY     3 'b'
+0620   38 OP_GET_GLOBAL       0 'Pair'
+0622    | OP_CONSTANT         1 'a'
+0624    | OP_CONSTANT        34 '31'
+0626    | OP_CONSTANT         3 'b'
+0628    | OP_CONSTANT         4 '1'
+0630    | OP_STRUCT_INIT      2
+0632    | OP_GET_LOCAL       94
+0634    | OP_GET_PROPERTY     1 'a'
+0636    | OP_GET_LOCAL       94
+0638    | OP_GET_PROPERTY     3 'b'
+0640   39 OP_GET_GLOBAL       0 'Pair'
+0642    | OP_CONSTANT         1 'a'
+0644    | OP_CONSTANT        35 '32'
+0646    | OP_CONSTANT         3 'b'
+0648    | OP_CONSTANT         4 '1'
+0650    | OP_STRUCT_INIT      2
+0652    | OP_GET_LOCAL       97
+0654    | OP_GET_PROPERTY     1 'a'
+0656    | OP_GET_LOCAL       97
+0658    | OP_GET_PROPERTY     3 'b'
+0660   40 OP_GET_GLOBAL       0 'Pair'
+0662    | OP_CONSTANT         1 'a'
+0664    | OP_CONSTANT        36 '33'
+0666    | OP_CONSTANT         3 'b'
+0668    | OP_CONSTANT         4 '1'
+0670    | OP_STRUCT_INIT      2
+0672    | OP_GET_LOCAL      100
+0674    | OP_GET_PROPERTY     1 'a'
+0676    | OP_GET_LOCAL      100
+0678    | OP_GET_PROPERTY     3 'b'
+0680   41 OP_GET_GLOBAL       0 'Pair'
+0682    | OP_CONSTANT         1 'a'
+0684    | OP_CONSTANT        37 '34'
+0686    | OP_CONSTANT         3 'b'
+0688    | OP_CONSTANT         4 '1'
+0690    | OP_STRUCT_INIT      2
+0692    | OP_GET_LOCAL      103
+0694    | OP_GET_PROPERTY     1 'a'
+0696    | OP_GET_LOCAL      103
+0698    | OP_GET_PROPERTY     3 'b'
+0700   42 OP_GET_GLOBAL       0 'Pair'
+0702    | OP_CONSTANT         1 'a'
+0704    | OP_CONSTANT        38 '35'
+0706    | OP_CONSTANT         3 'b'
+0708    | OP_CONSTANT         4 '1'
+0710    | OP_STRUCT_INIT      2
+0712    | OP_GET_LOCAL      106
+0714    | OP_GET_PROPERTY     1 'a'
+0716    | OP_GET_LOCAL      106
+0718    | OP_GET_PROPERTY     3 'b'
+0720   43 OP_GET_GLOBAL       0 'Pair'
+0722    | OP_CONSTANT         1 'a'
+0724    | OP_CONSTANT        39 '36'
+0726    | OP_CONSTANT         3 'b'
+0728    | OP_CONSTANT         4 '1'
+0730    | OP_STRUCT_INIT      2
+0732    | OP_GET_LOCAL      109
+0734    | OP_GET_PROPERTY     1 'a'
+0736    | OP_GET_LOCAL      109
+0738    | OP_GET_PROPERTY     3 'b'
+0740   44 OP_GET_GLOBAL       0 'Pair'
+0742    | OP_CONSTANT         1 'a'
+0744    | OP_CONSTANT        40 '37'
+0746    | OP_CONSTANT         3 'b'
+0748    | OP_CONSTANT         4 '1'
+0750    | OP_STRUCT_INIT      2
+0752    | OP_GET_LOCAL      112
+0754    | OP_GET_PROPERTY     1 'a'
+0756    | OP_GET_LOCAL      112
+0758    | OP_GET_PROPERTY     3 'b'
+0760   45 OP_GET_GLOBAL       0 'Pair'
+0762    | OP_CONSTANT         1 'a'
+0764    | OP_CONSTANT        41 '38'
+0766    | OP_CONSTANT         3 'b'
+0768    | OP_CONSTANT         4 '1'
+0770    | OP_STRUCT_INIT      2
+0772    | OP_GET_LOCAL      115
+0774    | OP_GET_PROPERTY     1 'a'
+0776    | OP_GET_LOCAL      115
+0778    | OP_GET_PROPERTY     3 'b'
+0780   46 OP_GET_GLOBAL       0 'Pair'
+0782    | OP_CONSTANT         1 'a'
+0784    | OP_CONSTANT        42 '39'
+0786    | OP_CONSTANT         3 'b'
+0788    | OP_CONSTANT         4 '1'
+0790    | OP_STRUCT_INIT      2
+0792    | OP_GET_LOCAL      118
+0794    | OP_GET_PROPERTY     1 'a'
+0796    | OP_GET_LOCAL      118
+0798    | OP_GET_PROPERTY     3 'b'
+0800   47 OP_GET_GLOBAL       0 'Pair'
+0802    | OP_CONSTANT         1 'a'
+0804    | OP_CONSTANT        43 '40'
+0806    | OP_CONSTANT         3 'b'
+0808    | OP_CONSTANT         4 '1'
+0810    | OP_STRUCT_INIT      2
+0812    | OP_GET_LOCAL      121
+0814    | OP_GET_PROPERTY     1 'a'
+0816    | OP_GET_LOCAL      121
+0818    | OP_GET_PROPERTY     3 'b'
+0820   48 OP_GET_GLOBAL       0 'Pair'
+0822    | OP_CONSTANT         1 'a'
+0824    | OP_CONSTANT        44 '41'
+0826    | OP_CONSTANT         3 'b'
+0828    | OP_CONSTANT         4 '1'
+0830    | OP_STRUCT_INIT      2
+0832    | OP_GET_LOCAL      124
+0834    | OP_GET_PROPERTY     1 'a'
+0836    | OP_GET_LOCAL      124
+0838    | OP_GET_PROPERTY     3 'b'
+0840   49 OP_GET_GLOBAL       0 'Pair'
+0842    | OP_CONSTANT         1 'a'
+0844    | OP_CONSTANT        45 '42'
+0846    | OP_CONSTANT         3 'b'
+0848    | OP_CONSTANT         4 '1'
+0850    | OP_STRUCT_INIT      2
+0852    | OP_GET_LOCAL      127
+0854    | OP_GET_PROPERTY     1 'a'
+0856    | OP_GET_LOCAL      127
+0858    | OP_GET_PROPERTY     3 'b'
+0860   50 OP_GET_GLOBAL       0 'Pair'
+0862    | OP_CONSTANT         1 'a'
+0864    | OP_CONSTANT        46 '43'
+0866    | OP_CONSTANT         3 'b'
+0868    | OP_CONSTANT         4 '1'
+0870    | OP_STRUCT_INIT      2
+0872    | OP_GET_LOCAL      130
+0874    | OP_GET_PROPERTY     1 'a'
+0876    | OP_GET_LOCAL      130
+0878    | OP_GET_PROPERTY     3 'b'
+0880   51 OP_GET_GLOBAL       0 'Pair'
+0882    | OP_CONSTANT         1 'a'
+0884    | OP_CONSTANT        47 '44'
+0886    | OP_CONSTANT         3 'b'
+0888    | OP_CONSTANT         4 '1'
+0890    | OP_STRUCT_INIT      2
+0892    | OP_GET_LOCAL      133
+0894    | OP_GET_PROPERTY     1 'a'
+0896    | OP_GET_LOCAL      133
+0898    | OP_GET_PROPERTY     3 'b'
+0900   52 OP_GET_GLOBAL       0 'Pair'
+0902    | OP_CONSTANT         1 'a'
+0904    | OP_CONSTANT        48 '45'
+0906    | OP_CONSTANT         3 'b'
+0908    | OP_CONSTANT         4 '1'
+0910    | OP_STRUCT_INIT      2
+0912    | OP_GET_LOCAL      136
+0914    | OP_GET_PROPERTY     1 'a'
+0916    | OP_GET_LOCAL      136
+0918    | OP_GET_PROPERTY     3 'b'
+0920   53 OP_GET_GLOBAL       0 'Pair'
+0922    | OP_CONSTANT         1 'a'
+0924    | OP_CONSTANT        49 '46'
+0926    | OP_CONSTANT         3 'b'
+0928    | OP_CONSTANT         4 '1'
+0930    | OP_STRUCT_INIT      2
+0932    | OP_GET_LOCAL      139
+0934    | OP_GET_PROPERTY     1 'a'
+0936    | OP_GET_LOCAL      139
+0938    | OP_GET_PROPERTY     3 'b'
+0940   54 OP_GET_GLOBAL       0 'Pair'
+0942    | OP_CONSTANT         1 'a'
+0944    | OP_CONSTANT        50 '47'
+0946    | OP_CONSTANT         3 'b'
+0948    | OP_CONSTANT         4 '1'
+0950    | OP_STRUCT_INIT      2
+0952    | OP_GET_LOCAL      142
+0954    | OP_GET_PROPERTY     1 'a'
+0956    | OP_GET_LOCAL      142
+0958    | OP_GET_PROPERTY     3 'b'
+0960   55 OP_GET_GLOBAL       0 'Pair'
+0962    | OP_CONSTANT         1 'a'
+0964    | OP_CONSTANT        51 '48'
+0966    | OP_CONSTANT         3 'b'
+0968    | OP_CONSTANT         4 '1'
+0970    | OP_STRUCT_INIT      2
+0972    | OP_GET_LOCAL      145
+0974    | OP_GET_PROPERTY     1 'a'
+0976    | OP_GET_LOCAL      145
+0978    | OP_GET_PROPERTY     3 'b'
+0980   56 OP_GET_GLOBAL       0 'Pair'
+0982    | OP_CONSTANT         1 'a'
+0984    | OP_CONSTANT        52 '49'
+0986    | OP_CONSTANT         3 'b'
+0988    | OP_CONSTANT         4 '1'
+0990    | OP_STRUCT_INIT      2
+0992    | OP_GET_LOCAL      148
+0994    | OP_GET_PROPERTY     1 'a'
+0996    | OP_GET_LOCAL      148
+0998    | OP_GET_PROPERTY     3 'b'
+1000   57 OP_GET_GLOBAL       0 'Pair'
+1002    | OP_CONSTANT         1 'a'
+1004    | OP_CONSTANT        53 '50'
+1006    | OP_CONSTANT         3 'b'
+1008    | OP_CONSTANT         4 '1'
+1010    | OP_STRUCT_INIT      2
+1012    | OP_GET_LOCAL      151
+1014    | OP_GET_PROPERTY     1 'a'
+1016    | OP_GET_LOCAL      151
+1018    | OP_GET_PROPERTY     3 'b'
+1020   58 OP_GET_GLOBAL       0 'Pair'
+1022    | OP_CONSTANT         1 'a'
+1024    | OP_CONSTANT        54 '51'
+1026    | OP_CONSTANT         3 'b'
+1028    | OP_CONSTANT         4 '1'
+1030    | OP_STRUCT_INIT      2
+1032    | OP_GET_LOCAL      154
+1034    | OP_GET_PROPERTY     1 'a'
+1036    | OP_GET_LOCAL      154
+1038    | OP_GET_PROPERTY     3 'b'
+1040   59 OP_GET_GLOBAL       0 'Pair'
+1042    | OP_CONSTANT         1 'a'
+1044    | OP_CONSTANT        55 '52'
+1046    | OP_CONSTANT         3 'b'
+1048    | OP_CONSTANT         4 '1'
+1050    | OP_STRUCT_INIT      2
+1052    | OP_GET_LOCAL      157
+1054    | OP_GET_PROPERTY     1 'a'
+1056    | OP_GET_LOCAL      157
+1058    | OP_GET_PROPERTY     3 'b'
+1060   60 OP_GET_GLOBAL       0 'Pair'
+1062    | OP_CONSTANT         1 'a'
+1064    | OP_CONSTANT        56 '53'
+1066    | OP_CONSTANT         3 'b'
+1068    | OP_CONSTANT         4 '1'
+1070    | OP_STRUCT_INIT      2
+1072    | OP_GET_LOCAL      160
+1074    | OP_GET_PROPERTY     1 'a'
+1076    | OP_GET_LOCAL      160
+1078    | OP_GET_PROPERTY     3 'b'
+1080   61 OP_GET_GLOBAL       0 'Pair'
+1082    | OP_CONSTANT         1 'a'
+1084    | OP_CONSTANT        57 '54'
+1086    | OP_CONSTANT         3 'b'
+1088    | OP_CONSTANT         4 '1'
+1090    | OP_STRUCT_INIT      2
+1092    | OP_GET_LOCAL      163
+1094    | OP_GET_PROPERTY     1 'a'
+1096    | OP_GET_LOCAL      163
+1098    | OP_GET_PROPERTY     3 'b'
+1100   62 OP_GET_GLOBAL       0 'Pair'
+1102    | OP_CONSTANT         1 'a'
+1104    | OP_CONSTANT        58 '55'
+1106    | OP_CONSTANT         3 'b'
+1108    | OP_CONSTANT         4 '1'
+1110    | OP_STRUCT_INIT      2
+1112    | OP_GET_LOCAL      166
+1114    | OP_GET_PROPERTY     1 'a'
+1116    | OP_GET_LOCAL      166
+1118    | OP_GET_PROPERTY     3 'b'
+1120   63 OP_GET_GLOBAL       0 'Pair'
+1122    | OP_CONSTANT         1 'a'
+1124    | OP_CONSTANT        59 '56'
+1126    | OP_CONSTANT         3 'b'
+1128    | OP_CONSTANT         4 '1'
+1130    | OP_STRUCT_INIT      2
+1132    | OP_GET_LOCAL      169
+1134    | OP_GET_PROPERTY     1 'a'
+1136    | OP_GET_LOCAL      169
+1138    | OP_GET_PROPERTY     3 'b'
+1140   64 OP_GET_GLOBAL       0 'Pair'
+1142    | OP_CONSTANT         1 'a'
+1144    | OP_CONSTANT        60 '57'
+1146    | OP_CONSTANT         3 'b'
+1148    | OP_CONSTANT         4 '1'
+1150    | OP_STRUCT_INIT      2
+1152    | OP_GET_LOCAL      172
+1154    | OP_GET_PROPERTY     1 'a'
+1156    | OP_GET_LOCAL      172
+1158    | OP_GET_PROPERTY     3 'b'
+1160   65 OP_GET_GLOBAL       0 'Pair'
+1162    | OP_CONSTANT         1 'a'
+1164    | OP_CONSTANT        61 '58'
+1166    | OP_CONSTANT         3 'b'
+1168    | OP_CONSTANT         4 '1'
+1170    | OP_STRUCT_INIT      2
+1172    | OP_GET_LOCAL      175
+1174    | OP_GET_PROPERTY     1 'a'
+1176    | OP_GET_LOCAL      175
+1178    | OP_GET_PROPERTY     3 'b'
+1180   66 OP_GET_GLOBAL       0 'Pair'
+1182    | OP_CONSTANT         1 'a'
+1184    | OP_CONSTANT        62 '59'
+1186    | OP_CONSTANT         3 'b'
+1188    | OP_CONSTANT         4 '1'
+1190    | OP_STRUCT_INIT      2
+1192    | OP_GET_LOCAL      178
+1194    | OP_GET_PROPERTY     1 'a'
+1196    | OP_GET_LOCAL      178
+1198    | OP_GET_PROPERTY     3 'b'
+1200   67 OP_GET_GLOBAL       0 'Pair'
+1202    | OP_CONSTANT         1 'a'
+1204    | OP_CONSTANT        63 '60'
+1206    | OP_CONSTANT         3 'b'
+1208    | OP_CONSTANT         4 '1'
+1210    | OP_STRUCT_INIT      2
+1212    | OP_GET_LOCAL      181
+1214    | OP_GET_PROPERTY     1 'a'
+1216    | OP_GET_LOCAL      181
+1218    | OP_GET_PROPERTY     3 'b'
+1220   68 OP_GET_GLOBAL       0 'Pair'
+1222    | OP_CONSTANT         1 'a'
+1224    | OP_CONSTANT        64 '61'
+1226    | OP_CONSTANT         3 'b'
+1228    | OP_CONSTANT         4 '1'
+1230    | OP_STRUCT_INIT      2
+1232    | OP_GET_LOCAL      184
+1234    | OP_GET_PROPERTY     1 'a'
+1236    | OP_GET_LOCAL      184
+1238    | OP_GET_PROPERTY     3 'b'
+1240   69 OP_GET_GLOBAL       0 'Pair'
+1242    | OP_CONSTANT         1 'a'
+1244    | OP_CONSTANT        65 '62'
+1246    | OP_CONSTANT         3 'b'
+1248    | OP_CONSTANT         4 '1'
+1250    | OP_STRUCT_INIT      2
+1252    | OP_GET_LOCAL      187
+1254    | OP_GET_PROPERTY     1 'a'
+1256    | OP_GET_LOCAL      187
+1258    | OP_GET_PROPERTY     3 'b'
+1260   70 OP_GET_GLOBAL       0 'Pair'
+1262    | OP_CONSTANT         1 'a'
+1264    | OP_CONSTANT        66 '63'
+1266    | OP_CONSTANT         3 'b'
+1268    | OP_CONSTANT         4 '1'
+1270    | OP_STRUCT_INIT      2
+1272    | OP_GET_LOCAL      190
+1274    | OP_GET_PROPERTY     1 'a'
+1276    | OP_GET_LOCAL      190
+1278    | OP_GET_PROPERTY     3 'b'
+1280   71 OP_GET_GLOBAL       0 'Pair'
+1282    | OP_CONSTANT         1 'a'
+1284    | OP_CONSTANT        67 '64'
+1286    | OP_CONSTANT         3 'b'
+1288    | OP_CONSTANT         4 '1'
+1290    | OP_STRUCT_INIT      2
+1292    | OP_GET_LOCAL      193
+1294    | OP_GET_PROPERTY     1 'a'
+1296    | OP_GET_LOCAL      193
+1298    | OP_GET_PROPERTY     3 'b'
+1300   72 OP_GET_GLOBAL       0 'Pair'
+1302    | OP_CONSTANT         1 'a'
+1304    | OP_CONSTANT        68 '65'
+1306    | OP_CONSTANT         3 'b'
+1308    | OP_CONSTANT         4 '1'
+1310    | OP_STRUCT_INIT      2
+1312    | OP_GET_LOCAL      196
+1314    | OP_GET_PROPERTY     1 'a'
+1316    | OP_GET_LOCAL      196
+1318    | OP_GET_PROPERTY     3 'b'
+1320   73 OP_GET_GLOBAL       0 'Pair'
+1322    | OP_CONSTANT         1 'a'
+1324    | OP_CONSTANT        69 '66'
+1326    | OP_CONSTANT         3 'b'
+1328    | OP_CONSTANT         4 '1'
+1330    | OP_STRUCT_INIT      2
+1332    | OP_GET_LOCAL      199
+1334    | OP_GET_PROPERTY     1 'a'
+1336    | OP_GET_LOCAL      199
+1338    | OP_GET_PROPERTY     3 'b'
+1340   74 OP_GET_GLOBAL       0 'Pair'
+1342    | OP_CONSTANT         1 'a'
+1344    | OP_CONSTANT        70 '67'
+1346    | OP_CONSTANT         3 'b'
+1348    | OP_CONSTANT         4 '1'
+1350    | OP_STRUCT_INIT      2
+1352    | OP_GET_LOCAL      202
+1354    | OP_GET_PROPERTY     1 'a'
+1356    | OP_GET_LOCAL      202
+1358    | OP_GET_PROPERTY     3 'b'
+1360   75 OP_GET_GLOBAL       0 'Pair'
+1362    | OP_CONSTANT         1 'a'
+1364    | OP_CONSTANT        71 '68'
+1366    | OP_CONSTANT         3 'b'
+1368    | OP_CONSTANT         4 '1'
+1370    | OP_STRUCT_INIT      2
+1372    | OP_GET_LOCAL      205
+1374    | OP_GET_PROPERTY     1 'a'
+1376    | OP_GET_LOCAL      205
+1378    | OP_GET_PROPERTY     3 'b'
+1380   76 OP_GET_GLOBAL       0 'Pair'
+1382    | OP_CONSTANT         1 'a'
+1384    | OP_CONSTANT        72 '69'
+1386    | OP_CONSTANT         3 'b'
+1388    | OP_CONSTANT         4 '1'
+1390    | OP_STRUCT_INIT      2
+1392    | OP_GET_LOCAL      208
+1394    | OP_GET_PROPERTY     1 'a'
+1396    | OP_GET_LOCAL      208
+1398    | OP_GET_PROPERTY     3 'b'
+1400   77 OP_GET_GLOBAL       0 'Pair'
+1402    | OP_CONSTANT         1 'a'
+1404    | OP_CONSTANT        73 '70'
+1406    | OP_CONSTANT         3 'b'
+1408    | OP_CONSTANT         4 '1'
+1410    | OP_STRUCT_INIT      2
+1412    | OP_GET_LOCAL      211
+1414    | OP_GET_PROPERTY     1 'a'
+1416    | OP_GET_LOCAL      211
+1418    | OP_GET_PROPERTY     3 'b'
+1420   78 OP_GET_GLOBAL       0 'Pair'
+1422    | OP_CONSTANT         1 'a'
+1424    | OP_CONSTANT        74 '71'
+1426    | OP_CONSTANT         3 'b'
+1428    | OP_CONSTANT         4 '1'
+1430    | OP_STRUCT_INIT      2
+1432    | OP_GET_LOCAL      214
+1434    | OP_GET_PROPERTY     1 'a'
+1436    | OP_GET_LOCAL      214
+1438    | OP_GET_PROPERTY     3 'b'
+1440   79 OP_GET_GLOBAL       0 'Pair'
+1442    | OP_CONSTANT         1 'a'
+1444    | OP_CONSTANT        75 '72'
+1446    | OP_CONSTANT         3 'b'
+1448    | OP_CONSTANT         4 '1'
+1450    | OP_STRUCT_INIT      2
+1452    | OP_GET_LOCAL      217
+1454    | OP_GET_PROPERTY     1 'a'
+1456    | OP_GET_LOCAL      217
+1458    | OP_GET_PROPERTY     3 'b'
+1460   80 OP_GET_GLOBAL       0 'Pair'
+1462    | OP_CONSTANT         1 'a'
+1464    | OP_CONSTANT        76 '73'
+1466    | OP_CONSTANT         3 'b'
+1468    | OP_CONSTANT         4 '1'
+1470    | OP_STRUCT_INIT      2
+1472    | OP_GET_LOCAL      220
+1474    | OP_GET_PROPERTY     1 'a'
+1476    | OP_GET_LOCAL      220
+1478    | OP_GET_PROPERTY     3 'b'
+1480   81 OP_GET_GLOBAL       0 'Pair'
+1482    | OP_CONSTANT         1 'a'
+1484    | OP_CONSTANT        77 '74'
+1486    | OP_CONSTANT         3 'b'
+1488    | OP_CONSTANT         4 '1'
+1490    | OP_STRUCT_INIT      2
+1492    | OP_GET_LOCAL      223
+1494    | OP_GET_PROPERTY     1 'a'
+1496    | OP_GET_LOCAL      223
+1498    | OP_GET_PROPERTY     3 'b'
+1500   82 OP_GET_GLOBAL       0 'Pair'
+1502    | OP_CONSTANT         1 'a'
+1504    | OP_CONSTANT        78 '75'
+1506    | OP_CONSTANT         3 'b'
+1508    | OP_CONSTANT         4 '1'
+1510    | OP_STRUCT_INIT      2
+1512    | OP_GET_LOCAL      226
+1514    | OP_GET_PROPERTY     1 'a'
+1516    | OP_GET_LOCAL      226
+1518    | OP_GET_PROPERTY     3 'b'
+1520   83 OP_GET_GLOBAL       0 'Pair'
+1522    | OP_CONSTANT         1 'a'
+1524    | OP_CONSTANT        79 '76'
+1526    | OP_CONSTANT         3 'b'
+1528    | OP_CONSTANT         4 '1'
+1530    | OP_STRUCT_INIT      2
+1532    | OP_GET_LOCAL      229
+1534    | OP_GET_PROPERTY     1 'a'
+1536    | OP_GET_LOCAL      229
+1538    | OP_GET_PROPERTY     3 'b'
+1540   84 OP_GET_GLOBAL       0 'Pair'
+1542    | OP_CONSTANT         1 'a'
+1544    | OP_CONSTANT        80 '77'
+1546    | OP_CONSTANT         3 'b'
+1548    | OP_CONSTANT         4 '1'
+1550    | OP_STRUCT_INIT      2
+1552    | OP_GET_LOCAL      232
+1554    | OP_GET_PROPERTY     1 'a'
+1556    | OP_GET_LOCAL      232
+1558    | OP_GET_PROPERTY     3 'b'
+1560   85 OP_GET_GLOBAL       0 'Pair'
+1562    | OP_CONSTANT         1 'a'
+1564    | OP_CONSTANT        81 '78'
+1566    | OP_CONSTANT         3 'b'
+1568    | OP_CONSTANT         4 '1'
+1570    | OP_STRUCT_INIT      2
+1572    | OP_GET_LOCAL      235
+1574    | OP_GET_PROPERTY     1 'a'
+1576    | OP_GET_LOCAL      235
+1578    | OP_GET_PROPERTY     3 'b'
+1580   86 OP_GET_GLOBAL       0 'Pair'
+1582    | OP_CONSTANT         1 'a'
+1584    | OP_CONSTANT        82 '79'
+1586    | OP_CONSTANT         3 'b'
+1588    | OP_CONSTANT         4 '1'
+1590    | OP_STRUCT_INIT      2
+1592    | OP_GET_LOCAL      238
+1594    | OP_GET_PROPERTY     1 'a'
+1596    | OP_GET_LOCAL      238
+1598    | OP_GET_PROPERTY     3 'b'
+1600   87 OP_GET_GLOBAL       0 'Pair'
+1602    | OP_CONSTANT         1 'a'
+1604    | OP_CONSTANT        83 '80'
+1606    | OP_CONSTANT         3 'b'
+1608    | OP_CONSTANT         4 '1'
+1610    | OP_STRUCT_INIT      2
+1612    | OP_GET_LOCAL      241
+1614    | OP_GET_PROPERTY     1 'a'
+1616    | OP_GET_LOCAL      241
+1618    | OP_GET_PROPERTY     3 'b'
+1620   88 OP_GET_GLOBAL       0 'Pair'
+1622    | OP_CONSTANT         1 'a'
+1624    | OP_CONSTANT        84 '81'
+1626    | OP_CONSTANT         3 'b'
+1628    | OP_CONSTANT         4 '1'
+1630    | OP_STRUCT_INIT      2
+1632    | OP_GET_LOCAL      244
+1634    | OP_GET_PROPERTY     1 'a'
+1636    | OP_GET_LOCAL      244
+1638    | OP_GET_PROPERTY     3 'b'
+1640   89 OP_GET_GLOBAL       0 'Pair'
+1642    | OP_CONSTANT         1 'a'
+1644    | OP_CONSTANT        85 '82'
+1646    | OP_CONSTANT         3 'b'
+1648    | OP_CONSTANT         4 '1'
+1650    | OP_STRUCT_INIT      2
+1652    | OP_GET_LOCAL      247
+1654    | OP_GET_PROPERTY     1 'a'
+1656    | OP_GET_LOCAL      247
+1658    | OP_GET_PROPERTY     3 'b'
+1660   90 OP_GET_GLOBAL       0 'Pair'
+1662    | OP_CONSTANT         1 'a'
+1664    | OP_CONSTANT        86 '83'
+1666    | OP_CONSTANT         3 'b'
+1668    | OP_CONSTANT         4 '1'
+1670    | OP_STRUCT_INIT      2
+1672    | OP_GET_LOCAL      250
+1674    | OP_GET_PROPERTY     1 'a'
+1676    | OP_GET_LOCAL      250
+1678    | OP_GET_PROPERTY     3 'b'
+1680   91 OP_GET_GLOBAL       0 'Pair'
+1682    | OP_CONSTANT         1 'a'
+1684    | OP_CONSTANT        87 '84'
+1686    | OP_CONSTANT         3 'b'
+1688    | OP_CONSTANT         4 '1'
+1690    | OP_STRUCT_INIT      2
+1692    | OP_GET_LOCAL      253
+1694    | OP_GET_PROPERTY     1 'a'
+1696    | OP_GET_LOCAL      253
+1698    | OP_GET_PROPERTY     3 'b'
+1700   93 OP_GET_GLOBAL      88 '@println'
+1702    | OP_GET_LOCAL      254
+1704    | OP_CALL             1
+1706    | OP_POP
+1707   94 OP_NIL
+1708    | OP_RETURN
