@@ -1,5 +1,5 @@
-// An array literal's error points at the item that differs, and says what the
-// array's items are. Each line marked "Error" reports once.
+// An array literal's error points at the item that differs. Each line marked
+// "Error" reports once.
 
 fun main(): unit {
   let byte: u8 = 1;

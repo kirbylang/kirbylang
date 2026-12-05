@@ -1,10 +1,10 @@
-[line 9] Error: Expected i64, got string. 'T' is i64 in [T; _].
-[line 11] Error: Expected i64, got string. 'T' is i64 in [T; _].
-[line 13] Error: Expected i64, got bool. 'T' is i64 in [T; _].
-[line 15] Error: Expected string, got i64. 'T' is string in [T; _].
-[line 17] Error: Expected f64, got string. 'T' is f64 in [T; _].
-[line 19] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' is u8 in [T; _].
-[line 21] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' is u8 in [T; _].
-[line 23] Error: Expected i64, got string. 'T' is [i64; 1] in [T; _].
-[line 25] Error: Expected [i64; 1], got an array literal with 2 items. 'T' is [i64; 1] in [T; _].
-[line 27] Error: Expected i64, got string. 'T' is (i64, string) in [T; _].
+[line 9] Error: Expected i64, got string.
+[line 11] Error: Expected i64, got string.
+[line 13] Error: Expected i64, got bool.
+[line 15] Error: Expected string, got i64.
+[line 17] Error: Expected f64, got string.
+[line 19] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[line 21] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[line 23] Error: Expected i64, got string.
+[line 25] Error: Expected [i64; 1], got an array literal with 2 items.
+[line 27] Error: Expected i64, got string.

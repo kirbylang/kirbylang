@@ -1131,7 +1131,7 @@ static void test_program_correct_member_values_write_no_explanation(void) {
   assert(typchkExplanationCount() == before);
 }
 
-static void test_program_list_item_mismatch_writes_one_explanation(void) {
+static void test_program_list_item_mismatch_writes_no_explanation(void) {
   typchkResetError();
   int before = typchkExplanationCount();
   bool ok = typecheckSource("fun main(): unit {\n"
@@ -1139,7 +1139,7 @@ static void test_program_list_item_mismatch_writes_one_explanation(void) {
                             "  numbers[0] = \"two\";\n"
                             "}\n");
   assert(!ok);
-  assert(typchkExplanationCount() == before + 1);
+  assert(typchkExplanationCount() == before);
 }
 
 static void test_program_struct_method_mismatch_writes_one_explanation(void) {
@@ -1168,13 +1168,13 @@ static void test_program_correct_array_literals_write_no_explanation(void) {
   assert(typchkExplanationCount() == before);
 }
 
-static void test_program_array_item_mismatch_writes_one_explanation(void) {
+static void test_program_array_item_mismatch_writes_no_explanation(void) {
   typchkResetError();
   int before = typchkExplanationCount();
   bool ok =
       typecheckSource("fun main(): unit { let a = [1, 2, \"three\"]; }\n");
   assert(!ok);
-  assert(typchkExplanationCount() == before + 1);
+  assert(typchkExplanationCount() == before);
 }
 
 static void test_program_correct_plain_values_write_no_explanation(void) {
@@ -1786,10 +1786,10 @@ int main(void) {
   test_program_correct_generic_calls_write_no_explanation();
   test_program_generic_mismatch_writes_one_explanation();
   test_program_correct_member_values_write_no_explanation();
-  test_program_list_item_mismatch_writes_one_explanation();
+  test_program_list_item_mismatch_writes_no_explanation();
   test_program_struct_method_mismatch_writes_one_explanation();
   test_program_correct_array_literals_write_no_explanation();
-  test_program_array_item_mismatch_writes_one_explanation();
+  test_program_array_item_mismatch_writes_no_explanation();
   test_program_correct_plain_values_write_no_explanation();
   test_program_plain_mismatches_write_one_explanation_each();
   test_program_body_falling_off_the_end_errors();

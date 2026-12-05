@@ -35,9 +35,6 @@ typedef struct {
   // NULL. It fills the first `ownerParamCount` parameters of `declared`.
   Type *owner;
   int ownerParamCount;
-  // `owner` as its declaration writes it, such as `[T]`, for a list or array.
-  // A struct's is found from the struct.
-  Type *ownerDeclared;
   Subject subject;
   // The subject's name, or NULL for an argument of an unnamed callee
   const Token *name;
@@ -128,28 +125,15 @@ static bool typchkIsFilledParameter(const Type *declared,
            !expected->as.genericParam.isOpaque);
 }
 
-// Whether a value is an item of the list or array that is the reason's owner,
-// whose items have no declared type to name
-static bool typchkIsOwnedItem(Reason reason) {
-  return reason.declared == NULL && reason.expected != NULL &&
-         reason.owner != NULL &&
-         (reason.owner->kind == TYPE_LIST || reason.owner->kind == TYPE_ARRAY);
-}
-
 // Whether the reason is about the whole value, and so covers its parts too
 static bool typchkCoversParts(Reason reason) {
-  return reason.subject != SUBJECT_NONE || typchkIsOwnedItem(reason) ||
+  return reason.subject != SUBJECT_NONE ||
          typchkIsFilledParameter(reason.declared, reason.expected);
 }
 
-// The owner as its declaration writes it, such as `Box[T]` or `[T; N]`, or
-// NULL when it can't be written
+// The struct owner as its declaration writes it, such as `Box[T]`, or NULL
+// when it can't be written
 static const char *typchkOwnerDeclarationText(Reason reason) {
-  if (reason.owner->kind != TYPE_STRUCT)
-    return reason.ownerDeclared == NULL
-               ? NULL
-               : typeToStringUnbound(reason.ownerDeclared);
-
   Type *declaration = typeStructDeclaration(reason.owner);
 
   if (declaration->as.struct_.genericParams == NULL)
@@ -170,46 +154,42 @@ static const char *typchkOwnerDeclarationText(Reason reason) {
   return typchkFormat("%s]", text);
 }
 
-// The name that the owner's declaration gives its type parameter `index`, or
-// NULL when it has none
+// The name that the struct owner's declaration gives its type parameter
+// `index`, or NULL when it has none
 static const InternedName *typchkOwnerParamName(Reason reason, int index) {
-  Type *param = NULL;
+  Type *declaration = typeStructDeclaration(reason.owner);
 
-  if (reason.owner->kind == TYPE_STRUCT) {
-    Type *declaration = typeStructDeclaration(reason.owner);
+  if (declaration->as.struct_.genericParams == NULL ||
+      index >= declaration->as.struct_.genericParamCount)
+    return NULL;
 
-    if (declaration->as.struct_.genericParams != NULL &&
-        index < declaration->as.struct_.genericParamCount)
-      param = declaration->as.struct_.genericParams[index];
-  } else if (reason.ownerDeclared != NULL && index == 0) {
-    Type *declaration = reason.ownerDeclared;
+  Type *param = declaration->as.struct_.genericParams[index];
 
-    param = declaration->kind == TYPE_LIST ? declaration->as.list.elementType
-                                           : declaration->as.array.elementType;
-  }
-
-  if (param == NULL || param->kind != TYPE_GENERIC_PARAM)
+  if (param->kind != TYPE_GENERIC_PARAM)
     return NULL;
 
   return &param->as.genericParam.name;
 }
 
-// What to say about the parameter `declared`, filled in as `expected`, or
-// about an owned item when `declared` is NULL. NULL when there is nothing to
-// add.
+// What to say about the parameter `declared`, filled in as `expected`. NULL
+// when there is nothing to add.
 static const char *typchkFilledSentence(Reason reason, const Type *declared,
                                         Type *expected) {
   bool byOwner = reason.owner != NULL &&
-                 (declared == NULL ||
-                  declared->as.genericParam.index < reason.ownerParamCount);
+                 declared->as.genericParam.index < reason.ownerParamCount;
 
   // Inside its own declaration, the owner's parameter has no type to name
   if (byOwner && expected->kind == TYPE_GENERIC_PARAM)
     return NULL;
 
+  // A list's or an array's declaration is the standard library's, so the
+  // program has no such declaration to point at
+  if (byOwner && reason.owner->kind != TYPE_STRUCT)
+    return NULL;
+
   if (byOwner) {
-    const InternedName *name = typchkOwnerParamName(
-        reason, declared == NULL ? 0 : declared->as.genericParam.index);
+    const InternedName *name =
+        typchkOwnerParamName(reason, declared->as.genericParam.index);
 
     const char *owner = typchkOwnerDeclarationText(reason);
 
@@ -536,10 +516,6 @@ struct TypeEnv {
   PrimitiveMethod *primitiveMethods;
   int primitiveMethodCount;
   int primitiveMethodCapacity;
-  // The receivers `[T]` and `[T; N]` that the methods above write, found on
-  // first use
-  Type *_listDeclaration;
-  Type *_arrayDeclaration;
   PrimitiveTraitImpl *primitiveTraitImpls;
   int primitiveTraitImplCount;
   int primitiveTraitImplCapacity;
@@ -3608,22 +3584,6 @@ static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                  .ownerParamCount = objectType->as.struct_.typeArgCount};
 }
 
-// The receiver that the standard library's methods for a list or array write,
-// such as `[T]`, or NULL when it has none
-static Type *typchkListOrArrayDeclaration(TypeEnv *env, TypeKind kind) {
-  Type **found =
-      kind == TYPE_LIST ? &env->_listDeclaration : &env->_arrayDeclaration;
-
-  for (int i = 0; *found == NULL && i < env->primitiveMethodCount; i++) {
-    Type *receiver = env->primitiveMethods[i].receiver;
-
-    if (receiver != NULL && receiver->kind == kind)
-      *found = receiver;
-  }
-
-  return *found;
-}
-
 // The type of `method` called on `receiver`, recording what a list or array
 // filled in
 static Type *typchkUsePrimitiveMethod(TypeEnv *env,
@@ -3634,8 +3594,7 @@ static Type *typchkUsePrimitiveMethod(TypeEnv *env,
   if (method->receiver != NULL)
     env->_member = (Reason){.declared = method->type,
                             .owner = receiver,
-                            .ownerParamCount = method->implParamCount,
-                            .ownerDeclared = method->receiver};
+                            .ownerParamCount = method->implParamCount};
 
   return type;
 }
@@ -4294,13 +4253,7 @@ static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node) {
                           ? objectType->as.array.elementType
                           : objectType->as.list.elementType;
   if (elementType != NULL) {
-    Reason reason = NO_REASON;
-
-    reason.owner = objectType;
-    reason.ownerDeclared = typchkListOrArrayDeclaration(env, objectType->kind);
-    reason.expected = elementType;
-
-    if (!typchkCheckInto(env, is->value, elementType, NULL, reason))
+    if (!typchkCheckInto(env, is->value, elementType, NULL, NO_REASON))
       return NULL;
   } else {
     typchkInfer(env, is->value); // nothing to check against yet (empty-array
@@ -4604,21 +4557,6 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
   return structType;
 }
 
-// The reason for an item of an array literal, whose other items are `type`
-static Reason typchkArrayItemReason(TypeEnv *env, Type *type) {
-  // Stands for the literal, as only its kind is named
-  static Type anArray = {.kind = TYPE_ARRAY};
-  Reason reason = NO_REASON;
-
-  if (type != NULL && typeIsFullyKnown(type)) {
-    reason.owner = &anArray;
-    reason.ownerDeclared = typchkListOrArrayDeclaration(env, TYPE_ARRAY);
-    reason.expected = type;
-  }
-
-  return reason;
-}
-
 static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   ArrayNode *a = &node->as.array;
   if (a->count == 0) {
@@ -4648,22 +4586,19 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   if (elementType != NULL && typedIndex > 0 && !typeIsNumber(elementType)) {
     mismatched = typedIndex;
     Type *i64 = typeNumber(NUMBER_KIND_I64);
-    typchkErrorMismatch(a->items[mismatched], typchkArrayItemReason(env, i64),
-                        i64, elementType, "Expected %s, got %s.",
-                        typchkMismatchName(i64),
+    typchkErrorMismatch(a->items[mismatched], NO_REASON, i64, elementType,
+                        "Expected %s, got %s.", typchkMismatchName(i64),
                         typchkMismatchName(elementType));
     typedIndex = 0;
     elementType = typchkInfer(env, a->items[typedIndex]);
     ok = false;
   }
 
-  Reason reason = typchkArrayItemReason(env, elementType);
-
   for (int i = 0; i < a->count; i++) {
     if (i == typedIndex || i == mismatched)
       continue;
     if (elementType != NULL) {
-      if (!typchkCheckInto(env, a->items[i], elementType, NULL, reason))
+      if (!typchkCheckInto(env, a->items[i], elementType, NULL, NO_REASON))
         ok = false;
     } else {
       typchkInfer(env, a->items[i]); // still walk for internal errors
@@ -5876,8 +5811,6 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
     typchkPrimitiveImplementsAdd(env, owner, traitName);
   else {
     env->primitiveMethodCount = methodCountBefore;
-    env->_listDeclaration = NULL;
-    env->_arrayDeclaration = NULL;
   }
 }
 

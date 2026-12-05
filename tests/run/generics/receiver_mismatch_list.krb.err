@@ -1,6 +1,6 @@
-[line 11] Error: Expected i64, got string. 'T' is i64 in [T].
-[line 13] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' is u8 in [T].
-[line 15] Error: Expected [i64], got [string]. 'T' is i64 in [T].
-[line 17] Error: Expected i64, got string. 'T' is [i64] in [T].
-[line 19] Error: Expected i64, got string. 'T' is i64 in [T].
+[line 11] Error: Expected i64, got string.
+[line 13] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[line 15] Error: Expected [i64], got [string].
+[line 17] Error: Expected i64, got string.
+[line 19] Error: Expected i64, got string.
 [line 21] Error: Expected i64, got string.

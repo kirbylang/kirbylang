@@ -1,0 +1,9 @@
+// A single cell can't replace a row of a grid, and the error doesn't name a
+// second T
+
+// Replaces the first row of a grid with a single cell
+fun reset_first_row[T](grid: [[T]], cell: T): unit {
+  grid[0] = cell;
+}
+
+fun main(): unit {}

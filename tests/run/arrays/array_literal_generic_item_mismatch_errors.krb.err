@@ -1,0 +1,2 @@
+[line 6] Error: Expected i64, got type parameter T.
+[line 12] Error: Expected type parameter T, got i64.

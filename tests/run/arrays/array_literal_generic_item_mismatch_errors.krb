@@ -1,0 +1,16 @@
+// A number placed next to an item of the function's own type is reported the
+// same way whichever comes first
+
+// How many entries a list has once a blank entry is added in front
+fun count_with_blank_first[T](item: T): i64 {
+  let entries = [0, item];
+  entries.len()
+}
+
+// How many entries a list has once a blank entry is added after
+fun count_with_blank_last[T](item: T): i64 {
+  let entries = [item, 0];
+  entries.len()
+}
+
+fun main(): unit {}

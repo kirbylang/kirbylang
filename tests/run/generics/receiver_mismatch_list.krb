@@ -1,5 +1,5 @@
-// When a list's type says what a value has to be, a mismatch says what the
-// list's items are. Each line marked "Error" reports once.
+// A wrong value given to a list's method or item reports what was expected.
+// Each line marked "Error" reports once.
 
 fun main(): unit {
   let numbers: [i64] = [1];

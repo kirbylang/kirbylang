@@ -1,5 +1,5 @@
-// When an array's type says what a value has to be, a mismatch says what the
-// array's items are. Each line marked "Error" reports once.
+// A wrong value given to an array's method or item reports what was expected.
+// Each line marked "Error" reports once.
 
 fun main(): unit {
   let numbers = [1, 2];
