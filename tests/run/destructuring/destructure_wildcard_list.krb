@@ -1,0 +1,7 @@
+// An underscore in a list pattern skips an item and the length is still checked
+fun main(): unit {
+    let scores: [i64] = [7, 8, 9];
+    let [_, middle, _] = scores;
+
+    @println(middle);
+}

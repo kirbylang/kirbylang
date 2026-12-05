@@ -56,6 +56,7 @@ typedef enum {
   NODE_PATTERN_STRUCT,
   NODE_PATTERN_TUPLE,
   NODE_PATTERN_ARRAY,
+  NODE_PATTERN_WILDCARD, // `_` in a pattern; has no data
   // Sentinel
   NODE_COUNT
 } NodeKind;

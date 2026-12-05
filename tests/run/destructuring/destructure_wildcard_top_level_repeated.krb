@@ -1,0 +1,7 @@
+// Repeated underscores in a top-level pattern are not duplicate globals
+let (_, _, third) = (1, 2, 3);
+let (_, _) = (4, 5);
+
+fun main(): unit {
+    @println(third);
+}

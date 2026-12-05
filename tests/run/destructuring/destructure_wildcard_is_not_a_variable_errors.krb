@@ -1,0 +1,6 @@
+// An underscore in a pattern doesn't declare a variable to read later
+fun main(): unit {
+    let (_, price) = ("apple", 3);
+
+    @println(_);
+}

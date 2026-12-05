@@ -20,6 +20,8 @@
 
 ## Next
 
+- `_` in a pattern takes a value without declaring a variable: `let (_, b) = pair;`, `let Point { x, y: _ } = point;` and `let [_, last] = scores;`. It can appear any number of times in one pattern and in nested patterns. A struct pattern still has to list every field, and a private field taken by `_` is still an error. Outside a pattern `_` is an ordinary name, so `let _ = 5;` still declares a variable. Before this, `_` in a pattern declared a variable called `_`, and a second one was an `Already declared in this scope.` error
+  - One new AST node, `NODE_PATTERN_WILDCARD` (46)
 - An array pattern can end with `..` to take an array with more items than the pattern names: `let [first, second, ..] = scores;` needs an array with at least 2 items. `..` has to be the last item and can't have a name. A shorter array is a type error, such as `Expected an array with at least 3 items, got [i64; 2].`
 - A list pattern can end with `..` to take a list with more items than the pattern names: `let [first, second, ..] = scores;` needs a list with at least 2 items. `..` has to be the last item and can't have a name. A shorter list stops the program with `Expected a list with at least 2 items, got a list with 1 item.`
   - New token `TOKEN_DOT_DOT`, a `hasRest` field on `PatternArrayNode`, and new opcode `OP_CHECK_MIN_LENGTH` (55)

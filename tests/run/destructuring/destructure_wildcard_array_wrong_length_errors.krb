@@ -1,0 +1,4 @@
+// Underscores count as items when an array's length is checked
+fun main(): unit {
+    let [_, _] = [1, 2, 3];
+}

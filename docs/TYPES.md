@@ -62,7 +62,7 @@ fun main(): unit {
 }
 ```
 
-A list can be destructured with a pattern: `let [a, b] = names;` declares `a` and `b` with the item type. A list can have any length, so the length is checked when the program runs. The pattern has to have exactly as many items as the list, and a different count stops the program with `Expected a list with 3 items, got a list with 2 items.` `[]` only matches an empty list. A pattern that ends with `..`, such as `[a, b, ..]`, takes any list with at least that many items, and can't name the items it ignores. A shorter list stops the program with `Expected a list with at least 2 items, got a list with 1 item.` `..` has to be the last item, and `[..]` matches any list. List patterns nest with struct and tuple patterns. See [Destructuring](#destructuring) under Structs.
+A list can be taken apart with a pattern, such as `let [a, b] = names;`. See [Destructuring](#destructuring).
 
 ### Arrays
 
@@ -89,7 +89,7 @@ An index that is a number literal past the end of an array is an error when the 
 
 Two array types are the same type when both the item type and the length match. `[i64; 3]` is not `[i64; 4]`, and neither is `[i64]`. A list is never accepted where an array is expected, and an array is never accepted where a list is expected.
 
-An array can be destructured with a pattern: `let [a, b] = pair;` declares `a` and `b` with the item type. The pattern has to have exactly as many items as the array, and because the length is part of the type, a wrong count is a type error such as `Expected an array with 3 items, got [i64; 2].` `[]` only matches an array with no items. A pattern that ends with `..`, such as `[a, b, ..]`, takes any array with at least that many items, and can't name the items it ignores. A shorter array is a type error such as `Expected an array with at least 3 items, got [i64; 2].` `..` has to be the last item, and `[..]` matches any array. Array patterns nest with struct and tuple patterns. See [Destructuring](#destructuring) under Structs.
+An array can be taken apart with a pattern, such as `let [a, b] = pair;`. See [Destructuring](#destructuring).
 
 ### Tuples
 
@@ -132,11 +132,7 @@ Each side is evaluated once.
 A tuple implements no traits, so it can't be interpolated into a string or fill a
 parameter with a bound such as `T: Eq`, and has no `equals` method.
 
-A tuple can be destructured with a pattern: `let (a, b) = pair;` declares `a`
-and `b` with the types of the first two items. The pattern has to have exactly as
-many items as the tuple, `(a,)` is the pattern for one item, and there is no
-pattern for `()`. A pattern can hold other patterns, as in
-`let (a, (b, c)) = nested;`. See [Destructuring](#destructuring) under Structs.
+A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See [Destructuring](#destructuring).
 
 ### Structs
 
@@ -162,24 +158,8 @@ A field whose value is a variable of the same name can leave out the colon and
 the value: `Box { value }` is `Box { value: value }`. It can be mixed with
 other fields, as in `Point { x, y: 2 }`.
 
-#### Destructuring
-
-A `let` or `var` can destructure a struct with a pattern:
-`let Point { x, y } = point;` declares `x` and `y` with the types of the fields.
-`let` makes every variable immutable and `var` makes every variable
-assignable. `Point { x: a }` names the variable `a`, and a field can hold
-another pattern: `Outer { inner: Box { value } }` or `Entry { pair: (a, b) }`.
-
-The pattern has to list every field, the value has to be that struct, and a
-generic struct such as `Box` matches `Box[f64]` and gives its fields their
-types from the arguments. A pattern has no type annotation and needs an
-initializer. It can't destructure an enum. Reading a private field follows the
-same rules as `point.x`.
-
-At the top level of a file a pattern declares a global for each name. Its value
-has to be a comptime value, like any top-level `let` or `var`. The names of a
-`let` pattern count as comptime `let`s for later declarations, and the names of
-a `var` pattern don't.
+A struct can be taken apart with a pattern, such as `let Point { x, y } = point;`.
+See [Destructuring](#destructuring).
 
 #### Generic Structs
 
@@ -1086,6 +1066,87 @@ parameters are worked out from the fields or the arguments, as for the struct.
 A type parameter hides a struct or alias of the same name in a literal too, and
 can't be created with one. A generic alias can't be given arguments in a literal or a call, so
 `Wrapped[i64] { value: 1 }` isn't written.
+
+## Destructuring
+
+A `let` or `var` can take a value apart with a pattern, and declares one
+variable for each name in it. A pattern is one of:
+
+- a name, which declares a variable
+- `_`, which takes a value without declaring a variable
+- a struct pattern, `Point { x, y }`
+- a tuple pattern, `(a, b)`
+- a list or array pattern, `[a, b]` or `[a, b, ..]`
+
+Patterns nest, as in `Entry { key, pair: (a, [b, _]) }`. A pattern has no type
+annotation and needs an initializer. `let` makes every variable immutable and
+`var` makes every variable assignable. The initializer is evaluated once, and
+it can't see the names the pattern declares.
+
+### Struct Patterns
+
+`let Point { x, y } = point;` declares `x` and `y` with the types of the fields.
+`Point { x: a }` names the variable `a`, and a field can hold another pattern:
+`Outer { inner: Box { value } }` or `Entry { pair: (a, b) }`.
+
+The pattern has to list every field, and the value has to be that struct. A
+generic struct such as `Box` matches `Box[f64]` and gives its fields their types
+from the arguments. A pattern can't destructure an enum. Reading a private field
+follows the same rules as `point.x`.
+
+### Tuple Patterns
+
+`let (a, b) = pair;` declares `a` and `b` with the types of the first two items.
+The pattern has to have exactly as many items as the tuple. `(a,)` is the
+pattern for a tuple of one item, and there is no pattern for `()`.
+
+### List And Array Patterns
+
+`[a, b]` takes a list or an array and declares `a` and `b` with the item type.
+The pattern has to have exactly as many items as the value. `[]` only matches
+a list or array with no items.
+
+What happens when the count is wrong depends on whether the length is part of
+the type:
+
+| Value                             | Wrong count       | Reported              |
+| --------------------------------- | ----------------- | --------------------- |
+| array, `[i64; 3]`                 | type error        | when type checking    |
+| list, `[i64]`                     | the program stops | when the program runs |
+| array whose length is a parameter | the program stops | when the program runs |
+
+For example, `Expected an array with 3 items, got [i64; 2].` is a type error,
+and `Expected a list with 3 items, got a list with 2 items.` stops the program.
+
+A pattern that ends with `..`, such as `[a, b, ..]`, takes any list or array
+with at least that many items. A shorter value is a type error for an array,
+`Expected an array with at least 3 items, got [i64; 2].`, and stops the program
+for a list, `Expected a list with at least 2 items, got a list with 1 item.`
+`..` has to be the last item and can't have a name. `[..]` matches any list or
+array.
+
+### Ignoring A Value
+
+Inside a pattern, `_` takes a value without declaring a variable, so it can
+appear any number of times in one pattern: `Point { x, y: _ }`, `(_, b)` and
+`[_, b, ..]`. It accepts a value of any type. A struct pattern still has to list
+every field, and a struct field taken by `_` is still read, so a private field
+fails the same way as for a name. A list pattern with `_` still checks the
+length. Outside a pattern `_` is an ordinary name, so `let _ = 5;` declares a
+variable called `_`.
+
+### At The Top Level
+
+At the top level of a file a pattern declares a global for each name. Its value
+has to be a comptime value, like any top-level `let` or `var`. The names of a
+`let` pattern count as comptime `let`s for later declarations, and the names of
+a `var` pattern don't.
+
+### Limits
+
+A function has at most 255 locals. A pattern uses one hidden local for the value
+it takes apart, and each nested pattern uses one more. A pattern has at most 255
+items.
 
 ## Operators
 

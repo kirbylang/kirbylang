@@ -714,6 +714,10 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
+  case NODE_PATTERN_WILDCARD:
+    sb_append(sb, "_");
+    break;
+
   case NODE_COUNT:
     sb_append(sb, "<invalid>");
     break;

@@ -411,8 +411,9 @@ A `let` or `var` can destructure a value with a pattern instead of naming one
 variable: `let Box { value } = box;` and `let (a, b) = pair;`. It has no type
 annotation, and it needs an initializer.
 
-A pattern is a name, a struct pattern, a tuple pattern, or an array pattern.
-Patterns nest. In
+A pattern is a name, a wildcard, a struct pattern, a tuple pattern, or an array
+pattern. A wildcard is `_`, which takes a value without declaring a variable. It
+prints as `_`. Patterns nest. In
 `Point { x, y: v }`, the field `x` is the shorthand for `x: x`, so both fields
 hold a name pattern. `krb parse` prints a pattern declaration as
 `(let (pattern-struct Point (field x x) (field y v)) point)` and a tuple
@@ -426,7 +427,8 @@ pattern as `(pattern-tuple a b)`. An array pattern prints as
  */
 typedef struct {
   /**
-   * A NODE_PATTERN_STRUCT, NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
+   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_STRUCT,
+   * NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
    */
   AstNode *pattern;
   AstNode *initializer;
@@ -955,3 +957,4 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  43 | `NODE_PATTERN_STRUCT` |
 |  44 | `NODE_PATTERN_TUPLE`  |
 |  45 | `NODE_PATTERN_ARRAY`  |
+|  46 | `NODE_PATTERN_WILDCARD` |

@@ -1,0 +1,11 @@
+// The value is computed even if every item is skipped
+fun makePair(): (i64, i64) {
+    @println("making");
+    return (1, 2);
+}
+
+fun main(): unit {
+    let (_, _) = makePair();
+
+    @println("done");
+}

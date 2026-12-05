@@ -1534,6 +1534,10 @@ static AstNode *pattern(Parser *p) {
   if (match(p, TOKEN_LEFT_BRACE))
     return structPattern(p, name);
 
+  // Only a pattern treats `_` as a placeholder
+  if (tokenTextEquals(&name, "_"))
+    return astAlloc(NODE_PATTERN_WILDCARD, name.line);
+
   AstNode *node = astAlloc(NODE_PATTERN_NAME, name.line);
   node->as.patternName.name = name;
   return node;

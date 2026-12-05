@@ -1275,6 +1275,34 @@ fun main(): unit {
 }
 ```
 
+##### Ignoring A Value
+
+Write `_` in a pattern to take a value without naming it. It can appear any
+number of times in one pattern, in a struct, tuple, array or list pattern, and
+inside nested patterns. A struct pattern still has to list every field, so
+write `field: _` for a field you don't need.
+
+```krb
+struct Point {
+    pub x: i64;
+    pub y: i64;
+}
+
+fun main(): unit {
+    let Point { x, y: _ } = Point { x: 4, y: 5 };
+    let (_, label, _) = (1, "total", 3);
+    let [_, last] = [10, 20];
+
+    @println(x); // 4
+    @println(label); // total
+    @println(last); // 20
+}
+```
+
+`_` doesn't declare a variable, so it can't be read afterwards. A list pattern
+with `_` still checks the length of the list. Outside a pattern `_` is an
+ordinary name: `let _ = 5;` declares a variable called `_`.
+
 #### Private Fields
 
 Fields without `pub` are private. Only the code in the struct's

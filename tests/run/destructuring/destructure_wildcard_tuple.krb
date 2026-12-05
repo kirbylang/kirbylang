@@ -1,0 +1,6 @@
+// An underscore in a tuple pattern takes the item without naming it
+fun main(): unit {
+    let (_, price) = ("apple", 3);
+
+    @println(price);
+}

@@ -1,0 +1,11 @@
+// An underscore after a field name takes the field without naming it
+struct Point {
+    pub x: i64;
+    pub y: i64;
+}
+
+fun main(): unit {
+    let Point { x, y: _ } = Point { x: 4, y: 5 };
+
+    @println(x);
+}

@@ -1574,6 +1574,18 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
                                OpCode readOp, uint8_t operand, int line) {
   bool isGlobal = current->scopeDepth == 0;
 
+  // `_` takes no value. A struct field is still read and dropped, so a private
+  // field fails the same way as for a name.
+  if (part->kind == NODE_PATTERN_WILDCARD) {
+    if (readOp == OP_GET_PROPERTY) {
+      currentLine = line;
+      emitBytes(OP_GET_LOCAL, slot);
+      emitBytes(readOp, operand);
+      emitByte(OP_POP);
+    }
+    return;
+  }
+
   if (part->kind == NODE_PATTERN_NAME) {
     uint8_t global =
         parseVariableFromToken(&part->as.patternName.name, isMutable);

@@ -1,0 +1,6 @@
+// A pattern made only of underscores declares nothing
+fun main(): unit {
+    let (_, _, _) = (1, 2, 3);
+
+    @println("done");
+}

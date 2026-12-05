@@ -5371,6 +5371,9 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
   case NODE_PATTERN_ARRAY:
     typchkCheckArrayPattern(env, pattern, type);
     break;
+  case NODE_PATTERN_WILDCARD:
+    // Takes any type and declares nothing
+    break;
   default:
     break;
   }
