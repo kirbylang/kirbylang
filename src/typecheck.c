@@ -2692,9 +2692,9 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (type == NULL)
     return NULL;
 
-  // A generic function used as a value, such as `let pop = @listPop;`, has no
+  // A generic native used as a value, such as `let pop = @listPop;`, has no
   // single type to give it.
-  if (typeGenericParamCount(type) > 0)
+  if (typeGenericParamCount(type) > 0 && !typchkIsGenericNonNative(type))
     return NULL;
 
   return type;

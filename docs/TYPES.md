@@ -337,8 +337,11 @@ let g: fun (i64) => string = id;    // error: Expected fun (i64) => string, got 
 A generic method works the same way, such as `Box.new` for a method declared
 `fun new(value: T): Self[T]`.
 
-With no expected type, as in `let h = id;`, the value has no type and isn't
-checked.
+Where something other than a function is expected, a generic function is an
+error, such as `let n: i64 = id;`.
+
+With no expected type, as in `let h = id;`, `h` stays generic and each call
+fills in its type parameters.
 
 A generic function is compiled once, and the same code runs for every type.
 

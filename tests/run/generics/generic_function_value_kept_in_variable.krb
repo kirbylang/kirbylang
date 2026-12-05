@@ -1,0 +1,10 @@
+// A generic function kept in a variable can still be called with different types
+fun firstItem[T](items: [T]): T = items[0];
+
+fun main(): unit {
+  let pick = firstItem;
+  let again = pick;
+
+  @println(pick([10, 20]));
+  @println(again(["a", "b"]));
+}

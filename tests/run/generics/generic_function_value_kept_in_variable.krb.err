@@ -1,0 +1,33 @@
+== <script> ==
+0000    2 OP_CLOSURE          1 <fn firstItem>
+0002    | OP_DEFINE_GLOBAL    0 'firstItem'
+0004   10 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   11 OP_NIL
+0009    | OP_RETURN
+== firstItem ==
+0000    2 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '0'
+0004    | OP_GET_INDEX
+0005    | OP_RETURN
+== main ==
+0000    5 OP_GET_GLOBAL       0 'firstItem'
+0002    6 OP_GET_LOCAL        1
+0004    8 OP_GET_GLOBAL       1 '@println'
+0006    | OP_GET_LOCAL        1
+0008    | OP_CONSTANT         2 '10'
+0010    | OP_CONSTANT         3 '20'
+0012    | OP_LIST             2
+0014    | OP_CALL             1
+0016    | OP_CALL             1
+0018    | OP_POP
+0019    9 OP_GET_GLOBAL       1 '@println'
+0021    | OP_GET_LOCAL        2
+0023    | OP_CONSTANT         4 'a'
+0025    | OP_CONSTANT         5 'b'
+0027    | OP_LIST             2
+0029    | OP_CALL             1
+0031    | OP_CALL             1
+0033    | OP_POP
+0034   10 OP_NIL
+0035    | OP_RETURN

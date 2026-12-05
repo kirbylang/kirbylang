@@ -1,0 +1,22 @@
+// A generic function can't be used where a value that isn't a function is expected
+struct Settings {
+  pub retries: i64;
+}
+
+fun firstItem[T](items: [T]): T = items[0];
+
+fun countdown(start: i64): i64 = start;
+
+fun retryLimit(): i64 {
+  return firstItem;
+}
+
+fun main(): unit {
+  let limit: i64 = firstItem;
+  let enabled: bool = firstItem;
+  let names: [string] = firstItem;
+  let settings = Settings { retries: firstItem };
+  let total = countdown(firstItem);
+  let sum = firstItem + 1;
+  let negated = -firstItem;
+}
