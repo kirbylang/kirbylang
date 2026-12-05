@@ -811,6 +811,41 @@ bool typeIsFullyKnown(const Type *type) {
   }
 }
 
+bool typeHasOpaqueGenericParam(const Type *type) {
+  if (type == NULL)
+    return false;
+
+  switch (type->kind) {
+  case TYPE_GENERIC_PARAM:
+    return type->as.genericParam.isOpaque;
+  case TYPE_LIST:
+    return typeHasOpaqueGenericParam(type->as.list.elementType);
+  case TYPE_ARRAY:
+    return typeHasOpaqueGenericParam(type->as.array.elementType) ||
+           typeHasOpaqueGenericParam(type->as.array.lengthParam);
+  case TYPE_TUPLE:
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      if (typeHasOpaqueGenericParam(type->as.tuple.itemTypes[i]))
+        return true;
+    }
+    return false;
+  case TYPE_STRUCT:
+    for (int i = 0; i < type->as.struct_.typeArgCount; i++) {
+      if (typeHasOpaqueGenericParam(type->as.struct_.typeArgs[i]))
+        return true;
+    }
+    return false;
+  case TYPE_FN:
+    for (int i = 0; i < type->as.function.paramCount; i++) {
+      if (typeHasOpaqueGenericParam(type->as.function.paramTypes[i]))
+        return true;
+    }
+    return typeHasOpaqueGenericParam(type->as.function.returnType);
+  default:
+    return false;
+  }
+}
+
 // Replaces each generic parameter with its slot. An empty slot keeps the
 // parameter, or makes it unknown when `eraseEmpty`.
 static Type *substituteGenericParams(Type *type, Type **bindings, int count,

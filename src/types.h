@@ -289,6 +289,10 @@ Type *typeSubstituteGenericParams(Type *type, Type **bindings, int count);
 // True if no part of `type` is unknown (NULL).
 bool typeIsFullyKnown(const Type *type);
 
+// True if `type` is, or holds, an opaque generic parameter: a type parameter of
+// the function or impl whose body is being checked.
+bool typeHasOpaqueGenericParam(const Type *type);
+
 // Replaces each generic parameter left inside `type` with unknown (NULL).
 Type *typeEraseGenericParams(Type *type);
 

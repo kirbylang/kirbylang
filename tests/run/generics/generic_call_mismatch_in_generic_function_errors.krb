@@ -1,0 +1,21 @@
+// A call inside a generic function doesn't say a callee's type parameter was
+// set when the error is about the function's own type parameter
+
+fun same[T](first: T, second: T): unit {}
+
+// Calls `same` with a zero and the given item
+fun compare_to_zero[T](item: T): unit {
+  same(0, item);
+}
+
+// Calls `same` with the given item and a zero
+fun zero_to_compare[T](item: T): unit {
+  same(item, 0);
+}
+
+// The error has nothing to do with the function's own type parameter
+fun compare_words[T](item: T): unit {
+  same(1, "one");
+}
+
+fun main(): unit {}

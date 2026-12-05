@@ -244,6 +244,30 @@ static void test_a_fixed_length_parameter_only_matches_itself(void) {
   assert(typesEqual(typeSubstituteGenericParams(callee, bindings, 1), ofM));
 }
 
+static void test_opaque_parameters_are_found_inside_types(void) {
+  Type *own = typeGenericParam(tokenFromCString("T"), 0, true);
+  Type *callee = typeGenericParam(tokenFromCString("T"), 0, false);
+
+  assert(typeHasOpaqueGenericParam(own));
+  assert(!typeHasOpaqueGenericParam(callee));
+  assert(!typeHasOpaqueGenericParam(typeNumber(NUMBER_KIND_I64)));
+  assert(!typeHasOpaqueGenericParam(NULL));
+
+  assert(typeHasOpaqueGenericParam(typeList(own)));
+  assert(!typeHasOpaqueGenericParam(typeList(callee)));
+  assert(typeHasOpaqueGenericParam(typeArray(own, 2)));
+
+  Type *ownLength = lengthParam("N", 0, true);
+
+  assert(typeHasOpaqueGenericParam(typeArrayOfParam(typeF64(), ownLength)));
+  assert(!typeHasOpaqueGenericParam(
+      typeArrayOfParam(typeF64(), lengthParam("N", 0, false))));
+
+  Type *items[2] = {typeString(), typeList(own)};
+
+  assert(typeHasOpaqueGenericParam(typeTuple(items, 2)));
+}
+
 static void test_struct_method_lookup(void) {
   Type *f64ToF64Params[] = {typeF64()};
   Type *deposit = typeFunction(f64ToF64Params, 1, typeF64());
@@ -538,6 +562,7 @@ int main(void) {
   test_length_parameters_are_filled_from_arguments();
   test_an_unfilled_length_accepts_any_length();
   test_a_fixed_length_parameter_only_matches_itself();
+  test_opaque_parameters_are_found_inside_types();
   test_type_to_string();
   test_list_equality_is_structural();
   test_list_to_string();

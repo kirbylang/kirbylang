@@ -401,7 +401,12 @@ static void typchkErrorMismatch(AstNode *node, Reason reason, Type *expected,
 
   const char *sentence;
 
-  if (reason.subject != SUBJECT_NONE)
+  // A type parameter of the function being checked shares its name with the
+  // one that the sentence would name, so the sentence is left out
+  if (reason.subject == SUBJECT_NONE && (typeHasOpaqueGenericParam(expected) ||
+                                         typeHasOpaqueGenericParam(actual)))
+    sentence = NULL;
+  else if (reason.subject != SUBJECT_NONE)
     sentence = typchkSubjectSentence(reason);
   else if (typchkCoversParts(reason))
     sentence = typchkFilledSentence(reason, reason.declared, reason.expected);

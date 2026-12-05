@@ -27,7 +27,7 @@
   - A return value names the function: with `fun age(): i64 { "unknown" }`, the error says `Expected i64, got string. 'age' returns i64.`
   - Nothing is added when the declared type is written right there, such as `let y: i64 = "a";`
 - A call with the wrong number of arguments names the function, such as `'move_to' expects 2 argument(s), got 1.` for `move_to(1)`. For `Trait.method(value)`, the value is counted as an argument
-- A mismatch with a type set by a generic struct says so, such as `Expected i64, got string. 'T' is i64 in Box[T].`. A list or array adds nothing, because its type is declared by the standard library, not by the program
+- A mismatch with a type set by a generic struct says so, such as `Expected i64, got string. 'T' is i64 in Box[T].`
 - An array length that no value has set prints as `_` in type errors, such as `Expected [i64; _], got [string; 1].` and `Can't negate fun ([i64; _]) => [i64].`
 - Fix an array literal such as `[1, 2, "a"]` reporting its numbers instead of the item that differs
 - A type mismatch caused by an earlier value filling a generic parameter or array length says what it was set to, such as `Expected i64, got string. 'T' was already set to i64.` or `Expected [i64; 3], got [i64; 2]. 'N' was already set to 3.` This includes mismatches inside literals and lambdas

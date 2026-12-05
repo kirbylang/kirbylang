@@ -1,0 +1,20 @@
+// A generic struct inside a generic function doesn't say its type parameter
+// was set when the error is about the function's own type parameter
+
+struct Pair[T] {
+  pub first: T;
+  pub second: T;
+}
+
+// A pair made of a zero and the given item
+fun zero_and[T](item: T): unit {
+  let pair = Pair { first: 0, second: item };
+}
+
+// Replaces the second of a pair of numbers with the given item
+fun replace_second[T](item: T): unit {
+  let pair = Pair { first: 1, second: 2 };
+  pair.second = item;
+}
+
+fun main(): unit {}

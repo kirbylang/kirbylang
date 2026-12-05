@@ -1,0 +1,3 @@
+[line 8] Error: Expected i64, got type parameter T.
+[line 13] Error: Expected type parameter T, got i64.
+[line 18] Error: Expected i64, got string. 'T' was already set to i64.
