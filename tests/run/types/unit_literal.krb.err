@@ -1,10 +1,10 @@
 == <script> ==
 0000   15 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004   19 OP_CLOSURE          3 <fn doNothing>
-0006    | OP_DEFINE_GLOBAL    2 'doNothing'
-0008   21 OP_CLOSURE          5 <fn alsoNothing>
-0010    | OP_DEFINE_GLOBAL    4 'alsoNothing'
+0004   19 OP_CLOSURE          3 <fn do_nothing>
+0006    | OP_DEFINE_GLOBAL    2 'do_nothing'
+0008   21 OP_CLOSURE          5 <fn also_nothing>
+0010    | OP_DEFINE_GLOBAL    4 'also_nothing'
 0012    1 OP_NIL
 0013    | OP_DEFINE_GLOBAL    6 'nothing'
 0015   22 OP_NIL
@@ -14,10 +14,10 @@
 0002    | OP_GET_GLOBAL       1 'nothing'
 0004    | OP_CALL             1
 0006    | OP_POP
-0007    9 OP_GET_GLOBAL       2 'doNothing'
+0007    9 OP_GET_GLOBAL       2 'do_nothing'
 0009    | OP_CALL             0
 0011    | OP_POP
-0012   13 OP_GET_GLOBAL       3 'alsoNothing'
+0012   13 OP_GET_GLOBAL       3 'also_nothing'
 0014    | OP_CALL             0
 0016    | OP_POP
 0017   15 OP_GET_GLOBAL       0 '@println'
@@ -28,9 +28,9 @@
 0024    | OP_POP
 0025    | OP_NIL
 0026    | OP_RETURN
-== doNothing ==
+== do_nothing ==
 0000   18 OP_NIL
 0001    | OP_RETURN
-== alsoNothing ==
+== also_nothing ==
 0000   21 OP_NIL
 0001    | OP_RETURN

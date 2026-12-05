@@ -7,8 +7,8 @@ Exit with an exit code, from `0` to `255`.
 ## Usage
 
 ```kirby
-var exitCode = 1;
-@exit(exitCode);
+var exit_code = 1;
+@exit(exit_code);
 ```
 
 ## Reference

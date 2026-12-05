@@ -1,12 +1,12 @@
 == <script> ==
 0000   17 OP_CLOSURE          1 <fn show>
 0002    | OP_DEFINE_GLOBAL    0 'show'
-0004   19 OP_CLOSURE          3 <fn showTwice>
-0006    | OP_DEFINE_GLOBAL    2 'showTwice'
+0004   19 OP_CLOSURE          3 <fn show_twice>
+0006    | OP_DEFINE_GLOBAL    2 'show_twice'
 0008   21 OP_CLOSURE          5 <fn same>
 0010    | OP_DEFINE_GLOBAL    4 'same'
-0012   23 OP_CLOSURE          7 <fn sameWhenOrdered>
-0014    | OP_DEFINE_GLOBAL    6 'sameWhenOrdered'
+0012   23 OP_CLOSURE          7 <fn same_when_ordered>
+0014    | OP_DEFINE_GLOBAL    6 'same_when_ordered'
 0016   28 OP_CLOSURE          9 <fn main>
 0018    | OP_DEFINE_GLOBAL    8 'main'
 0020    1 OP_STRUCT          10 'Money'
@@ -33,7 +33,7 @@
 0000   17 OP_GET_LOCAL        1
 0002    | OP_INVOKE        (0 args)    0 'Display.to_string'
 0005    | OP_RETURN
-== showTwice ==
+== show_twice ==
 0000   19 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_GET_GLOBAL       1 'show'
 0004    | OP_GET_LOCAL        1
@@ -50,7 +50,7 @@
 0002    | OP_GET_LOCAL        2
 0004    | OP_INVOKE        (1 args)    0 'Eq.equals'
 0007    | OP_RETURN
-== sameWhenOrdered ==
+== same_when_ordered ==
 0000   23 OP_GET_GLOBAL       0 'same'
 0002    | OP_GET_LOCAL        1
 0004    | OP_GET_LOCAL        2
@@ -58,7 +58,7 @@
 0008    | OP_RETURN
 == main ==
 0000   26 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 'showTwice'
+0002    | OP_GET_GLOBAL       1 'show_twice'
 0004    | OP_GET_GLOBAL       2 'Money'
 0006    | OP_CONSTANT         3 'cents'
 0008    | OP_CONSTANT         4 '5'
@@ -67,7 +67,7 @@
 0014    | OP_CALL             1
 0016    | OP_POP
 0017   27 OP_GET_GLOBAL       0 '@println'
-0019    | OP_GET_GLOBAL       5 'sameWhenOrdered'
+0019    | OP_GET_GLOBAL       5 'same_when_ordered'
 0021    | OP_GET_GLOBAL       2 'Money'
 0023    | OP_CONSTANT         3 'cents'
 0025    | OP_CONSTANT         4 '5'

@@ -9,10 +9,10 @@ Remove and return the last value in a list. It is an error if the list is empty.
 ```kirby
 var list: [string] = ["Hello", "World"];
 
-var poppedValue = @list_pop(list);
+var popped_value = @list_pop(list);
 
 @println(list); // [Hello]
-@println(poppedValue); // World
+@println(popped_value); // World
 ```
 
 ## Reference

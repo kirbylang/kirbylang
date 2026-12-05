@@ -22,8 +22,8 @@ impl B for S {
     fun bar(self): string = "B";
 }
 
-fun viaA[T: A](v: T): string = v.foo();
-fun viaB[T: B](v: T): string = v.bar();
+fun via_a[T: A](v: T): string = v.foo();
+fun via_b[T: B](v: T): string = v.bar();
 
 fun main(): unit {
     let s = S { x: 1 };
@@ -31,6 +31,6 @@ fun main(): unit {
     @println(s.baz());
     @println(s.foo());
     @println(s.bar());
-    @println(viaA(s));
-    @println(viaB(s));
+    @println(via_a(s));
+    @println(via_b(s));
 }

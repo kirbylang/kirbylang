@@ -1,2 +1,2 @@
-[line 15] Error at 'globalSet': 'globalSet' might not be assigned yet.
-[line 16] Error at 'globalGet': 'globalGet' might not be assigned yet.
+[line 15] Error at 'global_set': 'global_set' might not be assigned yet.
+[line 16] Error at 'global_get': 'global_get' might not be assigned yet.

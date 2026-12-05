@@ -1,8 +1,8 @@
 == <script> ==
-0000   17 OP_CLOSURE          1 <fn viaMethod>
-0002    | OP_DEFINE_GLOBAL    0 'viaMethod'
-0004   19 OP_CLOSURE          3 <fn viaTrait>
-0006    | OP_DEFINE_GLOBAL    2 'viaTrait'
+0000   17 OP_CLOSURE          1 <fn via_method>
+0002    | OP_DEFINE_GLOBAL    0 'via_method'
+0004   19 OP_CLOSURE          3 <fn via_trait>
+0006    | OP_DEFINE_GLOBAL    2 'via_trait'
 0008   21 OP_CLOSURE          5 <fn twice>
 0010    | OP_DEFINE_GLOBAL    4 'twice'
 0012   30 OP_CLOSURE          7 <fn main>
@@ -23,21 +23,21 @@
 0042   11 OP_POP
 0043   31 OP_NIL
 0044    | OP_RETURN
-== viaMethod ==
+== via_method ==
 0000   17 OP_GET_LOCAL        1
 0002    | OP_INVOKE        (0 args)    0 'Greet.hello'
 0005    | OP_RETURN
-== viaTrait ==
+== via_trait ==
 0000   19 OP_GET_LOCAL        1
 0002    | OP_INVOKE        (0 args)    0 'Greet.hello'
 0005    | OP_RETURN
 == twice ==
 0000   21 OP_GET_GLOBAL       0 '@str_concat'
-0002    | OP_GET_GLOBAL       1 'viaMethod'
+0002    | OP_GET_GLOBAL       1 'via_method'
 0004    | OP_GET_LOCAL        1
 0006    | OP_CALL             1
 0008    | OP_CONSTANT         2 ' '
-0010    | OP_GET_GLOBAL       3 'viaTrait'
+0010    | OP_GET_GLOBAL       3 'via_trait'
 0012    | OP_GET_LOCAL        1
 0014    | OP_CALL             1
 0016    | OP_LIST             3
@@ -54,13 +54,13 @@
 0015    | OP_CALL             1
 0017    | OP_POP
 0018   27 OP_GET_GLOBAL       3 '@println'
-0020    | OP_GET_GLOBAL       5 'viaMethod'
+0020    | OP_GET_GLOBAL       5 'via_method'
 0022    | OP_GET_LOCAL        1
 0024    | OP_CALL             1
 0026    | OP_CALL             1
 0028    | OP_POP
 0029   28 OP_GET_GLOBAL       3 '@println'
-0031    | OP_GET_GLOBAL       6 'viaTrait'
+0031    | OP_GET_GLOBAL       6 'via_trait'
 0033    | OP_GET_LOCAL        1
 0035    | OP_CALL             1
 0037    | OP_CALL             1

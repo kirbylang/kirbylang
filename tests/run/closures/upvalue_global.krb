@@ -1,5 +1,5 @@
-var globalSet: fun () => unit = fun (): unit {};
-var globalGet: fun () => unit = fun (): unit {};
+var global_set: fun () => unit = fun (): unit {};
+var global_get: fun () => unit = fun (): unit {};
 
 fun setup(): unit {
   var a = "initial";
@@ -7,12 +7,12 @@ fun setup(): unit {
   fun set(): unit { a = "updated"; }
   fun get(): unit { @println(a); }
 
-  globalSet = set;
-  globalGet = get;
+  global_set = set;
+  global_get = get;
 }
 
 fun main(): unit {
   setup();
-  globalSet();
-  globalGet();
+  global_set();
+  global_get();
 }

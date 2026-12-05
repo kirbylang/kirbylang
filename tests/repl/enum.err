@@ -54,12 +54,12 @@ Enter some code or type 'help' for help or 'exit' to quit.
 0013    | OP_RETURN
 == <script> ==
 0000    1 OP_GET_GLOBAL       0 'Color'
-0002    | OP_CLOSURE          2 <fn isRed>
-0004    | OP_METHOD           1 'isRed'
+0002    | OP_CLOSURE          2 <fn is_red>
+0004    | OP_METHOD           1 'is_red'
 0006    | OP_POP
 0007    | OP_NIL
 0008    | OP_RETURN
-== isRed ==
+== is_red ==
 0000    1 OP_GET_LOCAL        0
 0002    | OP_GET_GLOBAL       0 'Color'
 0004    | OP_GET_VARIANT      1 'Red'
@@ -68,7 +68,7 @@ Enter some code or type 'help' for help or 'exit' to quit.
 == <script> ==
 0000    1 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'red'
-0004    | OP_INVOKE        (0 args)    2 'isRed'
+0004    | OP_INVOKE        (0 args)    2 'is_red'
 0007    | OP_CALL             1
 0009    | OP_POP
 0010    | OP_NIL

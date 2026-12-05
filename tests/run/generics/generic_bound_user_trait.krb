@@ -22,12 +22,12 @@ impl Shape for Rect {
   fun scale(self, factor: f64): f64 = self.width * self.height * factor;
 }
 
-fun totalArea[T: Shape](a: T, b: T): f64 = a.area() + b.area();
+fun total_area[T: Shape](a: T, b: T): f64 = a.area() + b.area();
 
 fun scaled[T: Shape](shape: T): f64 = shape.scale(2);
 
 fun main(): unit {
-  @println(totalArea(Square { side: 2 }, Square { side: 3 }));
-  @println(totalArea(Rect { width: 2, height: 5 }, Rect { width: 1, height: 1 }));
+  @println(total_area(Square { side: 2 }, Square { side: 3 }));
+  @println(total_area(Rect { width: 2, height: 5 }, Rect { width: 1, height: 1 }));
   @println(scaled(Rect { width: 2, height: 5 }));
 }

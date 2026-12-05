@@ -167,10 +167,10 @@ Remove and return the last value in a list. It is an error if the list is empty.
 ```kirby
 fun main(): unit {
     var list: [string] = ["Hello", "World"];
-    var poppedValue = @list_pop(list);
+    var popped_value = @list_pop(list);
 
     @println(list); // [Hello]
-    @println(poppedValue); // World
+    @println(popped_value); // World
 }
 ```
 
@@ -946,9 +946,9 @@ Exit with an exit code.
 
 ```kirby
 fun main(): unit {
-    var exitCode = 1;
+    var exit_code = 1;
 
-    @exit(exitCode);
+    @exit(exit_code);
 }
 ```
 
@@ -968,9 +968,9 @@ A number held in a variable is checked while the program runs.
 
 ```kirby
 fun main(): unit {
-    let exitCode = -1;
+    let exit_code = -1;
 
-    @exit(exitCode); // function @exit expects argument 1 to be greater than or equal to 0 but got -1.
+    @exit(exit_code); // function @exit expects argument 1 to be greater than or equal to 0 but got -1.
 }
 ```
 

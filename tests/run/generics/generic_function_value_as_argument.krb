@@ -6,9 +6,9 @@ fun run(f: fun (string) => string): string {
   return f("ran");
 }
 
-fun runBad(f: fun (string) => i64): i64 {
+fun run_bad(f: fun (string) => i64): i64 {
   return f("ran");
 }
 
 fun main(): unit { @println(run(id));
-@println(runBad(id)); }
+@println(run_bad(id)); }

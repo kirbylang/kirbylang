@@ -183,13 +183,13 @@ static void test_definite_assignment_cross_function_pattern_is_rejected(void) {
   // that function is called. A properly-scoped intraprocedural analysis
   // can't trace the assignment through the call, so this is correctly
   // rejected even though the runtime behavior is fine.
-  bool ok = typecheckSource("var globalSet: fun () => unit;\n"
+  bool ok = typecheckSource("var global_set: fun () => unit;\n"
                             "fun main(): unit {\n"
-                            "  fun setIt(): unit {}\n"
-                            "  globalSet = setIt;\n"
+                            "  fun set_it(): unit {}\n"
+                            "  global_set = set_it;\n"
                             "}\n"
                             "main();\n"
-                            "globalSet();\n");
+                            "global_set();\n");
   assert(!ok);
 }
 

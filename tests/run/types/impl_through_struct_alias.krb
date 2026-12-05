@@ -5,8 +5,8 @@ struct Point {
 type Coord = Point;
 
 impl Coord {
-    pub fun getX(self): f64 = self.x;
+    pub fun get_x(self): f64 = self.x;
 }
 
 let p = Point { x: 42 };
-fun main(): unit { @println(p.getX()); }
+fun main(): unit { @println(p.get_x()); }

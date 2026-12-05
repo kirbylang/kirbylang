@@ -4,6 +4,6 @@ impl Greeter {
     fun greet(self): string = "Hello";
 }
 
-fun callIt(g: Greeter): string = g.greet();
+fun call_it(g: Greeter): string = g.greet();
 
-fun main(): unit { @println(callIt(Greeter {})); }
+fun main(): unit { @println(call_it(Greeter {})); }

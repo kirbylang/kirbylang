@@ -1,4 +1,4 @@
-fun sumBelow(n: i64): i64 {
+fun sum_below(n: i64): i64 {
   var total = 0;
   var i = 0;
   while (i < n) {
@@ -8,4 +8,4 @@ fun sumBelow(n: i64): i64 {
   total
 }
 
-fun main(): unit { @println(sumBelow(5)); }
+fun main(): unit { @println(sum_below(5)); }

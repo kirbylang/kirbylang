@@ -1,4 +1,4 @@
-fun printSelf(): unit {
+fun print_self(): unit {
     @println(self);
 }
 

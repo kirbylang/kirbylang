@@ -24,6 +24,6 @@ fun main(): unit {
     @println(red.equals(Color::Red));
     @println(Eq.equals(red, Color::Green));
 
-    let isRed = red.equals;
-    @println(isRed(Color::Red));
+    let is_red = red.equals;
+    @println(is_red(Color::Red));
 }

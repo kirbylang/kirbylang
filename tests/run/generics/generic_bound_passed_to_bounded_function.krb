@@ -16,13 +16,13 @@ impl Ord for Money {
 
 fun show[T: Display](x: T): string = x.to_string();
 
-fun showTwice[U: Display](x: U): string = show(x) + " " + show(x);
+fun show_twice[U: Display](x: U): string = show(x) + " " + show(x);
 
 fun same[T: Eq](a: T, b: T): bool = a.equals(b);
 
-fun sameWhenOrdered[T: Ord](a: T, b: T): bool = same(a, b);
+fun same_when_ordered[T: Ord](a: T, b: T): bool = same(a, b);
 
 fun main(): unit {
-  @println(showTwice(Money { cents: 5 }));
-  @println(sameWhenOrdered(Money { cents: 5 }, Money { cents: 5 }));
+  @println(show_twice(Money { cents: 5 }));
+  @println(same_when_ordered(Money { cents: 5 }, Money { cents: 5 }));
 }

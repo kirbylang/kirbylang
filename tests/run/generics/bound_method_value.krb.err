@@ -1,6 +1,6 @@
 == <script> ==
-0000   19 OP_CLOSURE          1 <fn nameOf>
-0002    | OP_DEFINE_GLOBAL    0 'nameOf'
+0000   19 OP_CLOSURE          1 <fn name_of>
+0002    | OP_DEFINE_GLOBAL    0 'name_of'
 0004   24 OP_CLOSURE          3 <fn sum>
 0006    | OP_DEFINE_GLOBAL    2 'sum'
 0008   29 OP_CLOSURE          5 <fn negate>
@@ -25,7 +25,7 @@
 0045   10 OP_POP
 0046   54 OP_NIL
 0047    | OP_RETURN
-== nameOf ==
+== name_of ==
 0000   17 OP_GET_LOCAL        1
 0002    | OP_GET_PROPERTY     0 'Name.name'
 0004   18 OP_GET_LOCAL        2
@@ -62,7 +62,7 @@
 0000   42 OP_GET_GLOBAL       0 'Point'
 0002    | OP_STRUCT_INIT      0
 0004   43 OP_GET_GLOBAL       1 '@println'
-0006    | OP_GET_GLOBAL       2 'nameOf'
+0006    | OP_GET_GLOBAL       2 'name_of'
 0008    | OP_GET_LOCAL        1
 0010    | OP_CALL             1
 0012    | OP_CALL             1

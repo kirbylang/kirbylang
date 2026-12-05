@@ -12,8 +12,8 @@
 0021    7 OP_GET_GLOBAL       2 'Account'
 0023    8 OP_CLOSURE          6 <fn new>
 0025    | OP_METHOD           5 'new'
-0027   14 OP_CLOSURE          8 <fn ownerName>
-0029    | OP_METHOD           7 'ownerName'
+0027   14 OP_CLOSURE          8 <fn owner_name>
+0029    | OP_METHOD           7 'owner_name'
 0031   15 OP_POP
 0032   20 OP_NIL
 0033    | OP_RETURN
@@ -23,7 +23,7 @@
 0004    | OP_CONSTANT         3 '1'
 0006    | OP_CONSTANT         4 'Mia'
 0008    | OP_INVOKE        (2 args)    2 'new'
-0011    | OP_INVOKE        (0 args)    5 'ownerName'
+0011    | OP_INVOKE        (0 args)    5 'owner_name'
 0014    | OP_CALL             1
 0016    | OP_POP
 0017   19 OP_NIL
@@ -36,7 +36,7 @@
 0008    | OP_GET_LOCAL        2
 0010    | OP_STRUCT_INIT      2
 0012    | OP_RETURN
-== ownerName ==
+== owner_name ==
 0000   11 OP_GET_LOCAL        0
 0002    | OP_GET_LOCAL        1
 0004    | OP_GET_PROPERTY     0 'balance'

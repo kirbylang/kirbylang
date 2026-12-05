@@ -6,7 +6,7 @@ fun pick(): fun (i64) => i64 {
   return id;
 }
 
-fun pickBad(): fun (i64) => bool {
+fun pick_bad(): fun (i64) => bool {
   return id;
 }
 

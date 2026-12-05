@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'smallest'
 0012    3 OP_CONSTANT         7 '1'
 0014    | OP_NEGATE
-0015    | OP_DEFINE_GLOBAL    6 'negativeOne'
+0015    | OP_DEFINE_GLOBAL    6 'negative_one'
 0017   28 OP_NIL
 0018    | OP_RETURN
 == main ==
@@ -42,7 +42,7 @@
 0047    | OP_POP
 0048   10 OP_GET_GLOBAL       0 '@println'
 0050    | OP_GET_GLOBAL       3 'smallest'
-0052    | OP_GET_GLOBAL       4 'negativeOne'
+0052    | OP_GET_GLOBAL       4 'negative_one'
 0054    | OP_MODULO
 0055    | OP_CALL             1
 0057    | OP_POP

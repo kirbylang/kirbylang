@@ -13,7 +13,7 @@ impl Name for Point {
     fun name(self): string = "trait";
 }
 
-fun nameOf[T: Name](x: T): string {
+fun name_of[T: Name](x: T): string {
     let name = x.name;
     return name();
 }
@@ -40,7 +40,7 @@ fun order[T: Ord](x: T, y: T): i64 {
 
 fun main(): unit {
     let p = Point {};
-    @println(nameOf(p));
+    @println(name_of(p));
     @println(p.name());
 
     let two: u8 = 2;

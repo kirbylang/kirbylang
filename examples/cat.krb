@@ -13,7 +13,7 @@ fun main(): unit {
     @exit(1);
   }
 
-  let fileText = @read_file_to_string(path);
+  let file_text = @read_file_to_string(path);
 
-  @println(fileText);
+  @println(file_text);
 }

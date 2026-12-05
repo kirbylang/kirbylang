@@ -1,17 +1,17 @@
 struct Struct {}
 
 impl Struct {
-    pub fun printSelf(self): fun () => unit {
-        fun innerClosure(): unit {
+    pub fun print_self(self): fun () => unit {
+        fun inner_closure(): unit {
             @println(self);
         }
 
-        return innerClosure;
+        return inner_closure;
     }
 }
 
 var instance = Struct {};
 
-fun main(): unit { var closure = instance.printSelf();
+fun main(): unit { var closure = instance.print_self();
 
 closure(); }

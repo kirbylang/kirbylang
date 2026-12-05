@@ -8,8 +8,8 @@
 0011    | OP_FIELD            3 'x' public mutable
 0015    3 OP_POP
 0016    7 OP_GET_GLOBAL       2 'Point'
-0018    8 OP_CLOSURE          5 <fn getX>
-0020    | OP_METHOD           4 'getX'
+0018    8 OP_CLOSURE          5 <fn get_x>
+0020    | OP_METHOD           4 'get_x'
 0022    9 OP_POP
 0023   11 OP_GET_GLOBAL       2 'Point'
 0025    | OP_CONSTANT         3 'x'
@@ -21,12 +21,12 @@
 == main ==
 0000   12 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'p'
-0004    | OP_INVOKE        (0 args)    2 'getX'
+0004    | OP_INVOKE        (0 args)    2 'get_x'
 0007    | OP_CALL             1
 0009    | OP_POP
 0010    | OP_NIL
 0011    | OP_RETURN
-== getX ==
+== get_x ==
 0000    8 OP_GET_LOCAL        0
 0002    | OP_GET_PROPERTY     0 'x'
 0004    | OP_RETURN

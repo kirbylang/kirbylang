@@ -19,7 +19,7 @@ fun trace(label: string, value: i64): i64 {
     return value;
 }
 
-fun makeBox(n: i64): Box {
+fun make_box(n: i64): Box {
     @println("value");
     return Box { n: n };
 }
@@ -31,5 +31,5 @@ fun main(): unit {
     @println(Scale.scale(b, Scale.scale(b, 3)));
     @println(Display.to_string(b).len());
     @println(twice(b));
-    @println(Scale.scale(makeBox(5), trace("argument", 2)));
+    @println(Scale.scale(make_box(5), trace("argument", 2)));
 }

@@ -4,7 +4,7 @@
 true
 > @println(red == Color::Green);
 false
-> impl Color { pub fun isRed(self): bool { self == Color::Red } }
-> @println(red.isRed());
+> impl Color { pub fun is_red(self): bool { self == Color::Red } }
+> @println(red.is_red());
 true
 > 

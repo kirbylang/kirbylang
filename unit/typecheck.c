@@ -974,7 +974,7 @@ static void test_struct_private_method_callable_from_own_impl_block(void) {
                       "  fun secret(self): string = \"hi\";\n"
                       "}\n"
                       "impl Greeter {\n"
-                      "  pub fun useSecret(self): string = self.secret();\n"
+                      "  pub fun use_secret(self): string = self.secret();\n"
                       "}\n");
   assert(ok);
 }
@@ -1061,11 +1061,11 @@ static void test_program_impl_before_struct_declaration(void) {
 static void test_program_mutually_recursive_functions(void) {
   typchkResetError();
   bool ok = typecheckSource(
-      "fun isEven(n: f64): bool { if (n == 0) return true; return "
-      "isOdd(n - 1); }\n"
-      "fun isOdd(n: f64): bool { if (n == 0) return false; return "
-      "isEven(n - 1); }\n"
-      "@println(isEven(10));\n");
+      "fun is_even(n: f64): bool { if (n == 0) return true; return "
+      "is_odd(n - 1); }\n"
+      "fun is_odd(n: f64): bool { if (n == 0) return false; return "
+      "is_even(n - 1); }\n"
+      "@println(is_even(10));\n");
   assert(ok);
 }
 
@@ -1258,9 +1258,9 @@ static void test_program_nested_closure_captures_self(void) {
   bool ok =
       typecheckSource("struct Struct { var value: f64; }\n"
                       "impl Struct {\n"
-                      "  pub fun printSelf(self): fun () => f64 {\n"
-                      "    fun innerClosure(): f64 { return self.value; }\n"
-                      "    return innerClosure;\n"
+                      "  pub fun print_self(self): fun () => f64 {\n"
+                      "    fun inner_closure(): f64 { return self.value; }\n"
+                      "    return inner_closure;\n"
                       "  }\n"
                       "}\n");
   assert(ok);

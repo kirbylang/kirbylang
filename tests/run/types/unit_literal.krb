@@ -6,16 +6,16 @@ fun main(): unit { @println(nothing);
 
 
 
-doNothing();
+do_nothing();
 
 
 
-alsoNothing();
+also_nothing();
 
 @println(() == ()); }
 
-fun doNothing(): unit {
+fun do_nothing(): unit {
     return ();
 }
 
-fun alsoNothing(): unit = ();
+fun also_nothing(): unit = ();

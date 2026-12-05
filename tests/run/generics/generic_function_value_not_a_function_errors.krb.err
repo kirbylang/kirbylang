@@ -1,4 +1,4 @@
-[line 11] Error: Expected i64, got fun ([_]) => _. 'retryLimit' returns i64.
+[line 11] Error: Expected i64, got fun ([_]) => _. 'retry_limit' returns i64.
 [line 15] Error: Expected i64, got fun ([_]) => _.
 [line 16] Error: Expected bool, got fun ([_]) => _.
 [line 17] Error: Expected [string], got fun ([_]) => _.

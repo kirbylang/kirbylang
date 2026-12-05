@@ -19,7 +19,7 @@ the name of an earlier comptime `let`. A call, field access, indexing, or the na
 of a `var` is not a comptime value.
 
 ```krb
-let secondsPerDay = 24 * 60 * 60;
+let seconds_per_day = 24 * 60 * 60;
 var count = 0;
 
 var start = @clock(); // Error: A top-level 'var' can only be assigned a comptime value.
@@ -669,10 +669,10 @@ Remove and return the last value in a list. It is an error if the list is empty.
 fun main(): unit {
     let list: [string] = ["Hello", "World"];
 
-    let poppedValue = list.pop();
+    let popped_value = list.pop();
 
     @println(list); // [Hello]
-    @println(poppedValue); // World
+    @println(popped_value); // World
 }
 ```
 
@@ -773,11 +773,11 @@ own type. A tuple of one item is written with a trailing comma, `(1,)`.
 An item is read by its position, starting at 0.
 
 ```kirby
-fun minMax(a: i64, b: i64): (i64, i64) =
+fun min_max(a: i64, b: i64): (i64, i64) =
     if (a < b) { (a, b) } else { (b, a) };
 
 fun main(): unit {
-    let range = minMax(9, 2);
+    let range = min_max(9, 2);
 
     @println(range.0); // 2
     @println(range.1); // 9
@@ -1242,11 +1242,11 @@ enum Color {
 }
 
 impl Color {
-    pub fun isRed(self): bool = self == Color::Red;
+    pub fun is_red(self): bool = self == Color::Red;
 }
 
 impl Display for Color {
-    fun to_string(self): string = if (self.isRed()) "red" else "green";
+    fun to_string(self): string = if (self.is_red()) "red" else "green";
 }
 
 fun main(): unit {
@@ -1254,7 +1254,7 @@ fun main(): unit {
 
     @println(color);                  // red
     @println(color == Color::Green);  // false
-    @println(color.isRed());          // true
+    @println(color.is_red());          // true
 }
 ```
 

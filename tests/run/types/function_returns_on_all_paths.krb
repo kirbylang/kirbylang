@@ -6,12 +6,12 @@ fun branches(condition: bool): f64 {
     }
 }
 
-fun trailingValue(): i64 {
+fun trailing_value(): i64 {
     let doubled = 2 * 2;
     doubled
 }
 
-fun afterALoop(): string {
+fun after_a_loop(): string {
     for (var i = 0; i < 3; i = i + 1) {
         @println(i);
     }
@@ -19,12 +19,12 @@ fun afterALoop(): string {
     return "done";
 }
 
-fun returnsUnit(): unit {
+fun returns_unit(): unit {
     @println("nothing to return");
 }
 
 fun main(): unit { @println(branches(true));
 @println(branches(false));
-@println(trailingValue());
-@println(afterALoop());
-returnsUnit(); }
+@println(trailing_value());
+@println(after_a_loop());
+returns_unit(); }
