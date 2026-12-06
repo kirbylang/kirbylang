@@ -1,0 +1,22 @@
+// A match may sit in another match's arm, and may be a statement
+fun main(): unit {
+    let country = "US";
+    let weightKg = 2;
+
+    let shipping = match (country) {
+        "US" => match (weightKg) {
+            0 => "nothing to ship",
+            _ => "standard",
+        },
+        _ => "international",
+    };
+
+    @println(shipping);
+
+    match (weightKg) {
+        0 => @println("empty parcel"),
+        _ => @println("ready to ship"),
+    }
+
+    @println("done");
+}

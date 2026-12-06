@@ -1,0 +1,16 @@
+// A literal pattern must have the type of the matched value
+fun main(): unit {
+    let quantity = 5;
+    let itemName = "lamp";
+
+    match (quantity) {
+        "five" => @println("a string"),
+        true => @println("a bool"),
+        _ => @println("other"),
+    };
+
+    match (itemName) {
+        5 => @println("a number"),
+        _ => @println("other"),
+    };
+}

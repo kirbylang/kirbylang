@@ -1,1 +1,1 @@
-(match outer (arm a (match inner (arm b (+ a b)))))
+(match width (arm columns (match height (arm rows (* columns rows)))))

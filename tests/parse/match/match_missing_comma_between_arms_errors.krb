@@ -1,4 +1,4 @@
-match (value) {
-  a => 1
-  b => 2,
+match (status) {
+  0 => "none"
+  1 => "one",
 };

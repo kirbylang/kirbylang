@@ -1,5 +1,5 @@
-match (outer) {
-  a => match (inner) {
-    b => a + b,
+match (width) {
+  columns => match (height) {
+    rows => columns * rows,
   },
 };

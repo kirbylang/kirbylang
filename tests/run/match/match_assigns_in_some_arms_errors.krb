@@ -1,0 +1,13 @@
+// A variable assigned in only some arms might not be ready after the match
+fun main(): unit {
+    var message: string;
+    let statusCode = 301;
+
+    match (statusCode) {
+        200 => message = "ok",
+        301 => @println("moved"),
+        _ => message = "failed",
+    };
+
+    @println(message);
+}

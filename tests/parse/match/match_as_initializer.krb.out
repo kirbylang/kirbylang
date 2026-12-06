@@ -1,1 +1,1 @@
-(let doubled (match value (arm n (* n 2))))
+(let total (match quantity (arm count (* count price))))

@@ -1,1 +1,1 @@
-(match value (arm n (block (value (+ n 1)))) (arm _ 0))
+(match quantity (arm count (block (value (+ count 1)))) (arm _ 0))

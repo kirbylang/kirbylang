@@ -1,1 +1,1 @@
-(match shape (arm (pattern-struct Point (field x x) (field y v)) (+ x v)) (arm (pattern-array first ..) first) (arm (pattern-tuple a _) a) (arm other other))
+(match shape (arm (pattern-struct Point (field column column) (field row line)) (+ column line)) (arm (pattern-array first ..) first) (arm (pattern-tuple left _) left) (arm other other))

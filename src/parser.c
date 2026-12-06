@@ -1526,6 +1526,29 @@ static AstNode *arrayPattern(Parser *p, int line) {
   return node;
 }
 
+// A number (that may start with `-`), a plain string, `true` or
+// `false`.
+static AstNode *literalPattern(Parser *p) {
+  int line = p->current.line;
+  AstNode *value = parse_precedence(p, PREC_UNARY);
+
+  bool isLiteral =
+      value != NULL &&
+      ((value->kind == NODE_LITERAL && value->as.literal.kind != LITERAL_NIL) ||
+       (value->kind == NODE_UNARY && value->as.unary.op.type == TOKEN_MINUS &&
+        value->as.unary.operand->kind == NODE_LITERAL &&
+        value->as.unary.operand->as.literal.kind == LITERAL_NUMBER));
+
+  if (!isLiteral) {
+    parse_error(p, "Expect a number, string or bool literal in a pattern.");
+    return NULL;
+  }
+
+  AstNode *node = astAlloc(NODE_PATTERN_LITERAL, line);
+  node->as.patternLiteral.value = value;
+  return node;
+}
+
 static AstNode *pattern(Parser *p) {
   if (match(p, TOKEN_LEFT_PAREN))
     return tuplePattern(p, p->previous.line);
@@ -1548,9 +1571,19 @@ static AstNode *pattern(Parser *p) {
   return node;
 }
 
+// The pattern of a match arm. Only an arm's whole pattern may be a literal.
+static AstNode *matchArmPattern(Parser *p) {
+  if (check(p, TOKEN_NUMBER) || check(p, TOKEN_NUMBER_SUFFIXED) ||
+      check(p, TOKEN_STRING) || check(p, TOKEN_TRUE) || check(p, TOKEN_FALSE) ||
+      check(p, TOKEN_MINUS))
+    return literalPattern(p);
+
+  return pattern(p);
+}
+
 // `match (value) { pattern => body, ... }`. An arm ends with a comma. The comma
-// may be left out after the last arm and after a body that ends with a `}`,
-// such as a block.
+// may be left out after the last arm, after a body that ends with a `}`, such
+// as a block, and after a `return`, `break`, `continue`, `while` or `for`.
 static AstNode *matchExpr(Parser *p, bool canAssign) {
   (void)canAssign;
 
@@ -1568,9 +1601,9 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
     error_at_current(p, "A match needs at least one arm.");
 
   while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
-    AstNode *armPattern = pattern(p);
+    AstNode *armPattern = matchArmPattern(p);
     consume(p, TOKEN_FAT_ARROW, "Expect '=>' after match pattern.");
-    AstNode *body = expression(p);
+    AstNode *body = ifBranch(p);
 
     if (count == capacity) {
       capacity *= 2;
@@ -1580,13 +1613,15 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
     arms[count].body = body;
     count++;
 
-    bool endsWithBrace = p->previous.type == TOKEN_RIGHT_BRACE &&
-                         body != NULL &&
-                         (body->kind == NODE_BLOCK || body->kind == NODE_IF ||
-                          body->kind == NODE_MATCH);
+    bool endsItself = body != NULL &&
+                      (body->kind == NODE_RETURN || body->kind == NODE_BREAK ||
+                       body->kind == NODE_CONTINUE ||
+                       body->kind == NODE_WHILE || body->kind == NODE_FOR ||
+                       (p->previous.type == TOKEN_RIGHT_BRACE &&
+                        (body->kind == NODE_BLOCK || body->kind == NODE_IF ||
+                         body->kind == NODE_MATCH)));
 
-    if (!match(p, TOKEN_COMMA) && !endsWithBrace &&
-        !check(p, TOKEN_RIGHT_BRACE))
+    if (!match(p, TOKEN_COMMA) && !endsItself && !check(p, TOKEN_RIGHT_BRACE))
       error_at_current(p, "Expect ',' after match arm.");
   }
 

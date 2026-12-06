@@ -868,6 +868,51 @@ fun main(): unit {
 }
 ```
 
+### `match`
+
+`match` compares a value with each arm's pattern in order and runs the first
+arm that fits. The value is in parentheses, and each arm is a pattern, `=>` and
+an expression. Arms are separated by commas.
+
+```krb
+fun describe(n: i64): string {
+    return match (n) {
+        0 => "zero",
+        -1 => "minus one",
+        1 => "one",
+        _ => "many",
+    };
+}
+```
+
+These patterns work so far:
+
+- A number, string, `true` or `false` fits a value that is equal to it. A plain
+  number takes the number type of the matched value, so `200` can match a `u8`
+- A name fits any value and holds it inside its arm
+- `_` fits any value and holds nothing
+
+Like `if`, a `match` is an expression, and every arm must produce the same
+type. An arm may instead leave with `return`, `break` or `continue`, which ends
+with a `;`. A name from a pattern can only be used in its own arm.
+
+```krb
+fun main(): unit {
+    let count = 12;
+
+    let label = match (count) {
+        0 => "none",
+        n => {
+            let doubled = n * 2;
+            doubled
+        }
+    };
+}
+```
+
+If no arm fits the value, the program stops with `No arm of the match fits the
+value.` The checker doesn't find a missing case yet.
+
 ### `while`
 
 ```krb

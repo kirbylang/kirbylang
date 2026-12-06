@@ -1,0 +1,11 @@
+// A closure made in an arm keeps the arm's name after the match is over
+fun main(): unit {
+    let discountPercent = 15;
+
+    let applyDiscount = match (discountPercent) {
+        percent => fun (price: i64): i64 { price - price * percent / 100 },
+    };
+
+    @println(applyDiscount(200));
+    @println(applyDiscount(80));
+}

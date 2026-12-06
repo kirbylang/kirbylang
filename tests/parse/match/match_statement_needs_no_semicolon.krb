@@ -1,4 +1,4 @@
-match (value) {
-  _ => @println(1),
+match (status) {
+  _ => @println("ok"),
 }
-@println(2);
+@println("done");

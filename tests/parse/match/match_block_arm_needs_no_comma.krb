@@ -1,4 +1,4 @@
-match (value) {
-  n => { n + 1 }
+match (quantity) {
+  count => { count + 1 }
   _ => 0,
 };

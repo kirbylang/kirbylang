@@ -57,6 +57,8 @@ static void emitByte(uint8_t byte);
 static void emitBytes(uint8_t byte1, uint8_t byte2);
 static void emitDisplayToString(void);
 static void declareVariable(Token *name, bool isMutable);
+static void compileMatch(AstNode *node);
+static int addHiddenLocal(int line);
 static void defineVariable(uint8_t global);
 static void markInitialized(void);
 static int currentStackHeight(void);
@@ -400,7 +402,7 @@ static void applyStackEffect(OpCode op, int count) {
 
   // Nothing falls through these, so the next instruction is only reached by
   // a jump.
-  if (op == OP_JUMP || op == OP_LOOP || op == OP_RETURN)
+  if (op == OP_JUMP || op == OP_LOOP || op == OP_RETURN || op == OP_NO_MATCH)
     current->isReachable = false;
 }
 
@@ -1492,6 +1494,10 @@ static void compileExpr(AstNode *node) {
     break;
   }
 
+  case NODE_MATCH:
+    compileMatch(node);
+    break;
+
   // A block used as an EXPRESSION, e.g. `var x = { foo(); 5 };`.
   case NODE_BLOCK: {
     beginScope();
@@ -1515,6 +1521,80 @@ static void compileExpr(AstNode *node) {
     compilerErrorAtNode(node, "Internal error: not a valid expression node.");
     break;
   }
+}
+
+static void compileMatch(AstNode *node);
+
+// Compiles a `match`, leaving the value of the arm that fits on the stack. The
+// matched value is kept in a hidden local while the arms are tried in order.
+// An arm that doesn't fit jumps to the next one. No arm fitting is a runtime
+// error, unless an arm takes any value and ends the search.
+static void compileMatch(AstNode *node) {
+  MatchNode *m = &node->as.match_;
+
+  beginScope();
+
+  int hidden = addHiddenLocal(node->line);
+  if (hidden < 0)
+    return;
+  uint8_t slot = (uint8_t)current->locals[hidden].slot;
+
+  compileExpr(m->value);
+  markInitialized();
+
+  int *endJumps = (int *)malloc((size_t)m->armCount * sizeof(int));
+  int endJumpCount = 0;
+  bool takesAnyValue = false;
+
+  for (int i = 0; i < m->armCount && !takesAnyValue; i++) {
+    AstNode *armPattern = m->arms[i].pattern;
+    int nextArm = -1;
+    bool hasName = armPattern->kind == NODE_PATTERN_NAME;
+
+    currentLine = armPattern->line;
+
+    if (armPattern->kind == NODE_PATTERN_LITERAL) {
+      emitBytes(OP_GET_LOCAL, slot);
+      compileExpr(armPattern->as.patternLiteral.value);
+      emitByte(OP_EQUAL);
+      nextArm = emitJump(OP_JUMP_IF_FALSE);
+      emitByte(OP_POP);
+    } else {
+      takesAnyValue = true;
+    }
+
+    if (hasName) {
+      beginScope();
+
+      uint8_t global =
+          parseVariableFromToken(&armPattern->as.patternName.name, false);
+      emitBytes(OP_GET_LOCAL, slot);
+      defineVariable(global);
+    }
+
+    compileBranchValue(m->arms[i].body);
+
+    if (hasName)
+      compileBlockExprClose();
+
+    if (!takesAnyValue) {
+      endJumps[endJumpCount++] = emitJump(OP_JUMP);
+      patchJump(nextArm);
+      emitByte(OP_POP);
+    }
+  }
+
+  if (!takesAnyValue) {
+    currentLine = node->line;
+    emitByte(OP_NO_MATCH);
+  }
+
+  for (int i = 0; i < endJumpCount; i++)
+    patchJump(endJumps[i]);
+
+  free(endJumps);
+
+  compileBlockExprClose();
 }
 
 // An `if` branch used as a value. A statement branch has no value of its own.

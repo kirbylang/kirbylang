@@ -1,0 +1,15 @@
+// A wildcard takes any value, and arms after it never run
+fun readTemperature(): i64 {
+    @println("reading sensor");
+    return 7;
+}
+
+fun main(): unit {
+    let advice = match (readTemperature()) {
+        0 => "ice",
+        _ => "mild",
+        7 => "unreachable",
+    };
+
+    @println(advice);
+}

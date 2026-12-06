@@ -1,1 +1,1 @@
-(match pair (arm (pattern-tuple a b) (+ a b)) (arm _ 0))
+(match position (arm (pattern-tuple column row) (+ column row)) (arm _ 0))

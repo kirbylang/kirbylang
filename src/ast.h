@@ -58,6 +58,7 @@ typedef enum {
   NODE_PATTERN_ARRAY,
   NODE_PATTERN_WILDCARD, // `_` in a pattern; has no data
   NODE_MATCH,
+  NODE_PATTERN_LITERAL, // a number, string or bool in a pattern
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -641,6 +642,14 @@ typedef struct {
   Token name;
 } PatternNameNode;
 
+// A pattern that fits one value, such as `0`, `-1`, `"a"` or `true`
+typedef struct {
+  /**
+   * A NODE_LITERAL, or a NODE_UNARY `-` applied to a number NODE_LITERAL.
+   */
+  AstNode *value;
+} PatternLiteralNode;
+
 typedef struct {
   Token name;
   AstNode *pattern;
@@ -769,6 +778,7 @@ struct AstNode {
     TypeTupleNode typeTuple;
     PatternDeclNode patternDecl;
     PatternNameNode patternName;
+    PatternLiteralNode patternLiteral;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;

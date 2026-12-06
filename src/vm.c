@@ -1449,6 +1449,9 @@ static InterpretResult run(void) {
 
       break;
     }
+    case OP_NO_MATCH:
+      runtimeError(&vm, "No arm of the match fits the value.");
+      return INTERPRET_RUNTIME_ERROR;
     case OP_GET_FIXED_INDEX: {
       int index = READ_BYTE();
       Value target = popFromStack();

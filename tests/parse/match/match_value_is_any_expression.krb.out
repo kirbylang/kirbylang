@@ -1,1 +1,1 @@
-(match (+ (get (struct-init Box (field value 1)) value) 1) (arm n n))
+(match (+ (get (struct-init Order (field quantity 2)) quantity) 1) (arm total total))

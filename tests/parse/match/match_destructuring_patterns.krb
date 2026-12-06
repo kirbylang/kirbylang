@@ -1,6 +1,6 @@
 match (shape) {
-  Point { x, y: v } => x + v,
+  Point { column, row: line } => column + line,
   [first, ..] => first,
-  (a, _) => a,
+  (left, _) => left,
   other => other,
 };

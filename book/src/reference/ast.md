@@ -77,6 +77,7 @@ struct AstNode {
     TypeTupleNode typeTuple;
     PatternDeclNode patternDecl;
     PatternNameNode patternName;
+    PatternLiteralNode patternLiteral;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
@@ -428,8 +429,8 @@ pattern as `(pattern-tuple a b)`. An array pattern prints as
  */
 typedef struct {
   /**
-   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_STRUCT,
-   * NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
+   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_LITERAL,
+   * NODE_PATTERN_STRUCT, NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
    */
   AstNode *pattern;
   AstNode *initializer;
@@ -505,6 +506,23 @@ as a block.
 
 `krb parse` prints it as `(match value (arm pattern body) ...)`, for example
 `(match pair (arm (pattern-tuple a b) (+ a b)) (arm _ 0))`.
+
+An arm's pattern may also be a literal: a number that may start with `-`, a
+plain string, `true` or `false`. `krb parse` prints it as
+`(pattern-literal 1)`. A literal is only allowed as a whole arm pattern, not
+inside a struct, tuple or array pattern.
+
+```c
+/**
+ * A literal pattern, such as `0`, `-1`, `"a"` or `true`.
+ */
+typedef struct {
+  /**
+   * A NODE_LITERAL, or a NODE_UNARY `-` of a number NODE_LITERAL.
+   */
+  AstNode *value;
+} PatternLiteralNode;
+```
 
 A `match` is read anywhere an expression is. At the start of a statement it
 ends the statement without a `;`, like an `if` or a block.
@@ -1001,3 +1019,4 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  45 | `NODE_PATTERN_ARRAY`  |
 |  46 | `NODE_PATTERN_WILDCARD` |
 |  47 | `NODE_MATCH`          |
+|  48 | `NODE_PATTERN_LITERAL` |

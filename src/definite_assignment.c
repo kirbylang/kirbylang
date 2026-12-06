@@ -199,6 +199,7 @@ static void daaCheckAssignmentExpr(DaaSet *daa, AstNode *node) {
     break;
   }
   case NODE_IF:
+  case NODE_MATCH:
   case NODE_BLOCK:
     daaCheckAssignmentStmt(daa, node);
     break;
@@ -316,6 +317,39 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
     daaSetUnionInto(daa, &elseDaa);
     daaSetFree(&thenDaa);
     daaSetFree(&elseDaa);
+
+    return false;
+  }
+
+  case NODE_MATCH: {
+    MatchNode *match_ = &node->as.match_;
+    daaCheckAssignmentExpr(daa, match_->value);
+
+    // The arms that continue past the match each start from the same state.
+    // What is unassigned after the match is what is unassigned after any of
+    // them.
+    DaaSet merged;
+    daaSetInit(&merged);
+    bool anyContinues = false;
+
+    for (int i = 0; i < match_->armCount; i++) {
+      DaaSet armDaa = daaSetClone(daa);
+
+      if (!daaCheckAssignmentStmt(&armDaa, match_->arms[i].body)) {
+        daaSetUnionInto(&merged, &armDaa);
+        anyContinues = true;
+      }
+
+      daaSetFree(&armDaa);
+    }
+
+    if (!anyContinues) {
+      daaSetFree(&merged);
+      return true;
+    }
+
+    daaSetFree(daa);
+    *daa = merged;
 
     return false;
   }

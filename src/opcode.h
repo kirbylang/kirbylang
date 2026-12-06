@@ -68,6 +68,7 @@ typedef enum {
                        // in the instruction
   OP_CHECK_MIN_LENGTH, // 55; operand: length; like OP_CHECK_LENGTH, but at
                        // least that many items is enough
+  OP_NO_MATCH,         // 56; a runtime error: no arm of a match fits the value
   OP_COUNT,
 } OpCode;
 

@@ -1,0 +1,15 @@
+// An arm may leave the function, so it needs no value
+fun carrierFor(priority: i64): string {
+    let carrier = match (priority) {
+        1 => "express",
+        2 => "standard",
+        _ => return "pickup";
+    };
+
+    return carrier;
+}
+
+fun main(): unit {
+    @println(carrierFor(1));
+    @println(carrierFor(9));
+}

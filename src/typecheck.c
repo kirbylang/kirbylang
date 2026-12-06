@@ -1269,6 +1269,7 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferArray(TypeEnv *env, AstNode *node);
 static Type *typchkInferInterpString(TypeEnv *env, AstNode *node);
 static Type *typchkInferIf(TypeEnv *env, AstNode *node);
+static Type *typchkInferMatch(TypeEnv *env, AstNode *node);
 static bool typchkAlwaysYields(AstNode *node);
 static Type *typchkInferBlock(TypeEnv *env, AstNode *node);
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
@@ -1544,6 +1545,15 @@ static bool typchkVisitValueSources(AstNode *node, NumberKind kind,
         typchkVisitValueSources(node->as.if_.elseBranch, kind, visit, context);
     return thenHandled || elseHandled;
   }
+  case NODE_MATCH: {
+    bool handled = false;
+
+    for (int i = 0; i < node->as.match_.armCount; i++)
+      handled |= typchkVisitValueSources(node->as.match_.arms[i].body, kind,
+                                         visit, context);
+
+    return handled;
+  }
   case NODE_BLOCK:
     return typchkVisitValueSources(node->as.block.value, kind, visit, context);
   default:
@@ -1624,6 +1634,17 @@ static bool typchkVisitTupleSourceItems(AstNode *node, int count,
     bool elseOk = typchkVisitTupleSourceItems(node->as.if_.elseBranch, count,
                                               visit, context);
     return thenOk && elseOk;
+  }
+  case NODE_MATCH: {
+    bool ok = true;
+
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      if (!typchkVisitTupleSourceItems(node->as.match_.arms[i].body, count,
+                                       visit, context))
+        ok = false;
+    }
+
+    return ok;
   }
   case NODE_BLOCK:
     return typchkVisitTupleSourceItems(node->as.block.value, count, visit,
@@ -1812,9 +1833,7 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
                             "expression position.");
     return NULL;
   case NODE_MATCH:
-    typchkErrorAtToken(&node->as.match_.keyword,
-                       "'match' can't be type checked yet.");
-    return NULL;
+    return typchkInferMatch(env, node);
   default:
     typchkErrorAtNode(node, "Internal: this isn't a checkable expression.");
     return NULL;
@@ -4654,6 +4673,14 @@ static bool typchkAlwaysJumps(AstNode *node) {
            typchkAlwaysJumps(if_->elseBranch);
   }
 
+  case NODE_MATCH: {
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      if (!typchkAlwaysJumps(node->as.match_.arms[i].body))
+        return false;
+    }
+    return true;
+  }
+
   default:
     return false;
   }
@@ -4708,6 +4735,84 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   return thenType;
 }
 
+// Declares the names of an arm's pattern, and checks a literal pattern against
+// the type of the matched value. `type` is NULL when it isn't known.
+static void typchkCheckMatchPattern(TypeEnv *env, AstNode *pattern,
+                                    Type *type) {
+  switch (pattern->kind) {
+  case NODE_PATTERN_NAME:
+  case NODE_PATTERN_WILDCARD:
+    typchkCheckPattern(env, pattern, type);
+    break;
+  case NODE_PATTERN_LITERAL:
+    if (type != NULL)
+      typchkCheck(env, pattern->as.patternLiteral.value, type);
+    break;
+  default:
+    typchkErrorAtNode(pattern, "Only literal, name and '_' patterns can be "
+                               "used in a match so far.");
+    break;
+  }
+}
+
+// Infer the type of a match. Each arm sees the names of its own pattern. Arms
+// that leave the function or loop don't affect the type.
+static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
+  MatchNode *m = &node->as.match_;
+  Type *valueType = typchkInfer(env, m->value);
+
+  Type **armTypes = (Type **)calloc((size_t)m->armCount, sizeof(Type *));
+  bool known = true;
+  int anchor = -1;
+
+  for (int i = 0; i < m->armCount; i++) {
+    AstNode *body = m->arms[i].body;
+
+    typchkTypeEnvBeginScope(env);
+    typchkCheckMatchPattern(env, m->arms[i].pattern, valueType);
+
+    if (typchkAlwaysJumps(body)) {
+      typchkCheckStmt(env, body);
+    } else {
+      armTypes[i] = typchkInfer(env, body);
+
+      if (armTypes[i] == NULL)
+        known = false;
+      else if (anchor < 0 ||
+               (typchkHasPlainIntegerSource(m->arms[anchor].body) &&
+                !typchkHasPlainIntegerSource(body)))
+        anchor = i;
+    }
+
+    typchkTypeEnvEndScope(env);
+  }
+
+  Type *result = known ? (anchor >= 0 ? armTypes[anchor] : typeUnit()) : NULL;
+
+  // A plain integer takes the type of the other arms, as in an if/else
+  for (int i = 0; result != NULL && i < m->armCount; i++) {
+    if (armTypes[i] == NULL || i == anchor)
+      continue;
+
+    if (!typchkPairNumberType(env, m->arms[i].body, &armTypes[i], result)) {
+      result = NULL;
+      break;
+    }
+
+    if (!typesEqual(armTypes[i], result)) {
+      typchkErrorAtNodeFmt(m->arms[i].body,
+                           "match arms must produce the same type, got %s "
+                           "and %s.",
+                           typeToStringUnbound(result),
+                           typeToStringUnbound(armTypes[i]));
+      result = NULL;
+    }
+  }
+
+  free(armTypes);
+  return result;
+}
+
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
                                       Type *expectedValueType, Reason reason) {
   typchkTypeEnvBeginScope(env);
@@ -4722,6 +4827,7 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
     result = expectedValueType != NULL ? expectedValueType : typeUnit();
   } else if (block->value != NULL && expectedValueType != NULL &&
              (block->value->kind == NODE_IF ||
+              block->value->kind == NODE_MATCH ||
               block->value->kind == NODE_BLOCK) &&
              !typchkAlwaysYields(block->value)) {
     // Missing paths are reported by the function's return path check.
@@ -4777,6 +4883,14 @@ static bool typchkAlwaysYields(AstNode *node) {
            typchkAlwaysYields(if_->elseBranch);
   }
 
+  case NODE_MATCH: {
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      if (!typchkAlwaysYields(node->as.match_.arms[i].body))
+        return false;
+    }
+    return true;
+  }
+
   case NODE_WHILE:
   case NODE_FOR:
   case NODE_BREAK:
@@ -4805,6 +4919,14 @@ static bool typchkCheckIfAlwaysReturns(AstNode *node) {
     return if_->elseBranch != NULL &&
            typchkCheckIfAlwaysReturns(if_->thenBranch) &&
            typchkCheckIfAlwaysReturns(if_->elseBranch);
+  }
+
+  case NODE_MATCH: {
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      if (!typchkCheckIfAlwaysReturns(node->as.match_.arms[i].body))
+        return false;
+    }
+    return true;
   }
 
   default:

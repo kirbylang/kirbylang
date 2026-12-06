@@ -1,0 +1,22 @@
+// Strings match by value and bools match true or false
+fun greeting(language: string): string {
+    return match (language) {
+        "english" => "hello",
+        "spanish" => "hola",
+        _ => "hi",
+    };
+}
+
+fun deliveryFee(isExpress: bool): i64 {
+    return match (isExpress) {
+        true => 15,
+        false => 5,
+    };
+}
+
+fun main(): unit {
+    @println(greeting("spanish"));
+    @println(greeting("german"));
+    @println(deliveryFee(true));
+    @println(deliveryFee(false));
+}

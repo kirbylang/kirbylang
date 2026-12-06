@@ -1,1 +1,1 @@
-(match value (arm a 1) (arm b 2))
+(match status (arm (pattern-literal 0) "none") (arm (pattern-literal 1) "one"))

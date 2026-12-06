@@ -1,0 +1,16 @@
+// A number matches the first arm with the same value
+fun describeTemperature(degrees: i64): string {
+    return match (degrees) {
+        0 => "freezing",
+        -1 => "just below freezing",
+        100 => "boiling",
+        _ => "mild",
+    };
+}
+
+fun main(): unit {
+    @println(describeTemperature(0));
+    @println(describeTemperature(-1));
+    @println(describeTemperature(100));
+    @println(describeTemperature(18));
+}

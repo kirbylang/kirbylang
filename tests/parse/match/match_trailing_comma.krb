@@ -1,4 +1,4 @@
-match (pair) {
-  (a, b) => a + b,
+match (position) {
+  (column, row) => column + row,
   _ => 0,
 };

@@ -718,6 +718,12 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "_");
     break;
 
+  case NODE_PATTERN_LITERAL:
+    sb_append(sb, "(pattern-literal ");
+    printNode(sb, node->as.patternLiteral.value);
+    sb_append(sb, ")");
+    break;
+
   case NODE_MATCH:
     sb_append(sb, "(match ");
     printNode(sb, node->as.match_.value);

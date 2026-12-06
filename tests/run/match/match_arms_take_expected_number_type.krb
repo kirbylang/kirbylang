@@ -1,0 +1,18 @@
+// Plain numbers in arms take the number type that is asked for
+fun main(): unit {
+    let screen = 2;
+
+    let seats: u8 = match (screen) {
+        1 => 120,
+        2 => 200,
+        _ => 0,
+    };
+
+    let capacity = match (screen) {
+        1 => seats,
+        _ => 50,
+    };
+
+    @println(seats);
+    @println(capacity);
+}
