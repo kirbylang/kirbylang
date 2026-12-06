@@ -1,0 +1,21 @@
+// A panic in only one branch leaves the other path without a value or an assignment
+fun priceOf(item: string): i64 {
+    if (item == "tea") {
+        @panic("tea is sold out");
+    } else {
+        @println("checking");
+    }
+}
+
+fun main(): unit {
+    var label: string;
+    let ready = true;
+
+    if (ready) {
+        @panic("not ready");
+    } else {
+        @println("waiting");
+    }
+
+    @println(label);
+}

@@ -1,0 +1,14 @@
+// A name pattern takes the value and can be used in its own arm
+fun main(): unit {
+    let itemsInCart = 10;
+
+    let shippingCost = match (itemsInCart) {
+        0 => 0,
+        count => {
+            let costPerItem = 3;
+            count * costPerItem
+        }
+    };
+
+    @println(shippingCost);
+}

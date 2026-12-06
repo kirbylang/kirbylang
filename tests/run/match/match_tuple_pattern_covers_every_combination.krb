@@ -1,0 +1,14 @@
+// A pair of bools needs no catch-all when every combination is named
+fun describeOrder(isPaid: bool, isShipped: bool): string {
+    return match ((isPaid, isShipped)) {
+        (true, true) => "done",
+        (true, false) => "ship it",
+        (false, _) => "wait for payment",
+    };
+}
+
+fun main(): unit {
+    @println(describeOrder(true, true));
+    @println(describeOrder(true, false));
+    @println(describeOrder(false, true));
+}

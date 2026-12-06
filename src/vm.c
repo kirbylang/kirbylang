@@ -1423,9 +1423,9 @@ static InterpretResult run(void) {
       pushOnStack(AS_TUPLE(target)->items[position]);
       break;
     }
-    case OP_CHECK_LENGTH:
-    case OP_CHECK_MIN_LENGTH: {
-      bool atLeast = instruction == OP_CHECK_MIN_LENGTH;
+    case OP_ASSERT_LENGTH:
+    case OP_ASSERT_MIN_LENGTH: {
+      bool atLeast = instruction == OP_ASSERT_MIN_LENGTH;
       int expected = READ_BYTE();
       Value target = popFromStack();
 
@@ -1449,6 +1449,26 @@ static InterpretResult run(void) {
 
       break;
     }
+    case OP_TEST_LENGTH:
+    case OP_TEST_MIN_LENGTH: {
+      bool atLeast = instruction == OP_TEST_MIN_LENGTH;
+      int expected = READ_BYTE();
+      Value target = popFromStack();
+
+      if (!IS_LIST(target) && !IS_ARRAY(target)) {
+        runtimeError(&vm, "Can only destructure a list or an array.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      int count =
+          IS_LIST(target) ? AS_LIST(target)->count : AS_ARRAY(target)->count;
+
+      pushOnStack(BOOL_VAL(atLeast ? count >= expected : count == expected));
+      break;
+    }
+    case OP_NO_MATCH:
+      runtimeError(&vm, "No arm of the match fits the value.");
+      return INTERPRET_RUNTIME_ERROR;
     case OP_GET_FIXED_INDEX: {
       int index = READ_BYTE();
       Value target = popFromStack();

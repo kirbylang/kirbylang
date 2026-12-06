@@ -1,0 +1,9 @@
+// A var can't take a variant pattern either
+enum Color {
+    Red,
+    Green,
+}
+
+fun main(): unit {
+    var Color::Green = Color::Red;
+}

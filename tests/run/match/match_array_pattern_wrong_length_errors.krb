@@ -1,0 +1,10 @@
+// A fixed-size array pattern with the wrong number of items is an error
+fun main(): unit {
+    let position: [i64; 3] = [4, 5, 6];
+
+    let sum = match (position) {
+        [x, y] => x + y,
+        [x, y, z, w] => x + y + z + w,
+        [x, y, z] => x + y + z,
+    };
+}

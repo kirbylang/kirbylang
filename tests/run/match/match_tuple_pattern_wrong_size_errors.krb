@@ -1,0 +1,8 @@
+// A tuple pattern needs as many items as the tuple it matches
+fun main(): unit {
+    let parcel = (3, 40, true);
+
+    let price = match (parcel) {
+        (kilos, kilometres) => kilos * kilometres,
+    };
+}

@@ -57,6 +57,10 @@ static void emitByte(uint8_t byte);
 static void emitBytes(uint8_t byte1, uint8_t byte2);
 static void emitDisplayToString(void);
 static void declareVariable(Token *name, bool isMutable);
+static void compileMatch(AstNode *node);
+static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
+                               bool lengthsTested);
+static int addHiddenLocal(int line);
 static void defineVariable(uint8_t global);
 static void markInitialized(void);
 static int currentStackHeight(void);
@@ -400,7 +404,7 @@ static void applyStackEffect(OpCode op, int count) {
 
   // Nothing falls through these, so the next instruction is only reached by
   // a jump.
-  if (op == OP_JUMP || op == OP_LOOP || op == OP_RETURN)
+  if (op == OP_JUMP || op == OP_LOOP || op == OP_RETURN || op == OP_NO_MATCH)
     current->isReachable = false;
 }
 
@@ -1492,6 +1496,10 @@ static void compileExpr(AstNode *node) {
     break;
   }
 
+  case NODE_MATCH:
+    compileMatch(node);
+    break;
+
   // A block used as an EXPRESSION, e.g. `var x = { foo(); 5 };`.
   case NODE_BLOCK: {
     beginScope();
@@ -1515,6 +1523,250 @@ static void compileExpr(AstNode *node) {
     compilerErrorAtNode(node, "Internal error: not a valid expression node.");
     break;
   }
+}
+
+static void compileMatch(AstNode *node);
+
+// True when an array pattern has to test the length of the value. `[..]` fits
+// every list and array.
+static bool arrayPatternTestsLength(PatternArrayNode *pa) {
+  return pa->checkLength && !(pa->hasRest && pa->count == 0);
+}
+
+// True when a value can fail to fit the pattern, through a literal inside it or
+// the length of a list inside it
+static bool patternCanFail(AstNode *pattern) {
+  if (pattern->kind == NODE_PATTERN_LITERAL ||
+      pattern->kind == NODE_PATTERN_VARIANT)
+    return true;
+
+  if (pattern->kind == NODE_PATTERN_ARRAY) {
+    PatternArrayNode *pa = &pattern->as.patternArray;
+
+    if (arrayPatternTestsLength(pa))
+      return true;
+
+    for (int i = 0; i < pa->count; i++) {
+      if (patternCanFail(pa->items[i]))
+        return true;
+    }
+
+    return false;
+  }
+
+  if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    for (int i = 0; i < ps->fieldCount; i++) {
+      if (patternCanFail(ps->fields[i].pattern))
+        return true;
+    }
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    for (int i = 0; i < pt->count; i++) {
+      if (patternCanFail(pt->items[i]))
+        return true;
+    }
+  }
+
+  return false;
+}
+
+// The number of tests that can fail in `pattern`: one for each literal and for
+// each length of a list
+static int patternTestCount(AstNode *pattern) {
+  int count = 0;
+
+  if (pattern->kind == NODE_PATTERN_LITERAL ||
+      pattern->kind == NODE_PATTERN_VARIANT)
+    return 1;
+
+  if (pattern->kind == NODE_PATTERN_ARRAY) {
+    PatternArrayNode *pa = &pattern->as.patternArray;
+
+    count = arrayPatternTestsLength(pa) ? 1 : 0;
+
+    for (int i = 0; i < pa->count; i++)
+      count += patternTestCount(pa->items[i]);
+
+    return count;
+  }
+
+  if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    for (int i = 0; i < ps->fieldCount; i++)
+      count += patternTestCount(ps->fields[i].pattern);
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    for (int i = 0; i < pt->count; i++)
+      count += patternTestCount(pt->items[i]);
+  }
+
+  return count;
+}
+
+// How to reach a part of the matched value from the value itself
+typedef struct PatternStep {
+  const struct PatternStep *parent;
+  OpCode readOp;
+  uint8_t operand;
+} PatternStep;
+
+static void emitPatternPath(const PatternStep *step) {
+  if (step == NULL)
+    return;
+
+  emitPatternPath(step->parent);
+  emitBytes(step->readOp, step->operand);
+}
+
+// Tests each literal, variant and list length in `pattern` against its part of
+// the value in the local at `slot`. A test that fails jumps, with the `bool`
+// still on the stack, and the jump is added to `failJumps`. Nothing stays on
+// the stack when a test passes. A list's length is tested before its items are
+// read.
+static void compilePatternTests(AstNode *pattern, uint8_t slot,
+                                const PatternStep *path, int *failJumps,
+                                int *failCount) {
+  if (pattern->kind == NODE_PATTERN_LITERAL) {
+    currentLine = pattern->line;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitPatternPath(path);
+    compileExpr(pattern->as.patternLiteral.value);
+    emitByte(OP_EQUAL);
+    failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+  } else if (pattern->kind == NODE_PATTERN_VARIANT) {
+    currentLine = pattern->line;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitPatternPath(path);
+    compileExpr(pattern->as.patternVariant.variant);
+    emitByte(OP_EQUAL);
+    failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+  } else if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    for (int i = 0; i < ps->fieldCount; i++) {
+      PatternStep step = {path, OP_GET_PROPERTY,
+                          identifierConstant(&ps->fields[i].name)};
+
+      compilePatternTests(ps->fields[i].pattern, slot, &step, failJumps,
+                          failCount);
+    }
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    for (int i = 0; i < pt->count; i++) {
+      PatternStep step = {path, OP_GET_TUPLE_ITEM, (uint8_t)i};
+
+      compilePatternTests(pt->items[i], slot, &step, failJumps, failCount);
+    }
+  } else if (pattern->kind == NODE_PATTERN_ARRAY) {
+    PatternArrayNode *pa = &pattern->as.patternArray;
+
+    if (arrayPatternTestsLength(pa)) {
+      currentLine = pattern->line;
+      emitBytes(OP_GET_LOCAL, slot);
+      emitPatternPath(path);
+      emitBytes(pa->hasRest ? OP_TEST_MIN_LENGTH : OP_TEST_LENGTH,
+                (uint8_t)pa->count);
+      failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
+      emitByte(OP_POP);
+    }
+
+    for (int i = 0; i < pa->count; i++) {
+      PatternStep step = {path, OP_GET_FIXED_INDEX, (uint8_t)i};
+
+      compilePatternTests(pa->items[i], slot, &step, failJumps, failCount);
+    }
+  }
+}
+
+// Compiles a `match`, leaving the value of the arm that fits on the stack. The
+// matched value is kept in a hidden local while the arms are tried in order.
+// An arm that doesn't fit jumps to the next one. The type checker has already
+// shown that some arm fits every value, so ending without one is only a guard
+// that stops the program, and an arm that takes any value ends the search.
+static void compileMatch(AstNode *node) {
+  MatchNode *m = &node->as.match_;
+
+  beginScope();
+
+  int hidden = addHiddenLocal(node->line);
+  if (hidden < 0)
+    return;
+  uint8_t slot = (uint8_t)current->locals[hidden].slot;
+
+  compileExpr(m->value);
+  markInitialized();
+
+  int *endJumps = (int *)malloc((size_t)m->armCount * sizeof(int));
+  int endJumpCount = 0;
+  bool takesAnyValue = false;
+
+  for (int i = 0; i < m->armCount && !takesAnyValue; i++) {
+    AstNode *armPattern = m->arms[i].pattern;
+    int *failJumps = NULL;
+    int failCount = 0;
+    bool hasName = armPattern->kind == NODE_PATTERN_NAME;
+    bool takesApart = armPattern->kind == NODE_PATTERN_STRUCT ||
+                      armPattern->kind == NODE_PATTERN_TUPLE ||
+                      armPattern->kind == NODE_PATTERN_ARRAY;
+
+    currentLine = armPattern->line;
+
+    if (patternCanFail(armPattern)) {
+      failJumps =
+          (int *)malloc((size_t)patternTestCount(armPattern) * sizeof(int));
+      compilePatternTests(armPattern, slot, NULL, failJumps, &failCount);
+    } else {
+      takesAnyValue = true;
+    }
+
+    if (hasName) {
+      beginScope();
+
+      uint8_t global =
+          parseVariableFromToken(&armPattern->as.patternName.name, false);
+      emitBytes(OP_GET_LOCAL, slot);
+      defineVariable(global);
+    } else if (takesApart) {
+      beginScope();
+      compilePatternFrom(armPattern, slot, false, /*lengthsTested=*/true);
+    }
+
+    compileBranchValue(m->arms[i].body);
+
+    if (hasName || takesApart)
+      compileBlockExprClose();
+
+    if (!takesAnyValue) {
+      endJumps[endJumpCount++] = emitJump(OP_JUMP);
+
+      for (int j = 0; j < failCount; j++)
+        patchJump(failJumps[j]);
+
+      emitByte(OP_POP);
+    }
+
+    free(failJumps);
+  }
+
+  if (!takesAnyValue) {
+    currentLine = node->line;
+    emitByte(OP_NO_MATCH);
+  }
+
+  for (int i = 0; i < endJumpCount; i++)
+    patchJump(endJumps[i]);
+
+  free(endJumps);
+
+  compileBlockExprClose();
 }
 
 // An `if` branch used as a value. A statement branch has no value of its own.
@@ -1566,13 +1818,16 @@ static int addHiddenLocal(int line) {
   return current->localCount++;
 }
 
-static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable);
-
 // Declares the variables of one part of a pattern. The part is read from the
 // value in the local at `slot` with `readOp`.
 static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
-                               OpCode readOp, uint8_t operand, int line) {
+                               bool lengthsTested, OpCode readOp,
+                               uint8_t operand, int line) {
   bool isGlobal = current->scopeDepth == 0;
+
+  // A literal or variant is tested before any name is declared
+  if (part->kind == NODE_PATTERN_LITERAL || part->kind == NODE_PATTERN_VARIANT)
+    return;
 
   // `_` takes no value. A struct field is still read and dropped, so a private
   // field fails the same way as for a name.
@@ -1614,44 +1869,46 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
   emitBytes(readOp, operand);
   markInitialized();
 
-  compilePatternFrom(part, partSlot, isMutable);
+  compilePatternFrom(part, partSlot, isMutable, lengthsTested);
 
   if (isGlobal)
     emitByte(OP_POP);
 }
 
 // Declares the variables of `pattern`. Each is read from the value held in
-// the local at `slot`.
-static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable) {
+// the local at `slot`. A list's length is stopped on unless `lengthsTested`,
+// which is when the lengths were tested before.
+static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
+                               bool lengthsTested) {
   if (pattern->kind == NODE_PATTERN_STRUCT) {
     PatternStructNode *ps = &pattern->as.patternStruct;
 
     for (int i = 0; i < ps->fieldCount; i++) {
       PatternFieldNode *field = &ps->fields[i];
 
-      compilePatternPart(field->pattern, slot, isMutable, OP_GET_PROPERTY,
-                         identifierConstant(&field->name), field->name.line);
+      compilePatternPart(field->pattern, slot, isMutable, lengthsTested,
+                         OP_GET_PROPERTY, identifierConstant(&field->name),
+                         field->name.line);
     }
   } else if (pattern->kind == NODE_PATTERN_TUPLE) {
     PatternTupleNode *pt = &pattern->as.patternTuple;
 
     for (int i = 0; i < pt->count; i++)
-      compilePatternPart(pt->items[i], slot, isMutable, OP_GET_TUPLE_ITEM,
-                         (uint8_t)i, pt->items[i]->line);
+      compilePatternPart(pt->items[i], slot, isMutable, lengthsTested,
+                         OP_GET_TUPLE_ITEM, (uint8_t)i, pt->items[i]->line);
   } else if (pattern->kind == NODE_PATTERN_ARRAY) {
     PatternArrayNode *pa = &pattern->as.patternArray;
 
-    // `[..]` takes any list or array
-    if (pa->checkLength && !(pa->hasRest && pa->count == 0)) {
+    if (!lengthsTested && arrayPatternTestsLength(pa)) {
       currentLine = pattern->line;
       emitBytes(OP_GET_LOCAL, slot);
-      emitBytes(pa->hasRest ? OP_CHECK_MIN_LENGTH : OP_CHECK_LENGTH,
+      emitBytes(pa->hasRest ? OP_ASSERT_MIN_LENGTH : OP_ASSERT_LENGTH,
                 (uint8_t)pa->count);
     }
 
     for (int i = 0; i < pa->count; i++)
-      compilePatternPart(pa->items[i], slot, isMutable, OP_GET_FIXED_INDEX,
-                         (uint8_t)i, pa->items[i]->line);
+      compilePatternPart(pa->items[i], slot, isMutable, lengthsTested,
+                         OP_GET_FIXED_INDEX, (uint8_t)i, pa->items[i]->line);
   }
 }
 
@@ -1665,7 +1922,8 @@ static void compilePatternDecl(AstNode *node) {
 
     compileExpr(pd->initializer);
     currentLine = pd->declEndLine;
-    compilePatternFrom(pd->pattern, slot, pd->isMutable);
+    compilePatternFrom(pd->pattern, slot, pd->isMutable,
+                       /*lengthsTested=*/false);
     emitByte(OP_POP);
     return;
   }
@@ -1680,7 +1938,8 @@ static void compilePatternDecl(AstNode *node) {
   compileExpr(pd->initializer);
   currentLine = pd->declEndLine;
   markInitialized();
-  compilePatternFrom(pd->pattern, slot, pd->isMutable);
+  compilePatternFrom(pd->pattern, slot, pd->isMutable,
+                     /*lengthsTested=*/false);
 }
 
 static void compileFunction(FunctionNode *fn, FunctionType type) {

@@ -1,0 +1,2 @@
+[line 14] Error: This pattern is a Fruit, but the value it is matched against is a Color.
+[line 21] Error: This pattern is a Color, but the value it is matched against is an i64.

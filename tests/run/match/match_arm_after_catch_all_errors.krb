@@ -1,0 +1,21 @@
+// An arm after a name or '_' arm can never run
+fun describeStock(itemsLeft: i64): string {
+    return match (itemsLeft) {
+        0 => "sold out",
+        _ => "in stock",
+        1 => "last one",
+    };
+}
+
+fun describeBackorder(itemsLeft: i64): string {
+    return match (itemsLeft) {
+        0 => "sold out",
+        remaining => "in stock",
+        _ => "unknown",
+    };
+}
+
+fun main(): unit {
+    @println(describeStock(1));
+    @println(describeBackorder(1));
+}

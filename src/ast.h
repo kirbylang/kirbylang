@@ -57,6 +57,9 @@ typedef enum {
   NODE_PATTERN_TUPLE,
   NODE_PATTERN_ARRAY,
   NODE_PATTERN_WILDCARD, // `_` in a pattern; has no data
+  NODE_MATCH,
+  NODE_PATTERN_LITERAL, // a number, string or bool in a pattern
+  NODE_PATTERN_VARIANT, // a variant of an enum in a pattern
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -640,6 +643,20 @@ typedef struct {
   Token name;
 } PatternNameNode;
 
+// A pattern that fits one value, such as `0`, `-1`, `"a"` or `true`
+typedef struct {
+  /**
+   * A NODE_LITERAL, or a NODE_UNARY `-` applied to a number NODE_LITERAL.
+   */
+  AstNode *value;
+} PatternLiteralNode;
+
+// A pattern that fits one variant of an enum, such as `Colors::Red`
+typedef struct {
+  // The NODE_VARIANT that names the variant
+  AstNode *variant;
+} PatternVariantNode;
+
 typedef struct {
   Token name;
   AstNode *pattern;
@@ -669,6 +686,22 @@ typedef struct {
   // when the program runs, which is every list.
   bool checkLength;
 } PatternArrayNode;
+
+// One arm of a `match`: `pattern => body`
+typedef struct {
+  // A NODE_PATTERN_* node
+  AstNode *pattern;
+  AstNode *body;
+} MatchArmNode;
+
+// `match (value) { pattern => body, ... }`. There is at least one arm.
+typedef struct {
+  // The `match` keyword, for errors
+  Token keyword;
+  AstNode *value;
+  MatchArmNode *arms;
+  int armCount;
+} MatchNode;
 
 /**
  * How a value becomes a string, e.g. in an interpolated string.
@@ -752,9 +785,12 @@ struct AstNode {
     TypeTupleNode typeTuple;
     PatternDeclNode patternDecl;
     PatternNameNode patternName;
+    PatternLiteralNode patternLiteral;
+    PatternVariantNode patternVariant;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
+    MatchNode match_;
   } as;
 };
 

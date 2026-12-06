@@ -1,0 +1,16 @@
+// A pattern can test a field of a generic struct
+struct Crate[T] {
+    pub contents: T;
+}
+
+fun describe(crate: Crate[i64]): string {
+    return match (crate) {
+        Crate { contents: 0 } => "empty",
+        Crate { contents } => $"holds {contents}",
+    };
+}
+
+fun main(): unit {
+    @println(describe(Crate { contents: 0 }));
+    @println(describe(Crate { contents: 12 }));
+}

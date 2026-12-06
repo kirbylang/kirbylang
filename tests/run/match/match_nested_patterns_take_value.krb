@@ -1,0 +1,19 @@
+// A pattern can hold other patterns, and every name is usable in the arm
+struct Delivery {
+    pub address: (string, string);
+    pub kilos: i64;
+}
+
+fun main(): unit {
+    let delivery = Delivery { address: ("12 Mill Lane", "Leeds"), kilos: 4 };
+
+    let summary = match (delivery) {
+        Delivery { address: (street, city), kilos } => {
+            @println(street);
+            @println(city);
+            kilos * 5
+        }
+    };
+
+    @println(summary);
+}

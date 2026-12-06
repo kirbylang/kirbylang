@@ -27,9 +27,10 @@ is expected. Then it becomes that type, when its value fits exactly.
 
 The expected type comes from an annotation, a parameter or return type, or the
 other side of an arithmetic or comparison operator. It reaches through
-brackets, `if`/`else` branches, a block's last value and arithmetic made only
-of literals. The other branch of an `if`/`else` and the other elements of an
-array literal count too.
+brackets, `if`/`else` branches, `match` arms, a block's last value and
+arithmetic made only of literals. The other branch of an `if`/`else`, the other
+arms of a `match` and the other elements of an array literal count too. A plain
+number in a `match` pattern takes the type of the matched value.
 
 ```
 let half: f64 = 7 / 2;     // 3.5

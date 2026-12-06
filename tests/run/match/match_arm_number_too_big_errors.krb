@@ -1,0 +1,9 @@
+// A number in an arm must fit the type that is asked for
+fun main(): unit {
+    let screen = 2;
+
+    let seats: u8 = match (screen) {
+        1 => 120,
+        _ => 300,
+    };
+}

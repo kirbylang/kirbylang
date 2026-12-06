@@ -868,6 +868,157 @@ fun main(): unit {
 }
 ```
 
+### `match`
+
+`match` compares a value with each arm's pattern in order and runs the first
+arm that fits. The value is in parentheses, and each arm is a pattern, `=>` and
+an expression. Arms are separated by commas.
+
+```krb
+fun describe(n: i64): string {
+    return match (n) {
+        0 => "zero",
+        -1 => "minus one",
+        1 => "one",
+        _ => "many",
+    };
+}
+```
+
+A pattern can be:
+
+- A number, string, `true` or `false`, which fits a value that is equal to it. A
+  plain number takes the number type of the matched value, so `200` can match a
+  `u8`
+- A variant of an enum, written in full such as `Color::Red`, which fits that
+  variant. `Self::Red` works inside an `impl`
+- A name, which fits any value and holds it inside its arm
+- `_`, which fits any value and holds nothing
+- A tuple, struct, list or array pattern, which takes the value apart as in a
+  `let`. A part of it can be any pattern in this list, and it fits when every
+  literal and variant in it equals its part of the value
+
+```krb
+struct Parcel {
+    pub kilos: i64;
+    pub fragile: bool;
+}
+
+fun fee(parcel: Parcel): i64 {
+    return match (parcel) {
+        Parcel { fragile: true, kilos } => kilos * 2,
+        Parcel { fragile: false, kilos } => kilos,
+    };
+}
+
+fun shippingRate(country: string, kilos: i64): i64 {
+    return match ((country, kilos)) {
+        ("US", weight) => weight * 2,
+        (_, weight) => weight * 5,
+    };
+}
+```
+
+The names in a pattern can only be used in the arm that has them.
+
+Like `if`, a `match` is an expression, and every arm must produce the same
+type. An arm may instead leave with `return`, `break` or `continue`, which ends
+with a `;`, or stop the program with `@panic`.
+
+```krb
+fun main(): unit {
+    let count = 12;
+
+    let label = match (count) {
+        0 => "none",
+        n => {
+            let doubled = n * 2;
+            $"twice that is {doubled}"
+        }
+    };
+
+    @println(label);
+}
+```
+
+#### Every value needs an arm
+
+A `match` has to have an arm for every value, or it doesn't compile. This holds
+for a `match` used as a statement too. A `bool` has two values, so `true` and
+`false` together are enough, and an enum needs an arm for each of its variants:
+
+```krb
+enum Color {
+    Red,
+    Green,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Color::Red => "red",
+        Color::Green => "green",
+    };
+}
+```
+
+A variant pattern fits the variant itself, so it doesn't use the enum's `==`,
+and on an enum with numbers it fits by variant, not by number. A `let` or `var`
+can't take a variant pattern, because it has to fit every value.
+
+Numbers, floats and strings have too many values to list, so they need a name
+or `_` arm to take the rest. A float fits a number pattern when it equals it, as
+with `==`, so `0.5 => ...` is allowed, and so is `0 => ...`.
+
+A tuple, struct or array pattern is checked part by part. A pair of bools is
+covered by `(true, true)`, `(true, false)` and `(false, _)`. A value that is
+left out is named in the error, with `_` for a part that no arm names:
+
+```text
+This match doesn't cover Color::Green. Add an arm for it or a '_' arm.
+This match doesn't cover (false, false). Add an arm for it or a '_' arm.
+This match doesn't cover every i64 value. Add a '_' arm.
+```
+
+#### Lists and arrays
+
+A list pattern fits a list with exactly that many items, or at least that many
+when it ends with `..`. A list of another length doesn't fit, and the next arm
+is tried. `[..]` fits every list and array.
+
+```krb
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing to do",
+        ["add", item] => $"adding {item}",
+        [command, ..] => $"unknown command {command}",
+    };
+}
+```
+
+A list has a length of its own, so a `match` on a list has to cover every
+length. `[]` and `[first, ..]` together do, because a list is either empty or
+has a first item. Leaving a length out is an error that gives one example, such
+as `This match doesn't cover [_]. Add an arm for it or a '_' arm.`, and `[_,
+..]` means any list with more items than the patterns name. The items are
+checked too: `[]`, `[true, ..]` and `[false, ..]` cover a list of `bool`. An
+array has a fixed length that is part of its type, so it is checked item by item
+like a tuple, and an array pattern with the wrong number of items is an error,
+such as `Expected an array with 2 items, got [i64; 3].` An array of more than 32
+items needs a name, `_` or `[..]` arm, as a number does.
+
+#### Arms that can never run
+
+An arm that earlier arms already cover can never run, and that is an error:
+`This arm can never run, because earlier arms already cover every value it
+fits.` It covers an arm after a name or `_`, after a tuple, struct or array
+pattern of only names, a repeated variant, number or string, a number that is
+equal to an earlier one, such as `0.0` after `0`, and an arm whose values
+earlier arms cover together, such as `(true, true)` after `(true, _)` and
+`(false, _)`.
+
+A pattern of the wrong kind of value is an error that names both sides: `This
+pattern is a string, but the value it is matched against is an i64.`
+
 ### `while`
 
 ```krb
@@ -1023,6 +1174,33 @@ fun main(): unit {
 
 There are no exceptions to catch. `@assert`, `@panic` and other runtime errors
 stop the program.
+
+A call to `@panic` ends the path it is on, as `return` does. A function can end
+with it instead of a value, and a variable that one branch assigns is assigned
+after the `if` when the other branch panics. A branch that panics also has no
+effect on the type of an `if` or `match`:
+
+```krb
+enum Color {
+    Red,
+    Green,
+}
+
+impl Color {
+    pub fun name(self): string {
+        if (self == Color::Red) {
+            return "red";
+        } else if (self == Color::Green) {
+            return "green";
+        }
+
+        @panic("unknown color");
+    }
+}
+```
+
+Only a call to `@panic` itself counts. A function that you write that calls
+`@panic` does not end the path of the code that calls it.
 
 ## Custom Types
 

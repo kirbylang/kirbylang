@@ -1,0 +1,1 @@
+(match words (arm (pattern-array (pattern-literal "add") item) 1) (arm (pattern-array (pattern-literal 1) (pattern-literal (- 2)) ..) 2) (arm (pattern-array (pattern-tuple (pattern-literal true) (pattern-literal "x")) ..) 3) (arm (pattern-array) 4) (arm (pattern-array ..) 5))

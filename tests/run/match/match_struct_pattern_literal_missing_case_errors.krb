@@ -1,0 +1,15 @@
+// A struct pattern with a bool field needs both values covered
+struct Parcel {
+    pub kilos: i64;
+    pub fragile: bool;
+}
+
+fun fee(parcel: Parcel): i64 {
+    return match (parcel) {
+        Parcel { fragile: true, kilos } => kilos * 3,
+    };
+}
+
+fun main(): unit {
+    @println(fee(Parcel { kilos: 4, fragile: false }));
+}

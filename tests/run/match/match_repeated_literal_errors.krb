@@ -1,0 +1,43 @@
+// An arm for a value that an earlier arm already takes can never run
+fun describeStatus(statusCode: i64): string {
+    return match (statusCode) {
+        200 => "ok",
+        404 => "not found",
+        200 => "success",
+        _ => "other",
+    };
+}
+
+fun describeCommand(command: string): string {
+    return match (command) {
+        "stop" => "stopping",
+        "stop" => "halting",
+        _ => "unknown",
+    };
+}
+
+fun describeBalance(balance: i32): string {
+    return match (balance) {
+        -1 => "overdrawn by one",
+        0 => "empty",
+        -1 => "slightly overdrawn",
+        1 => "one left",
+        _ => "other",
+    };
+}
+
+fun describeVolume(volume: u8): string {
+    return match (volume) {
+        0 => "muted",
+        255 => "maximum",
+        255 => "loudest",
+        _ => "normal",
+    };
+}
+
+fun main(): unit {
+    @println(describeStatus(200));
+    @println(describeCommand("stop"));
+    @println(describeBalance(-1));
+    @println(describeVolume(255));
+}

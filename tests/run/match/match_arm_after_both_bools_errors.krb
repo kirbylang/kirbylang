@@ -1,0 +1,12 @@
+// A '_' arm after true and false can never run
+fun describePayment(isPaid: bool): string {
+    return match (isPaid) {
+        true => "paid",
+        false => "payment due",
+        _ => "unknown",
+    };
+}
+
+fun main(): unit {
+    @println(describePayment(true));
+}

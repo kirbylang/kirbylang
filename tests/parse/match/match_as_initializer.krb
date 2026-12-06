@@ -1,0 +1,3 @@
+let total = match (quantity) {
+  count => count * price,
+};

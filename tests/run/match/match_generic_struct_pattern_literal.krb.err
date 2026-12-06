@@ -1,0 +1,58 @@
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   16 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Crate'
+0010    | OP_DEFINE_GLOBAL    4 'Crate'
+0012    | OP_GET_GLOBAL       4 'Crate'
+0014    3 OP_NIL
+0015    | OP_FIELD            5 'contents' public immutable
+0019    4 OP_POP
+0020   17 OP_NIL
+0021    | OP_RETURN
+== describe ==
+0000    7 OP_GET_LOCAL        1
+0002    8 OP_GET_LOCAL        2
+0004    | OP_GET_PROPERTY     0 'contents'
+0006    | OP_CONSTANT         1 '0'
+0008    | OP_EQUAL
+0009    | OP_JUMP_IF_FALSE    9 -> 20
+0012    | OP_POP
+0013    | OP_CONSTANT         2 'empty'
+0015    | OP_CLOSE_BLOCK_EXPR    0
+0017    | OP_JUMP            17 -> 41
+0020    | OP_POP
+0021    9 OP_GET_LOCAL        2
+0023    | OP_GET_PROPERTY     0 'contents'
+0025    | OP_GET_GLOBAL       3 '@str_concat'
+0027    | OP_CONSTANT         4 'holds '
+0029    | OP_GET_GLOBAL       5 '@number_to_string'
+0031    | OP_GET_LOCAL        3
+0033    | OP_CALL             1
+0035    | OP_LIST             2
+0037    | OP_CALL             1
+0039    | OP_CLOSE_BLOCK_EXPR    1
+0041    | OP_CLOSE_BLOCK_EXPR    1
+0043    | OP_RETURN
+== main ==
+0000   14 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_GET_GLOBAL       2 'Crate'
+0006    | OP_CONSTANT         3 'contents'
+0008    | OP_CONSTANT         4 '0'
+0010    | OP_STRUCT_INIT      1
+0012    | OP_CALL             1
+0014    | OP_CALL             1
+0016    | OP_POP
+0017   15 OP_GET_GLOBAL       0 '@println'
+0019    | OP_GET_GLOBAL       1 'describe'
+0021    | OP_GET_GLOBAL       2 'Crate'
+0023    | OP_CONSTANT         3 'contents'
+0025    | OP_CONSTANT         5 '12'
+0027    | OP_STRUCT_INIT      1
+0029    | OP_CALL             1
+0031    | OP_CALL             1
+0033    | OP_POP
+0034   16 OP_NIL
+0035    | OP_RETURN

@@ -1,0 +1,9 @@
+match (reading) {
+  0 => "zero",
+  -1 => "minus one",
+  2.5 => "decimal",
+  "text" => "string",
+  true => "yes",
+  false => "no",
+  _ => "other",
+};

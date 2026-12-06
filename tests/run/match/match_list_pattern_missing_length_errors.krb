@@ -1,0 +1,11 @@
+// A list of exactly one item is left out
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing",
+        [first, second, ..] => first + second,
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+}

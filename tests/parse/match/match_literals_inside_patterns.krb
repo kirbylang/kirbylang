@@ -1,0 +1,7 @@
+match (parcel) {
+  ("US", -1) => 1,
+  (_, 0.5) => 2,
+  Parcel { fragile: true, kilos } => 3,
+  (true, (false, "x")) => 4,
+  _ => 5,
+};

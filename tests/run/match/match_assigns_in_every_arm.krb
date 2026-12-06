@@ -1,0 +1,12 @@
+// A variable assigned in every arm is ready after the match
+fun main(): unit {
+    var message: string;
+    let statusCode = 404;
+
+    match (statusCode) {
+        200 => message = "ok",
+        _ => message = "failed",
+    };
+
+    @println(message);
+}

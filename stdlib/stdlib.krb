@@ -9,7 +9,7 @@ trait Eq {
 trait Ord: Eq {
     fun cmp(self, other: Self): i64;
 }
-
+    
 trait Default {
     fun default(): Self;
 }

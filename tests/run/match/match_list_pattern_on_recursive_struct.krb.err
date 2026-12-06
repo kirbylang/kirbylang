@@ -1,0 +1,72 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Folder'
+0006    | OP_DEFINE_GLOBAL    2 'Folder'
+0008    | OP_GET_GLOBAL       2 'Folder'
+0010    3 OP_NIL
+0011    | OP_FIELD            3 'name' public mutable
+0015    4 OP_NIL
+0016    | OP_FIELD            4 'children' public mutable
+0020    5 OP_POP
+0021   15 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000    8 OP_GET_GLOBAL       0 'Folder'
+0002    | OP_CONSTANT         1 'name'
+0004    | OP_CONSTANT         2 'root'
+0006    | OP_CONSTANT         3 'children'
+0008    | OP_GET_GLOBAL       0 'Folder'
+0010    | OP_CONSTANT         1 'name'
+0012    | OP_CONSTANT         4 'docs'
+0014    | OP_CONSTANT         3 'children'
+0016    | OP_LIST             0
+0018    | OP_STRUCT_INIT      2
+0020    | OP_LIST             1
+0022    | OP_STRUCT_INIT      2
+0024   10 OP_GET_GLOBAL       5 '@println'
+0026    | OP_GET_LOCAL        1
+0028   11 OP_GET_LOCAL        3
+0030    | OP_GET_PROPERTY     3 'children'
+0032    | OP_TEST_LENGTH      0
+0034    | OP_JUMP_IF_FALSE   34 -> 61
+0037    | OP_POP
+0038    | OP_GET_LOCAL        3
+0040    | OP_GET_PROPERTY     1 'name'
+0042    | OP_GET_LOCAL        3
+0044    | OP_GET_PROPERTY     3 'children'
+0046    | OP_GET_GLOBAL       6 '@str_concat'
+0048    | OP_GET_LOCAL        4
+0050    | OP_CONSTANT         7 ' is empty'
+0052    | OP_LIST             2
+0054    | OP_CALL             1
+0056    | OP_CLOSE_BLOCK_EXPR    2
+0058    | OP_JUMP            58 -> 105
+0061    | OP_POP
+0062   12 OP_GET_LOCAL        3
+0064    | OP_GET_PROPERTY     3 'children'
+0066    | OP_TEST_MIN_LENGTH    1
+0068    | OP_JUMP_IF_FALSE   68 -> 103
+0071    | OP_POP
+0072    | OP_GET_LOCAL        3
+0074    | OP_GET_PROPERTY     1 'name'
+0076    | OP_GET_LOCAL        3
+0078    | OP_GET_PROPERTY     3 'children'
+0080    | OP_GET_LOCAL        5
+0082    | OP_GET_FIXED_INDEX    0
+0084    | OP_GET_GLOBAL       6 '@str_concat'
+0086    | OP_GET_LOCAL        4
+0088    | OP_CONSTANT         8 ' starts with '
+0090    | OP_GET_LOCAL        6
+0092    | OP_GET_PROPERTY     1 'name'
+0094    | OP_LIST             3
+0096    | OP_CALL             1
+0098    | OP_CLOSE_BLOCK_EXPR    3
+0100    | OP_JUMP           100 -> 105
+0103    | OP_POP
+0104   10 OP_NO_MATCH
+0105    | OP_CLOSE_BLOCK_EXPR    1
+0107    | OP_CALL             1
+0109    | OP_POP
+0110   14 OP_NIL
+0111    | OP_RETURN

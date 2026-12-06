@@ -60,14 +60,19 @@ typedef enum {
   OP_GET_VARIANT, // 49; an enum becomes one of its variants
   OP_VARIANT_NUMBER, // 50; pops a number and gives it to a variant
   // Sentinel
-  OP_TUPLE,          // 51; operand: item count
-  OP_GET_TUPLE_ITEM, // 52; operand: position
-  OP_CHECK_LENGTH, // 53; operand: length; pops a list or array, which must have
-                   // it
-  OP_GET_FIXED_INDEX,  // 54; operand: index. Like OP_GET_INDEX, with the index
-                       // in the instruction
-  OP_CHECK_MIN_LENGTH, // 55; operand: length; like OP_CHECK_LENGTH, but at
-                       // least that many items is enough
+  OP_TUPLE,             // 51; operand: item count
+  OP_GET_TUPLE_ITEM,    // 52; operand: position
+  OP_ASSERT_LENGTH,     // 53; operand: length; pops a list or array, which must
+                        // have it
+  OP_GET_FIXED_INDEX,   // 54; operand: index. Like OP_GET_INDEX, with the index
+                        // in the instruction
+  OP_ASSERT_MIN_LENGTH, // 55; operand: length; like OP_ASSERT_LENGTH, but at
+                        // least that many items is enough
+  OP_NO_MATCH,          // 56; a runtime error: no arm of a match fits the value
+  OP_TEST_LENGTH, // 57; operand: length; a list or array becomes whether it has
+                  // exactly that many items
+  OP_TEST_MIN_LENGTH, // 58; operand: length; like OP_TEST_LENGTH, but at least
+                      // that many items is enough
   OP_COUNT,
 } OpCode;
 

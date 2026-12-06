@@ -1,0 +1,18 @@
+// A variant that an earlier arm took, or that follows a catch-all, can never run
+enum Color {
+    Red,
+    Green,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Color::Red => "red",
+        Color::Red => "also red",
+        Color::Green => "green",
+        _ => "other",
+    };
+}
+
+fun main(): unit {
+    @println(name(Color::Red));
+}

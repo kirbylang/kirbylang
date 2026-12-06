@@ -1,0 +1,2 @@
+[line 6] Error: This pattern is a number, but the value it is matched against is a string.
+[line 7] Error: This pattern is a bool, but the value it is matched against is a string.

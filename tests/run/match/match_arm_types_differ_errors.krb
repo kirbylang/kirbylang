@@ -1,0 +1,9 @@
+// Every arm must produce the same type
+fun main(): unit {
+    let statusCode = 404;
+
+    let reply = match (statusCode) {
+        200 => "ok",
+        _ => 0,
+    };
+}

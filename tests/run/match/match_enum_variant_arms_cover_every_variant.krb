@@ -1,0 +1,20 @@
+// An arm for each variant covers an enum, so no '_' arm is needed
+enum Color {
+    Red,
+    Green,
+    Blue,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Color::Red => "red",
+        Color::Green => "green",
+        Color::Blue => "blue",
+    };
+}
+
+fun main(): unit {
+    @println(name(Color::Red));
+    @println(name(Color::Green));
+    @println(name(Color::Blue));
+}

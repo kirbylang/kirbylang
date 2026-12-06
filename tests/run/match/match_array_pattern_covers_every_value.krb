@@ -1,0 +1,10 @@
+// A pattern that takes every item of a fixed-size array fits it, so no '_' arm is needed
+fun main(): unit {
+    let position: [i64; 3] = [4, 5, 6];
+
+    let total = match (position) {
+        [x, y, z] => x + y + z,
+    };
+
+    @println(total);
+}

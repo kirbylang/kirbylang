@@ -1,0 +1,15 @@
+// A list pattern that ends with '..' fits a list with at least that many items
+fun describe(scores: [i64]): string {
+    return match (scores) {
+        [winner, runnerUp, ..] => $"winner {winner}, runner up {runnerUp}",
+        [winner] => $"only {winner}",
+        _ => "nobody played",
+    };
+}
+
+fun main(): unit {
+    @println(describe([90, 80]));
+    @println(describe([90, 80, 70, 60]));
+    @println(describe([90]));
+    @println(describe([]));
+}

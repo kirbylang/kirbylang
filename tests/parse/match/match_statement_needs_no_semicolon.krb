@@ -1,0 +1,4 @@
+match (status) {
+  _ => @println("ok"),
+}
+@println("done");

@@ -1,0 +1,12 @@
+// The first two arms already cover every list, so the catch-all can never run
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing",
+        [first, ..] => first,
+        _ => "unreachable",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+}

@@ -1,0 +1,13 @@
+// An arm that fails on a later item doesn't leave its earlier names behind
+fun describe(words: [string]): string {
+    return match (words) {
+        [first, "stop"] => $"{first} then stop",
+        [first, second] => $"{second} before {first}",
+        _ => "other",
+    };
+}
+
+fun main(): unit {
+    @println(describe(["go", "stop"]));
+    @println(describe(["go", "wait"]));
+}

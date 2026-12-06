@@ -1,0 +1,12 @@
+// A list is either empty or has a first item, so those two arms cover every list
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing",
+        [first, ..] => $"starts with {first}",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+    @println(describe(["build", "test"]));
+}

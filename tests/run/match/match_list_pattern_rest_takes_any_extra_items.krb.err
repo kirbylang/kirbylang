@@ -1,0 +1,84 @@
+== <script> ==
+0000    8 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   15 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   16 OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_TEST_MIN_LENGTH    2
+0006    | OP_JUMP_IF_FALSE    6 -> 45
+0009    | OP_POP
+0010    | OP_GET_LOCAL        2
+0012    | OP_GET_FIXED_INDEX    0
+0014    | OP_GET_LOCAL        2
+0016    | OP_GET_FIXED_INDEX    1
+0018    | OP_GET_GLOBAL       0 '@str_concat'
+0020    | OP_CONSTANT         1 'winner '
+0022    | OP_GET_GLOBAL       2 '@number_to_string'
+0024    | OP_GET_LOCAL        3
+0026    | OP_CALL             1
+0028    | OP_CONSTANT         3 ', runner up '
+0030    | OP_GET_GLOBAL       2 '@number_to_string'
+0032    | OP_GET_LOCAL        4
+0034    | OP_CALL             1
+0036    | OP_LIST             4
+0038    | OP_CALL             1
+0040    | OP_CLOSE_BLOCK_EXPR    2
+0042    | OP_JUMP            42 -> 80
+0045    | OP_POP
+0046    5 OP_GET_LOCAL        2
+0048    | OP_TEST_LENGTH      1
+0050    | OP_JUMP_IF_FALSE   50 -> 77
+0053    | OP_POP
+0054    | OP_GET_LOCAL        2
+0056    | OP_GET_FIXED_INDEX    0
+0058    | OP_GET_GLOBAL       0 '@str_concat'
+0060    | OP_CONSTANT         4 'only '
+0062    | OP_GET_GLOBAL       2 '@number_to_string'
+0064    | OP_GET_LOCAL        3
+0066    | OP_CALL             1
+0068    | OP_LIST             2
+0070    | OP_CALL             1
+0072    | OP_CLOSE_BLOCK_EXPR    1
+0074    | OP_JUMP            74 -> 80
+0077    | OP_POP
+0078    6 OP_CONSTANT         5 'nobody played'
+0080    | OP_CLOSE_BLOCK_EXPR    1
+0082    | OP_RETURN
+== main ==
+0000   11 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_CONSTANT         2 '90'
+0006    | OP_CONSTANT         3 '80'
+0008    | OP_LIST             2
+0010    | OP_CALL             1
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   12 OP_GET_GLOBAL       0 '@println'
+0017    | OP_GET_GLOBAL       1 'describe'
+0019    | OP_CONSTANT         2 '90'
+0021    | OP_CONSTANT         3 '80'
+0023    | OP_CONSTANT         4 '70'
+0025    | OP_CONSTANT         5 '60'
+0027    | OP_LIST             4
+0029    | OP_CALL             1
+0031    | OP_CALL             1
+0033    | OP_POP
+0034   13 OP_GET_GLOBAL       0 '@println'
+0036    | OP_GET_GLOBAL       1 'describe'
+0038    | OP_CONSTANT         2 '90'
+0040    | OP_LIST             1
+0042    | OP_CALL             1
+0044    | OP_CALL             1
+0046    | OP_POP
+0047   14 OP_GET_GLOBAL       0 '@println'
+0049    | OP_GET_GLOBAL       1 'describe'
+0051    | OP_LIST             0
+0053    | OP_CALL             1
+0055    | OP_CALL             1
+0057    | OP_POP
+0058   15 OP_NIL
+0059    | OP_RETURN

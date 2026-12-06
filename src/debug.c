@@ -199,12 +199,18 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return byteInstruction("OP_TUPLE", chunk, offset);
   case OP_GET_TUPLE_ITEM:
     return byteInstruction("OP_GET_TUPLE_ITEM", chunk, offset);
-  case OP_CHECK_LENGTH:
-    return byteInstruction("OP_CHECK_LENGTH", chunk, offset);
+  case OP_ASSERT_LENGTH:
+    return byteInstruction("OP_ASSERT_LENGTH", chunk, offset);
   case OP_GET_FIXED_INDEX:
     return byteInstruction("OP_GET_FIXED_INDEX", chunk, offset);
-  case OP_CHECK_MIN_LENGTH:
-    return byteInstruction("OP_CHECK_MIN_LENGTH", chunk, offset);
+  case OP_ASSERT_MIN_LENGTH:
+    return byteInstruction("OP_ASSERT_MIN_LENGTH", chunk, offset);
+  case OP_NO_MATCH:
+    return simpleInstruction("OP_NO_MATCH", offset);
+  case OP_TEST_LENGTH:
+    return byteInstruction("OP_TEST_LENGTH", chunk, offset);
+  case OP_TEST_MIN_LENGTH:
+    return byteInstruction("OP_TEST_MIN_LENGTH", chunk, offset);
   case OP_GET_INDEX:
     return simpleInstruction("OP_GET_INDEX", offset);
   case OP_SET_INDEX:

@@ -1,0 +1,11 @@
+// A match on a string needs a name or '_' arm to take every other value
+fun main(): unit {
+    let command = "pause";
+
+    let response = match (command) {
+        "start" => "starting",
+        "stop" => "stopping",
+    };
+
+    @println(response);
+}

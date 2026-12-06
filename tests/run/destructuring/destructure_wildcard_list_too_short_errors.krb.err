@@ -9,7 +9,7 @@
 0004    | OP_LIST             2
 0006    4 OP_GET_LOCAL        1
 0008    | OP_GET_LOCAL        2
-0010    | OP_CHECK_LENGTH     3
+0010    | OP_ASSERT_LENGTH    3
 0012    6 OP_GET_GLOBAL       2 '@println'
 0014    | OP_CONSTANT         3 'not reached'
 0016    | OP_CALL             1

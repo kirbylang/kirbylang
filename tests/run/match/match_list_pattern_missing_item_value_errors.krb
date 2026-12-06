@@ -1,0 +1,11 @@
+// Lists that start with false are left out
+fun describe(flags: [bool]): string {
+    return match (flags) {
+        [] => "no flags",
+        [true, ..] => "starts on",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+}

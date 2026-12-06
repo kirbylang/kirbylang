@@ -1,0 +1,16 @@
+// Only a call to @panic itself ends a path, not a function that panics
+fun fail(message: string): unit {
+    @panic(message);
+}
+
+fun priceOf(item: string): i64 {
+    if (item == "tea") {
+        return 3;
+    }
+
+    fail("no price");
+}
+
+fun main(): unit {
+    @println(priceOf("tea"));
+}

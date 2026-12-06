@@ -1,0 +1,17 @@
+// A match on an enum names the variant that no arm covers
+enum Color {
+    Red,
+    Green,
+    Blue,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Color::Red => "red",
+        Color::Green => "green",
+    };
+}
+
+fun main(): unit {
+    @println(name(Color::Blue));
+}

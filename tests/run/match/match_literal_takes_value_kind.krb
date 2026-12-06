@@ -1,0 +1,18 @@
+// A plain number in a pattern takes the number type of the matched value
+fun main(): unit {
+    let volume: u8 = 200;
+    let floor: i32 = 5;
+
+    let volumeName = match (volume) {
+        200 => "loud",
+        _ => "normal",
+    };
+
+    let floorName = match (floor) {
+        5 => "rooftop",
+        _ => "lobby",
+    };
+
+    @println(volumeName);
+    @println(floorName);
+}

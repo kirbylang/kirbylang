@@ -1,0 +1,11 @@
+// A match on a number needs a name or '_' arm to take every other value
+fun main(): unit {
+    let dayOfWeek = 6;
+
+    let activity = match (dayOfWeek) {
+        1 => "gym",
+        2 => "swimming",
+    };
+
+    @println(activity);
+}

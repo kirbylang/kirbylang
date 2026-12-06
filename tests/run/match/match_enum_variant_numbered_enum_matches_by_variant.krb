@@ -1,0 +1,17 @@
+// A variant pattern fits a variant of a numbered enum, not its number
+enum(u8) Level {
+    Low = 10,
+    High = 200,
+}
+
+fun describe(level: Level): string {
+    return match (level) {
+        Level::Low => "low",
+        Level::High => "high",
+    };
+}
+
+fun main(): unit {
+    @println(describe(Level::Low));
+    @println(describe(Level::High));
+}

@@ -1,0 +1,5 @@
+match (width) {
+  columns => match (height) {
+    rows => columns * rows,
+  },
+};

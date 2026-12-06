@@ -1,0 +1,10 @@
+// A match statement can take a tuple apart
+fun main(): unit {
+    let parcel = (3, 40);
+
+    match (parcel) {
+        (kilos, kilometres) => @println(kilos + kilometres),
+    }
+
+    @println("done");
+}

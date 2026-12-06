@@ -1,0 +1,18 @@
+// A float matches a literal arm when it equals the literal, as with ==
+fun describeTemperature(degrees: f64): string {
+    return match (degrees) {
+        0 => "freezing",
+        0.5 => "barely above freezing",
+        _ => "mild",
+    };
+}
+
+fun main(): unit {
+    let negativeZero = -0.0;
+    let sum = 0.25 + 0.25;
+
+    @println(describeTemperature(0));
+    @println(describeTemperature(negativeZero));
+    @println(describeTemperature(sum));
+    @println(describeTemperature(21.5));
+}

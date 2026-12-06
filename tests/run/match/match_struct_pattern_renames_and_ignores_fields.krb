@@ -1,0 +1,15 @@
+// A struct pattern can rename a field and ignore the ones it doesn't need
+struct Parcel {
+    pub kilos: i64;
+    pub fragile: bool;
+}
+
+fun main(): unit {
+    let parcel = Parcel { kilos: 3, fragile: true };
+
+    let weight = match (parcel) {
+        Parcel { kilos: heaviness, fragile: _ } => heaviness,
+    };
+
+    @println(weight);
+}

@@ -1,0 +1,1 @@
+(match color (arm (pattern-variant Color::Red) 1) (arm (pattern-variant Self::Green) 2) (arm (pattern-tuple (pattern-variant Color::Red) (pattern-literal true)) 3) (arm (pattern-struct Order (field speed (pattern-variant Speed::Express)) (field kilos kilos)) 4) (arm (pattern-array (pattern-variant Step::Pick) ..) 5) (arm _ 6))

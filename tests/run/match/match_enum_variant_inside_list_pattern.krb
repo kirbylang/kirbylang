@@ -1,0 +1,22 @@
+// A variant can be an item of a list pattern
+enum Step {
+    Pick,
+    Pack,
+    Ship,
+}
+
+fun describe(steps: [Step]): string {
+    return match (steps) {
+        [] => "no steps",
+        [Step::Pick, ..] => "starts with picking",
+        [Step::Pack, Step::Ship] => "pack then ship",
+        _ => "something else",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+    @println(describe([Step::Pick, Step::Ship]));
+    @println(describe([Step::Pack, Step::Ship]));
+    @println(describe([Step::Ship]));
+}

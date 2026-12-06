@@ -75,6 +75,7 @@ set(KIRBY_SOURCES
     src/definite_assignment.c
     src/gc.c
     src/loader.c
+    src/match_check.c
     src/native.c
     src/native_signatures.c
     src/number_kind.c
@@ -664,6 +665,23 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-definite-assignment-unit-test
         COMMAND kirby-definite-assignment-unit-test
+    )
+
+    add_executable(kirby-match-check-unit-test
+        unit/match_check.c
+    )
+
+    target_link_libraries(kirby-match-check-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-match-check-unit-test)
+    enable_coverage(kirby-match-check-unit-test)
+
+    add_test(
+        NAME kirby-match-check-unit-test
+        COMMAND kirby-match-check-unit-test
     )
 
     add_executable(kirby-stringset-unit-test

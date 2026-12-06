@@ -1,0 +1,47 @@
+== <script> ==
+0000   18 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   19 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 '2'
+0002    5 OP_GET_LOCAL        1
+0004    6 OP_GET_LOCAL        2
+0006    | OP_CONSTANT         1 '1'
+0008    | OP_EQUAL
+0009    | OP_JUMP_IF_FALSE    9 -> 18
+0012    | OP_POP
+0013    | OP_CONSTANT         2 '120'
+0015    | OP_JUMP            15 -> 36
+0018    | OP_POP
+0019    7 OP_GET_LOCAL        2
+0021    | OP_CONSTANT         0 '2'
+0023    | OP_EQUAL
+0024    | OP_JUMP_IF_FALSE   24 -> 33
+0027    | OP_POP
+0028    | OP_CONSTANT         3 '200'
+0030    | OP_JUMP            30 -> 36
+0033    | OP_POP
+0034    8 OP_CONSTANT         4 '0'
+0036    | OP_CLOSE_BLOCK_EXPR    1
+0038   11 OP_GET_LOCAL        1
+0040   12 OP_GET_LOCAL        3
+0042    | OP_CONSTANT         1 '1'
+0044    | OP_EQUAL
+0045    | OP_JUMP_IF_FALSE   45 -> 54
+0048    | OP_POP
+0049    | OP_GET_LOCAL        2
+0051    | OP_JUMP            51 -> 57
+0054    | OP_POP
+0055   13 OP_CONSTANT         5 '50'
+0057    | OP_CLOSE_BLOCK_EXPR    1
+0059   16 OP_GET_GLOBAL       6 '@println'
+0061    | OP_GET_LOCAL        2
+0063    | OP_CALL             1
+0065    | OP_POP
+0066   17 OP_GET_GLOBAL       6 '@println'
+0068    | OP_GET_LOCAL        3
+0070    | OP_CALL             1
+0072    | OP_POP
+0073   18 OP_NIL
+0074    | OP_RETURN

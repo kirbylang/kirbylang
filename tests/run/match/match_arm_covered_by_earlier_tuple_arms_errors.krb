@@ -1,0 +1,12 @@
+// An arm is useless when earlier arms together cover every value it fits
+fun describeOrder(isPaid: bool, isShipped: bool): string {
+    return match ((isPaid, isShipped)) {
+        (true, _) => "paid",
+        (false, _) => "unpaid",
+        (true, true) => "paid and shipped",
+    };
+}
+
+fun main(): unit {
+    @println(describeOrder(true, true));
+}

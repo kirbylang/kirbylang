@@ -1,0 +1,14 @@
+// Arrays of known length are checked item by item, as tuples are
+fun describe(doors: [bool; 2]): string {
+    return match (doors) {
+        [true, _] => "front door open",
+        [false, true] => "only back door open",
+        [false, false] => "all closed",
+    };
+}
+
+fun main(): unit {
+    @println(describe([true, false]));
+    @println(describe([false, true]));
+    @println(describe([false, false]));
+}

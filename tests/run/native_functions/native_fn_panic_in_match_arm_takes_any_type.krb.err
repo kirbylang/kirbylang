@@ -1,0 +1,47 @@
+== <script> ==
+0000    8 OP_CLOSURE          1 <fn grams>
+0002    | OP_DEFINE_GLOBAL    0 'grams'
+0004   13 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   14 OP_NIL
+0009    | OP_RETURN
+== grams ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_CONSTANT         0 '0'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 20
+0010    | OP_POP
+0011    | OP_GET_GLOBAL       1 '@panic'
+0013    | OP_CONSTANT         2 'nothing to weigh'
+0015    | OP_CALL             1
+0017    | OP_JUMP            17 -> 41
+0020    | OP_POP
+0021    5 OP_GET_LOCAL        2
+0023    | OP_CONSTANT         3 '1'
+0025    | OP_EQUAL
+0026    | OP_JUMP_IF_FALSE   26 -> 35
+0029    | OP_POP
+0030    | OP_CONSTANT         4 '250'
+0032    | OP_JUMP            32 -> 41
+0035    | OP_POP
+0036    6 OP_CONSTANT         4 '250'
+0038    | OP_GET_LOCAL        1
+0040    | OP_MULTIPLY
+0041    | OP_CLOSE_BLOCK_EXPR    1
+0043    | OP_RETURN
+== main ==
+0000   11 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'grams'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   12 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'grams'
+0015    | OP_CONSTANT         3 '3'
+0017    | OP_CALL             1
+0019    | OP_CALL             1
+0021    | OP_POP
+0022   13 OP_NIL
+0023    | OP_RETURN

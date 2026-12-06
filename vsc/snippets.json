@@ -907,5 +907,15 @@
       "@arr_to_list(${1:array})$0"
     ],
     "description": "Copies an array to a new list, which can grow and shrink"
+  },
+  "Match expression": {
+    "prefix": "match",
+    "body": [
+      "match (${1:value}) {",
+      "\t${2:pattern} => ${3:result},",
+      "\t_ => ${4:fallback},",
+      "}$0"
+    ],
+    "description": "Create a match that runs the first arm whose pattern fits the value"
   }
 }

@@ -1,0 +1,9 @@
+// A tuple pattern of names fits every value, so an arm after it can never run
+fun main(): unit {
+    let parcel = (3, 40);
+
+    let price = match (parcel) {
+        (kilos, kilometres) => kilos * kilometres,
+        other => 0,
+    };
+}

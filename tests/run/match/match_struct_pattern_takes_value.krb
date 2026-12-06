@@ -1,0 +1,15 @@
+// A struct pattern in an arm names the fields it needs
+struct Parcel {
+    pub kilos: i64;
+    pub fragile: bool;
+}
+
+fun main(): unit {
+    let parcel = Parcel { kilos: 3, fragile: true };
+
+    let fee = match (parcel) {
+        Parcel { kilos, fragile } => if (fragile) { kilos * 2 } else { kilos },
+    };
+
+    @println(fee);
+}

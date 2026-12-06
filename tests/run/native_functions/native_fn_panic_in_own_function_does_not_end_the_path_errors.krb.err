@@ -1,0 +1,1 @@
+[line 6] Error at 'priceOf': 'priceOf' must return i64 on every path.

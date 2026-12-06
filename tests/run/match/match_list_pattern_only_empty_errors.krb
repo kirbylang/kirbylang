@@ -1,0 +1,10 @@
+// Only the empty list is handled, so any list with items is left out
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+}

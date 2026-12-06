@@ -1,0 +1,9 @@
+// A list or array pattern needs a list or an array to match against
+fun main(): unit {
+    let count = 3;
+
+    let label = match (count) {
+        [first, second] => "pair",
+        _ => "other",
+    };
+}

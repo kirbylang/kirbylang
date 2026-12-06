@@ -1,0 +1,60 @@
+== <script> ==
+0000    8 OP_CLOSURE          1 <fn describeTemperature>
+0002    | OP_DEFINE_GLOBAL    0 'describeTemperature'
+0004   18 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   19 OP_NIL
+0009    | OP_RETURN
+== describeTemperature ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_CONSTANT         0 '0'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 16
+0010    | OP_POP
+0011    | OP_CONSTANT         1 'freezing'
+0013    | OP_JUMP            13 -> 34
+0016    | OP_POP
+0017    5 OP_GET_LOCAL        2
+0019    | OP_CONSTANT         2 '0.5'
+0021    | OP_EQUAL
+0022    | OP_JUMP_IF_FALSE   22 -> 31
+0025    | OP_POP
+0026    | OP_CONSTANT         3 'barely above freezing'
+0028    | OP_JUMP            28 -> 34
+0031    | OP_POP
+0032    6 OP_CONSTANT         4 'mild'
+0034    | OP_CLOSE_BLOCK_EXPR    1
+0036    | OP_RETURN
+== main ==
+0000   11 OP_CONSTANT         0 '0'
+0002    | OP_NEGATE
+0003   12 OP_CONSTANT         1 '0.25'
+0005    | OP_CONSTANT         1 '0.25'
+0007    | OP_ADD
+0008   14 OP_GET_GLOBAL       2 '@println'
+0010    | OP_GET_GLOBAL       3 'describeTemperature'
+0012    | OP_CONSTANT         0 '0'
+0014    | OP_CALL             1
+0016    | OP_CALL             1
+0018    | OP_POP
+0019   15 OP_GET_GLOBAL       2 '@println'
+0021    | OP_GET_GLOBAL       3 'describeTemperature'
+0023    | OP_GET_LOCAL        1
+0025    | OP_CALL             1
+0027    | OP_CALL             1
+0029    | OP_POP
+0030   16 OP_GET_GLOBAL       2 '@println'
+0032    | OP_GET_GLOBAL       3 'describeTemperature'
+0034    | OP_GET_LOCAL        2
+0036    | OP_CALL             1
+0038    | OP_CALL             1
+0040    | OP_POP
+0041   17 OP_GET_GLOBAL       2 '@println'
+0043    | OP_GET_GLOBAL       3 'describeTemperature'
+0045    | OP_CONSTANT         4 '21.5'
+0047    | OP_CALL             1
+0049    | OP_CALL             1
+0051    | OP_POP
+0052   18 OP_NIL
+0053    | OP_RETURN

@@ -1,0 +1,1 @@
+(match reading (arm (pattern-literal 0) "zero") (arm (pattern-literal (- 1)) "minus one") (arm (pattern-literal 2.5) "decimal") (arm (pattern-literal "text") "string") (arm (pattern-literal true) "yes") (arm (pattern-literal false) "no") (arm _ "other"))

@@ -1,0 +1,36 @@
+// A variant can be a part of a tuple or struct pattern, next to other literals
+enum Speed {
+    Standard,
+    Express,
+}
+
+struct Order {
+    pub speed: Speed;
+    pub kilos: i64;
+}
+
+fun fee(order: Order): i64 {
+    return match (order) {
+        Order { speed: Speed::Express, kilos: 0 } => 5,
+        Order { speed: Speed::Express, kilos } => 5 + kilos * 3,
+        Order { speed: Speed::Standard, kilos } => kilos,
+    };
+}
+
+fun label(speed: Speed, insured: bool): string {
+    return match ((speed, insured)) {
+        (Speed::Express, true) => "express and insured",
+        (Speed::Express, false) => "express",
+        (_, true) => "insured",
+        (_, false) => "plain",
+    };
+}
+
+fun main(): unit {
+    @println(fee(Order { speed: Speed::Express, kilos: 0 }));
+    @println(fee(Order { speed: Speed::Express, kilos: 4 }));
+    @println(fee(Order { speed: Speed::Standard, kilos: 4 }));
+    @println(label(Speed::Express, true));
+    @println(label(Speed::Standard, true));
+    @println(label(Speed::Standard, false));
+}

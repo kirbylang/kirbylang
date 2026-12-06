@@ -45,6 +45,9 @@ typedef struct {
   // Set while reading the parameters after `impl`, where a `;` means the array
   // target was written without them
   bool inImplParams;
+  // Set while reading the pattern of a match arm, where a part of a pattern may
+  // be a literal
+  bool inArmPattern;
 } Parser;
 
 typedef enum {
@@ -87,6 +90,7 @@ static AstNode *blockExpr(Parser *p, bool canAssign);
 static BlockNode parseBlock(Parser *p);
 static AstNode *lambda(Parser *p, bool canAssign);
 static AstNode *ifExpr(Parser *p, bool canAssign);
+static AstNode *matchExpr(Parser *p, bool canAssign);
 static AstNode *nullish_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *cast_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *struct_(Parser *p, AstNode *left, bool canAssign);
@@ -998,6 +1002,7 @@ static ParseRule rules[] = {
     [TOKEN_IMPL] = {NULL, NULL, PREC_NONE},
     [TOKEN_ELSE] = {NULL, NULL, PREC_NONE},
     [TOKEN_ENUM] = {NULL, NULL, PREC_NONE},
+    [TOKEN_MATCH] = {matchExpr, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_FOR] = {NULL, NULL, PREC_NONE},
     [TOKEN_FUN] = {lambda, NULL, PREC_NONE},
@@ -1033,11 +1038,13 @@ static bool isExpressionStart(Parser *p) {
   return get_rule(p->current.type)->prefix != NULL;
 }
 
-// Parses an expression at the start of a statement. An `if` or block ends the
-// statement, so a following '{' or '(' starts a new one.
+// Parses an expression at the start of a statement. An `if`, `match` or block
+// ends the statement, so a following '{' or '(' starts a new one.
 static AstNode *statementExpression(Parser *p) {
   if (match(p, TOKEN_IF))
     return ifExpr(p, false);
+  if (match(p, TOKEN_MATCH))
+    return matchExpr(p, false);
   if (match(p, TOKEN_LEFT_BRACE))
     return blockExpr(p, false);
   return expression(p);
@@ -1126,8 +1133,8 @@ static AstNode *continueStatement(Parser *p) {
 }
 
 // Ends an expression used as a statement. A block-like expression, or one whose
-// last token is the ';' of a branch statement, is already terminated. An `if`
-// or block keeps its own node so its value is discarded.
+// last token is the ';' of a branch statement, is already terminated. An `if`,
+// `match` or block keeps its own node so its value is discarded.
 static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
   TokenType last = p->previous.type;
 
@@ -1137,7 +1144,8 @@ static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
     parse_error(p, "Expect ';' after expression.");
   }
 
-  if (expr != NULL && (expr->kind == NODE_IF || expr->kind == NODE_BLOCK))
+  if (expr != NULL && (expr->kind == NODE_IF || expr->kind == NODE_MATCH ||
+                       expr->kind == NODE_BLOCK))
     return expr;
 
   AstNode *node = astAlloc(NODE_EXPR_STMT, line);
@@ -1521,7 +1529,56 @@ static AstNode *arrayPattern(Parser *p, int line) {
   return node;
 }
 
+// A number (that may start with `-`), a plain string, `true` or
+// `false`.
+static AstNode *literalPattern(Parser *p) {
+  int line = p->current.line;
+  AstNode *value = parse_precedence(p, PREC_UNARY);
+
+  bool isLiteral =
+      value != NULL &&
+      ((value->kind == NODE_LITERAL && value->as.literal.kind != LITERAL_NIL) ||
+       (value->kind == NODE_UNARY && value->as.unary.op.type == TOKEN_MINUS &&
+        value->as.unary.operand->kind == NODE_LITERAL &&
+        value->as.unary.operand->as.literal.kind == LITERAL_NUMBER));
+
+  if (!isLiteral) {
+    parse_error(p, "Expect a number, string or bool literal in a pattern.");
+    return NULL;
+  }
+
+  AstNode *node = astAlloc(NODE_PATTERN_LITERAL, line);
+  node->as.patternLiteral.value = value;
+  return node;
+}
+
+static bool atLiteralPattern(Parser *p) {
+  return check(p, TOKEN_NUMBER) || check(p, TOKEN_NUMBER_SUFFIXED) ||
+         check(p, TOKEN_STRING) || check(p, TOKEN_TRUE) ||
+         check(p, TOKEN_FALSE) || check(p, TOKEN_MINUS);
+}
+
+// The rest of a variant pattern, after its enum name and `::`
+static AstNode *variantPattern(Parser *p, Token owner) {
+  if (!p->inArmPattern)
+    parse_error(p, "A variant pattern can only be an arm of a match.");
+
+  consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
+  Token name = p->previous;
+
+  AstNode *variant = astAlloc(NODE_VARIANT, name.line);
+  variant->as.variant.owner = owner;
+  variant->as.variant.name = name;
+
+  AstNode *node = astAlloc(NODE_PATTERN_VARIANT, owner.line);
+  node->as.patternVariant.variant = variant;
+  return node;
+}
+
 static AstNode *pattern(Parser *p) {
+  if (p->inArmPattern && atLiteralPattern(p))
+    return literalPattern(p);
+
   if (match(p, TOKEN_LEFT_PAREN))
     return tuplePattern(p, p->previous.line);
 
@@ -1530,6 +1587,9 @@ static AstNode *pattern(Parser *p) {
 
   consumeDeclarationIdentifier(p, "Expect a pattern.");
   Token name = p->previous;
+
+  if (match(p, TOKEN_COLON_COLON))
+    return variantPattern(p, name);
 
   if (match(p, TOKEN_LEFT_BRACE))
     return structPattern(p, name);
@@ -1540,6 +1600,78 @@ static AstNode *pattern(Parser *p) {
 
   AstNode *node = astAlloc(NODE_PATTERN_NAME, name.line);
   node->as.patternName.name = name;
+  return node;
+}
+
+// The pattern of a match arm. A literal or a variant may be the whole pattern
+// or a part of one, which a `let` doesn't take.
+static AstNode *matchArmPattern(Parser *p) {
+  bool previous = p->inArmPattern;
+
+  p->inArmPattern = true;
+  AstNode *result = pattern(p);
+  p->inArmPattern = previous;
+
+  return result;
+}
+
+// `match (value) { pattern => body, ... }`. An arm ends with a comma. The comma
+// may be left out after the last arm, after a body that ends with a `}`, such
+// as a block, and after a `return`, `break`, `continue`, `while` or `for`.
+static AstNode *matchExpr(Parser *p, bool canAssign) {
+  (void)canAssign;
+
+  Token keyword = p->previous;
+
+  consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'match'.");
+  AstNode *value = expression(p);
+  consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after match value.");
+  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before match arms.");
+
+  int capacity = 4, count = 0;
+  MatchArmNode *arms = (MatchArmNode *)malloc(capacity * sizeof(MatchArmNode));
+
+  if (check(p, TOKEN_RIGHT_BRACE))
+    error_at_current(p, "A match needs at least one arm.");
+
+  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+    AstNode *armPattern = matchArmPattern(p);
+    consume(p, TOKEN_FAT_ARROW, "Expect '=>' after match pattern.");
+    AstNode *body = ifBranch(p);
+
+    if (count == capacity) {
+      capacity *= 2;
+      arms = (MatchArmNode *)realloc(arms, capacity * sizeof(MatchArmNode));
+    }
+    arms[count].pattern = armPattern;
+    arms[count].body = body;
+    count++;
+
+    bool endsItself = body != NULL &&
+                      (body->kind == NODE_RETURN || body->kind == NODE_BREAK ||
+                       body->kind == NODE_CONTINUE ||
+                       body->kind == NODE_WHILE || body->kind == NODE_FOR ||
+                       (p->previous.type == TOKEN_RIGHT_BRACE &&
+                        (body->kind == NODE_BLOCK || body->kind == NODE_IF ||
+                         body->kind == NODE_MATCH)));
+
+    if (!match(p, TOKEN_COMMA) && !endsItself && !check(p, TOKEN_RIGHT_BRACE))
+      error_at_current(p, "Expect ',' after match arm.");
+  }
+
+  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after match arms.");
+
+  AstNode *node = astAlloc(NODE_MATCH, keyword.line);
+  node->as.match_.keyword = keyword;
+  node->as.match_.value = value;
+  node->as.match_.armCount = count;
+  node->as.match_.arms = (MatchArmNode *)astAllocRaw((count > 0 ? count : 1) *
+                                                     sizeof(MatchArmNode));
+  if (count > 0)
+    memcpy(node->as.match_.arms, arms, count * sizeof(MatchArmNode));
+
+  free(arms);
+
   return node;
 }
 
@@ -1582,6 +1714,9 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
 
   if (match(p, TOKEN_LEFT_BRACE))
     return patternDeclaration(p, isMutable, structPattern(p, name));
+
+  if (match(p, TOKEN_COLON_COLON))
+    return patternDeclaration(p, isMutable, variantPattern(p, name));
 
   AstNode *declaredType = NULL;
   if (match(p, TOKEN_COLON)) {
@@ -2506,6 +2641,7 @@ static void initParser(Parser *parser, TokenStream *tokens) {
   parser->blockDepth = 0;
   parser->isStdlib = false;
   parser->inImplParams = false;
+  parser->inArmPattern = false;
   advance(parser);
 }
 

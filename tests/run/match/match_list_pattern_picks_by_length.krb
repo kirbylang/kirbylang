@@ -1,0 +1,16 @@
+// A list pattern fits a list with exactly that many items, and the first arm that fits runs
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing to do",
+        [command] => $"run {command}",
+        [command, target] => $"run {command} on {target}",
+        _ => "too many words",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+    @println(describe(["build"]));
+    @println(describe(["deploy", "staging"]));
+    @println(describe(["deploy", "staging", "now"]));
+}

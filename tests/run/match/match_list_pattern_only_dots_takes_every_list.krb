@@ -1,0 +1,13 @@
+// A list pattern of only '..' fits every list, so it needs no '_' arm
+fun describe(scores: [i64]): string {
+    return match (scores) {
+        [first] => $"one score {first}",
+        [..] => "some other number of scores",
+    };
+}
+
+fun main(): unit {
+    @println(describe([5]));
+    @println(describe([5, 6]));
+    @println(describe([]));
+}

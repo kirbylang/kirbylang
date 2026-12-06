@@ -1,0 +1,13 @@
+// A variable assigned in one branch is assigned after the if when the other branch panics
+fun main(): unit {
+    let ready = true;
+    var label: string;
+
+    if (ready) {
+        label = "go";
+    } else {
+        @panic("not ready");
+    }
+
+    @println(label);
+}

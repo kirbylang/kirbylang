@@ -20,7 +20,7 @@
 0014    | OP_GET_LOCAL        1
 0016    | OP_GET_PROPERTY     1 'items'
 0018    | OP_GET_LOCAL        2
-0020    | OP_CHECK_LENGTH     2
+0020    | OP_ASSERT_LENGTH    2
 0022    | OP_GET_LOCAL        2
 0024    | OP_GET_FIXED_INDEX    0
 0026    | OP_GET_LOCAL        2

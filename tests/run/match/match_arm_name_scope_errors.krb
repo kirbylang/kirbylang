@@ -1,0 +1,11 @@
+// A name from an arm can't be used after the match
+fun main(): unit {
+    let itemsLeft = 3;
+
+    let reorderLevel = match (itemsLeft) {
+        0 => 10,
+        remaining => remaining * 2,
+    };
+
+    @println(remaining);
+}

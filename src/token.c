@@ -70,6 +70,8 @@ const char *tokenTypeToString(TokenType type) {
     return "TOKEN_CONST";
   case TOKEN_ENUM:
     return "TOKEN_ENUM";
+  case TOKEN_MATCH:
+    return "TOKEN_MATCH";
   case TOKEN_INTERP_STRING:
     return "TOKEN_INTERP_STRING";
   case TOKEN_INTERP_START:

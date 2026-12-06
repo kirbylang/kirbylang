@@ -1,0 +1,14 @@
+// A struct that holds a list of itself can still be matched
+struct Folder {
+    pub var name: string;
+    pub var children: [Folder];
+}
+
+fun main(): unit {
+    let root = Folder { name: "root", children: [Folder { name: "docs", children: [] }] };
+
+    @println(match (root) {
+        Folder { name, children: [] } => $"{name} is empty",
+        Folder { name, children: [first, ..] } => $"{name} starts with {first.name}",
+    });
+}

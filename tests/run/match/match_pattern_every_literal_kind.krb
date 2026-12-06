@@ -1,0 +1,14 @@
+// A pattern can hold a bool, a negative number, a float and a string
+fun describe(reading: (bool, i64, f64, string)): string {
+    return match (reading) {
+        (true, -1, 0.5, "ok") => "all four fit",
+        (false, _, _, _) => "off",
+        _ => "something else",
+    };
+}
+
+fun main(): unit {
+    @println(describe((true, -1, 0.5, "ok")));
+    @println(describe((true, -1, 0.5, "late")));
+    @println(describe((false, 7, 1.5, "ok")));
+}

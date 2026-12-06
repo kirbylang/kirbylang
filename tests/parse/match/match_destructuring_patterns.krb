@@ -1,0 +1,6 @@
+match (shape) {
+  Point { column, row: line } => column + line,
+  [first, ..] => first,
+  (left, _) => left,
+  other => other,
+};

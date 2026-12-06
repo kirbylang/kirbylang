@@ -1,0 +1,4 @@
+match (position) {
+  (column, row) => column + row,
+  _ => 0,
+};

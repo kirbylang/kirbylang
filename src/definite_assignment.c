@@ -80,6 +80,8 @@ static bool daaCheckAssignmentBlock(DaaSet *daa, BlockNode *block) {
 
   if (block->value != NULL) {
     daaCheckAssignmentExpr(daa, block->value);
+
+    return typchkIsPanicCall(block->value);
   }
 
   return false;
@@ -199,6 +201,7 @@ static void daaCheckAssignmentExpr(DaaSet *daa, AstNode *node) {
     break;
   }
   case NODE_IF:
+  case NODE_MATCH:
   case NODE_BLOCK:
     daaCheckAssignmentStmt(daa, node);
     break;
@@ -216,7 +219,7 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
   switch (node->kind) {
   case NODE_EXPR_STMT:
     daaCheckAssignmentExpr(daa, node->as.exprStmt.expr);
-    return false;
+    return typchkIsPanicCall(node);
 
   case NODE_VAR_DECL: {
     VarDeclNode *varDecl = &node->as.varDecl;
@@ -320,6 +323,39 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
     return false;
   }
 
+  case NODE_MATCH: {
+    MatchNode *match_ = &node->as.match_;
+    daaCheckAssignmentExpr(daa, match_->value);
+
+    // The arms that continue past the match each start from the same state.
+    // What is unassigned after the match is what is unassigned after any of
+    // them.
+    DaaSet merged;
+    daaSetInit(&merged);
+    bool anyContinues = false;
+
+    for (int i = 0; i < match_->armCount; i++) {
+      DaaSet armDaa = daaSetClone(daa);
+
+      if (!daaCheckAssignmentStmt(&armDaa, match_->arms[i].body)) {
+        daaSetUnionInto(&merged, &armDaa);
+        anyContinues = true;
+      }
+
+      daaSetFree(&armDaa);
+    }
+
+    if (!anyContinues) {
+      daaSetFree(&merged);
+      return true;
+    }
+
+    daaSetFree(daa);
+    *daa = merged;
+
+    return false;
+  }
+
   case NODE_BLOCK:
     return daaCheckAssignmentBlock(daa, &node->as.block);
 
@@ -328,7 +364,7 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
 
   default:
     daaCheckAssignmentExpr(daa, node);
-    return false;
+    return typchkIsPanicCall(node);
   }
 }
 

@@ -1,0 +1,3 @@
+[line 7] Error: This pattern is a string, but the value it is matched against is an i64.
+[line 8] Error: This pattern is a bool, but the value it is matched against is an i64.
+[line 13] Error: This pattern is a number, but the value it is matched against is a string.

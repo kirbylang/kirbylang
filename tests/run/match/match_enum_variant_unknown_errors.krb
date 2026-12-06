@@ -1,0 +1,22 @@
+// A variant pattern must name an enum that exists and one of its variants
+enum Color {
+    Red,
+    Green,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Color::Purple => "purple",
+        Hue::Red => "red",
+        Parcel::Red => "parcel",
+        _ => "other",
+    };
+}
+
+struct Parcel {
+    pub kilos: i64;
+}
+
+fun main(): unit {
+    @println(name(Color::Red));
+}
