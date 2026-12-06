@@ -180,6 +180,8 @@ impl Source for Exhausted {
 
 The parameters still have to match. The other way round is an error: a trait method that returns `never` can't be implemented by a method that returns `i64`.
 
+An operator with a `never` operand never runs, because the program stops at the call. The other operand is still checked, so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so `let label: string = 1 + fail("no total");` compiles. A comparison, such as `fail("x") < 2`, is still a `bool`.
+
 A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`
 
 A call to a function or method that returns `never` ends the path it is on, so no value is needed after it:

@@ -1,0 +1,24 @@
+// Arithmetic with an operand that never finishes is never too, so it fits wherever a type is expected
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun label_of_sum(): string {
+    return 1 + fail("no total");
+}
+
+fun label_of_other_sum(): string {
+    return fail("no total") + 1;
+}
+
+fun label_of_difference(): string {
+    return fail("no total") - fail("no total");
+}
+
+fun label_of_negation(): string {
+    return -fail("no total");
+}
+
+fun main(): unit {
+    @println("declared");
+}

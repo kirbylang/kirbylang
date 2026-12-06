@@ -40,6 +40,12 @@ type, because a call to it never gives back a value of the wrong type. The
 parameters have to match, and the reverse is an error: a trait method that
 returns `never` can't be implemented by a method that returns `i64`.
 
+An operator with a `never` operand never runs, because the program stops at the
+operand. The other operand is still checked as if the `never` one had its type,
+so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so
+`1 + fail("x")` fits wherever any type is expected. A comparison with a `never`
+operand is still a `bool`.
+
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
 

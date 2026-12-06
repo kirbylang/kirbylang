@@ -2177,6 +2177,10 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
   if (operandType == NULL)
     return NULL;
 
+  // Negating something that never finishes never finishes
+  if (operandType->kind == TYPE_NEVER)
+    return operandType;
+
   if (typchkIsTraitOperand(operandType)) {
     u->traitDispatch = operatorTraitFor(u->op.type, /*isUnary=*/true);
     return typchkRequireOperatorTrait(env, operandType, u->traitDispatch,
@@ -2290,13 +2294,10 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
   return comparison;
 }
 
-static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
+// Checks the operands of a binary operator whose types are known
+static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
+                                       Type *leftType, Type *rightType) {
   BinaryNode *b = &node->as.binary;
-  Type *leftType = typchkInfer(env, b->left);
-  Type *rightType = typchkInfer(env, b->right);
-
-  if (leftType == NULL || rightType == NULL)
-    return NULL;
 
   if (!typchkPairNumberType(env, b->left, &leftType, rightType) ||
       !typchkPairNumberType(env, b->right, &rightType, leftType))
@@ -2412,6 +2413,37 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
     typchkErrorAtToken(&b->op, "Internal: unhandled binary operator.");
     return NULL;
   }
+}
+
+// An operand that never finishes means the operator never runs. The other
+// operand's type stands in for it, so that operand is still checked. The
+// result of arithmetic is never, and a comparison is still a bool.
+static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
+  BinaryNode *b = &node->as.binary;
+  Type *leftType = typchkInfer(env, b->left);
+  Type *rightType = typchkInfer(env, b->right);
+
+  if (leftType == NULL || rightType == NULL)
+    return NULL;
+
+  bool isArithmetic = typchkIsArithmeticOperator(b->op.type);
+  bool leftNever = leftType->kind == TYPE_NEVER;
+  bool rightNever = rightType->kind == TYPE_NEVER;
+
+  if (leftNever && rightNever)
+    return isArithmetic ? typeNever() : typeBool();
+
+  if (leftNever)
+    leftType = rightType;
+  else if (rightNever)
+    rightType = leftType;
+
+  Type *result = typchkCheckBinaryOperands(env, node, leftType, rightType);
+
+  if (result != NULL && isArithmetic && (leftNever || rightNever))
+    return typeNever();
+
+  return result;
 }
 
 static bool typchkEnumNumberFits(EnumNumber value, NumberKind kind) {
