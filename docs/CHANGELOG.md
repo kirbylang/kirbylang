@@ -95,6 +95,14 @@
   - New opcodes: `OP_VARIANT`, `OP_GET_VARIANT` and `OP_VARIANT_NUMBER`
 - Enum variants can have numbers, such as `enum(u16) Status { Ok = 200, Created }`
   - A variant can be cast to a whole number type that holds every variant's number. Any other cast of an enum is a compile error
+- A variant can be declared with values: `Circle(f64)` holds positional values and `Rect { width: f64, height: f64 }` holds named ones. Both take a trailing comma and need at least one value, and a variant holds at most 255
+  - An enum with values can't have numbers: `Enums with values can't have explicit numbers.`
+  - Build a variant by calling it, `Shape::Circle(2.0)`, or by naming every value, `Shape::Rect { width: 3.0, height: 4.0 }`. Named values can be written in any order and are worked out in the order written
+  - A variant that holds values can't be used without them, so `let make = Shape::Circle;` is an error
+  - An enum with values doesn't get `==` on its own. It needs an `impl Eq`, like a struct
+  - Reading these values is not possible yet
+  - New opcode `OP_NEW_VARIANT`. `StructInitNode` has a new field `variant`, and `StructInitFieldNode` has `position`
+  - `EnumVariantNode` has the new fields `valueCount`, `isNamed`, `valueNames` and `valueTypes`, and `parse` prints them as `(values f64)` and `(named width f64 height f64)`
 - The error for a declaration inside a block now names `enum` too
 - **Breaking**: remove `@instanceOf`
 - **Breaking**: a trait or type alias can't be named like a built-in type. It was accepted and then ignored

@@ -870,7 +870,9 @@ static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
 static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
   (void)canAssign;
 
-  bool isStructName = name != NULL && name->kind == NODE_VARIABLE;
+  bool isVariant = name != NULL && name->kind == NODE_VARIANT;
+  bool isStructName =
+      name != NULL && (name->kind == NODE_VARIABLE || isVariant);
 
   if (!isStructName) {
     parse_error(p, "Only a struct name can be initialized with '{'.");
@@ -915,6 +917,7 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
       if (fieldCount < 255) {
         fieldBuf[fieldCount].name = fieldName;
         fieldBuf[fieldCount].value = value;
+        fieldBuf[fieldCount].position = fieldCount;
         fieldCount++;
       }
     } while (match(p, TOKEN_COMMA));
@@ -925,7 +928,8 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
   if (!isStructName)
     return name;
 
-  Token name_token = name->as.variable.name;
+  Token name_token =
+      isVariant ? name->as.variant.owner : name->as.variable.name;
 
   StructInitFieldNode *fields = NULL;
   if (fieldCount > 0) {
@@ -936,6 +940,7 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
 
   AstNode *node = astAlloc(NODE_STRUCT_INIT, name_token.line);
   node->as.structInit.name = name_token;
+  node->as.structInit.variant = isVariant ? name : NULL;
   node->as.structInit.fields = fields;
   node->as.structInit.fieldCount = fieldCount;
   node->as.structInit.endLine = p->previous.line;
@@ -2490,6 +2495,101 @@ static AstNode *typeAliasDeclaration(Parser *p) {
   return node;
 }
 
+// Skips to the bracket that closes a variant's values, so error recovery
+// doesn't mistake it for the end of the enum body.
+static void skipVariantValues(Parser *p, TokenType close) {
+  int depth = 0;
+
+  while (!is_at_end(p) && (depth > 0 || !check(p, close))) {
+    if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACE))
+      depth++;
+    else if (check(p, TOKEN_RIGHT_PAREN) || check(p, TOKEN_RIGHT_BRACE))
+      depth--;
+
+    advance(p);
+  }
+
+  if (check(p, close))
+    advance(p);
+}
+
+static bool enumVariantValuesInner(Parser *p, EnumVariantNode *variant,
+                                   bool isNamed, TokenType close) {
+  Token nameBuf[255];
+  AstNode *typeBuf[255];
+  int count = 0;
+
+  if (check(p, close)) {
+    error_at_current(p, "A variant with values needs at least one value.");
+    return false;
+  }
+
+  while (!check(p, close) && !is_at_end(p)) {
+    if (count >= 255) {
+      error_at_current(p, "Can't have more than 255 values in a variant.");
+      return false;
+    }
+
+    if (isNamed) {
+      consumeDeclarationIdentifier(p, "Expect value name.");
+      if (p->panicMode)
+        return false;
+
+      Token valueName = p->previous;
+
+      for (int i = 0; i < count; i++) {
+        if (tokensEqual(&nameBuf[i], &valueName)) {
+          parse_error(p, "Duplicate value name in variant.");
+          return false;
+        }
+      }
+
+      nameBuf[count] = valueName;
+      consume(p, TOKEN_COLON, "Expect ':' after value name.");
+    }
+
+    typeBuf[count] = parseType(p);
+    if (p->panicMode)
+      return false;
+    count++;
+
+    if (!match(p, TOKEN_COMMA))
+      break;
+  }
+
+  consume(p, close,
+          isNamed ? "Expect '}' after variant values."
+                  : "Expect ')' after variant values.");
+  if (p->panicMode)
+    return false;
+
+  variant->valueCount = count;
+  variant->isNamed = isNamed;
+  variant->valueTypes = (AstNode **)astAllocRaw(count * sizeof(AstNode *));
+  memcpy(variant->valueTypes, typeBuf, count * sizeof(AstNode *));
+
+  if (isNamed) {
+    variant->valueNames = (Token *)astAllocRaw(count * sizeof(Token));
+    memcpy(variant->valueNames, nameBuf, count * sizeof(Token));
+  }
+
+  return true;
+}
+
+// Parses `(T, U)` or `{ a: T, b: U }` after a variant's name. Both allow a
+// trailing comma and need at least one value.
+static bool enumVariantValues(Parser *p, EnumVariantNode *variant) {
+  bool isNamed = check(p, TOKEN_LEFT_BRACE);
+  TokenType close = isNamed ? TOKEN_RIGHT_BRACE : TOKEN_RIGHT_PAREN;
+  advance(p); // '(' or '{'
+
+  if (enumVariantValuesInner(p, variant, isNamed, close))
+    return true;
+
+  skipVariantValues(p, close);
+  return false;
+}
+
 // Parses one variant into `variant`. Returns false after reporting an error.
 static bool enumVariant(Parser *p, EnumVariantNode *variant) {
   consumeDeclarationIdentifier(p, "Expect variant name.");
@@ -2497,6 +2597,10 @@ static bool enumVariant(Parser *p, EnumVariantNode *variant) {
   variant->value = NULL;
   variant->isNegative = false;
   variant->hasNumber = false;
+  variant->valueCount = 0;
+  variant->isNamed = false;
+  variant->valueNames = NULL;
+  variant->valueTypes = NULL;
 
   if (match(p, TOKEN_EQUAL)) {
     variant->isNegative = match(p, TOKEN_MINUS);
@@ -2508,8 +2612,13 @@ static bool enumVariant(Parser *p, EnumVariantNode *variant) {
 
     variant->value = number(p, /*canAssign=*/false);
   } else if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACE)) {
-    error_at_current(p, "Variants with values aren't supported yet.");
-    return false;
+    if (!enumVariantValues(p, variant))
+      return false;
+
+    if (check(p, TOKEN_EQUAL)) {
+      error_at_current(p, "A variant with values can't have a number.");
+      return false;
+    }
   }
 
   return !p->panicMode;

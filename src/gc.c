@@ -99,6 +99,10 @@ static void blackenObject(GC *gc, Obj *object) {
     ObjVariant *variant = (ObjVariant *)object;
     markObject(gc, (Obj *)variant->enum_);
     markObject(gc, (Obj *)variant->name);
+
+    for (int i = 0; i < variant->valueCount; i++)
+      markValue(gc, variant->values[i]);
+
     break;
   }
   case OBJ_INSTANCE: {
@@ -192,9 +196,12 @@ static void freeObject(GC *gc, Obj *object) {
     FREE(gc, ObjInstance, object);
     break;
   }
-  case OBJ_VARIANT:
+  case OBJ_VARIANT: {
+    ObjVariant *variant = (ObjVariant *)object;
+    FREE_ARRAY(gc, Value, variant->values, variant->valueCount);
     FREE(gc, ObjVariant, object);
     break;
+  }
   case OBJ_BOUND_METHOD:
     FREE(gc, ObjBoundMethod, object);
     break;

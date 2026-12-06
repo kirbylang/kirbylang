@@ -455,7 +455,10 @@ static void printNode(StrBuf *sb, AstNode *node) {
 
   case NODE_STRUCT_INIT:
     sb_append(sb, "(struct-init ");
-    sb_append_token(sb, node->as.structInit.name);
+    if (node->as.structInit.variant != NULL)
+      printNode(sb, node->as.structInit.variant);
+    else
+      sb_append_token(sb, node->as.structInit.name);
 
     for (int i = 0; i < node->as.structInit.fieldCount; i++) {
       StructInitFieldNode *field = &node->as.structInit.fields[i];
@@ -648,6 +651,21 @@ static void printNode(StrBuf *sb, AstNode *node) {
       if (variant->value != NULL) {
         sb_append(sb, variant->isNegative ? " = -" : " = ");
         printNode(sb, variant->value);
+      }
+
+      if (variant->valueCount > 0) {
+        sb_append(sb, variant->isNamed ? " (named" : " (values");
+
+        for (int j = 0; j < variant->valueCount; j++) {
+          sb_append(sb, " ");
+          if (variant->isNamed) {
+            sb_append_token(sb, variant->valueNames[j]);
+            sb_append(sb, " ");
+          }
+          printNode(sb, variant->valueTypes[j]);
+        }
+
+        sb_append(sb, ")");
       }
 
       sb_append(sb, ")");

@@ -1314,6 +1314,28 @@ static InterpretResult run(void) {
       pushOnStack(variant);
       break;
     }
+    case OP_NEW_VARIANT: {
+      ObjString *name = READ_STRING();
+      int count = READ_BYTE();
+      Value declared;
+
+      if (!IS_STRUCT(peekStack(count)) ||
+          !tableGet(&AS_STRUCT(peekStack(count))->variants, name, &declared)) {
+        runtimeError(&vm, "Undefined variant '%s'.", name->chars);
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      // The enum and values stay on the stack until the variant holds them
+      ObjVariant *variant =
+          newVariantWithValues(vm.gc, AS_STRUCT(peekStack(count)), name, count);
+
+      for (int i = 0; i < count; i++)
+        variant->values[i] = peekStack(count - 1 - i);
+
+      popNFromStack(count + 1);
+      pushOnStack(OBJ_VAL(variant));
+      break;
+    }
     case OP_VARIANT_NUMBER: {
       ObjString *name = READ_STRING();
       Value variant;

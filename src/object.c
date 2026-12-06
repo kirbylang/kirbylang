@@ -118,6 +118,22 @@ ObjVariant *newVariant(GC *gc, ObjStruct *enum_, ObjString *name) {
   variant->enum_ = enum_;
   variant->name = name;
   variant->number = NIL_VAL;
+  variant->valueCount = 0;
+  variant->values = NULL;
+  return variant;
+}
+
+ObjVariant *newVariantWithValues(GC *gc, ObjStruct *enum_, ObjString *name,
+                                 int valueCount) {
+  // Allocated before the variant, which nothing can reach until it is returned
+  Value *values = GROW_ARRAY(gc, Value, NULL, 0, valueCount);
+
+  for (int i = 0; i < valueCount; i++)
+    values[i] = NIL_VAL;
+
+  ObjVariant *variant = newVariant(gc, enum_, name);
+  variant->valueCount = valueCount;
+  variant->values = values;
   return variant;
 }
 

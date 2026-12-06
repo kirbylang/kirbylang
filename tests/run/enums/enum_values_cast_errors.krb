@@ -1,0 +1,6 @@
+// An enum with values can't be cast to a number
+enum Shape { Circle(f64), Empty }
+
+fun main(): unit {
+    Shape::Empty as i32;
+}

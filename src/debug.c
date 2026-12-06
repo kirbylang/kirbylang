@@ -73,6 +73,15 @@ static int invokeInstruction(const char *name, Chunk *chunk, int offset) {
   return offset + 3;
 }
 
+static int newVariantInstruction(const char *name, Chunk *chunk, int offset) {
+  uint8_t constant = chunk->code[offset + 1];
+  uint8_t count = chunk->code[offset + 2];
+  fprintf(stderr, "%-16s (%d values) %4d '", name, count, constant);
+  printValueToErr(chunk->constants.values[constant]);
+  fprintf(stderr, "'\n");
+  return offset + 3;
+}
+
 int disassembleInstruction(Chunk *chunk, int offset) {
   fprintf(stderr, "%04d ", offset);
 
@@ -211,6 +220,8 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return byteInstruction("OP_TEST_LENGTH", chunk, offset);
   case OP_TEST_MIN_LENGTH:
     return byteInstruction("OP_TEST_MIN_LENGTH", chunk, offset);
+  case OP_NEW_VARIANT:
+    return newVariantInstruction("OP_NEW_VARIANT", chunk, offset);
   case OP_GET_INDEX:
     return simpleInstruction("OP_GET_INDEX", offset);
   case OP_SET_INDEX:

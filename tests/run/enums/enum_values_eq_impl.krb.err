@@ -1,0 +1,71 @@
+== <script> ==
+0000   17 OP_CLOSURE          1 <fn same>
+0002    | OP_DEFINE_GLOBAL    0 'same'
+0004   26 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Shape'
+0010    | OP_DEFINE_GLOBAL    4 'Shape'
+0012    6 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017    8 OP_GET_GLOBAL       4 'Shape'
+0019   12 OP_CLOSURE          7 <fn equals>
+0021    | OP_TRAIT_METHOD     6 'equals'    8 'Eq.equals'
+0024   13 OP_POP
+0025   27 OP_NIL
+0026    | OP_RETURN
+== same ==
+0000   16 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_INVOKE        (1 args)    0 'Eq.equals'
+0007    | OP_RETURN
+== main ==
+0000   20 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_CONSTANT         1 '1'
+0004    | OP_NEW_VARIANT   (1 values)    2 'Circle'
+0007   22 OP_GET_GLOBAL       3 '@println'
+0009    | OP_GET_LOCAL        1
+0011    | OP_GET_GLOBAL       0 'Shape'
+0013    | OP_CONSTANT         1 '1'
+0015    | OP_CONSTANT         4 '2'
+0017    | OP_NEW_VARIANT   (2 values)    5 'Rect'
+0020    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   23 OP_GET_GLOBAL       3 '@println'
+0028    | OP_GET_LOCAL        1
+0030    | OP_GET_GLOBAL       0 'Shape'
+0032    | OP_GET_VARIANT      7 'Empty'
+0034    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0037    | OP_NOT
+0038    | OP_CALL             1
+0040    | OP_POP
+0041   24 OP_GET_GLOBAL       3 '@println'
+0043    | OP_GET_GLOBAL       8 'same'
+0045    | OP_GET_LOCAL        1
+0047    | OP_GET_GLOBAL       0 'Shape'
+0049    | OP_GET_VARIANT      7 'Empty'
+0051    | OP_CALL             2
+0053    | OP_CALL             1
+0055    | OP_POP
+0056   25 OP_GET_GLOBAL       3 '@println'
+0058    | OP_GET_LOCAL        1
+0060    | OP_GET_GLOBAL       0 'Shape'
+0062    | OP_CONSTANT        10 '9'
+0064    | OP_NEW_VARIANT   (1 values)    2 'Circle'
+0067    | OP_INVOKE        (1 args)    9 'equals'
+0070    | OP_CALL             1
+0072    | OP_POP
+0073   26 OP_NIL
+0074    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Shape'
+0002    3 OP_VARIANT          1 'Circle'
+0004    4 OP_VARIANT          2 'Rect'
+0006    5 OP_VARIANT          3 'Empty'
+0008    6 OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN
+== equals ==
+0000   11 OP_TRUE
+0001    | OP_RETURN

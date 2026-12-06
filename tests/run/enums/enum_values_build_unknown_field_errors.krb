@@ -1,0 +1,6 @@
+// A value name has to be one the variant declares
+enum Shape { Rect { width: f64, height: f64 } }
+
+fun main(): unit {
+    Shape::Rect { width: 1.0, height: 2.0, depth: 3.0 };
+}

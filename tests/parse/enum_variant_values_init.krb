@@ -1,0 +1,3 @@
+let circle = Shape::Circle(2.0);
+let rect = Shape::Rect { width: 3.0, height: 4.0, };
+let side = Shape::Rect { width, height: 1.0 };

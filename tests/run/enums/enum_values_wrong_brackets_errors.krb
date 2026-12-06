@@ -1,0 +1,7 @@
+// Named values are built with braces and positional values with parentheses
+enum Shape { Circle(f64), Rect { width: f64, height: f64 } }
+
+fun main(): unit {
+    Shape::Rect(1.0, 2.0);
+    Shape::Circle { radius: 1.0 };
+}

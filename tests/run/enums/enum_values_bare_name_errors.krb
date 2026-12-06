@@ -1,0 +1,8 @@
+// A variant with values can't be used without its values
+enum Shape { Circle(f64), Rect { width: f64 }, Color(i32, i32, i32), Empty }
+
+fun main(): unit {
+    let shape = Shape::Circle;
+    let other: Shape = Shape::Rect;
+    let third = Shape::Color;
+}

@@ -1,0 +1,2 @@
+[line 11] Error at 'radius': 'radius' might not be assigned yet.
+[line 12] Error at 'width': 'width' might not be assigned yet.

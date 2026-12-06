@@ -1,0 +1,9 @@
+// An enum with values needs its own `impl Eq` to use `==`
+enum Shape { Circle(f64), Empty }
+
+fun main(): unit {
+    let a = Shape::Circle(1.0);
+    a == Shape::Empty;
+    a != Shape::Empty;
+    a.equals(Shape::Empty);
+}

@@ -73,6 +73,8 @@ typedef enum {
                   // exactly that many items
   OP_TEST_MIN_LENGTH, // 58; operand: length; like OP_TEST_LENGTH, but at least
                       // that many items is enough
+  OP_NEW_VARIANT, // 59; operands: name constant, value count; an enum and the
+                  // values of one of its variants become a new variant
   OP_COUNT,
 } OpCode;
 

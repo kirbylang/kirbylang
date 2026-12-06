@@ -326,8 +326,8 @@ structs' names, so an enum and a struct can't have the same name.
 `::` is only for variants, and `.` is for methods, so `Color.Red` is an error.
 `Self::Red` and an alias of the enum, `Colour::Red`, work too.
 
-`==` and `!=` compare which variant two values are. Every enum satisfies an `Eq`
-bound. An `impl Eq` replaces the comparison:
+`==` and `!=` compare which variant two values are. An enum with no values
+satisfies an `Eq` bound. An `impl Eq` replaces the comparison:
 
 ```
 impl Eq for Color {
@@ -341,6 +341,22 @@ instance method can.
 
 Printing an enum with `@print`, `@println`, `@eprint` or `@eprintln`, or
 interpolating it, needs `impl Display`.
+
+#### Variants With Values
+
+A variant can hold values. `Circle(f64)` holds positional values and
+`Rect { width: f64, height: f64 }` holds named ones. Both take a trailing comma
+and hold at most 255 values. An enum can mix them with variants that hold none,
+but it can't also have numbers.
+
+A variant is built by calling it, `Shape::Circle(2.0)`, or by naming every value,
+`Shape::Rect { width: 3.0, height: 4.0 }`. Each value has to fit its declared
+type. Named values can be written in any order, and are worked out in the order
+written. A variant that holds values can't be written without them, so
+`let make = Shape::Circle;` is an error.
+
+An enum with values doesn't satisfy `Eq` on its own, like a struct, so `==` on it
+needs an `impl Eq`.
 
 #### Variant Numbers
 

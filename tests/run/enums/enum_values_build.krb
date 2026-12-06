@@ -1,0 +1,22 @@
+// A variant with values is built by calling it or by naming its values
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Empty,
+}
+
+fun double(shape: Shape): Shape {
+    return shape;
+}
+
+fun main(): unit {
+    let circle = Shape::Circle(2.0);
+    let rect = Shape::Rect { width: 3.0, height: 4.0 };
+    let empty = Shape::Empty;
+
+    let ready = true;
+    let chosen = if (ready) { Shape::Rect { width: 1.0, height: 1.0 } } else { Shape::Empty };
+
+    let shapes = [circle, rect, empty, chosen, double(circle)];
+    @println(shapes.len());
+}

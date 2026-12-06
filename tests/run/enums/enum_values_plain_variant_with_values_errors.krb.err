@@ -1,0 +1,2 @@
+[line 5] Error at ')': Shape isn't callable.
+[line 6] Error at 'Empty': Variant 'Empty' holds no values, so it has no '{ }' literal.

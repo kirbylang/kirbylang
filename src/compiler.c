@@ -748,7 +748,74 @@ static uint8_t tuplePosition(const Token *name) {
   return (uint8_t)position;
 }
 
+// `Shape::Circle(2.0)`: the enum, then the values, become the variant
+static void compileVariantCall(CallNode *c) {
+  VariantNode *variant = &c->callee->as.variant;
+
+  emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
+
+  for (int i = 0; i < c->argCount; i++)
+    compileExpr(c->args[i]);
+
+  currentLine = c->paren.line;
+  emitBytes(OP_NEW_VARIANT, identifierConstant(&variant->name));
+  emitByte((uint8_t)c->argCount);
+}
+
+// `Shape::Rect { height: 2.0, width: 1.0 }`: values are worked out in the order
+// written but the variant holds them in the order declared. When the two
+// differ, each is kept in a hidden local until all are known.
+static void compileVariantInit(StructInitNode *si) {
+  VariantNode *variant = &si->variant->as.variant;
+  bool inOrder = true;
+
+  for (int i = 0; i < si->fieldCount; i++)
+    inOrder = inOrder && si->fields[i].position == i;
+
+  uint8_t slots[UINT8_MAX];
+
+  if (!inOrder)
+    beginScope();
+
+  for (int i = 0; i < si->fieldCount && !inOrder; i++) {
+    int hidden = addHiddenLocal(si->fields[i].name.line);
+    if (hidden < 0)
+      return;
+
+    slots[i] = (uint8_t)current->locals[hidden].slot;
+    compileExpr(si->fields[i].value);
+    markInitialized();
+  }
+
+  currentLine = variant->name.line;
+  emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
+
+  for (int position = 0; position < si->fieldCount; position++) {
+    for (int i = 0; i < si->fieldCount; i++) {
+      if (si->fields[i].position != position)
+        continue;
+
+      if (inOrder)
+        compileExpr(si->fields[i].value);
+      else
+        emitBytes(OP_GET_LOCAL, slots[i]);
+    }
+  }
+
+  currentLine = si->endLine;
+  emitBytes(OP_NEW_VARIANT, identifierConstant(&variant->name));
+  emitByte((uint8_t)si->fieldCount);
+
+  if (!inOrder)
+    compileBlockExprClose();
+}
+
 static void compileCall(CallNode *c) {
+  if (c->callee->kind == NODE_VARIANT) {
+    compileVariantCall(c);
+    return;
+  }
+
   // The value a method runs on, and the arguments after it. `Trait.method(x)`
   // has the value as its first argument, and any other method call has it as
   // the callee's object.
@@ -1337,6 +1404,11 @@ static void compileExpr(AstNode *node) {
 
   case NODE_STRUCT_INIT: {
     StructInitNode *si = &node->as.structInit;
+
+    if (si->variant != NULL) {
+      compileVariantInit(si);
+      break;
+    }
 
     if (si->structName.length > 0) {
       // A struct named through a type alias, which a local can't hide
@@ -2147,6 +2219,15 @@ static void emitDefaultEnumEquals(void) {
 // constants
 #define VARIANTS_PER_INSTALLER 100
 
+static bool enumHasValues(const EnumNode *en) {
+  for (int i = 0; i < en->variantCount; i++) {
+    if (en->variants[i].valueCount > 0)
+      return true;
+  }
+
+  return false;
+}
+
 // An enum is a struct whose variants are added by installer functions, because
 // a function has room for only so many constants
 static void compileEnumDecl(AstNode *node) {
@@ -2182,7 +2263,7 @@ static void compileEnumDecl(AstNode *node) {
 
     currentLine = en->endLine;
 
-    if (first == 0)
+    if (first == 0 && !enumHasValues(en))
       emitDefaultEnumEquals();
 
     emitByte(OP_POP);

@@ -728,12 +728,18 @@ typedef struct {
 typedef struct {
   Token name;
   AstNode *value;
+  // For a variant's values: the position of the value in the variant's
+  // declaration, set by the type checker
+  int position;
 } StructInitFieldNode;
 ```
 
 ```c
 typedef struct {
   Token name;
+  // The `Shape::Rect` of `Shape::Rect { width: 1.0 }`. NULL for a struct, whose
+  // `name` is the struct's name. For a variant, `name` is the enum's name.
+  AstNode *variant;
   StructInitFieldNode *fields;
   int fieldCount;
   int endLine;
@@ -758,6 +764,14 @@ typedef struct {
   bool hasNumber;
   NumberKind numberKind;
   NumberPayload number;
+  // How many values the variant holds. 0 for a variant with no values.
+  int valueCount;
+  // True for `Name { a: T }`, false for `Name(T)`.
+  bool isNamed;
+  // arena-allocated. NULL when `isNamed` is false or there are no values.
+  Token *valueNames;
+  // arena-allocated type nodes, one per value
+  AstNode **valueTypes;
 } EnumVariantNode;
 ```
 

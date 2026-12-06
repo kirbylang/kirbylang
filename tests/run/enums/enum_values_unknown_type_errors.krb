@@ -1,0 +1,7 @@
+// A value's type must exist
+enum Shape {
+    Circle(Radius),
+    Rect { width: Unit },
+}
+
+fun main(): unit { }

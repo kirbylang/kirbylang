@@ -1,0 +1,1 @@
+[line 2] Error at 'i32': Can't have more than 255 values in a variant.

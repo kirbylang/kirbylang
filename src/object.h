@@ -131,13 +131,17 @@ typedef struct ObjStruct {
   Table variants;
 } ObjStruct;
 
-// A variant of an enum. Each is made once, so equal variants are one object
+// A variant of an enum. A variant with no values is made once, so equal ones
+// are one object. A variant with values is made each time it is built.
 typedef struct {
   Obj obj;
   ObjStruct *enum_;
   ObjString *name;
   // nil for an enum without numbers
   Value number;
+  int valueCount;
+  // In the order the variant declares them. NULL when there are none.
+  Value *values;
 } ObjVariant;
 
 typedef struct {
@@ -202,6 +206,9 @@ ObjFunction *newFunction(GC *gc);
 ObjInstance *newInstance(GC *gc, ObjStruct *struct_);
 ObjNative *newNative(GC *gc, NativeFn function);
 ObjVariant *newVariant(GC *gc, ObjStruct *enum_, ObjString *name);
+// Its values start as nil
+ObjVariant *newVariantWithValues(GC *gc, ObjStruct *enum_, ObjString *name,
+                                 int valueCount);
 ObjString *takeString(GC *gc, char *chars, int length);
 ObjString *copyString(GC *gc, const char *chars, int length);
 

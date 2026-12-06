@@ -1,0 +1,7 @@
+// A variant with no values can't be called or given braces
+enum Shape { Circle(f64), Empty }
+
+fun main(): unit {
+    Shape::Empty();
+    Shape::Empty { };
+}

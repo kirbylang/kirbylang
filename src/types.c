@@ -431,6 +431,28 @@ bool typeEnumHasVariant(const Type *type, Token name) {
   return false;
 }
 
+void typeEnumSetVariantValues(Type *type, VariantValues *values) {
+  type->as.struct_.variantValues = values;
+}
+
+bool typeEnumHasValues(const Type *type) {
+  return typeIsEnum(type) && type->as.struct_.variantValues != NULL;
+}
+
+const VariantValues *typeEnumVariantValues(const Type *type, Token name) {
+  if (!typeEnumHasValues(type))
+    return NULL;
+
+  for (int i = 0; i < type->as.struct_.variantCount; i++) {
+    if (internedNameEqualsToken(type->as.struct_.variants[i], name)) {
+      const VariantValues *values = &type->as.struct_.variantValues[i];
+      return values->count > 0 ? values : NULL;
+    }
+  }
+
+  return NULL;
+}
+
 Type *typeFunction(Type **paramTypes, int paramCount, Type *returnType) {
   Type *type = allocType(TYPE_FN);
   type->as.function.paramTypes = paramTypes;

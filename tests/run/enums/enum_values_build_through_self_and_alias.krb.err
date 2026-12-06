@@ -1,0 +1,66 @@
+== <script> ==
+0000   29 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Shape'
+0006    | OP_DEFINE_GLOBAL    2 'Shape'
+0008    5 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013    9 OP_GET_GLOBAL       2 'Shape'
+0015   12 OP_CLOSURE          5 <fn unit_circle>
+0017    | OP_METHOD           4 'unit_circle'
+0019   16 OP_CLOSURE          7 <fn tall>
+0021    | OP_METHOD           6 'tall'
+0023   17 OP_POP
+0024   30 OP_NIL
+0025    | OP_RETURN
+== main ==
+0000   20 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_INVOKE        (0 args)    1 'unit_circle'
+0005   21 OP_GET_GLOBAL       0 'Shape'
+0007    | OP_CONSTANT         3 '3'
+0009    | OP_INVOKE        (1 args)    2 'tall'
+0012   22 OP_GET_GLOBAL       0 'Shape'
+0014    | OP_CONSTANT         4 '2'
+0016    | OP_NEW_VARIANT   (1 values)    5 'Circle'
+0019   25 OP_CLOSURE          6 <fn lambda0x1>
+0021   27 OP_GET_LOCAL        4
+0023    | OP_CONSTANT         7 '1'
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   28 OP_GET_GLOBAL       8 '@println'
+0030    | OP_CONSTANT         9 'built'
+0032    | OP_CALL             1
+0034    | OP_POP
+0035   29 OP_NIL
+0036    | OP_RETURN
+== lambda0x1 ==
+0000   24 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Shape'
+0006    | OP_GET_LOCAL        3
+0008    | OP_GET_LOCAL        2
+0010    | OP_NEW_VARIANT   (2 values)    1 'Rect'
+0013    | OP_CLOSE_BLOCK_EXPR    2
+0015    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Shape'
+0002    3 OP_VARIANT          1 'Circle'
+0004    4 OP_VARIANT          2 'Rect'
+0006    5 OP_POP
+0007    | OP_NIL
+0008    | OP_RETURN
+== unit_circle ==
+0000   11 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_CONSTANT         1 '1'
+0004    | OP_NEW_VARIANT   (1 values)    2 'Circle'
+0007    | OP_RETURN
+== tall ==
+0000   15 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_GET_GLOBAL       1 'Shape'
+0006    | OP_GET_LOCAL        3
+0008    | OP_GET_LOCAL        2
+0010    | OP_NEW_VARIANT   (2 values)    2 'Rect'
+0013    | OP_CLOSE_BLOCK_EXPR    2
+0015    | OP_RETURN
