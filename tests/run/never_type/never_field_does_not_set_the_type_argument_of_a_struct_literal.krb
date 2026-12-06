@@ -1,0 +1,19 @@
+// A field that never finishes doesn't decide the type argument that another field decides
+struct Range[T] {
+    pub var low: T;
+    pub var high: T;
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun high_of_open_range(): i64 {
+    let range = Range { low: fail("no low"), high: 7 };
+
+    return range.high;
+}
+
+fun main(): unit {
+    @println("declared");
+}

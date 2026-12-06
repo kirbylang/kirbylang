@@ -1,0 +1,13 @@
+// An item that never finishes doesn't hide a conflict between the other items or arguments
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick[T](first: T, second: T, third: T): T {
+    return third;
+}
+
+fun main(): unit {
+    let items = [fail("no first"), "text", 1];
+    pick(fail("no first"), 7, "text");
+}

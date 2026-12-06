@@ -3148,6 +3148,30 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
   return type;
 }
 
+// The bindings with every parameter that only `never` filled left open, so a
+// later value can fill it with a real type. Returns `bindings` itself when
+// none is `never`.
+static Type **typchkOpenBindings(Type **bindings, int count) {
+  bool anyNever = false;
+
+  for (int i = 0; i < count; i++) {
+    if (bindings[i] != NULL && bindings[i]->kind == TYPE_NEVER)
+      anyNever = true;
+  }
+
+  if (!anyNever)
+    return bindings;
+
+  Type **open = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
+
+  for (int i = 0; i < count; i++) {
+    bool isNever = bindings[i] != NULL && bindings[i]->kind == TYPE_NEVER;
+    open[i] = isNever ? NULL : bindings[i];
+  }
+
+  return open;
+}
+
 // Checks one argument, or one field of a struct literal, against a type that
 // may still hold generic parameters. A type with none left is checked like any
 // other. Otherwise the value's type fills them, as `[i64]` fills T in `[T]`.
@@ -3156,7 +3180,8 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
 static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
                              Type **bindings, int genericCount,
                              bool *sawUnknown, Reason member) {
-  Type *param = typeSubstituteGenericParams(pattern, bindings, genericCount);
+  Type **open = typchkOpenBindings(bindings, genericCount);
+  Type *param = typeSubstituteGenericParams(pattern, open, genericCount);
 
   Type *declared = member.declared != NULL ? member.declared : pattern;
   Reason reason = typchkResolveReason(member, declared, param);
@@ -3233,7 +3258,14 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
     return false;
   }
 
-  typeBindGenericParams(param, actual, bindings, genericCount);
+  typeBindGenericParams(param, actual, open, genericCount);
+
+  if (open != bindings) {
+    for (int i = 0; i < genericCount; i++) {
+      if (open[i] != NULL)
+        bindings[i] = open[i];
+    }
+  }
 
   // A parameter named twice in `param` was filled by its first use, so the
   // value has to match what filled it everywhere else
@@ -4692,11 +4724,37 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
 
   Type *elementType = typchkInfer(env, a->items[typedIndex]);
   bool ok = true;
+  int firstTyped = typedIndex;
+  // The items from `firstTyped` to here have been inferred
+  int inferredEnd = typedIndex;
+
+  // An item that never finishes doesn't say what the item type is, so the next
+  // item that has a type of its own does
+  if (elementType != NULL && elementType->kind == TYPE_NEVER) {
+    for (int i = typedIndex + 1; i < a->count; i++) {
+      if (typchkIsPlainIntegerArithmetic(a->items[i]))
+        continue;
+
+      elementType = typchkInfer(env, a->items[i]);
+      inferredEnd = i;
+
+      if (elementType == NULL || elementType->kind != TYPE_NEVER) {
+        typedIndex = i;
+        break;
+      }
+    }
+
+    // Plain integers left over are i64
+    if (elementType != NULL && elementType->kind == TYPE_NEVER &&
+        a->count > inferredEnd - firstTyped + 1)
+      elementType = typeNumber(NUMBER_KIND_I64);
+  }
+
   // Plain integers can't take a type that isn't a number, so the first of
   // them sets the type, and the other item is the one that differs
   int mismatched = -1;
 
-  if (elementType != NULL && typedIndex > 0 && !typeIsNumber(elementType)) {
+  if (elementType != NULL && firstTyped > 0 && !typeIsNumber(elementType)) {
     mismatched = typedIndex;
     Type *i64 = typeNumber(NUMBER_KIND_I64);
     typchkErrorMismatch(a->items[mismatched], NO_REASON, i64, elementType,
@@ -4708,7 +4766,8 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   }
 
   for (int i = 0; i < a->count; i++) {
-    if (i == typedIndex || i == mismatched)
+    if (i == typedIndex || i == mismatched ||
+        (i >= firstTyped && i <= inferredEnd))
       continue;
     if (elementType != NULL) {
       if (!typchkCheckInto(env, a->items[i], elementType, NULL, NO_REASON))

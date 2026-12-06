@@ -46,6 +46,12 @@ so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so
 `1 + fail("x")` fits wherever any type is expected. A comparison with a `never`
 operand is still a `bool`.
 
+A value that is `never` doesn't decide a type that a later value can decide.
+In `pick(fail("x"), 7)`, with `fun pick[T](first: T, second: T): T`, `T` is
+`i64`, and `[fail("x"), 1]` is `[i64; 2]`. This applies to the type parameters
+of a call, the type arguments of a struct literal and the item type of an array
+literal. When every value is `never`, the type is `never`.
+
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
 

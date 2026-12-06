@@ -182,6 +182,8 @@ The parameters still have to match. The other way round is an error: a trait met
 
 An operator with a `never` operand never runs, because the program stops at the call. The other operand is still checked, so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so `let label: string = 1 + fail("no total");` compiles. A comparison, such as `fail("x") < 2`, is still a `bool`.
 
+A `never` value doesn't decide a type that a later value can decide. With `fun pick[T](first: T, second: T): T`, `pick(fail("x"), 7)` is an `i64`, and `[fail("x"), 1]` is an array of `i64`. When every value is `never`, the type is `never`.
+
 A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`
 
 A call to a function or method that returns `never` ends the path it is on, so no value is needed after it:

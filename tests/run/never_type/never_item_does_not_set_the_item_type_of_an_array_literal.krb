@@ -1,0 +1,30 @@
+// An item that never finishes doesn't decide the item type of an array literal
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun second_when_first_never_finishes(): i64 {
+    let items = [fail("no first"), 1];
+
+    return items[1];
+}
+
+fun first_when_last_never_finishes(): i64 {
+    let items = [1, fail("no last")];
+
+    return items[0];
+}
+
+fun last_when_middle_never_finishes(): f64 {
+    let items = [1, fail("no middle"), 2.5];
+
+    return items[2];
+}
+
+fun only_never(): unit {
+    let items = [fail("no first"), fail("no second")];
+}
+
+fun main(): unit {
+    @println("declared");
+}

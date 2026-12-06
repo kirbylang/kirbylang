@@ -1,0 +1,16 @@
+// When every argument for a type parameter never finishes, the parameter is never and the call fits anywhere
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick[T](first: T, second: T): T {
+    return second;
+}
+
+fun label_from_one(): string {
+    return pick(fail("no first"), fail("no second"));
+}
+
+fun main(): unit {
+    @println("declared");
+}
