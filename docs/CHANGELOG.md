@@ -70,6 +70,7 @@
   - A return value names the function: with `fun age(): i64 { "unknown" }`, the error says `Expected i64, got string. 'age' returns i64.`
   - Nothing is added when the declared type is written right there, such as `let y: i64 = "a";`
 - A call with the wrong number of arguments names the function, such as `'move_to' expects 2 argument(s), got 1.` for `move_to(1)`. For `Trait.method(value)`, the value is counted as an argument
+- Writing type arguments on a call, such as `identity[i64](3)`, says `Can't write type arguments on a call. The type parameters are filled from the arguments, or from the type the result is used as, such as `let n: i64 = identity(3);`.` It was `Can't index into a fun (_) => _.`
 - A mismatch with a type set by a generic struct says so, such as `Expected i64, got string. 'T' is i64 in Box[T].`
 - An array length that no value has set prints as `_` in type errors, such as `Expected [i64; _], got [string; 1].` and `Can't negate fun ([i64; _]) => [i64].`
 - A type parameter that a generic function's own type leaves unfilled prints as `_` in type errors, such as `Expected fun (i64) => i64, got fun (_, _) => (_, _).` for `pairUp[T, U]` used as a value. A parameter written in its own declaration keeps its name

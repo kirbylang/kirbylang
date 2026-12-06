@@ -1,0 +1,16 @@
+// A call has no type arguments. The arguments, or the type the result is used as, fill the type parameters
+fun identity[T](value: T): T {
+    return value;
+}
+
+fun empty[T](): [T] {
+    return [];
+}
+
+fun main(): unit {
+    let first = identity[i64](3);
+    let second: [i64] = empty[i64]();
+    let third: i64 = identity(3);
+
+    @println(third);
+}

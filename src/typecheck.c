@@ -4371,6 +4371,39 @@ static bool typchkCheckLiteralIndexInRange(AstNode *index, Type *arrayType) {
   return false;
 }
 
+// Whether the expression is a bare name that stands for a type
+static bool typchkNamesAType(TypeEnv *env, AstNode *node) {
+  if (node->kind != NODE_VARIABLE)
+    return false;
+
+  Token name = node->as.variable.name;
+  Type **params = NULL;
+  int count = 0;
+
+  return typchkPrimitiveTypeNamed(&name) != NULL ||
+         typchkIsTypeParameter(env, name) ||
+         typchkTypeEnvLookupStruct(env, name) != NULL ||
+         typchkAliasedType(env, name, 0, &params, &count) != NULL;
+}
+
+// Reports an index into something that isn't a list or an array. A generic
+// function indexed with a type, as in `identity[i64](3)`, gets a hint, because
+// type arguments can't be written on a call.
+static void typchkErrorCantIndex(TypeEnv *env, Token *bracket, Type *type,
+                                 AstNode *index) {
+  if (type->kind == TYPE_FN && typeGenericParamCount(type) > 0 &&
+      typchkNamesAType(env, index)) {
+    typchkErrorAtToken(
+        bracket, "Can't write type arguments on a call. The type parameters "
+                 "are filled from the arguments, or from the type the result "
+                 "is used as, such as `let n: i64 = identity(3);`.");
+    return;
+  }
+
+  typchkErrorAtTokenFmt(bracket, "Can't index into a %s.",
+                        typeToStringUnbound(type));
+}
+
 // Infer the type of an index access get expression
 static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node) {
   IndexGetNode *ig = &node->as.indexGet;
@@ -4387,8 +4420,7 @@ static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node) {
   }
 
   if (objectType->kind != TYPE_LIST && objectType->kind != TYPE_ARRAY) {
-    typchkErrorAtTokenFmt(&ig->bracket, "Can't index into a %s.",
-                          typeToStringUnbound(objectType));
+    typchkErrorCantIndex(env, &ig->bracket, objectType, ig->index);
     return NULL;
   }
 
@@ -4418,8 +4450,7 @@ static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node) {
   }
 
   if (objectType->kind != TYPE_LIST && objectType->kind != TYPE_ARRAY) {
-    typchkErrorAtTokenFmt(&is->bracket, "Can't index into a %s.",
-                          typeToStringUnbound(objectType));
+    typchkErrorCantIndex(env, &is->bracket, objectType, is->index);
     return NULL;
   }
 

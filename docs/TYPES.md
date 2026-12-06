@@ -259,6 +259,10 @@ call or literal works out the arguments.
 
 `impl Trait for` a generic struct isn't supported yet.
 
+A call can't be given type arguments, so `identity[i64](3)` is an error. The
+arguments fill the type parameters, or the type the result is used as does, as
+in `let items: [i64] = empty();`.
+
 A type parameter hides any type of the same name inside its declaration: a
 struct, a type alias, or a type such as `string` or `i64`. In
 `fun id[string](x: string): string`, `string` is the parameter, so the function
