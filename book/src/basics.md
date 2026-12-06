@@ -143,7 +143,7 @@ Kirby has a unit type `unit` using the literal `()`, which only has a single val
 
 ### Never
 
-A function that always ends the program has the return type `never`. No value has this type, so a call to the function never gives anything back.
+A function that always ends the program has the return type `never`. No value has this type, so a call to the function never gives anything back. `never` can be written as a return type, or as a type argument such as `[never]`. It can't be the type of a variable, parameter, struct field or tuple item.
 
 ```kirby
 fun fail(message: string): never {

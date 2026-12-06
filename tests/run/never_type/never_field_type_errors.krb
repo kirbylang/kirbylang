@@ -1,0 +1,6 @@
+// A struct field can't have the type never
+struct Holder {
+    pub var item: never;
+}
+
+fun main(): unit {}

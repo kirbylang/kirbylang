@@ -19,10 +19,12 @@ Literal values have primitive types.
 `nil` is also a value. It can't be written as a type.
 
 `never` is the type of an expression that never finishes, such as a call to a
-function that ends the program. No value has this type, so `never` is written as
-a function's return type. A `never` expression fits wherever any other type is
-expected, and an `if` branch or `match` arm of that type is left out when the
-type is worked out from the others. A function that returns `never` can't use
+function that ends the program. No value has this type, so `never` can only be
+written as a function's return type or as a type argument, such as `[never]`. It
+can't be the type of a variable, parameter, struct field or tuple item. A `never`
+expression fits wherever any other type is expected, and an `if` branch or
+`match` arm of that type is left out when the type is worked out from the
+others. A function that returns `never` can't use
 `return`, and every path through it has to end by calling a function that
 returns `never`, such as `@panic`. A call to such a function ends the path it is
 on, and an `if` or `match` whose every branch ends a path is `never` too.

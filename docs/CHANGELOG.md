@@ -25,6 +25,7 @@
   - A function that returns `never` can't use `return`, and a path that can finish is `'fail' returns never, so every path has to stop the program.` A path stops by calling a function that returns `never`, such as `@panic`, `@exit` or one of your own.
   - A call to a function or method that returns `never` ends the path it is on, so no value is needed after it. `if (n == 0) { return "zero"; } else { fail("not zero"); }` gives a `string` on every path. An `if` or `match` whose every branch ends a path is `never` too.
   - `never` can't name a struct, enum, trait or type alias, as with `unit` and `bool`. It is only a type name, so `var never = 3;` still works.
+  - `never` can only be written as a return type or as a type argument, such as `[never]` or `Box[never]`. A variable, parameter, struct field, tuple item or type alias with that type is `'never' can only be a return type or a type argument.`
   - `@panic` and `@exit` have the type `never`, so `double(@panic("no value"))` compiles where a number is expected. They were `unit`.
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`.
   - A pattern can be a number, a string, `true` or `false`, which fit an equal value; a name, which holds the value inside its arm; `_`, which fits anything; or an enum variant such as `Color::Red`, written in full (`Self::Red` inside an `impl`).

@@ -1,0 +1,6 @@
+// A tuple item can't have the type never
+fun pair(): (i64, never) {
+    @panic("no pair");
+}
+
+fun main(): unit {}

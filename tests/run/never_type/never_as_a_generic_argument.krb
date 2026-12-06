@@ -1,0 +1,12 @@
+// The type never can be a type argument of a generic struct
+struct Box[T] {
+    pub var item: T;
+}
+
+fun open(box: Box[never]): string {
+    return "opened";
+}
+
+fun main(): unit {
+    @println("declared");
+}

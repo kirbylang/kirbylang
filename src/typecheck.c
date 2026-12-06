@@ -943,6 +943,11 @@ static bool typchkTypeArgsMeetBounds(TypeEnv *env, InternedName owner,
 // Resolves a type written with type arguments, such as `Box[f64]`, or
 // `Wrapper[i64]`: the alias's target with its parameters replaced by the
 // arguments.
+// Resolves a type written in the source. `never` is only accepted where
+// `neverOk` is set: a return type, or a type argument.
+static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
+                                 bool neverOk);
+
 static Type *typchkInstantiateGenericAlias(TypeEnv *env, TypeNode *t,
                                            GenericAlias *alias) {
   if (t->genericArgCount != alias->paramCount) {
@@ -956,7 +961,7 @@ static Type *typchkInstantiateGenericAlias(TypeEnv *env, TypeNode *t,
       (Type **)typesAllocRaw((size_t)t->genericArgCount * sizeof(Type *));
 
   for (int i = 0; i < t->genericArgCount; i++) {
-    typeArgs[i] = typchkResolveType(env, t->genericArgs[i]);
+    typeArgs[i] = typchkResolveTypeIn(env, t->genericArgs[i], true);
 
     if (typeArgs[i] == NULL)
       return NULL;
@@ -1035,7 +1040,7 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
       (Type **)typesAllocRaw((size_t)t->genericArgCount * sizeof(Type *));
 
   for (int i = 0; i < t->genericArgCount; i++) {
-    typeArgs[i] = typchkResolveType(env, t->genericArgs[i]);
+    typeArgs[i] = typchkResolveTypeIn(env, t->genericArgs[i], true);
 
     if (typeArgs[i] == NULL)
       return NULL; // already reported below the recursive call
@@ -1129,6 +1134,11 @@ static Type *typchkResolveArray(TypeEnv *env, Type *elementType,
 }
 
 Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation) {
+  return typchkResolveTypeIn(env, typeAnnotation, false);
+}
+
+static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
+                                 bool neverOk) {
   if (typeAnnotation->kind == NODE_TYPE_FUNCTION) {
     TypeFunctionNode *fn = &typeAnnotation->as.typeFunction;
 
@@ -1143,7 +1153,7 @@ Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation) {
       }
     }
 
-    Type *returnType = typchkResolveType(env, fn->returnType);
+    Type *returnType = typchkResolveTypeIn(env, fn->returnType, true);
     if (returnType == NULL)
       return NULL;
 
@@ -1152,13 +1162,13 @@ Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation) {
 
   if (typeAnnotation->kind == NODE_TYPE_LIST) {
     Type *elementType =
-        typchkResolveType(env, typeAnnotation->as.typeList.elementType);
+        typchkResolveTypeIn(env, typeAnnotation->as.typeList.elementType, true);
     return elementType == NULL ? NULL : typeList(elementType);
   }
 
   if (typeAnnotation->kind == NODE_TYPE_ARRAY) {
-    Type *elementType =
-        typchkResolveType(env, typeAnnotation->as.typeArray.elementType);
+    Type *elementType = typchkResolveTypeIn(
+        env, typeAnnotation->as.typeArray.elementType, true);
 
     return typchkResolveArray(env, elementType,
                               typeAnnotation->as.typeArray.length);
@@ -1209,8 +1219,16 @@ Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation) {
 
   if (tokenTextEquals(&t->name, "unit"))
     return typeUnit();
-  if (tokenTextEquals(&t->name, "never"))
+  if (tokenTextEquals(&t->name, "never")) {
+    if (!neverOk) {
+      typchkErrorAtToken(&t->name,
+                         "'never' can only be a return type or a type "
+                         "argument.");
+      return NULL;
+    }
+
     return typeNever();
+  }
   if (tokenTextEquals(&t->name, "bool"))
     return typeBool();
   if (tokenTextEquals(&t->name, "string"))
@@ -5696,7 +5714,8 @@ static Type *typchkCheckOrInferLambda(
     return NULL;
 
   Type *declaredReturnType =
-      fn->returnType != NULL ? typchkResolveType(env, fn->returnType) : NULL;
+      fn->returnType != NULL ? typchkResolveTypeIn(env, fn->returnType, true)
+                             : NULL;
   Type *targetReturnType =
       declaredReturnType != NULL
           ? declaredReturnType
@@ -5932,8 +5951,9 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
                         : NULL;
   }
 
-  Type *returnType =
-      fn->returnType != NULL ? typchkResolveType(env, fn->returnType) : NULL;
+  Type *returnType = fn->returnType != NULL
+                         ? typchkResolveTypeIn(env, fn->returnType, true)
+                         : NULL;
 
   typchkLeaveGenericParams(env, previousCount);
 
@@ -6360,8 +6380,9 @@ static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
                           fn->name.length, fn->name.start);
     ok = false;
   }
-  Type *returnType =
-      fn->returnType != NULL ? typchkResolveType(env, fn->returnType) : NULL;
+  Type *returnType = fn->returnType != NULL
+                         ? typchkResolveTypeIn(env, fn->returnType, true)
+                         : NULL;
 
   typchkLeaveGenericParams(env, previousCount);
 
