@@ -1,0 +1,11 @@
+// A call that never finishes can't be an operand of arithmetic, negation or comparison
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    1 + fail("no total");
+    fail("no total") + 1;
+    -fail("no total");
+    fail("no total") < 2;
+}

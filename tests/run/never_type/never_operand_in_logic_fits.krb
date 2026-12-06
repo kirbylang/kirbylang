@@ -1,0 +1,16 @@
+// A call that never finishes can be the operand of `!` and `&&`, which only need a bool
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun not_ready(): bool {
+    return !fail("not ready");
+}
+
+fun ready_and_open(): bool {
+    return fail("not ready") && true;
+}
+
+fun main(): unit {
+    @println("declared");
+}
