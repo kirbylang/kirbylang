@@ -1,0 +1,2 @@
+[line 2] Error at 'fail': 'fail' returns never, so every path has to stop the program.
+[line 6] Error at 'maybeFail': 'maybeFail' returns never, so every path has to stop the program.

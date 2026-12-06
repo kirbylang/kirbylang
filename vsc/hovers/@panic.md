@@ -1,5 +1,5 @@
 ```kirby
-native fun @panic(message: string): unit;
+native fun @panic(message: string): never;
 ```
 
 Exit (code 70) with an error message.

@@ -1,0 +1,2 @@
+[line 4] Error: 'return' can't be used in a function that returns never.
+[line 8] Error: 'return' can't be used in a function that returns never.

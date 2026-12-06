@@ -14,8 +14,16 @@ Literal values have primitive types.
 | `f64`, `f32`              | `1.2345`, `1.5f32` |
 | `bool`                    | `true` / `false`   |
 | `unit`                    | `()`               |
+| `never`                   | none               |
 
 `nil` is also a value. It can't be written as a type.
+
+`never` is the type of an expression that never finishes, such as a call to a
+function that ends the program. No value has this type, so `never` is written as
+a function's return type. A `never` expression fits wherever any other type is
+expected, and an `if` branch or `match` arm of that type is left out when the
+type is worked out from the others. A function that returns `never` can't use
+`return`, and every path through it has to stop the program with `@panic`.
 
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
@@ -140,8 +148,8 @@ A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See [De
 Structs are referred to as a type by name. A field is declared with its name and
 type. It is private and immutable unless it is declared with `pub` and `var`.
 
-A struct, trait or type alias can't be named like a built-in type: `unit`,
-`bool`, `string` or a number type such as `i64`. A type parameter can.
+A struct, enum, trait or type alias can't be named like a built-in type: `unit`,
+`never`, `bool`, `string` or a number type such as `i64`. A type parameter can.
 
 ```
 struct Box {

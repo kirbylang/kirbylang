@@ -222,7 +222,7 @@
     },
     "primitive-types": {
       "name": "support.type.primitive.krb",
-      "match": "(?<![.@])\\b(string|bool|unit|[iu](8|16|32|64)|f(32|64))\\b(?!\\s*[:(])"
+      "match": "(?<![.@])\\b(string|bool|unit|never|[iu](8|16|32|64)|f(32|64))\\b(?!\\s*[:(])"
     },
     "keywords": {
       "patterns": [

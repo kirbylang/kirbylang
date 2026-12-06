@@ -120,6 +120,7 @@ let names: [string] = [];
 | Type     |                          Examples | Notes                                                   |
 | :------- | --------------------------------: | ------------------------------------------------------- |
 | `unit`   |                              `()` |                                                         |
+| `never`  |                              none | The type of code that never finishes.                   |
 | `bool`   |                   `true`, `false` |                                                         |
 | `nil`    |                             `nil` | This will be deprecated in the future.                  |
 | `string` |                   `"Hello World"` | Strings are immutable                                   |
@@ -139,6 +140,27 @@ let names: [string] = [];
 ### Unit
 
 Kirby has a unit type `unit` using the literal `()`, which only has a single value that represents a function that doesn't return a value. Printing it writes `nil`.
+
+### Never
+
+A function that always ends the program has the return type `never`. No value has this type, so a call to the function never gives anything back.
+
+```kirby
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let ready = true;
+    let label: string = if (ready) { "go" } else { fail("not ready") };
+
+    @println(label);
+}
+```
+
+A `never` expression fits wherever another type is expected, so the `else` branch above doesn't stop `label` from being a `string`. A `match` arm that is `never` works the same way.
+
+A function that returns `never` can't use `return`, and every path through it has to end with `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.` A call to a `never` function doesn't count as stopping a path yet, so a function that returns `never` can't end by calling another one. `never` is only a type name, so `var never = 3;` is still allowed.
 
 ### Booleans
 

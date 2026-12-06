@@ -451,7 +451,7 @@ fun main(): unit {
 
 ### `@panic`
 
-Exit (code 70) with an error message.
+Exit (code 70) with an error message. A call to `@panic` has the type `never`, so it fits wherever any other type is expected.
 
 ```kirby
 fun main(): unit {
@@ -942,7 +942,7 @@ fun main(): unit {
 
 ### `@exit`
 
-Exit with an exit code.
+Exit with an exit code. A call to `@exit` has the type `never`, so it fits wherever any other type is expected.
 
 ```kirby
 fun main(): unit {

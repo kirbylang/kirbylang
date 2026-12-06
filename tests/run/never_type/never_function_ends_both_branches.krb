@@ -1,0 +1,12 @@
+// Every branch of a never function has to stop the program
+fun reject(reason: string, fatal: bool): never {
+    if (fatal) {
+        @panic($"fatal: {reason}");
+    } else {
+        @panic($"rejected: {reason}");
+    }
+}
+
+fun main(): unit {
+    reject("expired card", false);
+}
