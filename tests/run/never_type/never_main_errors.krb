@@ -1,0 +1,4 @@
+// The main function can't return never
+fun main(): never {
+    @panic("done");
+}
