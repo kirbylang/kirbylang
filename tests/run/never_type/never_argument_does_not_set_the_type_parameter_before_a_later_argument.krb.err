@@ -1,0 +1,46 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004    8 OP_CLOSURE          3 <fn pick>
+0006    | OP_DEFINE_GLOBAL    2 'pick'
+0008   12 OP_CLOSURE          5 <fn total_without_first>
+0010    | OP_DEFINE_GLOBAL    4 'total_without_first'
+0012   16 OP_CLOSURE          7 <fn total_without_second>
+0014    | OP_DEFINE_GLOBAL    6 'total_without_second'
+0016   20 OP_CLOSURE          9 <fn main>
+0018    | OP_DEFINE_GLOBAL    8 'main'
+0020   21 OP_NIL
+0021    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== pick ==
+0000    7 OP_GET_LOCAL        2
+0002    | OP_RETURN
+== total_without_first ==
+0000   11 OP_GET_GLOBAL       0 'pick'
+0002    | OP_GET_GLOBAL       1 'fail'
+0004    | OP_CONSTANT         2 'no first'
+0006    | OP_CALL             1
+0008    | OP_CONSTANT         3 '7'
+0010    | OP_CALL             2
+0012    | OP_RETURN
+== total_without_second ==
+0000   15 OP_GET_GLOBAL       0 'pick'
+0002    | OP_CONSTANT         1 '7'
+0004    | OP_GET_GLOBAL       2 'fail'
+0006    | OP_CONSTANT         3 'no second'
+0008    | OP_CALL             1
+0010    | OP_CALL             2
+0012    | OP_RETURN
+== main ==
+0000   19 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'declared'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   20 OP_NIL
+0008    | OP_RETURN

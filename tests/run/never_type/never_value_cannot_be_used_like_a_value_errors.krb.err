@@ -1,0 +1,8 @@
+[line 15] Error at 'x': Can't access '.x' on a never.
+[line 16] Error at 'get': Can't access '.get' on a never.
+[line 17] Error at '0': Can't access '.0' on a never.
+[line 18] Error at ')': never isn't callable.
+[line 19] Error at '[': Can't index into a never.
+[line 20] Error: Expected a tuple with 2 items, got never.
+[line 21] Error: Expected a list or an array with 2 items, got never.
+[line 22] Error: Expected Point, got never.

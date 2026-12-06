@@ -1,0 +1,10 @@
+// The other operand of an operator that never finishes still has to suit the operator
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    true + fail("no total");
+    fail("no total") - "text";
+    fail("no total") < true;
+}

@@ -1,0 +1,3 @@
+[line 7] Error at '+': '+' needs two numbers of the same type or two strings, got bool and never.
+[line 8] Error at '-': '-' needs two numbers of the same type, got never and string.
+[line 9] Error at '<': '<' needs two numbers of the same type, got never and bool.

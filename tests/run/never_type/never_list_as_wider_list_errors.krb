@@ -1,0 +1,12 @@
+// A list of never can't be used as a list of numbers, because the second name could add a number to it
+fun first(numbers: [i64]): i64 {
+    return numbers.pop();
+}
+
+fun main(): unit {
+    let nothing: [never] = [];
+    let numbers: [i64] = nothing;
+
+    numbers.push(9);
+    @println(first(nothing));
+}

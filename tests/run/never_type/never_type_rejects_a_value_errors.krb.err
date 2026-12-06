@@ -1,0 +1,2 @@
+[line 11] Error: Expected never, got i64. 'T' is never in Box[T].
+[line 12] Error: Expected i64, got fun (string) => never.

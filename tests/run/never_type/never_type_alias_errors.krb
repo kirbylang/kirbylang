@@ -1,0 +1,4 @@
+// A type alias can't stand for the type never
+type Impossible = never;
+
+fun main(): unit {}

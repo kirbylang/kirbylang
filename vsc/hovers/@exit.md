@@ -1,8 +1,8 @@
 ```kirby
-native fun @exit(code: i64): unit;
+native fun @exit(code: i64): never;
 ```
 
-Exit with an exit code, from `0` to `255`.
+Exit with an exit code, from `0` to `255`. A call to `@exit` has the type `never`, so it fits wherever any other type is expected.
 
 ## Usage
 

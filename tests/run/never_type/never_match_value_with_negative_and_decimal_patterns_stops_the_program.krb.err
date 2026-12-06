@@ -1,0 +1,57 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004   16 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   17 OP_NIL
+0009    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== main ==
+0000    7 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'matching'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    9 OP_GET_GLOBAL       2 'fail'
+0009    | OP_CONSTANT         3 'no value'
+0011    | OP_CALL             1
+0013   10 OP_GET_LOCAL        1
+0015    | OP_CONSTANT         4 '1'
+0017    | OP_NEGATE
+0018    | OP_EQUAL
+0019    | OP_JUMP_IF_FALSE   19 -> 32
+0022    | OP_POP
+0023    | OP_GET_GLOBAL       0 '@println'
+0025    | OP_CONSTANT         5 'minus one'
+0027    | OP_CALL             1
+0029    | OP_JUMP            29 -> 58
+0032    | OP_POP
+0033   11 OP_GET_LOCAL        1
+0035    | OP_CONSTANT         6 '1.5'
+0037    | OP_EQUAL
+0038    | OP_JUMP_IF_FALSE   38 -> 51
+0041    | OP_POP
+0042    | OP_GET_GLOBAL       0 '@println'
+0044    | OP_CONSTANT         7 'one and a half'
+0046    | OP_CALL             1
+0048    | OP_JUMP            48 -> 58
+0051    | OP_POP
+0052   12 OP_GET_GLOBAL       0 '@println'
+0054    | OP_CONSTANT         8 'other'
+0056    | OP_CALL             1
+0058    | OP_CLOSE_BLOCK_EXPR    1
+0060    | OP_POP
+0061   15 OP_GET_GLOBAL       0 '@println'
+0063    | OP_CONSTANT         9 'matched'
+0065    | OP_CALL             1
+0067    | OP_POP
+0068   16 OP_NIL
+0069    | OP_RETURN
+panic: no value
+[line 3] in fail()
+[line 9] in main()

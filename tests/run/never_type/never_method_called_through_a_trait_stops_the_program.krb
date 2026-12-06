@@ -1,0 +1,22 @@
+// A never method that implements a trait method stops the program when it is called through the trait
+trait Source {
+    fun next(self): i64;
+}
+
+struct Exhausted {}
+
+impl Source for Exhausted {
+    fun next(self): never {
+        @panic("no more numbers");
+    }
+}
+
+fun take[T: Source](source: T): i64 {
+    return source.next();
+}
+
+fun main(): unit {
+    @println("taking");
+    @println(take(Exhausted {}));
+    @println("taken");
+}

@@ -1,0 +1,18 @@
+// A match arm that ends by calling a never function takes the type of the other arms
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun name_of(n: i64): string {
+    return match (n) {
+        1 => "one",
+        2 => "two",
+        _ => {
+            fail("no name");
+        },
+    };
+}
+
+fun main(): unit {
+    @println(name_of(2));
+}

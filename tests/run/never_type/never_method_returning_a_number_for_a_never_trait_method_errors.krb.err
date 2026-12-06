@@ -1,0 +1,1 @@
+[line 9] Error at 'stop': 'stop' doesn't match trait 'Shutdown': expected fun () => never, got fun () => i64.

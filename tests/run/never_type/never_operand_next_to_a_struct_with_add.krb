@@ -1,0 +1,20 @@
+// A struct with Add can be added to an operand that never finishes
+struct Money {
+    pub var cents: i64;
+}
+
+impl Add for Money {
+    fun add(self, other: Money): Money = Money { cents: self.cents + other.cents };
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun total(price: Money): Money {
+    return price + fail("no tax");
+}
+
+fun main(): unit {
+    @println("declared");
+}

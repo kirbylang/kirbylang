@@ -1,0 +1,15 @@
+// A list of never can be passed where a list of never or a list of any type is taken
+fun count_never(items: [never]): i64 {
+    return @list_len(items);
+}
+
+fun count[T](items: [T]): i64 {
+    return @list_len(items);
+}
+
+fun main(): unit {
+    let nothing: [never] = [];
+
+    @println(count_never(nothing));
+    @println(count(nothing));
+}

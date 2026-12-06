@@ -1,0 +1,10 @@
+// A cast of a value that never finishes gives the target type, and the program stops first
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("casting");
+    @println(fail("no number") as f64);
+    @println("cast");
+}

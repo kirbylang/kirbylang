@@ -1,0 +1,14 @@
+// A trait method that returns never can't be implemented by a method that returns a number
+trait Shutdown {
+    fun stop(self): never;
+}
+
+struct Server {}
+
+impl Shutdown for Server {
+    fun stop(self): i64 {
+        return 0;
+    }
+}
+
+fun main(): unit {}

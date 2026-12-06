@@ -20,6 +20,16 @@
 
 ## Next
 
+- A type for code that never finishes: `never`. `fun fail(message: string): never { @panic(message); }` can say it always ends the program, and a call to it fits wherever another type is expected: `let label: string = if (ready) { "go" } else { fail("not ready") };`.
+  - A function that returns `never` can't use `return`. Every path through it has to end with `@panic`, `@exit` or another `never` function, or it is `'fail' returns never, so every path has to stop the program.`
+  - A call to a `never` function ends the path, so no value is needed after it: `if (n == 0) { return "zero"; } else { fail("not zero"); }` is a `string` on every path.
+  - `@panic` and `@exit` return `never`.
+  - `never` can only be written as a return type or a type argument, such as `[never]`. Writing it as the type of a variable, parameter, struct field, tuple item or type alias is `'never' can only be a return type or a type argument.` A variable with no written type, such as `let v = fail("x");`, can still get the type `never`.
+  - A `never` value works as an operand, cast, index, `{}` placeholder in an interpolated string and `match` value: `1 + fail("x")` and `fail("x") as f64` compile. An operator still checks its other operand, so `true + fail("x")` is `got bool and never.` A `never` value has no fields, methods or items, so using one as if it had is an error.
+  - A `never` value doesn't decide a type that a later value can: `pick(fail("x"), 7)` and `[fail("x"), 1]` are made of `i64`. An array, tuple or struct literal built from `never` fits anywhere, so `[[fail("x")], [1]]` compiles, and so does an `if` with `[fail("x")]` in one branch and `[1]` in the other.
+  - A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
+  - A method that returns `never` can implement a trait method that returns another type. A `never` function fits a function type with the same parameters, such as in the branches of an `if`.
+  - A `[never]` list or `Box[never]` can't be used as a `[i64]` or `Box[i64]`: `Expected [i64], got [never].` A type parameter takes it.
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`.
   - A pattern can be a number, a string, `true` or `false`, which fit an equal value; a name, which holds the value inside its arm; `_`, which fits anything; or an enum variant such as `Color::Red`, written in full (`Self::Red` inside an `impl`).
   - Tuple, struct, list and array patterns take a value apart as in a `let`, and can hold any of the patterns above: `(true, _)`, `Parcel { fragile: true, kilos }` and `["add", item]`. A list pattern fits a list with exactly that many items, or at least that many when it ends with `..`.
@@ -56,6 +66,7 @@
   - A return value names the function: with `fun age(): i64 { "unknown" }`, the error says `Expected i64, got string. 'age' returns i64.`
   - Nothing is added when the declared type is written right there, such as `let y: i64 = "a";`
 - A call with the wrong number of arguments names the function, such as `'move_to' expects 2 argument(s), got 1.` for `move_to(1)`. For `Trait.method(value)`, the value is counted as an argument
+- `identity[i64](3)` is `Can't write type arguments on a call.` and says that the arguments, or the type the result is used as, fill the type parameters.
 - A mismatch with a type set by a generic struct says so, such as `Expected i64, got string. 'T' is i64 in Box[T].`
 - An array length that no value has set prints as `_` in type errors, such as `Expected [i64; _], got [string; 1].` and `Can't negate fun ([i64; _]) => [i64].`
 - A type parameter that a generic function's own type leaves unfilled prints as `_` in type errors, such as `Expected fun (i64) => i64, got fun (_, _) => (_, _).` for `pairUp[T, U]` used as a value. A parameter written in its own declaration keeps its name

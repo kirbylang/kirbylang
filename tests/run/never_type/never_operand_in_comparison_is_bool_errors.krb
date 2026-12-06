@@ -1,0 +1,10 @@
+// A comparison with an operand that never finishes is still a bool
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let label: string = fail("no total") < 2;
+    let ready: bool = 2 >= fail("no total");
+    let same: bool = fail("no total") == 2;
+}

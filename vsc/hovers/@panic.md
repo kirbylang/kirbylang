@@ -1,8 +1,8 @@
 ```kirby
-native fun @panic(message: string): unit;
+native fun @panic(message: string): never;
 ```
 
-Exit (code 70) with an error message.
+Exit (code 70) with an error message. A call to `@panic` has the type `never`, so it fits wherever any other type is expected.
 
 ## Usage
 

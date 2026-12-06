@@ -1,0 +1,10 @@
+// A function that returns never is not the same as one that takes other parameters
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let stop = fun (text: string): never { fail(text); };
+    let go = fun (n: i64): i64 { return n + 1; };
+    let a = if (true) { stop } else { go };
+}

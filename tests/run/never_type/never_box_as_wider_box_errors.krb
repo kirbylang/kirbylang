@@ -1,0 +1,16 @@
+// A box of never can't be returned as a box of numbers, and a box of numbers can't be returned as a box of never
+struct Box[T] {
+    pub var item: T;
+}
+
+fun widen(box: Box[never]): Box[i64] {
+    return box;
+}
+
+fun narrow(box: Box[i64]): Box[never] {
+    return box;
+}
+
+fun main(): unit {
+    @println("declared");
+}

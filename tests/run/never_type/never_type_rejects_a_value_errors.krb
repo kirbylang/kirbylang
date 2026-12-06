@@ -1,0 +1,13 @@
+// No value has the type never, and a never function is not an i64
+struct Box[T] {
+    pub var item: T;
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let impossible: Box[never] = Box { item: 5 };
+    let count: i64 = fail;
+}

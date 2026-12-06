@@ -1,0 +1,17 @@
+// A variable assigned in one branch is assigned after the if when the other branch calls a never function
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let ready = true;
+    var label: string;
+
+    if (ready) {
+        label = "go";
+    } else {
+        fail("not ready");
+    }
+
+    @println(label);
+}

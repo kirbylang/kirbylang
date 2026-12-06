@@ -1,0 +1,11 @@
+// When every branch never finishes, the if/else is never too and fits any type
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let ready = false;
+    let count: i64 = if (ready) { fail("ready too soon") } else { fail("not ready") };
+
+    @println(count);
+}

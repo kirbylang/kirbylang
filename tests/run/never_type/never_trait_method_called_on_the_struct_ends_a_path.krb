@@ -1,0 +1,20 @@
+// A call to a never method that implements a trait method ends the path, so the function needs no return after it
+trait Source {
+    fun next(self): i64;
+}
+
+struct Exhausted {}
+
+impl Source for Exhausted {
+    fun next(self): never {
+        @panic("no more numbers");
+    }
+}
+
+fun first(source: Exhausted): i64 {
+    source.next();
+}
+
+fun main(): unit {
+    @println("declared");
+}

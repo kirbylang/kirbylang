@@ -1,0 +1,16 @@
+// An array of never doesn't set the item type of the array around it
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun total(): i64 {
+    let nested = [[fail("no first")], [1]];
+    let deeper = [[[fail("no first")]], [[2]]];
+    let reversed = [[3], [fail("no second")]];
+
+    return nested[1][0] + deeper[1][0][0] + reversed[0][0];
+}
+
+fun main(): unit {
+    @println("declared");
+}

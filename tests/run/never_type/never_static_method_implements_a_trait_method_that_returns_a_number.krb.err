@@ -1,0 +1,27 @@
+== <script> ==
+0000   16 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_STRUCT           2 'Unlimited'
+0006    | OP_DEFINE_GLOBAL    2 'Unlimited'
+0008    | OP_GET_GLOBAL       2 'Unlimited'
+0010    | OP_POP
+0011    8 OP_GET_GLOBAL       2 'Unlimited'
+0013   11 OP_CLOSURE          4 <fn maximum>
+0015    | OP_TRAIT_METHOD     3 'maximum'    5 'Limit.maximum'
+0018   12 OP_POP
+0019   17 OP_NIL
+0020    | OP_RETURN
+== main ==
+0000   15 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'declared'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   16 OP_NIL
+0008    | OP_RETURN
+== maximum ==
+0000   10 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_CONSTANT         1 'there is no maximum'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   11 OP_NIL
+0008    | OP_RETURN

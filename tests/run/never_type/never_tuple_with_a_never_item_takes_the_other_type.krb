@@ -1,0 +1,18 @@
+// A tuple with an item that never finishes fits where another tuple is expected
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick(choose: bool): (i64, i64) {
+    return if (choose) { (1, fail("no second")) } else { (3, 4) };
+}
+
+fun pairs(): (i64, i64) {
+    let list = [(5, fail("no second")), (6, 7)];
+
+    return list[1];
+}
+
+fun main(): unit {
+    @println(pick(false).1);
+}

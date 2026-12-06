@@ -1,0 +1,66 @@
+== <script> ==
+0000   27 OP_CLOSURE          1 <fn take>
+0002    | OP_DEFINE_GLOBAL    0 'take'
+0004   34 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    6 OP_STRUCT           4 'Counter'
+0010    | OP_DEFINE_GLOBAL    4 'Counter'
+0012    | OP_GET_GLOBAL       4 'Counter'
+0014    7 OP_NIL
+0015    | OP_FIELD            5 'count' public mutable
+0019    8 OP_POP
+0020   17 OP_STRUCT           6 'Exhausted'
+0022    | OP_DEFINE_GLOBAL    6 'Exhausted'
+0024    | OP_GET_GLOBAL       6 'Exhausted'
+0026    | OP_POP
+0027   10 OP_GET_GLOBAL       4 'Counter'
+0029   14 OP_CLOSURE          8 <fn next>
+0031    | OP_TRAIT_METHOD     7 'next'    9 'Source.next'
+0034   15 OP_POP
+0035   19 OP_GET_GLOBAL       6 'Exhausted'
+0037   22 OP_CLOSURE         10 <fn next>
+0039    | OP_TRAIT_METHOD     7 'next'    9 'Source.next'
+0042   23 OP_POP
+0043   35 OP_NIL
+0044    | OP_RETURN
+== take ==
+0000   26 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'Source.next'
+0005    | OP_RETURN
+== main ==
+0000   30 OP_GET_GLOBAL       0 'Counter'
+0002    | OP_CONSTANT         1 'count'
+0004    | OP_CONSTANT         2 '0'
+0006    | OP_STRUCT_INIT      1
+0008   32 OP_GET_GLOBAL       3 '@println'
+0010    | OP_GET_GLOBAL       4 'take'
+0012    | OP_GET_LOCAL        1
+0014    | OP_CALL             1
+0016    | OP_CALL             1
+0018    | OP_POP
+0019   33 OP_GET_GLOBAL       3 '@println'
+0021    | OP_GET_GLOBAL       4 'take'
+0023    | OP_GET_LOCAL        1
+0025    | OP_CALL             1
+0027    | OP_CALL             1
+0029    | OP_POP
+0030   34 OP_NIL
+0031    | OP_RETURN
+== next ==
+0000   12 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        0
+0004    | OP_GET_PROPERTY     0 'count'
+0006    | OP_CONSTANT         1 '1'
+0008    | OP_ADD
+0009    | OP_SET_PROPERTY     0 'count'
+0011    | OP_POP
+0012   13 OP_GET_LOCAL        0
+0014    | OP_GET_PROPERTY     0 'count'
+0016    | OP_RETURN
+== next ==
+0000   21 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_CONSTANT         1 'no more numbers'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   22 OP_NIL
+0008    | OP_RETURN

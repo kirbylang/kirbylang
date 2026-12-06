@@ -1,0 +1,8 @@
+// An array of never can't be returned as an array of numbers
+fun widen(items: [never; 0]): [i64; 0] {
+    return items;
+}
+
+fun main(): unit {
+    @println("declared");
+}

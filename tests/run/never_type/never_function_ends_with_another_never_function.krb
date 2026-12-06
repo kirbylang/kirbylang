@@ -1,0 +1,13 @@
+// A function that returns never can end by calling another one
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun give_up(): never {
+    fail("giving up");
+}
+
+fun main(): unit {
+    @println("starting");
+    give_up();
+}

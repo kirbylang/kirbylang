@@ -1,0 +1,16 @@
+// A match on a value that never finishes can use negative and decimal number patterns
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("matching");
+
+    match (fail("no value")) {
+        -1 => @println("minus one"),
+        1.5 => @println("one and a half"),
+        _ => @println("other"),
+    };
+
+    @println("matched");
+}

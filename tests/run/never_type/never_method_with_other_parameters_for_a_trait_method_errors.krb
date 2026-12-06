@@ -1,0 +1,14 @@
+// A method that never finishes still has to take the parameters of the trait method
+trait Scale {
+    fun scale(self, factor: i64): i64;
+}
+
+struct Poster {}
+
+impl Scale for Poster {
+    fun scale(self, factor: string): never {
+        @panic("no scaling");
+    }
+}
+
+fun main(): unit {}

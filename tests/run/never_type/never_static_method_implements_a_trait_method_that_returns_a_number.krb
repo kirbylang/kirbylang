@@ -1,0 +1,16 @@
+// A static method that never finishes can implement a static trait method that returns a number
+trait Limit {
+    fun maximum(): i64;
+}
+
+struct Unlimited {}
+
+impl Limit for Unlimited {
+    fun maximum(): never {
+        @panic("there is no maximum");
+    }
+}
+
+fun main(): unit {
+    @println("declared");
+}

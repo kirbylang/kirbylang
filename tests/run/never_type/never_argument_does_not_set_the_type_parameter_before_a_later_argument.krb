@@ -1,0 +1,20 @@
+// An argument that never finishes doesn't decide a type parameter that a later argument can decide
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick[T](first: T, second: T): T {
+    return second;
+}
+
+fun total_without_first(): i64 {
+    return pick(fail("no first"), 7);
+}
+
+fun total_without_second(): i64 {
+    return pick(7, fail("no second"));
+}
+
+fun main(): unit {
+    @println("declared");
+}

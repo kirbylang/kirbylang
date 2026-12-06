@@ -1,0 +1,31 @@
+// A generic call that only a never argument fills is never made, so it fits where another type is expected
+struct Box[T] {
+    pub var item: T;
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun wrap[T](item: T): Box[T] {
+    return Box { item: item };
+}
+
+fun pair[T](first: T, second: T): [T] {
+    return [first, second];
+}
+
+fun pick(choose: bool): Box[i64] {
+    return if (choose) { wrap(fail("no item")) } else { Box { item: 1 } };
+}
+
+fun pairs(choose: bool): [i64] {
+    let other: [i64] = [2, 3];
+
+    return if (choose) { pair(fail("no first"), fail("no second")) } else { other };
+}
+
+fun main(): unit {
+    @println(pick(false).item);
+    @println(pairs(false)[1]);
+}

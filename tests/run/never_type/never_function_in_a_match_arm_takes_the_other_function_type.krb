@@ -1,0 +1,19 @@
+// A function that returns never in one arm takes the type of the other arm's function
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun stop(n: i64): never {
+    fail("stopped");
+}
+
+fun pick(choice: i64): fun (i64) => i64 {
+    return match (choice) {
+        1 => stop,
+        _ => fun (n: i64): i64 { return n + 1; },
+    };
+}
+
+fun main(): unit {
+    @println(pick(2)(1));
+}

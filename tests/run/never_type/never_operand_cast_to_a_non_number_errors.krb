@@ -1,0 +1,8 @@
+// A value that never finishes can only be cast to a number type
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let text = fail("no text") as string;
+}

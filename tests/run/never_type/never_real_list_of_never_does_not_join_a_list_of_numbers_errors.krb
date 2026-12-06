@@ -1,0 +1,16 @@
+// A list of never that exists can't take the place of a list of numbers in a branch, because the other name could add a number to it
+struct Box[T] {
+    pub var item: T;
+}
+
+fun list(choose: bool, nothing: [never]): [i64] {
+    return if (choose) { nothing } else { [1] };
+}
+
+fun box(choose: bool, empty: Box[never]): Box[i64] {
+    return if (choose) { empty } else { Box { item: 1 } };
+}
+
+fun main(): unit {
+    @println("declared");
+}

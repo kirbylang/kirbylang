@@ -1,0 +1,10 @@
+// A placeholder that never finishes stops the program before the string is made
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("joining");
+    @println($"total: {fail("no total")}");
+    @println("joined");
+}

@@ -1,0 +1,16 @@
+// A call to a function that returns never ends a path, so no value is needed after it
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun describe(n: i64): string {
+    if (n == 0) {
+        return "zero";
+    } else {
+        fail("not zero");
+    }
+}
+
+fun main(): unit {
+    @println(describe(0));
+}

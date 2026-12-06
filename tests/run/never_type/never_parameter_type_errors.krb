@@ -1,0 +1,8 @@
+// A parameter can't have the type never, in a function, a closure or a function type
+fun accept(value: never): unit {}
+
+fun call_with(handler: fun (never) => unit): unit {}
+
+fun main(): unit {
+    let closure = fun (value: never) {};
+}

@@ -1,0 +1,75 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004   13 OP_CLOSURE          3 <fn pick>
+0006    | OP_DEFINE_GLOBAL    2 'pick'
+0008   17 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012   18 OP_NIL
+0013    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== pick ==
+0000    7 OP_CLOSURE          0 <fn lambda0x1>
+0002    8 OP_CLOSURE          1 <fn lambda0x2>
+0004    9 OP_GET_LOCAL        1
+0006    | OP_JUMP_IF_FALSE    6 -> 17
+0009    | OP_POP
+0010    | OP_GET_LOCAL        2
+0012    | OP_CLOSE_BLOCK_EXPR    0
+0014    | OP_JUMP            14 -> 22
+0017    | OP_POP
+0018    | OP_GET_LOCAL        3
+0020    | OP_CLOSE_BLOCK_EXPR    0
+0022   10 OP_GET_LOCAL        1
+0024    | OP_JUMP_IF_FALSE   24 -> 35
+0027    | OP_POP
+0028    | OP_GET_LOCAL        3
+0030    | OP_CLOSE_BLOCK_EXPR    0
+0032    | OP_JUMP            32 -> 40
+0035    | OP_POP
+0036    | OP_GET_LOCAL        2
+0038    | OP_CLOSE_BLOCK_EXPR    0
+0040   11 OP_GET_LOCAL        2
+0042    | OP_GET_LOCAL        3
+0044    | OP_ARRAY            2
+0046   12 OP_GET_LOCAL        1
+0048    | OP_JUMP_IF_FALSE   48 -> 59
+0051    | OP_POP
+0052    | OP_GET_LOCAL        4
+0054    | OP_CLOSE_BLOCK_EXPR    0
+0056    | OP_JUMP            56 -> 67
+0059    | OP_POP
+0060    | OP_GET_LOCAL        6
+0062    | OP_CONSTANT         2 '1'
+0064    | OP_GET_INDEX
+0065    | OP_CLOSE_BLOCK_EXPR    0
+0067    | OP_RETURN
+== lambda0x1 ==
+0000    7 OP_GET_GLOBAL       0 'fail'
+0002    | OP_CONSTANT         1 'stopped'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    | OP_NIL
+0008    | OP_RETURN
+== lambda0x2 ==
+0000    8 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_ADD
+0005    | OP_RETURN
+== main ==
+0000   16 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'pick'
+0004    | OP_FALSE
+0005    | OP_CALL             1
+0007    | OP_CONSTANT         2 '1'
+0009    | OP_CALL             1
+0011    | OP_CALL             1
+0013    | OP_POP
+0014   17 OP_NIL
+0015    | OP_RETURN

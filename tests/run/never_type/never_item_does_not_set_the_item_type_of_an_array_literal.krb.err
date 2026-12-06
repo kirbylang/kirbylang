@@ -1,0 +1,70 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004   10 OP_CLOSURE          3 <fn second_when_first_never_finishes>
+0006    | OP_DEFINE_GLOBAL    2 'second_when_first_never_finishes'
+0008   16 OP_CLOSURE          5 <fn first_when_last_never_finishes>
+0010    | OP_DEFINE_GLOBAL    4 'first_when_last_never_finishes'
+0012   22 OP_CLOSURE          7 <fn last_when_middle_never_finishes>
+0014    | OP_DEFINE_GLOBAL    6 'last_when_middle_never_finishes'
+0016   26 OP_CLOSURE          9 <fn only_never>
+0018    | OP_DEFINE_GLOBAL    8 'only_never'
+0020   30 OP_CLOSURE         11 <fn main>
+0022    | OP_DEFINE_GLOBAL   10 'main'
+0024   31 OP_NIL
+0025    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== second_when_first_never_finishes ==
+0000    7 OP_GET_GLOBAL       0 'fail'
+0002    | OP_CONSTANT         1 'no first'
+0004    | OP_CALL             1
+0006    | OP_CONSTANT         2 '1'
+0008    | OP_ARRAY            2
+0010    9 OP_GET_LOCAL        1
+0012    | OP_CONSTANT         2 '1'
+0014    | OP_GET_INDEX
+0015    | OP_RETURN
+== first_when_last_never_finishes ==
+0000   13 OP_CONSTANT         0 '1'
+0002    | OP_GET_GLOBAL       1 'fail'
+0004    | OP_CONSTANT         2 'no last'
+0006    | OP_CALL             1
+0008    | OP_ARRAY            2
+0010   15 OP_GET_LOCAL        1
+0012    | OP_CONSTANT         3 '0'
+0014    | OP_GET_INDEX
+0015    | OP_RETURN
+== last_when_middle_never_finishes ==
+0000   19 OP_CONSTANT         0 '1'
+0002    | OP_GET_GLOBAL       1 'fail'
+0004    | OP_CONSTANT         2 'no middle'
+0006    | OP_CALL             1
+0008    | OP_CONSTANT         3 '2.5'
+0010    | OP_ARRAY            3
+0012   21 OP_GET_LOCAL        1
+0014    | OP_CONSTANT         4 '2'
+0016    | OP_GET_INDEX
+0017    | OP_RETURN
+== only_never ==
+0000   25 OP_GET_GLOBAL       0 'fail'
+0002    | OP_CONSTANT         1 'no first'
+0004    | OP_CALL             1
+0006    | OP_GET_GLOBAL       0 'fail'
+0008    | OP_CONSTANT         2 'no second'
+0010    | OP_CALL             1
+0012    | OP_ARRAY            2
+0014   26 OP_NIL
+0015    | OP_RETURN
+== main ==
+0000   29 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'declared'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   30 OP_NIL
+0008    | OP_RETURN

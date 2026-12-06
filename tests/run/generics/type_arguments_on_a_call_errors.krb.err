@@ -1,0 +1,2 @@
+[line 11] Error at '[': Can't write type arguments on a call. The type parameters are filled from the arguments, or from the type the result is used as, such as `let n: i64 = identity(3);`.
+[line 12] Error at '[': Can't write type arguments on a call. The type parameters are filled from the arguments, or from the type the result is used as, such as `let n: i64 = identity(3);`.

@@ -1,0 +1,35 @@
+== <script> ==
+0000   16 OP_CLOSURE          1 <fn first>
+0002    | OP_DEFINE_GLOBAL    0 'first'
+0004   20 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    6 OP_STRUCT           4 'Exhausted'
+0010    | OP_DEFINE_GLOBAL    4 'Exhausted'
+0012    | OP_GET_GLOBAL       4 'Exhausted'
+0014    | OP_POP
+0015    8 OP_GET_GLOBAL       4 'Exhausted'
+0017   11 OP_CLOSURE          6 <fn next>
+0019    | OP_TRAIT_METHOD     5 'next'    7 'Source.next'
+0022   12 OP_POP
+0023   21 OP_NIL
+0024    | OP_RETURN
+== first ==
+0000   15 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'next'
+0005    | OP_POP
+0006   16 OP_NIL
+0007    | OP_RETURN
+== main ==
+0000   19 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'declared'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   20 OP_NIL
+0008    | OP_RETURN
+== next ==
+0000   10 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_CONSTANT         1 'no more numbers'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   11 OP_NIL
+0008    | OP_RETURN

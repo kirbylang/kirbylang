@@ -14,8 +14,11 @@ Literal values have primitive types.
 | `f64`, `f32`              | `1.2345`, `1.5f32` |
 | `bool`                    | `true` / `false`   |
 | `unit`                    | `()`               |
+| `never`                   | none               |
 
 `nil` is also a value. It can't be written as a type.
+
+`never` is the type of an expression that never finishes. See [Never](#never).
 
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
@@ -49,6 +52,86 @@ Eq.equals(5, x);   // 5 is a u8
 ```
 
 Variables, suffixed literals (`2i64`) and decimal literals keep their own type.
+
+### Never
+
+`never` is the type of an expression that never finishes, such as a call to a
+function that ends the program. No value has this type.
+
+`never` can be written as a function's return type or as a type argument, such
+as `[never]`. It can't be written as the type of a variable, parameter, struct
+field, tuple item or type alias. A variable with no written type can still get
+`never` from its value, as in `let v = fail("x");`, and nothing can be stored in
+it afterwards.
+
+A `never` expression fits wherever any other type is expected. When the type of
+an `if` or `match` is worked out from its branches, a branch of type `never` is
+left out.
+
+#### Functions that return `never`
+
+A function that returns `never` can't use `return`. Every path through it has to
+end by calling a function that returns `never`, such as `@panic`. A call to such
+a function ends the path it is on, and an `if` or `match` whose every branch ends
+a path is `never` too.
+
+A function that returns `never` fits where a function with the same parameters
+returns another type, in the branches of an `if` or `match` and as an item of an
+array.
+
+A method that returns `never` can implement a trait method that returns another
+type, because a call to it never gives back a value of the wrong type. The
+parameters have to match. The reverse is an error: a method that returns `i64`
+can't implement a trait method that returns `never`.
+
+#### A `never` value as an operand
+
+| A `never` value used as                                                   | Accepted | Type of the result   |
+| ------------------------------------------------------------------------- | -------- | -------------------- |
+| An operand of arithmetic or unary `-`                                     | yes      | `never`              |
+| An operand of a comparison                                                | yes      | `bool`               |
+| An operand of `!`, `&&` or `\|\|`                                         | yes      | `bool`               |
+| The condition of an `if` or `while`                                       | yes      | none                 |
+| The value of a cast, `fail("x") as f64`                                   | yes      | the type cast to     |
+| An index, `items[fail("x")]`                                              | yes      | the item type        |
+| A `{}` placeholder in an interpolated string                              | yes      | `string`             |
+| The value of a `match` with number, string, bool or enum variant patterns | yes      | the type of the arms |
+| A field, a method, `.0`, a call, or an index into it                      | no       | error                |
+| A tuple, list or struct pattern                                           | no       | error                |
+
+Each accepted row holds because the program stops before the value is used. The
+last two rows hold because a `never` value has nothing to take apart. An operator
+still checks its other operand, as if the `never` operand had that operand's
+type, so `true + fail("x")` is an error. The error names the types as written:
+`got bool and never`.
+
+#### Inside a list, array or struct
+
+The rule that a `never` expression fits anywhere does not reach inside a list,
+an array or a generic struct. A `[never]` is not accepted where `[i64]` is
+expected, because a second name for the same list could add a number to it. It
+is accepted where `[never]` is expected, and where `[T]` is expected with `T` a
+type parameter.
+
+A literal that can't be made, because a value in it is `never`, is `never` too.
+That is an array literal whose values are all `never`, a tuple literal with a
+`never` item, a generic struct literal whose type argument is `never`, and a
+generic call that only a `never` argument fills, such as `wrap(fail("x"))`. Each
+fits wherever another type is expected, so `[[fail("x")], [1]]` is
+`[[i64; 1]; 2]` and `if (ready) { [fail("x")] } else { [1] }` is `[i64; 1]`.
+This is not the same as a `[never]` that exists, such as a parameter: that one
+can't be joined with `[i64]`, as above.
+
+#### Type parameters and bounds
+
+A value that is `never` doesn't decide a type that a later value can decide. In
+`pick(fail("x"), 7)`, with `fun pick[T](first: T, second: T): T`, `T` is `i64`,
+and `[fail("x"), 1]` is `[i64; 2]`. This applies to the type parameters of a
+call, the type arguments of a struct literal and the item type of an array
+literal. When every value is `never`, the type is `never`.
+
+A `never` argument meets any trait bound of a type parameter, so
+`show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
 
 ### Lists
 
@@ -140,8 +223,8 @@ A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See [De
 Structs are referred to as a type by name. A field is declared with its name and
 type. It is private and immutable unless it is declared with `pub` and `var`.
 
-A struct, trait or type alias can't be named like a built-in type: `unit`,
-`bool`, `string` or a number type such as `i64`. A type parameter can.
+A struct, enum, trait or type alias can't be named like a built-in type: `unit`,
+`never`, `bool`, `string` or a number type such as `i64`. A type parameter can.
 
 ```
 struct Box {
@@ -204,6 +287,10 @@ In a type, `Self[T]` is the struct with arguments and a plain `Self` is
 call or literal works out the arguments.
 
 `impl Trait for` a generic struct isn't supported yet.
+
+A call can't be given type arguments, so `identity[i64](3)` is an error. The
+arguments fill the type parameters, or the type the result is used as does, as
+in `let items: [i64] = empty();`.
 
 A type parameter hides any type of the same name inside its declaration: a
 struct, a type alias, or a type such as `string` or `i64`. In
@@ -419,7 +506,8 @@ impl Display for string {
 
 `"abc".to_string()` is a plain call of the function `string.Display.to_string`.
 The impl must give every method the trait asks for, with the trait's signature,
-and a type implements a trait once. A trait with a supertrait needs an impl of
+except that a method may return `never` where the trait method returns another
+type. A type implements a trait once. A trait with a supertrait needs an impl of
 the supertrait too. A method of the type itself wins over a trait method of the
 same name. A static method of a trait is called on the type's name: `f64.default()` is `0`. Inside the impl, `Self.default()` does the same. A variable with the same name as the type wins over the type name.
 

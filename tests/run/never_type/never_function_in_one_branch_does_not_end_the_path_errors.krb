@@ -1,0 +1,25 @@
+// A never function in only one branch leaves the other path without a value or an assignment
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun price_of(item: string): i64 {
+    if (item == "tea") {
+        fail("tea is sold out");
+    } else {
+        @println("checking");
+    }
+}
+
+fun main(): unit {
+    var label: string;
+    let ready = true;
+
+    if (ready) {
+        fail("not ready");
+    } else {
+        @println("waiting");
+    }
+
+    @println(label);
+}

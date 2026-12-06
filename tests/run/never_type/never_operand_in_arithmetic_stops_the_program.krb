@@ -1,0 +1,10 @@
+// A sum with an operand that never finishes stops the program before the sum is made
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("adding");
+    @println(1 + fail("no total"));
+    @println("added");
+}

@@ -1,0 +1,51 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004   14 OP_CLOSURE          3 <fn name_of>
+0006    | OP_DEFINE_GLOBAL    2 'name_of'
+0008   18 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012   19 OP_NIL
+0013    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== name_of ==
+0000    7 OP_GET_LOCAL        1
+0002    8 OP_GET_LOCAL        2
+0004    | OP_CONSTANT         0 '1'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 16
+0010    | OP_POP
+0011    | OP_CONSTANT         1 'one'
+0013    | OP_JUMP            13 -> 42
+0016    | OP_POP
+0017    9 OP_GET_LOCAL        2
+0019    | OP_CONSTANT         2 '2'
+0021    | OP_EQUAL
+0022    | OP_JUMP_IF_FALSE   22 -> 31
+0025    | OP_POP
+0026    | OP_CONSTANT         3 'two'
+0028    | OP_JUMP            28 -> 42
+0031    | OP_POP
+0032   11 OP_GET_GLOBAL       4 'fail'
+0034    | OP_CONSTANT         5 'no name'
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   12 OP_NIL
+0040    | OP_CLOSE_BLOCK_EXPR    0
+0042    | OP_CLOSE_BLOCK_EXPR    1
+0044    | OP_RETURN
+== main ==
+0000   17 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'name_of'
+0004    | OP_CONSTANT         2 '2'
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   18 OP_NIL
+0012    | OP_RETURN

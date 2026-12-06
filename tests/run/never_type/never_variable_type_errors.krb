@@ -1,0 +1,9 @@
+// A variable can't be declared with the type never
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let count: never = fail("no count");
+    var total: never = fail("no total");
+}

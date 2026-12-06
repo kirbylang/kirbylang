@@ -1,0 +1,17 @@
+// A function that returns never fits where a function with the same parameters returns another type
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick(first: bool): fun (i64) => i64 {
+    let stop = fun (n: i64): never { fail("stopped"); };
+    let go = fun (n: i64): i64 { return n + 1; };
+    let a = if (first) { stop } else { go };
+    let b = if (first) { go } else { stop };
+    let list = [stop, go];
+    return if (first) { a } else { list[1] };
+}
+
+fun main(): unit {
+    @println(pick(false)(1));
+}
