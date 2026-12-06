@@ -24,6 +24,10 @@ typedef struct {
   MatchValue value;
   int arity;
   const MatchShape *const *fieldShapes;
+  // For a list: whether it stands for every length from `arity` up, and the
+  // shape of each of its items
+  bool open;
+  const MatchShape *item;
 } Ctor;
 
 static const MatchPattern wildcardPattern = {.kind = MATCH_PATTERN_WILDCARD};
@@ -73,6 +77,9 @@ static Ctor ctorOfPattern(const MatchPattern *pattern,
   if (pattern->kind == MATCH_PATTERN_PRODUCT) {
     c.arity = pattern->fieldCount;
     c.fieldShapes = shape->fields;
+  } else if (pattern->kind == MATCH_PATTERN_LIST) {
+    c.arity = pattern->fieldCount;
+    c.item = shape->fields[0];
   }
 
   return c;
@@ -91,6 +98,14 @@ static bool patternHasCtor(const MatchPattern *pattern, const Ctor *c) {
     return valuesEqual(&pattern->value, &c->value);
   case MATCH_PATTERN_PRODUCT:
     return true;
+  case MATCH_PATTERN_LIST:
+    // A list pattern with a rest fits every length from its item count up. The
+    // lengths of the constructors stop at the longest pattern, so that one
+    // stands for all longer lists.
+    if (pattern->hasRest)
+      return c->arity >= pattern->fieldCount;
+
+    return !c->open && c->arity == pattern->fieldCount;
   case MATCH_PATTERN_WILDCARD:
     return false;
   }
@@ -98,9 +113,26 @@ static bool patternHasCtor(const MatchPattern *pattern, const Ctor *c) {
   return false;
 }
 
+// The most items that a list pattern in the first column names
+static int columnListMax(const Matrix *p, const MatchPattern *extra) {
+  int max = 0;
+
+  for (int i = 0; i < p->count; i++) {
+    if (p->rows[i][0]->kind == MATCH_PATTERN_LIST &&
+        p->rows[i][0]->fieldCount > max)
+      max = p->rows[i][0]->fieldCount;
+  }
+
+  if (extra != NULL && extra->kind == MATCH_PATTERN_LIST &&
+      extra->fieldCount > max)
+    max = extra->fieldCount;
+
+  return max;
+}
+
 // The number of constructors that together build every value of the shape, or
 // 0 when there are too many to list
-static int signatureSize(const MatchShape *shape) {
+static int signatureSize(const MatchShape *shape, int listMax) {
   switch (shape->kind) {
   case MATCH_SHAPE_BOOL:
     return 2;
@@ -108,6 +140,9 @@ static int signatureSize(const MatchShape *shape) {
     return shape->variantCount;
   case MATCH_SHAPE_PRODUCT:
     return 1;
+  case MATCH_SHAPE_LIST:
+    // Each length up to the longest pattern, and one for all longer lists
+    return listMax + 2;
   case MATCH_SHAPE_OPEN:
     return 0;
   }
@@ -115,7 +150,7 @@ static int signatureSize(const MatchShape *shape) {
   return 0;
 }
 
-static Ctor signatureCtor(const MatchShape *shape, int index) {
+static Ctor signatureCtor(const MatchShape *shape, int index, int listMax) {
   Ctor c = {.arity = 0, .fieldShapes = NULL};
 
   if (shape->kind == MATCH_SHAPE_BOOL) {
@@ -124,6 +159,11 @@ static Ctor signatureCtor(const MatchShape *shape, int index) {
   } else if (shape->kind == MATCH_SHAPE_VARIANTS) {
     c.kind = MATCH_PATTERN_VARIANT;
     c.variant = index;
+  } else if (shape->kind == MATCH_SHAPE_LIST) {
+    c.kind = MATCH_PATTERN_LIST;
+    c.arity = index;
+    c.open = index == listMax + 1;
+    c.item = shape->fields[0];
   } else {
     c.kind = MATCH_PATTERN_PRODUCT;
     c.arity = shape->fieldCount;
@@ -152,14 +192,15 @@ static bool columnHasAnyCtor(const Matrix *p) {
 }
 
 // Whether the first column names every constructor of the shape
-static bool signatureIsComplete(const MatchShape *shape, const Matrix *p) {
-  int size = signatureSize(shape);
+static bool signatureIsComplete(const MatchShape *shape, const Matrix *p,
+                                int listMax) {
+  int size = signatureSize(shape, listMax);
 
   if (size == 0)
     return false;
 
   for (int i = 0; i < size; i++) {
-    Ctor c = signatureCtor(shape, i);
+    Ctor c = signatureCtor(shape, i, listMax);
 
     if (!columnHasCtor(p, &c))
       return false;
@@ -187,8 +228,9 @@ static bool specializeRow(const Cell *row, int width, const Ctor *c,
     for (int i = 0; i < c->arity; i++)
       out[i] = &wildcardPattern;
   } else if (patternHasCtor(head, c)) {
+    // A list pattern with a rest has fewer items than a longer list
     for (int i = 0; i < c->arity; i++)
-      out[i] = head->fields[i];
+      out[i] = i < head->fieldCount ? head->fields[i] : &wildcardPattern;
   } else {
     return false;
   }
@@ -244,7 +286,7 @@ shapesAfterCtor(const Ctor *c, const MatchShape **shapes, int width) {
       (size_t)(width - 1 + c->arity), sizeof(const MatchShape *));
 
   for (int i = 0; i < c->arity; i++)
-    result[i] = c->fieldShapes[i];
+    result[i] = c->kind == MATCH_PATTERN_LIST ? c->item : c->fieldShapes[i];
 
   for (int i = 1; i < width; i++)
     result[c->arity + i - 1] = shapes[i];
@@ -277,15 +319,28 @@ static bool useful(const MatchShape **shapes, const Matrix *p, const Cell *q) {
     return p->count == 0;
 
   const MatchShape *shape = shapes[0];
+  int listMax = shape->kind == MATCH_SHAPE_LIST ? columnListMax(p, q[0]) : 0;
+
+  if (q[0]->kind == MATCH_PATTERN_LIST && q[0]->hasRest) {
+    // It fits lists of every length from its item count up
+    for (int length = q[0]->fieldCount; length <= listMax + 1; length++) {
+      Ctor c = signatureCtor(shape, length, listMax);
+
+      if (usefulWithCtor(shapes, p, q, &c))
+        return true;
+    }
+
+    return false;
+  }
 
   if (q[0]->kind != MATCH_PATTERN_WILDCARD) {
     Ctor c = ctorOfPattern(q[0], shape);
     return usefulWithCtor(shapes, p, q, &c);
   }
 
-  if (signatureIsComplete(shape, p)) {
-    for (int i = 0; i < signatureSize(shape); i++) {
-      Ctor c = signatureCtor(shape, i);
+  if (signatureIsComplete(shape, p, listMax)) {
+    for (int i = 0; i < signatureSize(shape, listMax); i++) {
+      Ctor c = signatureCtor(shape, i, listMax);
 
       if (usefulWithCtor(shapes, p, q, &c))
         return true;
@@ -330,6 +385,16 @@ static MatchWitness *witnessOfCtor(const Ctor *c, MatchWitness **parts) {
   } else if (c->kind == MATCH_PATTERN_VARIANT) {
     witness = newWitness(MATCH_WITNESS_VARIANT);
     witness->variant = c->variant;
+  } else if (c->kind == MATCH_PATTERN_LIST) {
+    witness = newWitness(MATCH_WITNESS_LIST);
+    witness->fieldCount = c->arity;
+    witness->open = c->open;
+    witness->fields =
+        (MatchWitness **)allocate((size_t)c->arity, sizeof(MatchWitness *));
+
+    for (int i = 0; i < c->arity; i++)
+      witness->fields[i] =
+          parts != NULL ? parts[i] : newWitness(MATCH_WITNESS_ANY);
   } else {
     witness = newWitness(MATCH_WITNESS_PRODUCT);
     witness->fieldCount = c->arity;
@@ -345,10 +410,11 @@ static MatchWitness *witnessOfCtor(const Ctor *c, MatchWitness **parts) {
 
 // The first value that the first column leaves out. It is any value when the
 // column names no constructor, or the shape has too many to list.
-static MatchWitness *missingHead(const MatchShape *shape, const Matrix *p) {
+static MatchWitness *missingHead(const MatchShape *shape, const Matrix *p,
+                                 int listMax) {
   if (columnHasAnyCtor(p)) {
-    for (int i = 0; i < signatureSize(shape); i++) {
-      Ctor c = signatureCtor(shape, i);
+    for (int i = 0; i < signatureSize(shape, listMax); i++) {
+      Ctor c = signatureCtor(shape, i, listMax);
 
       if (!columnHasCtor(p, &c))
         return witnessOfCtor(&c, NULL);
@@ -391,10 +457,11 @@ static bool missing(const MatchShape **shapes, const Matrix *p,
     return p->count == 0;
 
   const MatchShape *shape = shapes[0];
+  int listMax = shape->kind == MATCH_SHAPE_LIST ? columnListMax(p, NULL) : 0;
 
-  if (signatureIsComplete(shape, p)) {
-    for (int i = 0; i < signatureSize(shape); i++) {
-      Ctor c = signatureCtor(shape, i);
+  if (signatureIsComplete(shape, p, listMax)) {
+    for (int i = 0; i < signatureSize(shape, listMax); i++) {
+      Ctor c = signatureCtor(shape, i, listMax);
 
       if (missingWithCtor(shapes, p, &c, out))
         return true;
@@ -410,7 +477,7 @@ static bool missing(const MatchShape **shapes, const Matrix *p,
   bool found = missing(shapes + 1, &defaults, rest);
 
   if (found) {
-    out[0] = missingHead(shape, p);
+    out[0] = missingHead(shape, p, listMax);
 
     for (int i = 1; i < p->width; i++)
       out[i] = rest[i - 1];

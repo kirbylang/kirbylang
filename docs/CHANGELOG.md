@@ -20,6 +20,11 @@
 
 ## Next
 
+- Pattern matching: a `match` on a list covers every list when its arms cover every length, so no `_` arm is needed. `match (words) { [] => "nothing", [first, ..] => first }` compiles, because a list is either empty or has a first item. `[]`, `[x]` and `[x, y, ..]` cover every list too.
+  - The items count: `[]`, `[true, ..]` and `[false, ..]` cover a `[bool]`. Leaving something out is `This match doesn't cover [_]. Add an arm for it or a '_' arm.` for one item, or `[_, ..]` for any list longer than the patterns name.
+  - A list pattern that an earlier arm already has is now `This arm can never run, ...`, and so is a `_` arm after arms that cover every list. Before, two list arms were never reported as repeats.
+  - A struct that holds a list of itself, such as `Folder { children: [Folder] }`, is checked too.
+  - An array of more than 32 items, or one whose length is a type parameter, still needs a name, `_` or `[..]` arm.
 - VS Code extension: a `match` has hover text and a snippet, `=>` is highlighted as one operator, and a `_` arm is highlighted as a wildcard. A `_` inside a tuple, struct or array pattern of an arm is not highlighted yet
 - Pattern matching: a variant of an enum can be an arm, or a part of another pattern, written in full: `match (color) { Color::Red => "red", Color::Green => "green" }`. `Self::Red` works inside an `impl`. A variant pattern fits the variant itself, so it ignores an `impl Eq` and works on an enum with numbers by variant, not by number
   - A `match` on an enum has to cover every variant, and the error names the first one that is left out: `This match doesn't cover Color::Blue. Add an arm for it or a '_' arm.` Inside other patterns it is written in place: `This match doesn't cover (Speed::Standard, false). Add an arm for it or a '_' arm.` A repeated variant, or an arm after every variant, is `This arm can never run, because earlier arms already cover every value it fits.`
@@ -36,7 +41,6 @@
   - The check of every value and every arm works on the parts. `match ((isPaid, isShipped)) { (true, _) => ..., (_, true) => ... }` is `This match doesn't cover (false, false). Add an arm for it or a '_' arm.` A part that no arm names is written `_`, as in `(_, false)` and `Parcel { kilos: _, fragile: false }`. When nothing about the value is named, it is `This match doesn't cover every (i64, i64) value. Add a '_' arm.`
   - `(true, true)`, `(true, false)` and `(false, _)` cover a pair of bools without a catch-all. `(true, _)`, `(false, _)` and then `(true, true)` is `This arm can never run, because earlier arms already cover every value it fits.`
 - Pattern matching: a list or array pattern can be an arm, or a part of another pattern: `match (words) { [] => "nothing", ["add", item] => $"adding {item}", [command, ..] => command, _ => "other" }`. A list pattern fits a list with exactly that many items, or at least that many when it ends with `..`, and a list of another length goes on to the next arm
-  - A `match` on a list needs a name, `_` or `[..]` arm, because a list has too many lengths to list: `match (words) { [] => ..., [first, ..] => ... }` is `This match doesn't cover every [string] value. Add a '_' arm.`
   - An array of known length is checked item by item, as a tuple is. `[true, _]`, `[false, true]` and `[false, false]` cover a `[bool; 2]`, and leaving one out is `This match doesn't cover [false, false]. Add an arm for it or a '_' arm.` A pattern with the wrong number of items for an array, such as `[x, y]` for a `[i64; 3]`, is `Expected an array with 2 items, got [i64; 3].`
   - A literal of the wrong type in an arm is `This pattern is a string, but the value it is matched against is an i64.` (was `Expected i64, got string.`)
   - New opcodes `OP_TEST_LENGTH` (57) and `OP_TEST_MIN_LENGTH` (58) leave `true` or `false` for the length of a list, where `OP_ASSERT_LENGTH` and `OP_ASSERT_MIN_LENGTH` stop the program

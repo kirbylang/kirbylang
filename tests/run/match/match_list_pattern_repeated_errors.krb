@@ -1,0 +1,12 @@
+// A list pattern that an earlier arm already has can never run
+fun describe(words: [string]): string {
+    return match (words) {
+        ["add", item] => $"adding {item}",
+        ["add", item] => $"adding it again, {item}",
+        _ => "other",
+    };
+}
+
+fun main(): unit {
+    @println(describe(["add", "milk"]));
+}

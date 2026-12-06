@@ -11,7 +11,8 @@
  * of a matrix, and each column is one part of the matched value. A pattern is
  * either a wildcard or a constructor, which is one way a value can be built: a
  * bool literal, a variant of an enum, a number or string literal, or a product
- * (a value with a fixed list of parts, such as a tuple).
+ * (a value with a fixed list of parts, such as a tuple), or a list of a given
+ * length.
  */
 
 // How many values a type has, and what a value is made of
@@ -25,6 +26,8 @@ typedef enum {
   MATCH_SHAPE_OPEN,
   // One way to build a value, made of `fieldCount` parts
   MATCH_SHAPE_PRODUCT,
+  // A list of any length. `fields[0]` is the shape of an item.
+  MATCH_SHAPE_LIST,
 } MatchShapeKind;
 
 typedef struct MatchShape {
@@ -64,6 +67,8 @@ typedef enum {
   MATCH_PATTERN_VARIANT,
   MATCH_PATTERN_VALUE,
   MATCH_PATTERN_PRODUCT,
+  // A list of `fieldCount` items, or at least that many when `hasRest` is set
+  MATCH_PATTERN_LIST,
 } MatchPatternKind;
 
 typedef struct MatchPattern {
@@ -73,6 +78,7 @@ typedef struct MatchPattern {
   int variant;
   MatchValue value;
   int fieldCount;
+  bool hasRest;
   const struct MatchPattern *const *fields;
 } MatchPattern;
 
@@ -82,6 +88,8 @@ typedef enum {
   MATCH_WITNESS_BOOL,
   MATCH_WITNESS_VARIANT,
   MATCH_WITNESS_PRODUCT,
+  // A list of `fieldCount` items, or more than that when `open` is set
+  MATCH_WITNESS_LIST,
 } MatchWitnessKind;
 
 // A value that no arm covers
@@ -90,6 +98,7 @@ typedef struct MatchWitness {
   bool boolean;
   int variant;
   int fieldCount;
+  bool open;
   struct MatchWitness **fields;
 } MatchWitness;
 

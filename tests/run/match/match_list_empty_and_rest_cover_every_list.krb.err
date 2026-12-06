@@ -1,0 +1,51 @@
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   12 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   13 OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_TEST_LENGTH      0
+0006    | OP_JUMP_IF_FALSE    6 -> 17
+0009    | OP_POP
+0010    | OP_CONSTANT         0 'nothing'
+0012    | OP_CLOSE_BLOCK_EXPR    0
+0014    | OP_JUMP            14 -> 47
+0017    | OP_POP
+0018    5 OP_GET_LOCAL        2
+0020    | OP_TEST_MIN_LENGTH    1
+0022    | OP_JUMP_IF_FALSE   22 -> 45
+0025    | OP_POP
+0026    | OP_GET_LOCAL        2
+0028    | OP_GET_FIXED_INDEX    0
+0030    | OP_GET_GLOBAL       1 '@str_concat'
+0032    | OP_CONSTANT         2 'starts with '
+0034    | OP_GET_LOCAL        3
+0036    | OP_LIST             2
+0038    | OP_CALL             1
+0040    | OP_CLOSE_BLOCK_EXPR    1
+0042    | OP_JUMP            42 -> 47
+0045    | OP_POP
+0046    3 OP_NO_MATCH
+0047    | OP_CLOSE_BLOCK_EXPR    1
+0049    | OP_RETURN
+== main ==
+0000   10 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_LIST             0
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   11 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'describe'
+0015    | OP_CONSTANT         2 'build'
+0017    | OP_CONSTANT         3 'test'
+0019    | OP_LIST             2
+0021    | OP_CALL             1
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   12 OP_NIL
+0027    | OP_RETURN

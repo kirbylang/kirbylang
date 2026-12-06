@@ -314,6 +314,97 @@ static void test_a_wildcard_after_every_variant_is_useless(void) {
   assert(matchArmIsUseless(&variantsShape, arms, 3) == true);
 }
 
+// A list of bools
+static const MatchShape *const listFields[] = {&boolShape};
+static const MatchShape listShape = {
+    .kind = MATCH_SHAPE_LIST, .fieldCount = 1, .fields = listFields};
+
+static MatchPattern list(const MatchPattern *const *items, int count,
+                         bool hasRest) {
+  MatchPattern p = {.kind = MATCH_PATTERN_LIST,
+                    .fieldCount = count,
+                    .hasRest = hasRest,
+                    .fields = items};
+  return p;
+}
+
+static void test_an_empty_list_and_a_list_with_a_rest_cover_every_list(void) {
+  const MatchPattern *one[] = {&wildcard};
+  MatchPattern empty = list(NULL, 0, false);
+  MatchPattern nonEmpty = list(one, 1, true);
+  const MatchPattern *arms[] = {&empty, &nonEmpty};
+
+  assert(missingOf(&listShape, arms, 2) == NULL);
+}
+
+static void test_only_the_empty_list_misses_every_longer_list(void) {
+  MatchPattern empty = list(NULL, 0, false);
+  const MatchPattern *arms[] = {&empty};
+  MatchWitness *w = missingOf(&listShape, arms, 1);
+
+  assert(w != NULL && w->kind == MATCH_WITNESS_LIST);
+  assert(w->fieldCount == 1 && w->open == true);
+  matchWitnessFree(w);
+}
+
+static void test_a_missing_length_is_named(void) {
+  const MatchPattern *two[] = {&wildcard, &wildcard};
+  MatchPattern empty = list(NULL, 0, false);
+  MatchPattern atLeastTwo = list(two, 2, true);
+  const MatchPattern *arms[] = {&empty, &atLeastTwo};
+  MatchWitness *w = missingOf(&listShape, arms, 2);
+
+  assert(w != NULL && w->kind == MATCH_WITNESS_LIST);
+  assert(w->fieldCount == 1 && w->open == false);
+  matchWitnessFree(w);
+}
+
+static void test_items_of_a_list_are_checked(void) {
+  const MatchPattern *trueFirst[] = {&yes};
+  MatchPattern empty = list(NULL, 0, false);
+  MatchPattern startsTrue = list(trueFirst, 1, true);
+  const MatchPattern *arms[] = {&empty, &startsTrue};
+  MatchWitness *w = missingOf(&listShape, arms, 2);
+
+  assert(w != NULL && w->kind == MATCH_WITNESS_LIST);
+  assert(w->fieldCount == 1 && w->fields[0]->kind == MATCH_WITNESS_BOOL);
+  assert(w->fields[0]->boolean == false);
+  matchWitnessFree(w);
+}
+
+static void test_a_list_after_lists_that_cover_it_is_useless(void) {
+  const MatchPattern *one[] = {&wildcard};
+  const MatchPattern *two[] = {&wildcard, &wildcard};
+  MatchPattern empty = list(NULL, 0, false);
+  MatchPattern nonEmpty = list(one, 1, true);
+  MatchPattern pairOfItems = list(two, 2, false);
+  const MatchPattern *arms[] = {&empty, &nonEmpty, &pairOfItems};
+
+  assert(matchArmIsUseless(&listShape, arms, 1) == false);
+  assert(matchArmIsUseless(&listShape, arms, 2) == true);
+}
+
+static void test_a_repeated_list_pattern_is_useless(void) {
+  const MatchPattern *one[] = {&yes};
+  MatchPattern first = list(one, 1, false);
+  MatchPattern again = list(one, 1, false);
+  const MatchPattern *arms[] = {&first, &again};
+
+  assert(matchArmIsUseless(&listShape, arms, 1) == true);
+}
+
+static void
+test_a_longer_list_pattern_is_not_covered_by_a_shorter_exact_one(void) {
+  const MatchPattern *one[] = {&wildcard};
+  const MatchPattern *two[] = {&wildcard, &wildcard};
+  MatchPattern single = list(one, 1, false);
+  MatchPattern atLeastOne = list(one, 1, true);
+  MatchPattern pairOfItems = list(two, 2, false);
+  const MatchPattern *arms[] = {&single, &pairOfItems, &atLeastOne};
+
+  assert(matchArmIsUseless(&listShape, arms, 2) == false);
+}
+
 int main(void) {
   test_bool_with_only_true_misses_false();
   test_bool_with_only_false_misses_true();
@@ -341,6 +432,13 @@ int main(void) {
   test_identity_values_are_never_the_same_as_each_other();
   test_identity_values_need_a_wildcard();
   test_an_identity_value_after_a_wildcard_is_useless();
+  test_an_empty_list_and_a_list_with_a_rest_cover_every_list();
+  test_only_the_empty_list_misses_every_longer_list();
+  test_a_missing_length_is_named();
+  test_items_of_a_list_are_checked();
+  test_a_list_after_lists_that_cover_it_is_useless();
+  test_a_repeated_list_pattern_is_useless();
+  test_a_longer_list_pattern_is_not_covered_by_a_shorter_exact_one();
 
   printf("All match check tests passed\n");
   return 0;

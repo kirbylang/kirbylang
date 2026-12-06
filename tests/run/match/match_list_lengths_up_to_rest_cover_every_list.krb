@@ -1,0 +1,14 @@
+// Exact lengths followed by an arm for longer lists cover every list
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "no words",
+        [word] => $"one word, {word}",
+        [first, second, ..] => $"starts with {first} and {second}",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+    @println(describe(["ship"]));
+    @println(describe(["ship", "it", "now"]));
+}

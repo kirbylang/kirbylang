@@ -4874,10 +4874,17 @@ static bool typchkMatchLiteralPattern(AstNode *pattern, Type *valueType,
 }
 
 // Memory that the check of one match allocates, freed together
+#define TYPCHK_MATCH_BUILDING_MAX 16
+
 typedef struct {
   void **blocks;
   int count;
   int capacity;
+  // The structs whose shape is being built, so a struct that holds a list of
+  // itself refers back to its own shape
+  Type *building[TYPCHK_MATCH_BUILDING_MAX];
+  MatchShape *buildingShapes[TYPCHK_MATCH_BUILDING_MAX];
+  int buildingCount;
 } MatchScratch;
 
 static void *typchkScratchAlloc(MatchScratch *scratch, size_t count,
@@ -4929,6 +4936,16 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   if (type->kind == TYPE_BOOL)
     return &boolShape;
 
+  if (type->kind == TYPE_STRUCT && !typeIsEnum(type)) {
+    for (int i = 0; i < scratch->buildingCount; i++) {
+      if (typesEqual(scratch->building[i], type))
+        return scratch->buildingShapes[i];
+    }
+
+    if (scratch->buildingCount == TYPCHK_MATCH_BUILDING_MAX)
+      return NULL;
+  }
+
   if (typeIsEnum(type)) {
     MatchShape *variants =
         (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
@@ -4969,6 +4986,10 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
       if (partTypes[i] == NULL)
         return NULL;
     }
+  } else if (type->kind == TYPE_LIST) {
+    count = 1;
+    partTypes = (Type **)typchkScratchAlloc(scratch, 1, sizeof(Type *));
+    partTypes[0] = type->as.list.elementType;
   } else {
     return &openShape;
   }
@@ -4977,15 +4998,29 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
       (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
   const MatchShape **fields = (const MatchShape **)typchkScratchAlloc(
       scratch, (size_t)count, sizeof(const MatchShape *));
+  bool isStruct = type->kind == TYPE_STRUCT;
+
+  if (isStruct) {
+    scratch->building[scratch->buildingCount] = type;
+    scratch->buildingShapes[scratch->buildingCount++] = shape;
+  }
 
   for (int i = 0; i < count; i++) {
     fields[i] = typchkMatchShape(partTypes[i], scratch);
 
-    if (fields[i] == NULL)
+    if (fields[i] == NULL) {
+      if (isStruct)
+        scratch->buildingCount--;
+
       return NULL;
+    }
   }
 
-  shape->kind = MATCH_SHAPE_PRODUCT;
+  if (isStruct)
+    scratch->buildingCount--;
+
+  shape->kind =
+      type->kind == TYPE_LIST ? MATCH_SHAPE_LIST : MATCH_SHAPE_PRODUCT;
   shape->fieldCount = count;
   shape->fields = fields;
   return shape;
@@ -5051,6 +5086,27 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
     // `[..]` fits every list and array
     if (pa->hasRest && pa->count == 0) {
       out->kind = MATCH_PATTERN_WILDCARD;
+      return true;
+    }
+
+    if (type->kind == TYPE_LIST) {
+      MatchPattern *parts = (MatchPattern *)typchkScratchAlloc(
+          scratch, (size_t)pa->count, sizeof(MatchPattern));
+      const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+          scratch, (size_t)pa->count, sizeof(const MatchPattern *));
+
+      for (int i = 0; i < pa->count; i++) {
+        pointers[i] = &parts[i];
+
+        if (!typchkBuildMatchPattern(pa->items[i], type->as.list.elementType,
+                                     scratch, &parts[i]))
+          return false;
+      }
+
+      out->kind = MATCH_PATTERN_LIST;
+      out->fieldCount = pa->count;
+      out->hasRest = pa->hasRest;
+      out->fields = pointers;
       return true;
     }
 
@@ -5137,8 +5193,10 @@ static bool typchkWitnessNamesNothing(const MatchWitness *witness) {
   if (witness->kind == MATCH_WITNESS_ANY)
     return true;
 
+  // A list is always missing a length
   if (witness->kind == MATCH_WITNESS_BOOL ||
-      witness->kind == MATCH_WITNESS_VARIANT)
+      witness->kind == MATCH_WITNESS_VARIANT ||
+      witness->kind == MATCH_WITNESS_LIST)
     return false;
 
   for (int i = 0; i < witness->fieldCount; i++) {
@@ -5173,15 +5231,21 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
     }
 
     sb_append(sb, witness->fieldCount == 1 ? ",)" : ")");
-  } else if (type->kind == TYPE_ARRAY) {
+  } else if (type->kind == TYPE_ARRAY || type->kind == TYPE_LIST) {
+    Type *elementType = type->kind == TYPE_LIST ? type->as.list.elementType
+                                                : type->as.array.elementType;
+
     sb_append(sb, "[");
 
     for (int i = 0; i < witness->fieldCount; i++) {
       if (i > 0)
         sb_append(sb, ", ");
 
-      typchkWriteWitness(sb, type->as.array.elementType, witness->fields[i]);
+      typchkWriteWitness(sb, elementType, witness->fields[i]);
     }
+
+    if (witness->open)
+      sb_append(sb, witness->fieldCount > 0 ? ", .." : "..");
 
     sb_append(sb, "]");
   } else {

@@ -1,8 +1,9 @@
-// A list has too many lengths to list, so a match on it needs a name or '_' arm
+// The first two arms already cover every list, so the catch-all can never run
 fun describe(words: [string]): string {
     return match (words) {
         [] => "nothing",
         [first, ..] => first,
+        _ => "unreachable",
     };
 }
 

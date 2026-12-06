@@ -1,0 +1,14 @@
+// Literal items count toward covering a list, so these arms need no catch-all
+fun describe(flags: [bool]): string {
+    return match (flags) {
+        [] => "no flags",
+        [true, ..] => "starts on",
+        [false, ..] => "starts off",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+    @println(describe([true, false]));
+    @println(describe([false]));
+}

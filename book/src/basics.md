@@ -991,16 +991,20 @@ fun describe(words: [string]): string {
         [] => "nothing to do",
         ["add", item] => $"adding {item}",
         [command, ..] => $"unknown command {command}",
-        _ => "no more arms apply",
     };
 }
 ```
 
-A list has too many lengths to list, so a `match` on a list needs a name, `_`
-or `[..]` arm, like numbers do. An array has a fixed length that is part of its
-type, so it is checked item by item like a tuple, and an array pattern with the
-wrong number of items is an error, such as `Expected an array with 2 items, got
-[i64; 3].` An array of more than 32 items is checked like a list.
+A list has a length of its own, so a `match` on a list has to cover every
+length. `[]` and `[first, ..]` together do, because a list is either empty or
+has a first item. Leaving a length out is an error that gives one example, such
+as `This match doesn't cover [_]. Add an arm for it or a '_' arm.`, and `[_,
+..]` means any list with more items than the patterns name. The items are
+checked too: `[]`, `[true, ..]` and `[false, ..]` cover a list of `bool`. An
+array has a fixed length that is part of its type, so it is checked item by item
+like a tuple, and an array pattern with the wrong number of items is an error,
+such as `Expected an array with 2 items, got [i64; 3].` An array of more than 32
+items needs a name, `_` or `[..]` arm, as a number does.
 
 #### Arms that can never run
 
