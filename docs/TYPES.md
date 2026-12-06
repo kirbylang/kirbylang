@@ -18,61 +18,7 @@ Literal values have primitive types.
 
 `nil` is also a value. It can't be written as a type.
 
-`never` is the type of an expression that never finishes, such as a call to a
-function that ends the program. No value has this type, so `never` can only be
-written as a function's return type or as a type argument, such as `[never]`. It
-can't be the type of a variable, parameter, struct field or tuple item. A `never`
-expression fits wherever any other type is expected, and an `if` branch or
-`match` arm of that type is left out when the type is worked out from the
-others. A function that returns `never` can't use
-`return`, and every path through it has to end by calling a function that
-returns `never`, such as `@panic`. A call to such a function ends the path it is
-on, and an `if` or `match` whose every branch ends a path is `never` too.
-
-The rule that a `never` expression fits anywhere does not reach inside a list, an
-array or a generic struct. A `[never]` is not accepted where `[i64]` is expected,
-because a second name for the same list could add a number to it. It is
-accepted where `[T]` is expected, with `T` a type parameter, and where `[never]`
-is expected.
-
-A method that returns `never` can implement a trait method that returns another
-type, because a call to it never gives back a value of the wrong type. The
-parameters have to match, and the reverse is an error: a trait method that
-returns `never` can't be implemented by a method that returns `i64`.
-
-An operator with a `never` operand never runs, because the program stops at the
-operand. The other operand is still checked as if the `never` one had its type,
-so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so
-`1 + fail("x")` fits wherever any type is expected. A comparison with a `never`
-operand is still a `bool`.
-
-A cast takes a `never` value, and `fail("x") as f64` is an `f64`. A `never` value
-can also be an index, a `{}` placeholder in an interpolated string, and the
-value of a `match` whose patterns are numbers, strings, bools or enum variants. It has nothing
-to take apart, so a field, a method, a tuple item, a call, an index into it, and
-a tuple, list or struct pattern are errors.
-
-A literal that can't be made, because a value in it is `never`, is `never` too.
-That is an array literal whose values are all `never`, a tuple literal with a
-`never` item, a generic struct literal whose type argument is `never`, and a
-generic call that only a `never` argument fills, such as `wrap(fail("x"))`. Each
-fits wherever another type is expected, so `[[fail("x")], [1]]` is `[[i64; 1]; 2]`
-and `if (ready) { [fail("x")] } else { [1] }` is `[i64; 1]`. This is not the
-same as a `[never]` that exists, such as a parameter: that one can't be joined
-with `[i64]`, as above.
-
-A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))`
-compiles for `fun show[T: Display](value: T)`.
-
-A function that returns `never` fits where a function with the same parameters
-returns another type, in the branches of an `if` or `match` and as an item of
-an array.
-
-A value that is `never` doesn't decide a type that a later value can decide.
-In `pick(fail("x"), 7)`, with `fun pick[T](first: T, second: T): T`, `T` is
-`i64`, and `[fail("x"), 1]` is `[i64; 2]`. This applies to the type parameters
-of a call, the type arguments of a struct literal and the item type of an array
-literal. When every value is `never`, the type is `never`.
+`never` is the type of an expression that never finishes. See [Never](#never).
 
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
@@ -106,6 +52,86 @@ Eq.equals(5, x);   // 5 is a u8
 ```
 
 Variables, suffixed literals (`2i64`) and decimal literals keep their own type.
+
+### Never
+
+`never` is the type of an expression that never finishes, such as a call to a
+function that ends the program. No value has this type.
+
+`never` can be written as a function's return type or as a type argument, such
+as `[never]`. It can't be written as the type of a variable, parameter, struct
+field, tuple item or type alias. A variable with no written type can still get
+`never` from its value, as in `let v = fail("x");`, and nothing can be stored in
+it afterwards.
+
+A `never` expression fits wherever any other type is expected. When the type of
+an `if` or `match` is worked out from its branches, a branch of type `never` is
+left out.
+
+#### Functions that return `never`
+
+A function that returns `never` can't use `return`. Every path through it has to
+end by calling a function that returns `never`, such as `@panic`. A call to such
+a function ends the path it is on, and an `if` or `match` whose every branch ends
+a path is `never` too.
+
+A function that returns `never` fits where a function with the same parameters
+returns another type, in the branches of an `if` or `match` and as an item of an
+array.
+
+A method that returns `never` can implement a trait method that returns another
+type, because a call to it never gives back a value of the wrong type. The
+parameters have to match. The reverse is an error: a method that returns `i64`
+can't implement a trait method that returns `never`.
+
+#### A `never` value as an operand
+
+| A `never` value used as                                                   | Accepted | Type of the result   |
+| ------------------------------------------------------------------------- | -------- | -------------------- |
+| An operand of arithmetic or unary `-`                                     | yes      | `never`              |
+| An operand of a comparison                                                | yes      | `bool`               |
+| An operand of `!`, `&&` or `\|\|`                                         | yes      | `bool`               |
+| The condition of an `if` or `while`                                       | yes      | none                 |
+| The value of a cast, `fail("x") as f64`                                   | yes      | the type cast to     |
+| An index, `items[fail("x")]`                                              | yes      | the item type        |
+| A `{}` placeholder in an interpolated string                              | yes      | `string`             |
+| The value of a `match` with number, string, bool or enum variant patterns | yes      | the type of the arms |
+| A field, a method, `.0`, a call, or an index into it                      | no       | error                |
+| A tuple, list or struct pattern                                           | no       | error                |
+
+Each accepted row holds because the program stops before the value is used. The
+last two rows hold because a `never` value has nothing to take apart. An operator
+still checks its other operand, as if the `never` operand had that operand's
+type, so `true + fail("x")` is an error. The error names the types as written:
+`got bool and never`.
+
+#### Inside a list, array or struct
+
+The rule that a `never` expression fits anywhere does not reach inside a list,
+an array or a generic struct. A `[never]` is not accepted where `[i64]` is
+expected, because a second name for the same list could add a number to it. It
+is accepted where `[never]` is expected, and where `[T]` is expected with `T` a
+type parameter.
+
+A literal that can't be made, because a value in it is `never`, is `never` too.
+That is an array literal whose values are all `never`, a tuple literal with a
+`never` item, a generic struct literal whose type argument is `never`, and a
+generic call that only a `never` argument fills, such as `wrap(fail("x"))`. Each
+fits wherever another type is expected, so `[[fail("x")], [1]]` is
+`[[i64; 1]; 2]` and `if (ready) { [fail("x")] } else { [1] }` is `[i64; 1]`.
+This is not the same as a `[never]` that exists, such as a parameter: that one
+can't be joined with `[i64]`, as above.
+
+#### Type parameters and bounds
+
+A value that is `never` doesn't decide a type that a later value can decide. In
+`pick(fail("x"), 7)`, with `fun pick[T](first: T, second: T): T`, `T` is `i64`,
+and `[fail("x"), 1]` is `[i64; 2]`. This applies to the type parameters of a
+call, the type arguments of a struct literal and the item type of an array
+literal. When every value is `never`, the type is `never`.
+
+A `never` argument meets any trait bound of a type parameter, so
+`show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
 
 ### Lists
 

@@ -2315,9 +2315,12 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
   return comparison;
 }
 
-// Checks the operands of a binary operator whose types are known
+// Checks the operands of a binary operator whose types are known. The shown
+// types are the ones named in an error, which can differ from the checked
+// types when an operand is never.
 static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
-                                       Type *leftType, Type *rightType) {
+                                       Type *leftType, Type *rightType,
+                                       Type *shownLeft, Type *shownRight) {
   BinaryNode *b = &node->as.binary;
 
   if (!typchkPairNumberType(env, b->left, &leftType, rightType) ||
@@ -2345,7 +2348,7 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
     typchkErrorAtTokenFmt(
         &b->op,
         "'+' needs two numbers of the same type or two strings, got %s and %s.",
-        typeToStringUnbound(leftType), typeToStringUnbound(rightType));
+        typeToStringUnbound(shownLeft), typeToStringUnbound(shownRight));
     return NULL;
 
   case TOKEN_MINUS:
@@ -2364,8 +2367,8 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
 
     typchkErrorAtTokenFmt(
         &b->op, "'%s' needs two numbers of the same type, got %s and %s.",
-        binaryOperatorSymbol(b->op.type), typeToStringUnbound(leftType),
-        typeToStringUnbound(rightType));
+        binaryOperatorSymbol(b->op.type), typeToStringUnbound(shownLeft),
+        typeToStringUnbound(shownRight));
     return NULL;
 
   case TOKEN_EQUAL_EQUAL:
@@ -2375,8 +2378,8 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
                             "Both sides of '%s' must be the same type, got %s "
                             "and %s.",
                             b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=",
-                            typeToStringUnbound(leftType),
-                            typeToStringUnbound(rightType));
+                            typeToStringUnbound(shownLeft),
+                            typeToStringUnbound(shownRight));
       return NULL;
     }
     if (leftType->kind == TYPE_TUPLE) {
@@ -2396,7 +2399,7 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
                                    internTokenName(tokenFromCString("Eq")))) {
       typchkErrorAtTokenFmt(
           &b->op, "%s needs 'impl Eq for %s' to support '%s'.",
-          typeToStringUnbound(leftType), typeToStringUnbound(leftType),
+          typeToStringUnbound(leftType), typeToStringUnbound(shownLeft),
           b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=");
       return NULL;
     }
@@ -2426,8 +2429,8 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
 
     typchkErrorAtTokenFmt(
         &b->op, "'%s' needs two numbers of the same type, got %s and %s.",
-        binaryOperatorSymbol(b->op.type), typeToStringUnbound(leftType),
-        typeToStringUnbound(rightType));
+        binaryOperatorSymbol(b->op.type), typeToStringUnbound(shownLeft),
+        typeToStringUnbound(shownRight));
     return NULL;
 
   default:
@@ -2447,6 +2450,8 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
   if (leftType == NULL || rightType == NULL)
     return NULL;
 
+  Type *shownLeft = leftType;
+  Type *shownRight = rightType;
   bool isArithmetic = typchkIsArithmeticOperator(b->op.type);
   bool leftNever = leftType->kind == TYPE_NEVER;
   bool rightNever = rightType->kind == TYPE_NEVER;
@@ -2459,7 +2464,8 @@ static Type *typchkInferBinary(TypeEnv *env, AstNode *node) {
   else if (rightNever)
     rightType = leftType;
 
-  Type *result = typchkCheckBinaryOperands(env, node, leftType, rightType);
+  Type *result = typchkCheckBinaryOperands(env, node, leftType, rightType,
+                                           shownLeft, shownRight);
 
   if (result != NULL && isArithmetic && (leftNever || rightNever))
     return typeNever();

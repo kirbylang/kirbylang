@@ -120,7 +120,7 @@ let names: [string] = [];
 | Type     |                          Examples | Notes                                                   |
 | :------- | --------------------------------: | ------------------------------------------------------- |
 | `unit`   |                              `()` |                                                         |
-| `never`  |                              none | The type of code that never finishes.                   |
+| `never`  |                              none | Never finishes. See [Never](#never)                     |
 | `bool`   |                   `true`, `false` |                                                         |
 | `nil`    |                             `nil` | This will be deprecated in the future.                  |
 | `string` |                   `"Hello World"` | Strings are immutable                                   |
@@ -143,9 +143,11 @@ Kirby has a unit type `unit` using the literal `()`, which only has a single val
 
 ### Never
 
-A function that always ends the program has the return type `never`. No value has this type, so a call to the function never gives anything back. `never` can be written as a return type, or as a type argument such as `[never]`. It can't be the type of a variable, parameter, struct field or tuple item.
+Some functions never come back. A function that ends the program, such as one
+that calls `@panic`, has the return type `never`. No value has this type, so the
+compiler knows that nothing is left to do after the call.
 
-```kirby
+```krb
 fun fail(message: string): never {
     @panic(message);
 }
@@ -158,13 +160,131 @@ fun main(): unit {
 }
 ```
 
-A `never` expression fits wherever another type is expected, so the `else` branch above doesn't stop `label` from being a `string`. A `match` arm that is `never` works the same way.
+A `never` expression fits wherever a value of another type is expected. The
+`else` branch above never gives back a value, so it doesn't stop `label` from
+being a `string`. `@panic` and `@exit` both return `never`.
 
-This stops at the item type of a list. A `[never]` list can't be used where a `[i64]` list is expected, because the second name could add a number to it: `let numbers: [i64] = nothing;` is `Expected [i64], got [never].` A function with a type parameter, such as `fun count[T](items: [T])`, still takes a `[never]` list.
+#### Where `never` can be written
 
-A method that returns `never` can implement a trait method that returns another type, because a call to it never gives back a value:
+`never` can be written as a return type, or as a type argument such as
+`[never]`. It can't be written as the type of a variable, parameter, struct
+field, tuple item or type alias:
 
-```kirby
+```text
+'never' can only be a return type or a type argument.
+```
+
+A variable whose type isn't written can still get the type `never`, as in
+`let v = fail("x");`. Nothing can be stored in such a variable, because no value
+has its type.
+
+`never` is only a type name, so `var never = 3;` is allowed. A struct, enum,
+trait or type alias can't be called `never`.
+
+#### Writing a function that returns `never`
+
+A function that returns `never` can't use `return`. Every path through it has to
+end by calling a function that returns `never`, such as `@panic`, `@exit` or
+another function like `fail`. Otherwise the function doesn't compile:
+
+```text
+'fail' returns never, so every path has to stop the program.
+```
+
+`fun main(): never` is not allowed, because `main` has to return `unit`.
+
+#### A call that ends a path
+
+A call to a function or method that returns `never` ends the path it is on, so
+no value is needed after it:
+
+```krb
+fun describe(n: i64): string {
+    if (n == 0) {
+        return "zero";
+    } else {
+        fail("not zero");
+    }
+}
+```
+
+Both branches of the `if` end, one with `return` and one with a call to `fail`,
+so `describe` returns a `string` on every path.
+
+#### Using a `never` value
+
+A `never` value can be used as an operand, a cast, an index, a `{}` placeholder
+in an interpolated string, a condition, and the value of a `match` with number,
+string, bool or enum variant patterns. The program stops before the value is
+used, so each of these compiles.
+
+An operator still checks its other operand. Arithmetic and `-` give `never`, and
+a comparison gives a `bool`:
+
+```krb
+let total: string = 1 + fail("no total"); // 1 + never is never
+let small: bool = fail("no total") < 2;
+let ratio: f64 = fail("no total") as f64;
+let wrong = true + fail("no total");      // error
+```
+
+```text
+'+' needs two numbers of the same type or two strings, got bool and never.
+```
+
+A `never` value has nothing to take apart, so these are errors: a field, a
+method, a call, an index into it, `.0` on it, and a tuple, list or struct
+pattern.
+
+```text
+Can't access '.len' on a never.
+never isn't callable.
+Can't index into a never.
+```
+
+#### Lists, arrays and structs
+
+The rule that `never` fits anywhere stops at the item type of a list, array or
+generic struct. A `[never]` list can't be used where a `[i64]` list is expected,
+because the second name could add a number to it:
+
+```text
+Expected [i64], got [never].
+```
+
+A `[never]` list does fit a `[never]` parameter, and a parameter such as
+`items: [T]` in a function with a type parameter `T`.
+
+A literal that can't be made, because a value in it is `never`, is `never` too,
+so it fits wherever another type is expected. This holds for an array literal
+whose values are all `never`, a tuple literal with a `never` item, a generic
+struct literal such as `Box { item: fail("x") }` and a generic call such as
+`wrap(fail("x"))`:
+
+```krb
+let nested = [[fail("x")], [1]];                           // an array of [i64; 1] items
+let items: [i64; 1] = if (ready) { [fail("x")] } else { [1] };
+```
+
+#### `never` and functions that take types
+
+A `never` value doesn't decide a type that a later value can decide. With
+`fun pick[T](first: T, second: T): T`, the call `pick(fail("x"), 7)` is an
+`i64`, and `[fail("x"), 1]` is an array of `i64`. When every value is `never`,
+the type is `never`.
+
+A `never` argument meets any trait bound, so `show(fail("x"))` compiles for
+`fun show[T: Display](value: T)`.
+
+A function that returns `never` fits where a function with the same parameters
+returns another type, such as in the two branches of an `if`.
+
+#### `never` and traits
+
+A method that returns `never` can implement a trait method that returns another
+type, because a call to it never gives back a value:
+
+```krb
 trait Source {
     fun next(self): i64;
 }
@@ -178,35 +298,8 @@ impl Source for Exhausted {
 }
 ```
 
-The parameters still have to match. The other way round is an error: a trait method that returns `never` can't be implemented by a method that returns `i64`.
-
-An operator with a `never` operand never runs, because the program stops at the call. The other operand is still checked, so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so `let label: string = 1 + fail("no total");` compiles. A comparison, such as `fail("x") < 2`, is still a `bool`.
-
-A cast takes a `never` value, so `fail("x") as f64` is an `f64`. It can also be an index, a `{}` placeholder in an interpolated string and the value of a `match` with number, string, bool or enum variant patterns. It has nothing to take apart, so a field, a method, a call and a tuple, list or struct pattern are errors.
-
-A literal that can't be made, because a value in it is `never`, is `never` too, so it fits wherever another type is expected. `[[fail("x")], [1]]` is a list of `[i64; 1]` items, and `if (ready) { [fail("x")] } else { [1] }` is an `[i64; 1]`. Tuples such as `(1, fail("x"))`, generic struct literals such as `Box { item: fail("x") }` and generic calls such as `wrap(fail("x"))` work the same way. A `[never]` list that exists, such as a parameter, still can't be used as a `[i64]`.
-
-A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
-
-A function that returns `never` fits where a function with the same parameters returns another type, such as in the two branches of an `if`.
-
-A `never` value doesn't decide a type that a later value can decide. With `fun pick[T](first: T, second: T): T`, `pick(fail("x"), 7)` is an `i64`, and `[fail("x"), 1]` is an array of `i64`. When every value is `never`, the type is `never`.
-
-A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`
-
-A call to a function or method that returns `never` ends the path it is on, so no value is needed after it:
-
-```kirby
-fun describe(n: i64): string {
-    if (n == 0) {
-        return "zero";
-    } else {
-        fail("not zero");
-    }
-}
-```
-
-`never` is only a type name, so `var never = 3;` is still allowed.
+The parameters still have to match. The other way round is an error: a method
+that returns `i64` can't implement a trait method that returns `never`.
 
 ### Booleans
 
