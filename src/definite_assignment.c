@@ -80,6 +80,8 @@ static bool daaCheckAssignmentBlock(DaaSet *daa, BlockNode *block) {
 
   if (block->value != NULL) {
     daaCheckAssignmentExpr(daa, block->value);
+
+    return typchkIsPanicCall(block->value);
   }
 
   return false;
@@ -217,7 +219,7 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
   switch (node->kind) {
   case NODE_EXPR_STMT:
     daaCheckAssignmentExpr(daa, node->as.exprStmt.expr);
-    return false;
+    return typchkIsPanicCall(node);
 
   case NODE_VAR_DECL: {
     VarDeclNode *varDecl = &node->as.varDecl;
@@ -362,7 +364,7 @@ bool daaCheckAssignmentStmt(DaaSet *daa, AstNode *node) {
 
   default:
     daaCheckAssignmentExpr(daa, node);
-    return false;
+    return typchkIsPanicCall(node);
   }
 }
 

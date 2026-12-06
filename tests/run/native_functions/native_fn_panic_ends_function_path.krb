@@ -1,0 +1,26 @@
+// A @panic at the end of a function ends the path, so no value is returned after it
+enum Color {
+    Red,
+    Green,
+    Blue,
+}
+
+impl Color {
+    pub fun name(self): string {
+        if (self == Color::Red) {
+            return "red";
+        } else if (self == Color::Green) {
+            return "green";
+        } else if (self == Color::Blue) {
+            return "blue";
+        }
+
+        @panic("unknown color");
+    }
+}
+
+fun main(): unit {
+    @println(Color::Red.name());
+    @println(Color::Green.name());
+    @println(Color::Blue.name());
+}

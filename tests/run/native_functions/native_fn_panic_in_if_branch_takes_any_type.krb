@@ -1,0 +1,12 @@
+// An if branch that panics doesn't change the type of the if
+fun main(): unit {
+    let stock = 4;
+
+    let label = if (stock > 0) {
+        "in stock"
+    } else {
+        @panic("negative stock");
+    };
+
+    @println(label);
+}

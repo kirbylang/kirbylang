@@ -13,6 +13,10 @@ typedef struct TypeEnv TypeEnv;
 void typchkErrorAtToken(Token *token, const char *message);
 void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...);
 
+// Whether a statement or expression is a call to `@panic`, which stops the
+// program, so the path it is on ends there
+bool typchkIsPanicCall(AstNode *node);
+
 void typchkSessionBegin(void);
 void typchkSessionEnd(void);
 

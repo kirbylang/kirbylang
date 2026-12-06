@@ -1,0 +1,13 @@
+// The panic at the end of a function stops the program when no branch returned
+fun priceOf(item: string): i64 {
+    if (item == "tea") {
+        return 3;
+    }
+
+    @panic($"no price for {item}");
+}
+
+fun main(): unit {
+    @println(priceOf("tea"));
+    @println(priceOf("juice"));
+}

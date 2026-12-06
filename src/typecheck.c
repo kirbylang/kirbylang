@@ -4646,7 +4646,24 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   return typeArray(elementType, a->count);
 }
 
-// Whether a node always jumps e.g. return, break, continue
+bool typchkIsPanicCall(AstNode *node) {
+  static const char panic[] = "@panic";
+
+  if (node != NULL && node->kind == NODE_EXPR_STMT)
+    node = node->as.exprStmt.expr;
+
+  if (node == NULL || node->kind != NODE_CALL ||
+      node->as.call.callee->kind != NODE_VARIABLE)
+    return false;
+
+  Token *name = &node->as.call.callee->as.variable.name;
+
+  return name->length == (int)sizeof(panic) - 1 &&
+         memcmp(name->start, panic, sizeof(panic) - 1) == 0;
+}
+
+// Whether a node always jumps e.g. return, break, continue, or ends the program
+// with @panic
 //
 // This means any statement in a block or it's optional implicit value, both
 // branches of if
@@ -4659,6 +4676,10 @@ static bool typchkAlwaysJumps(AstNode *node) {
   case NODE_BREAK:
   case NODE_CONTINUE:
     return true;
+
+  case NODE_EXPR_STMT:
+  case NODE_CALL:
+    return typchkIsPanicCall(node);
 
   case NODE_BLOCK: {
     BlockNode *block = &node->as.block;
@@ -5358,6 +5379,9 @@ static bool typchkCheckIfAlwaysReturns(AstNode *node) {
   switch (node->kind) {
   case NODE_RETURN:
     return true;
+
+  case NODE_EXPR_STMT:
+    return typchkIsPanicCall(node);
 
   case NODE_BLOCK:
     return typchkCheckIfBlockAlwaysReturns(&node->as.block);

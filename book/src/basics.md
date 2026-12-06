@@ -1135,6 +1135,33 @@ fun main(): unit {
 There are no exceptions to catch. `@assert`, `@panic` and other runtime errors
 stop the program.
 
+A call to `@panic` ends the path it is on, as `return` does. A function can end
+with it instead of a value, and a variable that one branch assigns is assigned
+after the `if` when the other branch panics. A branch that panics also has no
+effect on the type of an `if` or `match`:
+
+```krb
+enum Color {
+    Red,
+    Green,
+}
+
+impl Color {
+    pub fun name(self): string {
+        if (self == Color::Red) {
+            return "red";
+        } else if (self == Color::Green) {
+            return "green";
+        }
+
+        @panic("unknown color");
+    }
+}
+```
+
+Only a call to `@panic` itself counts. A function that you write that calls
+`@panic` does not end the path of the code that calls it.
+
 ## Custom Types
 
 ### Structs

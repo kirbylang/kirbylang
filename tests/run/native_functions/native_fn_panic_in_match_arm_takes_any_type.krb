@@ -1,0 +1,13 @@
+// A match arm that panics doesn't change the type of the match
+fun grams(bags: i64): i64 {
+    return match (bags) {
+        0 => @panic("nothing to weigh"),
+        1 => 250,
+        _ => 250 * bags,
+    };
+}
+
+fun main(): unit {
+    @println(grams(1));
+    @println(grams(3));
+}
