@@ -1,0 +1,2 @@
+[line 10] Error: This arm can never run, because earlier arms already cover every value it fits.
+[line 12] Error: This arm can never run, because earlier arms already cover every value it fits.

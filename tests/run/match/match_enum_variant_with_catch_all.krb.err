@@ -1,0 +1,94 @@
+== <script> ==
+0000   20 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   26 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Weekday'
+0010    | OP_DEFINE_GLOBAL    4 'Weekday'
+0012    7 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017    9 OP_GET_GLOBAL       4 'Weekday'
+0019   12 OP_CLOSURE          7 <fn isWeekend>
+0021    | OP_METHOD           6 'isWeekend'
+0023   13 OP_POP
+0024   27 OP_NIL
+0025    | OP_RETURN
+== describe ==
+0000   16 OP_GET_LOCAL        1
+0002   17 OP_GET_LOCAL        2
+0004    | OP_GET_GLOBAL       0 'Weekday'
+0006    | OP_GET_VARIANT      1 'Monday'
+0008    | OP_EQUAL
+0009    | OP_JUMP_IF_FALSE    9 -> 18
+0012    | OP_POP
+0013    | OP_CONSTANT         2 'back to work'
+0015    | OP_JUMP            15 -> 44
+0018    | OP_POP
+0019   18 OP_GET_LOCAL        2
+0021    | OP_GET_LOCAL        3
+0023    | OP_INVOKE        (0 args)    3 'isWeekend'
+0026    | OP_JUMP_IF_FALSE   26 -> 37
+0029    | OP_POP
+0030    | OP_CONSTANT         4 'time off'
+0032    | OP_CLOSE_BLOCK_EXPR    0
+0034    | OP_JUMP            34 -> 42
+0037    | OP_POP
+0038    | OP_CONSTANT         5 'midweek'
+0040    | OP_CLOSE_BLOCK_EXPR    0
+0042    | OP_CLOSE_BLOCK_EXPR    1
+0044    | OP_CLOSE_BLOCK_EXPR    1
+0046    | OP_RETURN
+== main ==
+0000   23 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_GET_GLOBAL       2 'Weekday'
+0006    | OP_GET_VARIANT      3 'Monday'
+0008    | OP_CALL             1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013   24 OP_GET_GLOBAL       0 '@println'
+0015    | OP_GET_GLOBAL       1 'describe'
+0017    | OP_GET_GLOBAL       2 'Weekday'
+0019    | OP_GET_VARIANT      4 'Tuesday'
+0021    | OP_CALL             1
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   25 OP_GET_GLOBAL       0 '@println'
+0028    | OP_GET_GLOBAL       1 'describe'
+0030    | OP_GET_GLOBAL       2 'Weekday'
+0032    | OP_GET_VARIANT      5 'Sunday'
+0034    | OP_CALL             1
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   26 OP_NIL
+0040    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Weekday'
+0002    3 OP_VARIANT          1 'Monday'
+0004    4 OP_VARIANT          2 'Tuesday'
+0006    5 OP_VARIANT          3 'Saturday'
+0008    6 OP_VARIANT          4 'Sunday'
+0010    7 OP_CLOSURE          5 <fn equals>
+0012    | OP_METHOD           6 'Eq.equals'
+0014    | OP_POP
+0015    | OP_NIL
+0016    | OP_RETURN
+== equals ==
+0000    7 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== isWeekend ==
+0000   11 OP_GET_LOCAL        0
+0002    | OP_GET_GLOBAL       0 'Weekday'
+0004    | OP_GET_VARIANT      1 'Saturday'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 13
+0010    | OP_JUMP            10 -> 21
+0013    | OP_POP
+0014    | OP_GET_LOCAL        0
+0016    | OP_GET_GLOBAL       0 'Weekday'
+0018    | OP_GET_VARIANT      2 'Sunday'
+0020    | OP_EQUAL
+0021    | OP_RETURN

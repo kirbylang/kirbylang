@@ -724,6 +724,12 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
+  case NODE_PATTERN_VARIANT:
+    sb_append(sb, "(pattern-variant ");
+    printNode(sb, node->as.patternVariant.variant);
+    sb_append(sb, ")");
+    break;
+
   case NODE_MATCH:
     sb_append(sb, "(match ");
     printNode(sb, node->as.match_.value);

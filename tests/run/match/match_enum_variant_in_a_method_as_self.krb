@@ -1,0 +1,33 @@
+// Inside an impl, Self names the enum in a variant pattern
+enum Light {
+    Red,
+    Yellow,
+    Green,
+}
+
+impl Light {
+    pub fun next(self): Light {
+        return match (self) {
+            Self::Red => Light::Green,
+            Self::Green => Light::Yellow,
+            Self::Yellow => Light::Red,
+        };
+    }
+
+    pub fun label(self): string {
+        return match (self) {
+            Self::Red => "stop",
+            Self::Yellow => "slow",
+            Self::Green => "go",
+        };
+    }
+}
+
+fun main(): unit {
+    var light = Light::Red;
+
+    for (var i = 0; i < 4; i = i + 1) {
+        @println(light.label());
+        light = light.next();
+    }
+}

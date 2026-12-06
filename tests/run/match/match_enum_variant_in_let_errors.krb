@@ -1,0 +1,10 @@
+// A variant pattern is only for a match arm, because a let must take every value
+enum Color {
+    Red,
+    Green,
+}
+
+fun main(): unit {
+    let color = Color::Red;
+    let Color::Red = color;
+}

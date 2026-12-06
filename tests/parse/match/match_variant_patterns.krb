@@ -1,0 +1,8 @@
+match (color) {
+  Color::Red => 1,
+  Self::Green => 2,
+  (Color::Red, true) => 3,
+  Order { speed: Speed::Express, kilos } => 4,
+  [Step::Pick, ..] => 5,
+  _ => 6,
+};

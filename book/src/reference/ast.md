@@ -78,6 +78,7 @@ struct AstNode {
     PatternDeclNode patternDecl;
     PatternNameNode patternName;
     PatternLiteralNode patternLiteral;
+    PatternVariantNode patternVariant;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
@@ -513,6 +514,11 @@ plain string, `true` or `false`. `krb parse` prints it as
 a struct, tuple or array pattern in an arm. A `let` or `var` pattern takes no
 literal, so `PatternDeclNode.pattern` never holds one.
 
+A variant of an enum can be written the same way, such as `Colors::Red` or
+`Self::Red`. `krb parse` prints it as `(pattern-variant Colors::Red)`. It may
+be the whole pattern of an arm or a part of another pattern in an arm, and
+`PatternDeclNode.pattern` never holds one.
+
 ```c
 /**
  * A literal pattern, such as `0`, `-1`, `"a"` or `true`.
@@ -523,6 +529,16 @@ typedef struct {
    */
   AstNode *value;
 } PatternLiteralNode;
+
+/**
+ * A pattern that fits one variant of an enum, such as `Colors::Red`.
+ */
+typedef struct {
+  /**
+   * A NODE_VARIANT node.
+   */
+  AstNode *variant;
+} PatternVariantNode;
 ```
 
 A `match` is read anywhere an expression is. At the start of a statement it
@@ -534,8 +550,9 @@ ends the statement without a `;`, like an `if` or a block.
  */
 typedef struct {
   /**
-   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_STRUCT,
-   * NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
+   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_LITERAL,
+   * NODE_PATTERN_VARIANT, NODE_PATTERN_STRUCT, NODE_PATTERN_TUPLE or
+   * NODE_PATTERN_ARRAY node.
    */
   AstNode *pattern;
   AstNode *body;
@@ -1021,3 +1038,4 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  46 | `NODE_PATTERN_WILDCARD` |
 |  47 | `NODE_MATCH`          |
 |  48 | `NODE_PATTERN_LITERAL` |
+|  49 | `NODE_PATTERN_VARIANT` |

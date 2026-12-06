@@ -4799,6 +4799,21 @@ static void typchkCheckLiteralPattern(TypeEnv *env, AstNode *pattern,
       typchkWithArticle(kind), typchkWithArticle(typeToStringUnbound(type)));
 }
 
+// Checks a variant pattern. The variant has to be one of the enum that the
+// matched part has.
+static void typchkCheckVariantPattern(TypeEnv *env, AstNode *pattern,
+                                      Type *type) {
+  Type *enumType = typchkInferVariant(env, pattern->as.patternVariant.variant);
+
+  if (enumType == NULL || type == NULL || typesEqual(enumType, type))
+    return;
+
+  typchkErrorAtNodeFmt(
+      pattern, "This pattern is %s, but the value it is matched against is %s.",
+      typchkWithArticle(typeToStringUnbound(enumType)),
+      typchkWithArticle(typeToStringUnbound(type)));
+}
+
 // The pattern for an arm that takes one literal value. Returns false when the
 // literal doesn't have the type of the matched value, which is already
 // reported.
@@ -4914,6 +4929,15 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   if (type->kind == TYPE_BOOL)
     return &boolShape;
 
+  if (typeIsEnum(type)) {
+    MatchShape *variants =
+        (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
+
+    variants->kind = MATCH_SHAPE_VARIANTS;
+    variants->variantCount = type->as.struct_.variantCount;
+    return variants;
+  }
+
   int count = 0;
   Type **partTypes = NULL;
 
@@ -4978,6 +5002,22 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
     return true;
   case NODE_PATTERN_LITERAL:
     return typchkMatchLiteralPattern(pattern, type, out);
+  case NODE_PATTERN_VARIANT: {
+    Token name = pattern->as.patternVariant.variant->as.variant.name;
+
+    if (!typeIsEnum(type))
+      return false;
+
+    for (int i = 0; i < type->as.struct_.variantCount; i++) {
+      if (internedNameEqualsToken(type->as.struct_.variants[i], name)) {
+        out->kind = MATCH_PATTERN_VARIANT;
+        out->variant = i;
+        return true;
+      }
+    }
+
+    return false;
+  }
   case NODE_PATTERN_TUPLE: {
     PatternTupleNode *pt = &pattern->as.patternTuple;
 
@@ -5097,7 +5137,8 @@ static bool typchkWitnessNamesNothing(const MatchWitness *witness) {
   if (witness->kind == MATCH_WITNESS_ANY)
     return true;
 
-  if (witness->kind == MATCH_WITNESS_BOOL)
+  if (witness->kind == MATCH_WITNESS_BOOL ||
+      witness->kind == MATCH_WITNESS_VARIANT)
     return false;
 
   for (int i = 0; i < witness->fieldCount; i++) {
@@ -5116,6 +5157,11 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
     sb_append(sb, "_");
   } else if (witness->kind == MATCH_WITNESS_BOOL) {
     sb_append(sb, witness->boolean ? "true" : "false");
+  } else if (witness->kind == MATCH_WITNESS_VARIANT) {
+    InternedName variant = type->as.struct_.variants[witness->variant];
+
+    sb_appendf(sb, "%s::%.*s", typeToStringUnbound(type), variant.length,
+               internedNameChars(variant));
   } else if (type->kind == TYPE_TUPLE) {
     sb_append(sb, "(");
 
@@ -5974,6 +6020,9 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
     break;
   case NODE_PATTERN_LITERAL:
     typchkCheckLiteralPattern(env, pattern, type);
+    break;
+  case NODE_PATTERN_VARIANT:
+    typchkCheckVariantPattern(env, pattern, type);
     break;
   default:
     break;

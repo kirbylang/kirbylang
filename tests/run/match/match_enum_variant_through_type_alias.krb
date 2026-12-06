@@ -1,0 +1,19 @@
+// A variant pattern can name the enum through a type alias
+enum Color {
+    Red,
+    Green,
+}
+
+type Hue = Color;
+
+fun name(color: Hue): string {
+    return match (color) {
+        Hue::Red => "red",
+        Color::Green => "green",
+    };
+}
+
+fun main(): unit {
+    @println(name(Color::Red));
+    @println(name(Color::Green));
+}

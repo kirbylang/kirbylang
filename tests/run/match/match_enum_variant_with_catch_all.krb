@@ -1,0 +1,26 @@
+// A name arm takes every variant that the arms before it left out, and holds it
+enum Weekday {
+    Monday,
+    Tuesday,
+    Saturday,
+    Sunday,
+}
+
+impl Weekday {
+    pub fun isWeekend(self): bool {
+        return self == Weekday::Saturday or self == Weekday::Sunday;
+    }
+}
+
+fun describe(day: Weekday): string {
+    return match (day) {
+        Weekday::Monday => "back to work",
+        other => if (other.isWeekend()) { "time off" } else { "midweek" },
+    };
+}
+
+fun main(): unit {
+    @println(describe(Weekday::Monday));
+    @println(describe(Weekday::Tuesday));
+    @println(describe(Weekday::Sunday));
+}

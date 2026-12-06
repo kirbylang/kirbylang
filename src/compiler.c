@@ -1536,7 +1536,8 @@ static bool arrayPatternTestsLength(PatternArrayNode *pa) {
 // True when a value can fail to fit the pattern, through a literal inside it or
 // the length of a list inside it
 static bool patternCanFail(AstNode *pattern) {
-  if (pattern->kind == NODE_PATTERN_LITERAL)
+  if (pattern->kind == NODE_PATTERN_LITERAL ||
+      pattern->kind == NODE_PATTERN_VARIANT)
     return true;
 
   if (pattern->kind == NODE_PATTERN_ARRAY) {
@@ -1577,7 +1578,8 @@ static bool patternCanFail(AstNode *pattern) {
 static int patternTestCount(AstNode *pattern) {
   int count = 0;
 
-  if (pattern->kind == NODE_PATTERN_LITERAL)
+  if (pattern->kind == NODE_PATTERN_LITERAL ||
+      pattern->kind == NODE_PATTERN_VARIANT)
     return 1;
 
   if (pattern->kind == NODE_PATTERN_ARRAY) {
@@ -1621,10 +1623,10 @@ static void emitPatternPath(const PatternStep *step) {
   emitBytes(step->readOp, step->operand);
 }
 
-// Tests each literal and each list length in `pattern` against its part of the
-// value in the local at `slot`. A test that fails jumps, with the `bool` still
-// on the stack, and the jump is added to `failJumps`. Nothing stays on the
-// stack when a test passes. A list's length is tested before its items are
+// Tests each literal, variant and list length in `pattern` against its part of
+// the value in the local at `slot`. A test that fails jumps, with the `bool`
+// still on the stack, and the jump is added to `failJumps`. Nothing stays on
+// the stack when a test passes. A list's length is tested before its items are
 // read.
 static void compilePatternTests(AstNode *pattern, uint8_t slot,
                                 const PatternStep *path, int *failJumps,
@@ -1634,6 +1636,14 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
     emitBytes(OP_GET_LOCAL, slot);
     emitPatternPath(path);
     compileExpr(pattern->as.patternLiteral.value);
+    emitByte(OP_EQUAL);
+    failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+  } else if (pattern->kind == NODE_PATTERN_VARIANT) {
+    currentLine = pattern->line;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitPatternPath(path);
+    compileExpr(pattern->as.patternVariant.variant);
     emitByte(OP_EQUAL);
     failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
@@ -1815,8 +1825,8 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
                                uint8_t operand, int line) {
   bool isGlobal = current->scopeDepth == 0;
 
-  // A literal is tested before any name is declared
-  if (part->kind == NODE_PATTERN_LITERAL)
+  // A literal or variant is tested before any name is declared
+  if (part->kind == NODE_PATTERN_LITERAL || part->kind == NODE_PATTERN_VARIANT)
     return;
 
   // `_` takes no value. A struct field is still read and dropped, so a private

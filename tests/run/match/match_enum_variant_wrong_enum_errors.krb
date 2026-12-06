@@ -1,0 +1,28 @@
+// A variant of another enum, or a value that is not an enum, can't be matched
+enum Color {
+    Red,
+    Green,
+}
+
+enum Fruit {
+    Apple,
+    Pear,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Fruit::Apple => "apple",
+        _ => "other",
+    };
+}
+
+fun size(count: i64): string {
+    return match (count) {
+        Color::Red => "red",
+        _ => "other",
+    };
+}
+
+fun main(): unit {
+    @println(name(Color::Red));
+}

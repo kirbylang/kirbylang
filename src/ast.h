@@ -59,6 +59,7 @@ typedef enum {
   NODE_PATTERN_WILDCARD, // `_` in a pattern; has no data
   NODE_MATCH,
   NODE_PATTERN_LITERAL, // a number, string or bool in a pattern
+  NODE_PATTERN_VARIANT, // a variant of an enum in a pattern
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -650,6 +651,12 @@ typedef struct {
   AstNode *value;
 } PatternLiteralNode;
 
+// A pattern that fits one variant of an enum, such as `Colors::Red`
+typedef struct {
+  // The NODE_VARIANT that names the variant
+  AstNode *variant;
+} PatternVariantNode;
+
 typedef struct {
   Token name;
   AstNode *pattern;
@@ -779,6 +786,7 @@ struct AstNode {
     PatternDeclNode patternDecl;
     PatternNameNode patternName;
     PatternLiteralNode patternLiteral;
+    PatternVariantNode patternVariant;
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;

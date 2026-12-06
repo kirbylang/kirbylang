@@ -889,12 +889,14 @@ These patterns work so far:
 
 - A number, string, `true` or `false` fits a value that is equal to it. A plain
   number takes the number type of the matched value, so `200` can match a `u8`
+- A variant of an enum, written in full such as `Color::Red`, fits that variant.
+  `Self::Red` works inside an `impl`
 - A name fits any value and holds it inside its arm
 - `_` fits any value and holds nothing
 - A tuple pattern, a struct pattern or a list or array pattern takes the value
   apart, as in a `let`. Its names can only be used in its own arm
-- A part of one of these patterns can be a literal. The pattern fits when every
-  literal equals its part of the value
+- A part of one of these patterns can be a literal or a variant. The pattern
+  fits when every literal and variant equals its part of the value
 - A list pattern fits a list with exactly that many items, or at least that many
   when it ends with `..`. A list of another length doesn't fit, and the next arm
   is tried. `[..]` fits every list and array
@@ -932,7 +934,8 @@ fun main(): unit {
 ```
 
 A `match` has to have an arm for every value, or it doesn't compile. A `bool`
-has two values, so `true` and `false` together are enough:
+has two values, so `true` and `false` together are enough, and an enum needs an
+arm for each of its variants:
 
 ```krb
 fun describePayment(isPaid: bool): string {
@@ -960,6 +963,26 @@ fun describe(words: [string]): string {
     };
 }
 ```
+
+```krb
+enum Color {
+    Red,
+    Green,
+}
+
+fun name(color: Color): string {
+    return match (color) {
+        Color::Red => "red",
+        Color::Green => "green",
+    };
+}
+```
+
+A variant that is left out is named in the error, such as `This match doesn't
+cover Color::Green. Add an arm for it or a '_' arm.` A variant pattern fits the
+variant itself, so it doesn't use the enum's `==`, and it works on an enum with
+numbers by variant, not by number. A `let` or `var` can't take a variant
+pattern, because it has to fit every value.
 
 A list has too many lengths to list, so a `match` on a list needs a name, `_`
 or `[..]` arm, like numbers do. An array has a fixed length that is part of

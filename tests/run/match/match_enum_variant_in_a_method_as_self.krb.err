@@ -1,0 +1,128 @@
+== <script> ==
+0000   33 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Light'
+0006    | OP_DEFINE_GLOBAL    2 'Light'
+0008    6 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013    8 OP_GET_GLOBAL       2 'Light'
+0015   15 OP_CLOSURE          5 <fn next>
+0017    | OP_METHOD           4 'next'
+0019   23 OP_CLOSURE          7 <fn label>
+0021    | OP_METHOD           6 'label'
+0023   24 OP_POP
+0024   34 OP_NIL
+0025    | OP_RETURN
+== main ==
+0000   27 OP_GET_GLOBAL       0 'Light'
+0002    | OP_GET_VARIANT      1 'Red'
+0004   29 OP_CONSTANT         2 '0'
+0006    | OP_GET_LOCAL        2
+0008    | OP_CONSTANT         3 '4'
+0010    | OP_LESS
+0011    | OP_JUMP_IF_FALSE   11 -> 50
+0014    | OP_POP
+0015    | OP_JUMP            15 -> 29
+0018    | OP_GET_LOCAL        2
+0020    | OP_CONSTANT         4 '1'
+0022    | OP_ADD
+0023    | OP_SET_LOCAL        2
+0025    | OP_POP
+0026    | OP_LOOP            26 -> 6
+0029   30 OP_GET_GLOBAL       5 '@println'
+0031    | OP_GET_LOCAL        1
+0033    | OP_INVOKE        (0 args)    6 'label'
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   31 OP_GET_LOCAL        1
+0041    | OP_INVOKE        (0 args)    7 'next'
+0044    | OP_SET_LOCAL        1
+0046    | OP_POP
+0047   32 OP_LOOP            47 -> 18
+0050    | OP_POP
+0051    | OP_POP
+0052   33 OP_NIL
+0053    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Light'
+0002    3 OP_VARIANT          1 'Red'
+0004    4 OP_VARIANT          2 'Yellow'
+0006    5 OP_VARIANT          3 'Green'
+0008    6 OP_CLOSURE          4 <fn equals>
+0010    | OP_METHOD           5 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
+== equals ==
+0000    6 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== next ==
+0000   10 OP_GET_LOCAL        0
+0002   11 OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Light'
+0006    | OP_GET_VARIANT      1 'Red'
+0008    | OP_EQUAL
+0009    | OP_JUMP_IF_FALSE    9 -> 20
+0012    | OP_POP
+0013    | OP_GET_GLOBAL       0 'Light'
+0015    | OP_GET_VARIANT      2 'Green'
+0017    | OP_JUMP            17 -> 60
+0020    | OP_POP
+0021   12 OP_GET_LOCAL        1
+0023    | OP_GET_GLOBAL       0 'Light'
+0025    | OP_GET_VARIANT      2 'Green'
+0027    | OP_EQUAL
+0028    | OP_JUMP_IF_FALSE   28 -> 39
+0031    | OP_POP
+0032    | OP_GET_GLOBAL       0 'Light'
+0034    | OP_GET_VARIANT      3 'Yellow'
+0036    | OP_JUMP            36 -> 60
+0039    | OP_POP
+0040   13 OP_GET_LOCAL        1
+0042    | OP_GET_GLOBAL       0 'Light'
+0044    | OP_GET_VARIANT      3 'Yellow'
+0046    | OP_EQUAL
+0047    | OP_JUMP_IF_FALSE   47 -> 58
+0050    | OP_POP
+0051    | OP_GET_GLOBAL       0 'Light'
+0053    | OP_GET_VARIANT      1 'Red'
+0055    | OP_JUMP            55 -> 60
+0058    | OP_POP
+0059   10 OP_NO_MATCH
+0060    | OP_CLOSE_BLOCK_EXPR    1
+0062    | OP_RETURN
+== label ==
+0000   18 OP_GET_LOCAL        0
+0002   19 OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Light'
+0006    | OP_GET_VARIANT      1 'Red'
+0008    | OP_EQUAL
+0009    | OP_JUMP_IF_FALSE    9 -> 18
+0012    | OP_POP
+0013    | OP_CONSTANT         2 'stop'
+0015    | OP_JUMP            15 -> 54
+0018    | OP_POP
+0019   20 OP_GET_LOCAL        1
+0021    | OP_GET_GLOBAL       0 'Light'
+0023    | OP_GET_VARIANT      3 'Yellow'
+0025    | OP_EQUAL
+0026    | OP_JUMP_IF_FALSE   26 -> 35
+0029    | OP_POP
+0030    | OP_CONSTANT         4 'slow'
+0032    | OP_JUMP            32 -> 54
+0035    | OP_POP
+0036   21 OP_GET_LOCAL        1
+0038    | OP_GET_GLOBAL       0 'Light'
+0040    | OP_GET_VARIANT      5 'Green'
+0042    | OP_EQUAL
+0043    | OP_JUMP_IF_FALSE   43 -> 52
+0046    | OP_POP
+0047    | OP_CONSTANT         6 'go'
+0049    | OP_JUMP            49 -> 54
+0052    | OP_POP
+0053   18 OP_NO_MATCH
+0054    | OP_CLOSE_BLOCK_EXPR    1
+0056    | OP_RETURN

@@ -20,6 +20,10 @@
 
 ## Next
 
+- Pattern matching: a variant of an enum can be an arm, or a part of another pattern, written in full: `match (color) { Color::Red => "red", Color::Green => "green" }`. `Self::Red` works inside an `impl`. A variant pattern fits the variant itself, so it ignores an `impl Eq` and works on an enum with numbers by variant, not by number
+  - A `match` on an enum has to cover every variant, and the error names the first one that is left out: `This match doesn't cover Color::Blue. Add an arm for it or a '_' arm.` Inside other patterns it is written in place: `This match doesn't cover (Speed::Standard, false). Add an arm for it or a '_' arm.` A repeated variant, or an arm after every variant, is `This arm can never run, because earlier arms already cover every value it fits.`
+  - A variant of another enum, or against a value that isn't an enum, is `This pattern is a Fruit, but the value it is matched against is a Color.`
+  - A `let` or `var` can't take a variant pattern: `let Color::Red = color;` is `A variant pattern can only be an arm of a match.`
 - A call to `@panic` now ends the path it is on, as `return` does. A function can end with `@panic("...");`, or with it as the last expression, instead of a value, so `if (self == Color::Red) { return "red"; } @panic("unknown color");` no longer is `'name' must return string on every path.` A variable that one branch assigns is assigned after the `if` when the other branch panics, and a branch or `match` arm that panics has no effect on the type of the `if` or `match`
   - Only a call to `@panic` itself counts. A function you write that panics does not end the path of its caller
 - The instructions that stop a program when a list or array has the wrong length for a pattern are now `OP_ASSERT_LENGTH` and `OP_ASSERT_MIN_LENGTH` (were `OP_CHECK_LENGTH` and `OP_CHECK_MIN_LENGTH`), so the listing shows which instructions stop and which only test

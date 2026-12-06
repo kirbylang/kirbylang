@@ -1,0 +1,24 @@
+// A variant pattern fits the variant itself, whatever impl Eq says about the enum
+enum Size {
+    Small,
+    Large,
+}
+
+impl Eq for Size {
+    fun equals(self, other: Self): bool {
+        true
+    }
+}
+
+fun label(size: Size): string {
+    return match (size) {
+        Size::Small => "small",
+        Size::Large => "large",
+    };
+}
+
+fun main(): unit {
+    @println(Size::Small == Size::Large);
+    @println(label(Size::Small));
+    @println(label(Size::Large));
+}

@@ -1,0 +1,1 @@
+[line 8] Error at '::': A variant pattern can only be an arm of a match.

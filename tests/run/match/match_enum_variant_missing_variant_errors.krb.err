@@ -1,0 +1,1 @@
+[line 9] Error: This match doesn't cover Color::Blue. Add an arm for it or a '_' arm.

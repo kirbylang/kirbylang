@@ -47,7 +47,7 @@ typedef struct {
   bool inImplParams;
   // Set while reading the pattern of a match arm, where a part of a pattern may
   // be a literal
-  bool literalsInPattern;
+  bool inArmPattern;
 } Parser;
 
 typedef enum {
@@ -1558,8 +1558,25 @@ static bool atLiteralPattern(Parser *p) {
          check(p, TOKEN_FALSE) || check(p, TOKEN_MINUS);
 }
 
+// The rest of a variant pattern, after its enum name and `::`
+static AstNode *variantPattern(Parser *p, Token owner) {
+  if (!p->inArmPattern)
+    parse_error(p, "A variant pattern can only be an arm of a match.");
+
+  consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
+  Token name = p->previous;
+
+  AstNode *variant = astAlloc(NODE_VARIANT, name.line);
+  variant->as.variant.owner = owner;
+  variant->as.variant.name = name;
+
+  AstNode *node = astAlloc(NODE_PATTERN_VARIANT, owner.line);
+  node->as.patternVariant.variant = variant;
+  return node;
+}
+
 static AstNode *pattern(Parser *p) {
-  if (p->literalsInPattern && atLiteralPattern(p))
+  if (p->inArmPattern && atLiteralPattern(p))
     return literalPattern(p);
 
   if (match(p, TOKEN_LEFT_PAREN))
@@ -1570,6 +1587,9 @@ static AstNode *pattern(Parser *p) {
 
   consumeDeclarationIdentifier(p, "Expect a pattern.");
   Token name = p->previous;
+
+  if (match(p, TOKEN_COLON_COLON))
+    return variantPattern(p, name);
 
   if (match(p, TOKEN_LEFT_BRACE))
     return structPattern(p, name);
@@ -1583,14 +1603,14 @@ static AstNode *pattern(Parser *p) {
   return node;
 }
 
-// The pattern of a match arm. A literal may be the whole pattern or a part of
-// one, which a `let` doesn't take.
+// The pattern of a match arm. A literal or a variant may be the whole pattern
+// or a part of one, which a `let` doesn't take.
 static AstNode *matchArmPattern(Parser *p) {
-  bool previous = p->literalsInPattern;
+  bool previous = p->inArmPattern;
 
-  p->literalsInPattern = true;
+  p->inArmPattern = true;
   AstNode *result = pattern(p);
-  p->literalsInPattern = previous;
+  p->inArmPattern = previous;
 
   return result;
 }
@@ -1694,6 +1714,9 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
 
   if (match(p, TOKEN_LEFT_BRACE))
     return patternDeclaration(p, isMutable, structPattern(p, name));
+
+  if (match(p, TOKEN_COLON_COLON))
+    return patternDeclaration(p, isMutable, variantPattern(p, name));
 
   AstNode *declaredType = NULL;
   if (match(p, TOKEN_COLON)) {
@@ -2618,7 +2641,7 @@ static void initParser(Parser *parser, TokenStream *tokens) {
   parser->blockDepth = 0;
   parser->isStdlib = false;
   parser->inImplParams = false;
-  parser->literalsInPattern = false;
+  parser->inArmPattern = false;
   advance(parser);
 }
 

@@ -40,6 +40,14 @@ static MatchPattern identity(const void *which) {
   return p;
 }
 
+static const MatchShape variantsShape = {.kind = MATCH_SHAPE_VARIANTS,
+                                         .variantCount = 3};
+
+static MatchPattern variant(int which) {
+  MatchPattern p = {.kind = MATCH_PATTERN_VARIANT, .variant = which};
+  return p;
+}
+
 static MatchWitness *missingOf(const MatchShape *shape,
                                const MatchPattern *const *patterns, int count) {
   return matchFindMissing(shape, patterns, count);
@@ -233,7 +241,7 @@ static void test_a_pair_is_useless_when_earlier_pairs_cover_it_together(void) {
 }
 
 static void test_identity_values_are_never_the_same_as_each_other(void) {
-  int first, second;
+  int first = 0, second = 0;
   MatchPattern a = identity(&first);
   MatchPattern b = identity(&second);
   const MatchPattern *arms[] = {&a, &b};
@@ -243,7 +251,7 @@ static void test_identity_values_are_never_the_same_as_each_other(void) {
 }
 
 static void test_identity_values_need_a_wildcard(void) {
-  int first;
+  int first = 0;
   MatchPattern a = identity(&first);
   const MatchPattern *arms[] = {&a};
   MatchWitness *witness = missingOf(&openShape, arms, 1);
@@ -255,11 +263,55 @@ static void test_identity_values_need_a_wildcard(void) {
 }
 
 static void test_an_identity_value_after_a_wildcard_is_useless(void) {
-  int first;
+  int first = 0;
   MatchPattern a = identity(&first);
   const MatchPattern *arms[] = {&wildcard, &a};
 
   assert(matchArmIsUseless(&openShape, arms, 1) == true);
+}
+
+static void test_variants_name_the_first_one_that_is_missing(void) {
+  MatchPattern first = variant(0);
+  MatchPattern third = variant(2);
+  const MatchPattern *arms[] = {&first, &third};
+  MatchWitness *witness = missingOf(&variantsShape, arms, 2);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_VARIANT);
+  assert(witness->variant == 1);
+
+  matchWitnessFree(witness);
+}
+
+static void test_every_variant_misses_nothing(void) {
+  MatchPattern first = variant(0), second = variant(1), third = variant(2);
+  const MatchPattern *arms[] = {&first, &second, &third};
+
+  assert(missingOf(&variantsShape, arms, 3) == NULL);
+}
+
+static void test_a_wildcard_covers_the_variants_left_out(void) {
+  MatchPattern first = variant(0);
+  const MatchPattern *arms[] = {&first, &wildcard};
+
+  assert(missingOf(&variantsShape, arms, 2) == NULL);
+  assert(matchArmIsUseless(&variantsShape, arms, 1) == false);
+}
+
+static void test_a_repeated_variant_is_useless(void) {
+  MatchPattern first = variant(0), again = variant(0), second = variant(1);
+  const MatchPattern *arms[] = {&first, &again, &second};
+
+  assert(matchArmIsUseless(&variantsShape, arms, 0) == false);
+  assert(matchArmIsUseless(&variantsShape, arms, 1) == true);
+  assert(matchArmIsUseless(&variantsShape, arms, 2) == false);
+}
+
+static void test_a_wildcard_after_every_variant_is_useless(void) {
+  MatchPattern first = variant(0), second = variant(1), third = variant(2);
+  const MatchPattern *arms[] = {&first, &second, &third, &wildcard};
+
+  assert(matchArmIsUseless(&variantsShape, arms, 3) == true);
 }
 
 int main(void) {
@@ -281,6 +333,11 @@ int main(void) {
   test_a_pair_of_wildcards_covers_every_pair();
   test_a_pair_inside_an_earlier_pair_is_useless();
   test_a_pair_is_useless_when_earlier_pairs_cover_it_together();
+  test_variants_name_the_first_one_that_is_missing();
+  test_every_variant_misses_nothing();
+  test_a_wildcard_covers_the_variants_left_out();
+  test_a_repeated_variant_is_useless();
+  test_a_wildcard_after_every_variant_is_useless();
   test_identity_values_are_never_the_same_as_each_other();
   test_identity_values_need_a_wildcard();
   test_an_identity_value_after_a_wildcard_is_useless();

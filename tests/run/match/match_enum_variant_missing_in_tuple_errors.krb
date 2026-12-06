@@ -1,0 +1,16 @@
+// A missing variant is named inside the part of the value that it is missing from
+enum Speed {
+    Standard,
+    Express,
+}
+
+fun label(speed: Speed, insured: bool): string {
+    return match ((speed, insured)) {
+        (Speed::Express, _) => "express",
+        (Speed::Standard, true) => "insured",
+    };
+}
+
+fun main(): unit {
+    @println(label(Speed::Express, true));
+}

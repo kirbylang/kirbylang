@@ -20,6 +20,7 @@ typedef struct {
 typedef struct {
   MatchPatternKind kind;
   bool boolean;
+  int variant;
   MatchValue value;
   int arity;
   const MatchShape *const *fieldShapes;
@@ -64,6 +65,7 @@ static Ctor ctorOfPattern(const MatchPattern *pattern,
                           const MatchShape *shape) {
   Ctor c = {.kind = pattern->kind,
             .boolean = pattern->boolean,
+            .variant = pattern->variant,
             .value = pattern->value,
             .arity = 0,
             .fieldShapes = NULL};
@@ -83,6 +85,8 @@ static bool patternHasCtor(const MatchPattern *pattern, const Ctor *c) {
   switch (c->kind) {
   case MATCH_PATTERN_BOOL:
     return pattern->boolean == c->boolean;
+  case MATCH_PATTERN_VARIANT:
+    return pattern->variant == c->variant;
   case MATCH_PATTERN_VALUE:
     return valuesEqual(&pattern->value, &c->value);
   case MATCH_PATTERN_PRODUCT:
@@ -100,6 +104,8 @@ static int signatureSize(const MatchShape *shape) {
   switch (shape->kind) {
   case MATCH_SHAPE_BOOL:
     return 2;
+  case MATCH_SHAPE_VARIANTS:
+    return shape->variantCount;
   case MATCH_SHAPE_PRODUCT:
     return 1;
   case MATCH_SHAPE_OPEN:
@@ -115,6 +121,9 @@ static Ctor signatureCtor(const MatchShape *shape, int index) {
   if (shape->kind == MATCH_SHAPE_BOOL) {
     c.kind = MATCH_PATTERN_BOOL;
     c.boolean = index == 1;
+  } else if (shape->kind == MATCH_SHAPE_VARIANTS) {
+    c.kind = MATCH_PATTERN_VARIANT;
+    c.variant = index;
   } else {
     c.kind = MATCH_PATTERN_PRODUCT;
     c.arity = shape->fieldCount;
@@ -318,6 +327,9 @@ static MatchWitness *witnessOfCtor(const Ctor *c, MatchWitness **parts) {
   if (c->kind == MATCH_PATTERN_BOOL) {
     witness = newWitness(MATCH_WITNESS_BOOL);
     witness->boolean = c->boolean;
+  } else if (c->kind == MATCH_PATTERN_VARIANT) {
+    witness = newWitness(MATCH_WITNESS_VARIANT);
+    witness->variant = c->variant;
   } else {
     witness = newWitness(MATCH_WITNESS_PRODUCT);
     witness->fieldCount = c->arity;

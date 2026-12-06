@@ -1,0 +1,3 @@
+[line 9] Error at 'Purple': Color has no variant 'Purple'.
+[line 10] Error at 'Hue': Unknown enum 'Hue'.
+[line 11] Error at 'Parcel': 'Parcel' isn't an enum.
