@@ -1,0 +1,10 @@
+// A function that returns never stops the program, so code after the call never runs
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("before");
+    fail("out of stock");
+    @println("after");
+}

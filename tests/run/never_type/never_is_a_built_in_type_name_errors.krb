@@ -1,0 +1,16 @@
+// A declaration can't take the name of the never type
+struct never {
+    pub var reason: string;
+}
+
+enum never {
+    Red,
+}
+
+trait never {
+    fun reason(self): string;
+}
+
+type never = i64;
+
+fun main(): unit {}

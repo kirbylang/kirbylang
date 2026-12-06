@@ -1,0 +1,4 @@
+[line 2] Error at 'never': 'never' is a built-in type and can't be the name of a struct.
+[line 6] Error at 'never': 'never' is a built-in type and can't be the name of an enum.
+[line 10] Error at 'never': 'never' is a built-in type and can't be the name of a trait.
+[line 14] Error at 'never': 'never' is a built-in type and can't be the name of a type alias.

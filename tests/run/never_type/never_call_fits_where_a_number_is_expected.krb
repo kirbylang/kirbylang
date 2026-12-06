@@ -1,0 +1,13 @@
+// A call that never finishes can be given where any type is expected
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun double(n: i64): i64 {
+    return n * 2;
+}
+
+fun main(): unit {
+    @println("doubling");
+    @println(double(fail("no value")));
+}

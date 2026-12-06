@@ -1,0 +1,14 @@
+// A never function that can reach its end is an error
+fun fail(message: string): never {
+    @println(message);
+}
+
+fun maybeFail(broken: bool): never {
+    if (broken) {
+        @panic("broken");
+    }
+}
+
+fun main(): unit {
+    fail("oops");
+}

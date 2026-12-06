@@ -1,0 +1,21 @@
+// A method that returns never can stand in a branch of any type
+struct Account {
+    pub var balance: i64;
+}
+
+impl Account {
+    pub fun refuse(self, reason: string): never {
+        @panic(reason);
+    }
+
+    pub fun withdraw(self, amount: i64): i64 {
+        return if (amount > self.balance) { self.refuse("insufficient funds") } else { self.balance - amount };
+    }
+}
+
+fun main(): unit {
+    let savings = Account { balance: 50 };
+
+    @println(savings.withdraw(20));
+    @println(savings.withdraw(80));
+}

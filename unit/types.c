@@ -545,8 +545,22 @@ static void test_interned_name_round_trips_through_a_token(void) {
   assert(tokensEqual(&point, &back));
 }
 
+static void test_never_fits_every_type_and_nothing_fits_never(void) {
+  assert(typeNever() == typeNever());
+  assert(typesEqual(typeNever(), typeNever()));
+  assert(!typesEqual(typeNever(), typeUnit()));
+  assert(strcmp(typeToString(typeNever()), "never") == 0);
+  assert(typeAccepts(typeF64(), typeNever()));
+  assert(typeAccepts(typeString(), typeNever()));
+  assert(typeAccepts(typeList(typeF64()), typeNever()));
+  assert(typeAccepts(typeNever(), typeNever()));
+  assert(!typeAccepts(typeNever(), typeUnit()));
+  assert(!typeAccepts(typeNever(), typeF64()));
+}
+
 int main(void) {
   test_primitives_are_singletons();
+  test_never_fits_every_type_and_nothing_fits_never();
   test_number_types_are_per_kind_singletons();
   test_type_is_number();
   test_numbers_type_to_string();

@@ -1193,6 +1193,8 @@ Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation) {
 
   if (tokenTextEquals(&t->name, "unit"))
     return typeUnit();
+  if (tokenTextEquals(&t->name, "never"))
+    return typeNever();
   if (tokenTextEquals(&t->name, "bool"))
     return typeBool();
   if (tokenTextEquals(&t->name, "string"))
@@ -4667,6 +4669,17 @@ bool typchkIsPanicCall(AstNode *node) {
 //
 // This means any statement in a block or it's optional implicit value, both
 // branches of if
+static bool typchkAlwaysJumps(AstNode *node);
+
+static bool typchkBlockAlwaysJumps(BlockNode *block) {
+  for (int i = 0; i < block->count; i++) {
+    if (typchkAlwaysJumps(block->stmts[i]))
+      return true;
+  }
+
+  return typchkAlwaysJumps(block->value);
+}
+
 static bool typchkAlwaysJumps(AstNode *node) {
   if (node == NULL)
     return false;
@@ -4681,14 +4694,8 @@ static bool typchkAlwaysJumps(AstNode *node) {
   case NODE_CALL:
     return typchkIsPanicCall(node);
 
-  case NODE_BLOCK: {
-    BlockNode *block = &node->as.block;
-    for (int i = 0; i < block->count; i++) {
-      if (typchkAlwaysJumps(block->stmts[i]))
-        return true;
-    }
-    return typchkAlwaysJumps(block->value);
-  }
+  case NODE_BLOCK:
+    return typchkBlockAlwaysJumps(&node->as.block);
 
   case NODE_IF: {
     IfNode *if_ = &node->as.if_;
@@ -4740,6 +4747,15 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   if (thenIsNeverType)
     return elseType;
   if (elseIsNeverType)
+    return thenType;
+
+  // A branch that never finishes has no effect on the type, like one that
+  // leaves with a jump
+  if (thenType->kind == TYPE_NEVER && elseType->kind == TYPE_NEVER)
+    return typeNever();
+  if (thenType->kind == TYPE_NEVER)
+    return elseType;
+  if (elseType->kind == TYPE_NEVER)
     return thenType;
 
   if (!typchkPairNumberType(env, i->thenBranch, &thenType, elseType) ||
@@ -5335,6 +5351,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
   Type **armTypes = (Type **)calloc((size_t)m->armCount, sizeof(Type *));
   bool *patternOk = (bool *)calloc((size_t)m->armCount, sizeof(bool));
   bool known = true;
+  bool anyNever = false;
   int anchor = -1;
 
   for (int i = 0; i < m->armCount; i++) {
@@ -5352,11 +5369,15 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
     } else {
       armTypes[i] = typchkInfer(env, body);
 
-      if (armTypes[i] == NULL)
+      if (armTypes[i] == NULL) {
         known = false;
-      else if (anchor < 0 ||
-               (typchkHasPlainIntegerSource(m->arms[anchor].body) &&
-                !typchkHasPlainIntegerSource(body)))
+      } else if (armTypes[i]->kind == TYPE_NEVER) {
+        // An arm that never finishes has no effect on the type
+        armTypes[i] = NULL;
+        anyNever = true;
+      } else if (anchor < 0 ||
+                 (typchkHasPlainIntegerSource(m->arms[anchor].body) &&
+                  !typchkHasPlainIntegerSource(body)))
         anchor = i;
     }
 
@@ -5365,7 +5386,12 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
 
   typchkCheckMatchCoverage(node, valueType, patternOk);
 
-  Type *result = known ? (anchor >= 0 ? armTypes[anchor] : typeUnit()) : NULL;
+  Type *result = NULL;
+
+  if (known && anchor >= 0)
+    result = armTypes[anchor];
+  else if (known)
+    result = anyNever ? typeNever() : typeUnit();
 
   // A plain integer takes the type of the other arms, as in an if/else
   for (int i = 0; result != NULL && i < m->armCount; i++) {
@@ -5732,18 +5758,30 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
 
   env->_returnReason = returns;
 
+  // A function that returns never has no value to check. Its body has to stop
+  // the program on every path instead.
+  bool returnsNever = returnType != NULL && returnType->kind == TYPE_NEVER;
+
   if (fn->exprBody != NULL) {
-    if (returnType != NULL)
+    if (returnType != NULL && !returnsNever)
       typchkCheckInto(env, fn->exprBody, returnType, NULL, returns);
     else
       typchkInfer(env, fn->exprBody);
   } else {
-    typchkCheckBlockContents(env, &fn->body, returnType, returns);
+    typchkCheckBlockContents(env, &fn->body, returnsNever ? NULL : returnType,
+                             returns);
   }
 
   daaCheckFn(fn);
 
-  if (!typchkCheckIfBodyProducesDeclaredValue(fn, returnType)) {
+  if (returnsNever) {
+    if (fn->exprBody == NULL && !typchkBlockAlwaysJumps(&fn->body)) {
+      typchkErrorAtTokenFmt(&fn->name,
+                            "'%.*s' returns never, so every path has to stop "
+                            "the program.",
+                            fn->name.length, fn->name.start);
+    }
+  } else if (!typchkCheckIfBodyProducesDeclaredValue(fn, returnType)) {
     typchkErrorAtTokenFmt(&fn->name, "'%.*s' must return %s on every path.",
                           fn->name.length, fn->name.start,
                           typeToStringUnbound(returnType));
@@ -6150,7 +6188,14 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
     ReturnNode *r = &node->as.return_;
     Type *expectedReturn = typchkTypeEnvGetCurrentReturnType(env);
 
-    if (r->value != NULL) {
+    if (expectedReturn != NULL && expectedReturn->kind == TYPE_NEVER) {
+      typchkErrorAtNode(node,
+                        "'return' can't be used in a function that returns "
+                        "never.");
+
+      if (r->value != NULL)
+        typchkInfer(env, r->value);
+    } else if (r->value != NULL) {
       if (expectedReturn != NULL)
         typchkCheckInto(env, r->value, expectedReturn, NULL,
                         env->_returnReason);
@@ -7449,8 +7494,13 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
 
 // Reports a declaration that takes a built-in type's name. The caller doesn't
 // register it, so the name keeps meaning the built-in type.
+static bool typchkIsBuiltinTypeName(const Token *name) {
+  return typchkPrimitiveTypeNamed(name) != NULL ||
+         tokenTextEquals(name, "never");
+}
+
 static bool typchkRejectBuiltinTypeName(Token *name, const char *kind) {
-  if (typchkPrimitiveTypeNamed(name) == NULL)
+  if (!typchkIsBuiltinTypeName(name))
     return false;
 
   typchkErrorAtTokenFmt(
@@ -7791,7 +7841,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
     int next = 0;
     for (int i = 0; i < count; i++) {
       if (program[i]->kind == NODE_TYPE_ALIAS &&
-          typchkPrimitiveTypeNamed(&program[i]->as.typeAlias.name) == NULL)
+          !typchkIsBuiltinTypeName(&program[i]->as.typeAlias.name))
         unresolvedAliasAliases[next++].node = program[i];
     }
 

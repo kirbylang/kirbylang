@@ -50,6 +50,7 @@ void *typesAllocRaw(size_t size) {
 }
 
 static Type *unitSingleton = NULL;
+static Type *neverSingleton = NULL;
 static Type *boolSingleton = NULL;
 static Type *stringSingleton = NULL;
 static Type *numberSingletons[NUMBER_KIND_COUNT + 1];
@@ -67,6 +68,7 @@ void typesFreeAll(void) {
   arenaOffset = 0;
 
   unitSingleton = NULL;
+  neverSingleton = NULL;
   boolSingleton = NULL;
   stringSingleton = NULL;
   memset(numberSingletons, 0, sizeof(numberSingletons));
@@ -119,6 +121,12 @@ Type *typeUnit(void) {
   if (unitSingleton == NULL)
     unitSingleton = allocType(TYPE_UNIT);
   return unitSingleton;
+}
+
+Type *typeNever(void) {
+  if (neverSingleton == NULL)
+    neverSingleton = allocType(TYPE_NEVER);
+  return neverSingleton;
 }
 
 Type *typeBool(void) {
@@ -177,6 +185,10 @@ static bool lengthAccepts(const Type *expected, const Type *actual) {
 
 bool typeAccepts(const Type *expected, const Type *actual) {
   if (expected == NULL || actual == NULL)
+    return true;
+
+  // Nothing is produced, so it fits wherever a type is expected
+  if (actual->kind == TYPE_NEVER)
     return true;
 
   if (expected == typeAnyNumber())
@@ -1039,6 +1051,7 @@ bool typesEqual(const Type *a, const Type *b) {
 
   switch (a->kind) {
   case TYPE_UNIT:
+  case TYPE_NEVER:
   case TYPE_BOOL:
   case TYPE_STRING:
   case TYPE_SELF:
@@ -1304,6 +1317,9 @@ static void appendTypeName(StrBuf *sb, Type *type) {
   switch (type->kind) {
   case TYPE_UNIT:
     sb_append(sb, "unit");
+    break;
+  case TYPE_NEVER:
+    sb_append(sb, "never");
     break;
   case TYPE_BOOL:
     sb_append(sb, "bool");

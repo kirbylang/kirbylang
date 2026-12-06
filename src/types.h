@@ -10,6 +10,7 @@
 
 typedef enum {
   TYPE_UNIT,
+  TYPE_NEVER, // The type of an expression that never finishes
   TYPE_BOOL,
   TYPE_STRING,
   TYPE_NUMBER,
@@ -162,6 +163,7 @@ bool internedNameEqualsToken(InternedName name, Token token);
 
 // Returns pointer to the `unit` type
 Type *typeUnit(void);
+Type *typeNever(void);
 
 // Returns pointer to the `bool` type
 Type *typeBool(void);

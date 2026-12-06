@@ -1,0 +1,17 @@
+// An arm that never finishes doesn't change the type of a match
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun describe(quantity: i64): string {
+    return match (quantity) {
+        0 => fail("empty"),
+        1 => "one",
+        _ => "many",
+    };
+}
+
+fun main(): unit {
+    @println(describe(1));
+    @println(describe(5));
+}

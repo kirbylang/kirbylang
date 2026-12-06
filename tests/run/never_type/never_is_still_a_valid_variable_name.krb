@@ -1,0 +1,7 @@
+// The word never only means something where a type is written
+fun main(): unit {
+    var never = 3;
+
+    never = never + 1;
+    @println(never);
+}

@@ -1,0 +1,13 @@
+// A never function can't use return
+fun fail(message: string): never {
+    @println(message);
+    return;
+}
+
+fun failWithCode(code: i64): never {
+    return code;
+}
+
+fun main(): unit {
+    fail("oops");
+}
