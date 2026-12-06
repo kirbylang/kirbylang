@@ -1,0 +1,16 @@
+// A struct pattern must name the struct of the matched value
+struct Parcel {
+    pub kilos: i64;
+}
+
+struct Letter {
+    pub pages: i64;
+}
+
+fun main(): unit {
+    let parcel = Parcel { kilos: 3 };
+
+    let weight = match (parcel) {
+        Letter { pages } => pages,
+    };
+}

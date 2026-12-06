@@ -1,0 +1,13 @@
+// Array and list patterns in an arm are not supported yet, even inside others
+fun main(): unit {
+    let boxes = [1, 2];
+    let parcel = (boxes, 40);
+
+    let first = match (boxes) {
+        [one, two] => one,
+    };
+
+    let nested = match (parcel) {
+        ([one, two], kilometres) => one,
+    };
+}

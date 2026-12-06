@@ -1,0 +1,11 @@
+// A pattern's hidden values don't disturb the values around the match
+fun main(): unit {
+    let base = 100;
+    let rate = (3, 40);
+
+    let total = base + match (rate) {
+        (perKilo, minimum) => perKilo + minimum,
+    } + base;
+
+    @println(total);
+}

@@ -58,6 +58,7 @@ static void emitBytes(uint8_t byte1, uint8_t byte2);
 static void emitDisplayToString(void);
 static void declareVariable(Token *name, bool isMutable);
 static void compileMatch(AstNode *node);
+static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable);
 static int addHiddenLocal(int line);
 static void defineVariable(uint8_t global);
 static void markInitialized(void);
@@ -1551,6 +1552,8 @@ static void compileMatch(AstNode *node) {
     AstNode *armPattern = m->arms[i].pattern;
     int nextArm = -1;
     bool hasName = armPattern->kind == NODE_PATTERN_NAME;
+    bool takesApart = armPattern->kind == NODE_PATTERN_STRUCT ||
+                      armPattern->kind == NODE_PATTERN_TUPLE;
 
     currentLine = armPattern->line;
 
@@ -1571,11 +1574,14 @@ static void compileMatch(AstNode *node) {
           parseVariableFromToken(&armPattern->as.patternName.name, false);
       emitBytes(OP_GET_LOCAL, slot);
       defineVariable(global);
+    } else if (takesApart) {
+      beginScope();
+      compilePatternFrom(armPattern, slot, false);
     }
 
     compileBranchValue(m->arms[i].body);
 
-    if (hasName)
+    if (hasName || takesApart)
       compileBlockExprClose();
 
     if (!takesAnyValue) {
@@ -1646,8 +1652,6 @@ static int addHiddenLocal(int line) {
 
   return current->localCount++;
 }
-
-static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable);
 
 // Declares the variables of one part of a pattern. The part is read from the
 // value in the local at `slot` with `readOp`.

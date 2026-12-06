@@ -1281,6 +1281,7 @@ static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
                                       Type *expected, Reason reason);
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type);
+static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern);
 static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node);
 static bool typchkStructMembersUnreliable(Type *type);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
@@ -4736,23 +4737,55 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   return thenType;
 }
 
+// The first list or array pattern in `pattern`, or NULL when it has none
+static AstNode *typchkFindArrayPattern(AstNode *pattern) {
+  switch (pattern->kind) {
+  case NODE_PATTERN_ARRAY:
+    return pattern;
+  case NODE_PATTERN_STRUCT:
+    for (int i = 0; i < pattern->as.patternStruct.fieldCount; i++) {
+      AstNode *found =
+          typchkFindArrayPattern(pattern->as.patternStruct.fields[i].pattern);
+
+      if (found != NULL)
+        return found;
+    }
+    return NULL;
+  case NODE_PATTERN_TUPLE:
+    for (int i = 0; i < pattern->as.patternTuple.count; i++) {
+      AstNode *found =
+          typchkFindArrayPattern(pattern->as.patternTuple.items[i]);
+
+      if (found != NULL)
+        return found;
+    }
+    return NULL;
+  default:
+    return NULL;
+  }
+}
+
 // Declares the names of an arm's pattern, and checks a literal pattern against
 // the type of the matched value. `type` is NULL when it isn't known.
 static void typchkCheckMatchPattern(TypeEnv *env, AstNode *pattern,
                                     Type *type) {
   switch (pattern->kind) {
-  case NODE_PATTERN_NAME:
-  case NODE_PATTERN_WILDCARD:
-    typchkCheckPattern(env, pattern, type);
-    break;
   case NODE_PATTERN_LITERAL:
     if (type != NULL)
       typchkCheck(env, pattern->as.patternLiteral.value, type);
     break;
-  default:
-    typchkErrorAtNode(pattern, "Only literal, name and '_' patterns can be "
-                               "used in a match so far.");
+  default: {
+    AstNode *array = typchkFindArrayPattern(pattern);
+
+    if (array != NULL) {
+      typchkErrorAtNode(array, "A list or array pattern can't be used in a "
+                               "match so far.");
+      typchkDeclarePatternUnknown(env, pattern);
+    } else {
+      typchkCheckPattern(env, pattern, type);
+    }
     break;
+  }
   }
 }
 
@@ -4817,8 +4850,9 @@ static bool typchkMatchLiteralPattern(AstNode *pattern, Type *valueType,
 
 // Reports the arms that can never run and a value that no arm takes. Nothing
 // is checked when a pattern is unsupported or has the wrong type, since that
-// is reported on its own.
-static void typchkCheckMatchCoverage(AstNode *node, Type *valueType) {
+// is reported on its own. `patternOk` says which arm patterns had no error.
+static void typchkCheckMatchCoverage(AstNode *node, Type *valueType,
+                                     const bool *patternOk) {
   MatchNode *m = &node->as.match_;
 
   if (valueType == NULL)
@@ -4841,6 +4875,12 @@ static void typchkCheckMatchCoverage(AstNode *node, Type *valueType) {
       break;
     case NODE_PATTERN_LITERAL:
       supported = typchkMatchLiteralPattern(pattern, valueType, &patterns[i]);
+      break;
+    case NODE_PATTERN_STRUCT:
+    case NODE_PATTERN_TUPLE:
+      // Holds only names and `_`, so it fits every value of its type
+      patterns[i].kind = MATCH_PATTERN_WILDCARD;
+      supported = patternOk[i];
       break;
     default:
       supported = false;
@@ -4888,14 +4928,19 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
   Type *valueType = typchkInfer(env, m->value);
 
   Type **armTypes = (Type **)calloc((size_t)m->armCount, sizeof(Type *));
+  bool *patternOk = (bool *)calloc((size_t)m->armCount, sizeof(bool));
   bool known = true;
   int anchor = -1;
 
   for (int i = 0; i < m->armCount; i++) {
     AstNode *body = m->arms[i].body;
+    bool hadErrorBefore = hadError;
 
     typchkTypeEnvBeginScope(env);
+    hadError = false;
     typchkCheckMatchPattern(env, m->arms[i].pattern, valueType);
+    patternOk[i] = !hadError;
+    hadError = hadErrorBefore || hadError;
 
     if (typchkAlwaysJumps(body)) {
       typchkCheckStmt(env, body);
@@ -4913,7 +4958,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
     typchkTypeEnvEndScope(env);
   }
 
-  typchkCheckMatchCoverage(node, valueType);
+  typchkCheckMatchCoverage(node, valueType, patternOk);
 
   Type *result = known ? (anchor >= 0 ? armTypes[anchor] : typeUnit()) : NULL;
 
@@ -4937,6 +4982,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
     }
   }
 
+  free(patternOk);
   free(armTypes);
   return result;
 }

@@ -1,0 +1,51 @@
+== <script> ==
+0000   19 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Delivery'
+0006    | OP_DEFINE_GLOBAL    2 'Delivery'
+0008    | OP_GET_GLOBAL       2 'Delivery'
+0010    3 OP_NIL
+0011    | OP_FIELD            3 'address' public immutable
+0015    4 OP_NIL
+0016    | OP_FIELD            4 'kilos' public immutable
+0020    5 OP_POP
+0021   20 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000    8 OP_GET_GLOBAL       0 'Delivery'
+0002    | OP_CONSTANT         1 'address'
+0004    | OP_CONSTANT         2 '12 Mill Lane'
+0006    | OP_CONSTANT         3 'Leeds'
+0008    | OP_TUPLE            2
+0010    | OP_CONSTANT         4 'kilos'
+0012    | OP_CONSTANT         5 '4'
+0014    | OP_STRUCT_INIT      2
+0016   10 OP_GET_LOCAL        1
+0018   11 OP_GET_LOCAL        2
+0020    | OP_GET_PROPERTY     1 'address'
+0022    | OP_GET_LOCAL        3
+0024    | OP_GET_TUPLE_ITEM    0
+0026    | OP_GET_LOCAL        3
+0028    | OP_GET_TUPLE_ITEM    1
+0030    | OP_GET_LOCAL        2
+0032    | OP_GET_PROPERTY     4 'kilos'
+0034   12 OP_GET_GLOBAL       6 '@println'
+0036    | OP_GET_LOCAL        4
+0038    | OP_CALL             1
+0040    | OP_POP
+0041   13 OP_GET_GLOBAL       6 '@println'
+0043    | OP_GET_LOCAL        5
+0045    | OP_CALL             1
+0047    | OP_POP
+0048   14 OP_GET_LOCAL        6
+0050    | OP_CONSTANT         7 '5'
+0052    | OP_MULTIPLY
+0053   15 OP_CLOSE_BLOCK_EXPR    0
+0055    | OP_CLOSE_BLOCK_EXPR    4
+0057    | OP_CLOSE_BLOCK_EXPR    1
+0059   18 OP_GET_GLOBAL       6 '@println'
+0061    | OP_GET_LOCAL        2
+0063    | OP_CALL             1
+0065    | OP_POP
+0066   19 OP_NIL
+0067    | OP_RETURN

@@ -891,6 +891,22 @@ These patterns work so far:
   number takes the number type of the matched value, so `200` can match a `u8`
 - A name fits any value and holds it inside its arm
 - `_` fits any value and holds nothing
+- A tuple pattern or a struct pattern takes the value apart, as in a `let`. It
+  fits every value of its type, and its names can only be used in its own arm.
+  A list or array pattern is not supported in an arm yet
+
+```krb
+struct Parcel {
+    pub kilos: i64;
+    pub fragile: bool;
+}
+
+fun fee(parcel: Parcel): i64 {
+    return match (parcel) {
+        Parcel { kilos, fragile } => if (fragile) { kilos * 2 } else { kilos },
+    };
+}
+```
 
 Like `if`, a `match` is an expression, and every arm must produce the same
 type. An arm may instead leave with `return`, `break` or `continue`, which ends
@@ -930,8 +946,9 @@ every i64 value. Add a '_' arm.` This holds for a `match` used as a statement
 too.
 
 An arm that earlier arms already cover can never run, and that is an error as
-well. It covers an arm that comes after a name or `_`, a repeated number or
-string, and a number that is equal to an earlier one, such as `0.0` after `0`.
+well. It covers an arm that comes after a name, `_`, or a tuple or struct
+pattern, a repeated number or string, and a number that is equal to an earlier
+one, such as `0.0` after `0`.
 
 ### `while`
 

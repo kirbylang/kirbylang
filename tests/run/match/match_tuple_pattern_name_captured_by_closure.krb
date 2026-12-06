@@ -1,0 +1,11 @@
+// A closure made in an arm keeps the names of a tuple pattern after the match
+fun main(): unit {
+    let rate = (3, 40);
+
+    let price = match (rate) {
+        (perKilo, minimum) => fun (kilos: i64): i64 { perKilo * kilos + minimum },
+    };
+
+    @println(price(2));
+    @println(price(10));
+}
