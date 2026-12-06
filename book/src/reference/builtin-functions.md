@@ -942,7 +942,7 @@ fun main(): unit {
 
 ### `@exit`
 
-Exit with an exit code.
+Exit with an exit code. A call to `@exit` has the type `never`, so it fits wherever any other type is expected.
 
 ```kirby
 fun main(): unit {
