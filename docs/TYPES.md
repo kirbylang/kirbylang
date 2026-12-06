@@ -23,7 +23,9 @@ function that ends the program. No value has this type, so `never` is written as
 a function's return type. A `never` expression fits wherever any other type is
 expected, and an `if` branch or `match` arm of that type is left out when the
 type is worked out from the others. A function that returns `never` can't use
-`return`, and every path through it has to stop the program with `@panic`.
+`return`, and every path through it has to end by calling a function that
+returns `never`, such as `@panic`. A call to such a function ends the path it is
+on, and an `if` or `match` whose every branch ends a path is `never` too.
 
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.

@@ -13,6 +13,14 @@
 
 static bool hadError = false;
 
+// While above zero, errors are neither printed nor counted. It lets the checker
+// type an expression only to look at its type.
+static int typchkMuteDepth = 0;
+
+// How many errors have been reported, so a caller can tell whether a check
+// found any
+static int typchkErrorCount = 0;
+
 // What the whole of a value is, when that says why it has its expected type
 typedef enum {
   SUBJECT_NONE,
@@ -51,7 +59,11 @@ int typchkExplanationCount(void) { return explanationCount; }
 #endif
 
 void typchkErrorAtToken(Token *token, const char *message) {
+  if (typchkMuteDepth > 0)
+    return;
+
   hadError = true;
+  typchkErrorCount++;
   fprintf(stderr, "[line %d] Error", token->line);
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
@@ -82,7 +94,11 @@ void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...) {
 }
 
 static void typchkErrorAtNode(AstNode *node, const char *message) {
+  if (typchkMuteDepth > 0)
+    return;
+
   hadError = true;
+  typchkErrorCount++;
   fprintf(stderr, "[line %d] Error: %s\n", node->line, message);
 }
 
@@ -1273,7 +1289,7 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node);
 static Type *typchkInferInterpString(TypeEnv *env, AstNode *node);
 static Type *typchkInferIf(TypeEnv *env, AstNode *node);
 static Type *typchkInferMatch(TypeEnv *env, AstNode *node);
-static bool typchkAlwaysYields(AstNode *node);
+static bool typchkAlwaysYields(TypeEnv *env, AstNode *node);
 static Type *typchkInferBlock(TypeEnv *env, AstNode *node);
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
                             Type **actualOut, Reason reason);
@@ -2973,7 +2989,7 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
   return true;
 }
 
-static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
+static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
   CallNode *c = &node->as.call;
   Type *expected = env->_callExpected;
   env->_callExpected = NULL;
@@ -3072,6 +3088,14 @@ static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
   env->_checkedArgType = pairType;
   return typchkCheckCallAgainstFunctionType(env, node, calleeType, c->args,
                                             c->argCount);
+}
+
+static Type *typchkInferCall(TypeEnv *env, AstNode *node) {
+  Type *type = typchkInferCallType(env, node);
+
+  node->as.call.neverReturns = type != NULL && type->kind == TYPE_NEVER;
+
+  return type;
 }
 
 // Checks one argument, or one field of a struct literal, against a type that
@@ -4648,39 +4672,72 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   return typeArray(elementType, a->count);
 }
 
-bool typchkIsPanicCall(AstNode *node) {
-  static const char panic[] = "@panic";
-
+bool typchkIsNeverCall(AstNode *node) {
   if (node != NULL && node->kind == NODE_EXPR_STMT)
     node = node->as.exprStmt.expr;
 
-  if (node == NULL || node->kind != NODE_CALL ||
-      node->as.call.callee->kind != NODE_VARIABLE)
-    return false;
-
-  Token *name = &node->as.call.callee->as.variable.name;
-
-  return name->length == (int)sizeof(panic) - 1 &&
-         memcmp(name->start, panic, sizeof(panic) - 1) == 0;
+  return node != NULL && node->kind == NODE_CALL && node->as.call.neverReturns;
 }
 
-// Whether a node always jumps e.g. return, break, continue, or ends the program
-// with @panic
+// Whether a call's callee is declared to return never. Unlike the flag on the
+// call, this can be asked before the call has been typed. A callee that can't
+// be typed from here is not taken as never, and the call is judged by its flag
+// once it has been typed.
+static bool typchkCalleeReturnsNever(TypeEnv *env, AstNode *call) {
+  AstNode *callee = call->as.call.callee;
+  Type *calleeType = NULL;
+
+  if (callee->kind == NODE_VARIABLE) {
+    Token *name = &callee->as.variable.name;
+
+    calleeType = typchkTypeEnvLookup(env, *name);
+
+    if (calleeType == NULL)
+      calleeType = typchkTypeEnvLookupFunction(env, *name);
+  } else if (callee->kind == NODE_GET) {
+    Reason member = env->_member;
+
+    typchkMuteDepth++;
+    calleeType = typchkInfer(env, callee);
+    typchkMuteDepth--;
+
+    env->_member = member;
+  }
+
+  return calleeType != NULL && calleeType->kind == TYPE_FN &&
+         calleeType->as.function.returnType != NULL &&
+         calleeType->as.function.returnType->kind == TYPE_NEVER;
+}
+
+// Whether a statement or expression is a call to a function that never
+// finishes
+static bool typchkCallNeverFinishes(TypeEnv *env, AstNode *node) {
+  if (node != NULL && node->kind == NODE_EXPR_STMT)
+    node = node->as.exprStmt.expr;
+
+  if (node == NULL || node->kind != NODE_CALL)
+    return false;
+
+  return node->as.call.neverReturns || typchkCalleeReturnsNever(env, node);
+}
+
+// Whether a node always jumps e.g. return, break, continue, or calls a function
+// that never finishes
 //
 // This means any statement in a block or it's optional implicit value, both
 // branches of if
-static bool typchkAlwaysJumps(AstNode *node);
+static bool typchkAlwaysJumps(TypeEnv *env, AstNode *node);
 
-static bool typchkBlockAlwaysJumps(BlockNode *block) {
+static bool typchkBlockAlwaysJumps(TypeEnv *env, BlockNode *block) {
   for (int i = 0; i < block->count; i++) {
-    if (typchkAlwaysJumps(block->stmts[i]))
+    if (typchkAlwaysJumps(env, block->stmts[i]))
       return true;
   }
 
-  return typchkAlwaysJumps(block->value);
+  return typchkAlwaysJumps(env, block->value);
 }
 
-static bool typchkAlwaysJumps(AstNode *node) {
+static bool typchkAlwaysJumps(TypeEnv *env, AstNode *node) {
   if (node == NULL)
     return false;
 
@@ -4692,20 +4749,20 @@ static bool typchkAlwaysJumps(AstNode *node) {
 
   case NODE_EXPR_STMT:
   case NODE_CALL:
-    return typchkIsPanicCall(node);
+    return typchkCallNeverFinishes(env, node);
 
   case NODE_BLOCK:
-    return typchkBlockAlwaysJumps(&node->as.block);
+    return typchkBlockAlwaysJumps(env, &node->as.block);
 
   case NODE_IF: {
     IfNode *if_ = &node->as.if_;
-    return typchkAlwaysJumps(if_->thenBranch) &&
-           typchkAlwaysJumps(if_->elseBranch);
+    return typchkAlwaysJumps(env, if_->thenBranch) &&
+           typchkAlwaysJumps(env, if_->elseBranch);
   }
 
   case NODE_MATCH: {
     for (int i = 0; i < node->as.match_.armCount; i++) {
-      if (!typchkAlwaysJumps(node->as.match_.arms[i].body))
+      if (!typchkAlwaysJumps(env, node->as.match_.arms[i].body))
         return false;
     }
     return true;
@@ -4722,8 +4779,8 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   typchkCheck(env, i->condition,
               typeBool()); // reported if wrong; still proceed
 
-  bool thenIsNeverType = typchkAlwaysJumps(i->thenBranch);
-  bool elseIsNeverType = typchkAlwaysJumps(i->elseBranch);
+  bool thenIsNeverType = typchkAlwaysJumps(env, i->thenBranch);
+  bool elseIsNeverType = typchkAlwaysJumps(env, i->elseBranch);
 
   Type *thenType = NULL;
   Type *elseType = i->elseBranch != NULL ? NULL : typeUnit();
@@ -4738,12 +4795,16 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   else if (i->elseBranch != NULL)
     elseType = typchkInfer(env, i->elseBranch);
 
+  // A call in a branch can only be known to never finish once it is typed
+  thenIsNeverType = thenIsNeverType || typchkAlwaysJumps(env, i->thenBranch);
+  elseIsNeverType = elseIsNeverType || typchkAlwaysJumps(env, i->elseBranch);
+
   if ((!thenIsNeverType && thenType == NULL) ||
       (!elseIsNeverType && elseType == NULL))
     return NULL;
 
   if (thenIsNeverType && elseIsNeverType)
-    return typeUnit();
+    return typeNever();
   if (thenIsNeverType)
     return elseType;
   if (elseIsNeverType)
@@ -5364,12 +5425,17 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
     patternOk[i] = !hadError;
     hadError = hadErrorBefore || hadError;
 
-    if (typchkAlwaysJumps(body)) {
+    if (typchkAlwaysJumps(env, body)) {
       typchkCheckStmt(env, body);
+      anyNever = true;
     } else {
       armTypes[i] = typchkInfer(env, body);
 
-      if (armTypes[i] == NULL) {
+      if (typchkAlwaysJumps(env, body)) {
+        // A call in the arm can only be known to never finish once it is typed
+        armTypes[i] = NULL;
+        anyNever = true;
+      } else if (armTypes[i] == NULL) {
         known = false;
       } else if (armTypes[i]->kind == TYPE_NEVER) {
         // An arm that never finishes has no effect on the type
@@ -5427,17 +5493,27 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
   }
 
   Type *result;
-  if (block->value != NULL && typchkAlwaysJumps(block->value)) {
+  if (block->value != NULL && typchkAlwaysJumps(env, block->value)) {
     typchkCheckStmt(env, block->value);
     result = expectedValueType != NULL ? expectedValueType : typeUnit();
   } else if (block->value != NULL && expectedValueType != NULL &&
              (block->value->kind == NODE_IF ||
               block->value->kind == NODE_MATCH ||
               block->value->kind == NODE_BLOCK) &&
-             !typchkAlwaysYields(block->value)) {
+             !typchkAlwaysYields(env, block->value)) {
     // Missing paths are reported by the function's return path check.
+    int errorsBefore = typchkErrorCount;
+
     typchkCheckStmt(env, block->value);
     result = expectedValueType;
+
+    // The paths were judged before the calls in them were typed. If those calls
+    // show that every path yields after all, the value has not been checked
+    // yet. It is left alone when the first pass reported errors, to not report
+    // them twice.
+    if (errorsBefore == typchkErrorCount &&
+        typchkAlwaysYields(env, block->value))
+      typchkCheckInto(env, block->value, expectedValueType, NULL, reason);
   } else if (block->value != NULL) {
     if (expectedValueType != NULL) {
       // A partly unknown expected type, such as `Box[?]`, is filled in by
@@ -5470,27 +5546,28 @@ static Type *typchkInferBlock(TypeEnv *env, AstNode *node) {
                                   /*expectedValueType=*/NULL, NO_REASON);
 }
 
-static bool typchkCheckIfBlockAlwaysReturns(BlockNode *block);
+static bool typchkCheckIfBlockAlwaysReturns(TypeEnv *env, BlockNode *block);
 
 // Whether a block's final value is produced on every path, or the path
 // returns.
-static bool typchkAlwaysYields(AstNode *node) {
+static bool typchkAlwaysYields(TypeEnv *env, AstNode *node) {
   switch (node->kind) {
   case NODE_RETURN:
     return true;
 
   case NODE_BLOCK:
-    return typchkCheckIfBlockAlwaysReturns(&node->as.block);
+    return typchkCheckIfBlockAlwaysReturns(env, &node->as.block);
 
   case NODE_IF: {
     IfNode *if_ = &node->as.if_;
-    return if_->elseBranch != NULL && typchkAlwaysYields(if_->thenBranch) &&
-           typchkAlwaysYields(if_->elseBranch);
+    return if_->elseBranch != NULL &&
+           typchkAlwaysYields(env, if_->thenBranch) &&
+           typchkAlwaysYields(env, if_->elseBranch);
   }
 
   case NODE_MATCH: {
     for (int i = 0; i < node->as.match_.armCount; i++) {
-      if (!typchkAlwaysYields(node->as.match_.arms[i].body))
+      if (!typchkAlwaysYields(env, node->as.match_.arms[i].body))
         return false;
     }
     return true;
@@ -5508,7 +5585,7 @@ static bool typchkAlwaysYields(AstNode *node) {
 }
 
 // Check if the statement (AstNode) exits it's enclosing function
-static bool typchkCheckIfAlwaysReturns(AstNode *node) {
+static bool typchkCheckIfAlwaysReturns(TypeEnv *env, AstNode *node) {
   if (node == NULL)
     return false;
 
@@ -5517,21 +5594,21 @@ static bool typchkCheckIfAlwaysReturns(AstNode *node) {
     return true;
 
   case NODE_EXPR_STMT:
-    return typchkIsPanicCall(node);
+    return typchkCallNeverFinishes(env, node);
 
   case NODE_BLOCK:
-    return typchkCheckIfBlockAlwaysReturns(&node->as.block);
+    return typchkCheckIfBlockAlwaysReturns(env, &node->as.block);
 
   case NODE_IF: {
     IfNode *if_ = &node->as.if_;
     return if_->elseBranch != NULL &&
-           typchkCheckIfAlwaysReturns(if_->thenBranch) &&
-           typchkCheckIfAlwaysReturns(if_->elseBranch);
+           typchkCheckIfAlwaysReturns(env, if_->thenBranch) &&
+           typchkCheckIfAlwaysReturns(env, if_->elseBranch);
   }
 
   case NODE_MATCH: {
     for (int i = 0; i < node->as.match_.armCount; i++) {
-      if (!typchkCheckIfAlwaysReturns(node->as.match_.arms[i].body))
+      if (!typchkCheckIfAlwaysReturns(env, node->as.match_.arms[i].body))
         return false;
     }
     return true;
@@ -5542,20 +5619,21 @@ static bool typchkCheckIfAlwaysReturns(AstNode *node) {
   }
 }
 
-static bool typchkCheckIfBlockAlwaysReturns(BlockNode *block) {
+static bool typchkCheckIfBlockAlwaysReturns(TypeEnv *env, BlockNode *block) {
   // Implicit return
   if (block->value != NULL)
-    return typchkAlwaysYields(block->value);
+    return typchkAlwaysYields(env, block->value);
 
   for (int i = 0; i < block->count; i++) {
-    if (typchkCheckIfAlwaysReturns(block->stmts[i]))
+    if (typchkCheckIfAlwaysReturns(env, block->stmts[i]))
       return true;
   }
 
   return false;
 }
 
-static bool typchkCheckIfBodyProducesDeclaredValue(FunctionNode *fn,
+static bool typchkCheckIfBodyProducesDeclaredValue(TypeEnv *env,
+                                                   FunctionNode *fn,
                                                    Type *returnType) {
   if (returnType == NULL || typesEqual(returnType, typeUnit()))
     return true;
@@ -5563,7 +5641,7 @@ static bool typchkCheckIfBodyProducesDeclaredValue(FunctionNode *fn,
   if (fn->exprBody != NULL)
     return true;
 
-  return typchkCheckIfBlockAlwaysReturns(&fn->body);
+  return typchkCheckIfBlockAlwaysReturns(env, &fn->body);
 }
 
 static Type *typchkCheckOrInferLambda(
@@ -5675,7 +5753,7 @@ static Type *typchkCheckOrInferLambda(
   env->_returnReason = previousReturnReason;
   typchkTypeEnvEndScope(env);
 
-  if (!typchkCheckIfBodyProducesDeclaredValue(fn, targetReturnType)) {
+  if (!typchkCheckIfBodyProducesDeclaredValue(env, fn, targetReturnType)) {
     typchkErrorAtNodeFmt(node, "This lambda must return %s on every path.",
                          typeToStringUnbound(targetReturnType));
     return NULL;
@@ -5775,13 +5853,13 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   daaCheckFn(fn);
 
   if (returnsNever) {
-    if (fn->exprBody == NULL && !typchkBlockAlwaysJumps(&fn->body)) {
+    if (fn->exprBody == NULL && !typchkBlockAlwaysJumps(env, &fn->body)) {
       typchkErrorAtTokenFmt(&fn->name,
                             "'%.*s' returns never, so every path has to stop "
                             "the program.",
                             fn->name.length, fn->name.start);
     }
-  } else if (!typchkCheckIfBodyProducesDeclaredValue(fn, returnType)) {
+  } else if (!typchkCheckIfBodyProducesDeclaredValue(env, fn, returnType)) {
     typchkErrorAtTokenFmt(&fn->name, "'%.*s' must return %s on every path.",
                           fn->name.length, fn->name.start,
                           typeToStringUnbound(returnType));

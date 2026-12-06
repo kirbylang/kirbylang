@@ -1,0 +1,35 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004   17 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   18 OP_NIL
+0009    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== main ==
+0000    7 OP_TRUE
+0001    8 OP_NIL
+0002   10 OP_GET_LOCAL        1
+0004    | OP_JUMP_IF_FALSE    4 -> 16
+0007    | OP_POP
+0008   11 OP_CONSTANT         0 'go'
+0010    | OP_SET_LOCAL        2
+0012    | OP_POP
+0013   12 OP_JUMP            13 -> 24
+0016    | OP_POP
+0017   13 OP_GET_GLOBAL       1 'fail'
+0019    | OP_CONSTANT         2 'not ready'
+0021    | OP_CALL             1
+0023    | OP_POP
+0024   16 OP_GET_GLOBAL       3 '@println'
+0026    | OP_GET_LOCAL        2
+0028    | OP_CALL             1
+0030    | OP_POP
+0031   17 OP_NIL
+0032    | OP_RETURN

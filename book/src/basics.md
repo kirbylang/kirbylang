@@ -160,7 +160,21 @@ fun main(): unit {
 
 A `never` expression fits wherever another type is expected, so the `else` branch above doesn't stop `label` from being a `string`. A `match` arm that is `never` works the same way.
 
-A function that returns `never` can't use `return`, and every path through it has to end with `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.` A call to a `never` function doesn't count as stopping a path yet, so a function that returns `never` can't end by calling another one. `never` is only a type name, so `var never = 3;` is still allowed.
+A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`
+
+A call to a function or method that returns `never` ends the path it is on, so no value is needed after it:
+
+```kirby
+fun describe(n: i64): string {
+    if (n == 0) {
+        return "zero";
+    } else {
+        fail("not zero");
+    }
+}
+```
+
+`never` is only a type name, so `var never = 3;` is still allowed.
 
 ### Booleans
 

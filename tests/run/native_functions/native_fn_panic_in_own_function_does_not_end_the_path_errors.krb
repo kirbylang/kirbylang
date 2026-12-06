@@ -1,4 +1,4 @@
-// Only a call to @panic itself ends a path, not a function that panics
+// A function that panics but is declared to return unit doesn't end a path
 fun fail(message: string): unit {
     @panic(message);
 }

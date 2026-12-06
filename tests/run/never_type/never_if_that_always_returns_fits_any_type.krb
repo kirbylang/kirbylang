@@ -1,0 +1,10 @@
+// An if whose every branch returns never gives a value, so it fits any type
+fun sign_name(n: i64): string {
+    let name: string = if (n < 0) { return "negative"; } else { return "not negative"; };
+
+    return name;
+}
+
+fun main(): unit {
+    @println(sign_name(-4));
+}

@@ -1,0 +1,24 @@
+// A call to a method that returns never ends a path
+struct Account {
+    pub var balance: i64;
+}
+
+impl Account {
+    pub fun refuse(self, reason: string): never {
+        @panic(reason);
+    }
+
+    pub fun status(self, amount: i64): string {
+        if (amount <= self.balance) {
+            return "approved";
+        } else {
+            self.refuse("insufficient funds");
+        }
+    }
+}
+
+fun main(): unit {
+    let savings = Account { balance: 50 };
+
+    @println(savings.status(20));
+}

@@ -1,0 +1,13 @@
+// A call to @exit ends a path, so no value is needed after it
+fun pick(n: i64): string {
+    if (n == 0) {
+        return "zero";
+    } else {
+        @exit(2);
+    }
+}
+
+fun main(): unit {
+    @println(pick(0));
+    @println(pick(1));
+}

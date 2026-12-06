@@ -1,0 +1,2 @@
+[line 6] Error at 'price_of': 'price_of' must return i64 on every path.
+[line 24] Error at 'label': 'label' might not be assigned yet.

@@ -1,0 +1,14 @@
+// A match whose every arm never finishes gives a value, so it fits any type
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let n = 2;
+    let count: i64 = match (n) {
+        1 => fail("one"),
+        _ => fail("not one"),
+    };
+
+    @println(count);
+}

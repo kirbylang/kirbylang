@@ -1,0 +1,34 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn sign_name>
+0002    | OP_DEFINE_GLOBAL    0 'sign_name'
+0004   10 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   11 OP_NIL
+0009    | OP_RETURN
+== sign_name ==
+0000    3 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '0'
+0004    | OP_LESS
+0005    | OP_JUMP_IF_FALSE    5 -> 18
+0008    | OP_POP
+0009    | OP_CONSTANT         1 'negative'
+0011    | OP_RETURN
+0012    | OP_NIL
+0013    | OP_CLOSE_BLOCK_EXPR    0
+0015    | OP_JUMP            15 -> 25
+0018    | OP_POP
+0019    | OP_CONSTANT         2 'not negative'
+0021    | OP_RETURN
+0022    | OP_NIL
+0023    | OP_CLOSE_BLOCK_EXPR    0
+0025    5 OP_GET_LOCAL        2
+0027    | OP_RETURN
+== main ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'sign_name'
+0004    | OP_CONSTANT         2 '-4'
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   10 OP_NIL
+0012    | OP_RETURN

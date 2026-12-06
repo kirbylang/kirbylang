@@ -243,6 +243,11 @@ typedef struct {
    * first argument is the value the method runs on. Set by the type checker.
    */
   bool isTraitCall;
+  /**
+   * The call has the type `never`, so it never finishes. Set by the type
+   * checker, because the definite assignment check has no types.
+   */
+  bool neverReturns;
 } CallNode;
 
 typedef struct {

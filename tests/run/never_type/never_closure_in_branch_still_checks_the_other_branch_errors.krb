@@ -1,0 +1,16 @@
+// A branch that ends with a never closure made inside it still leaves the other branch's value checked
+fun name_of(ready: bool): string {
+    if (ready) {
+        1
+    } else {
+        let stop = fun (message: string): never {
+            @panic(message);
+        };
+
+        stop("not ready");
+    }
+}
+
+fun main(): unit {
+    @println(name_of(true));
+}

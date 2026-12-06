@@ -22,7 +22,8 @@
 
 - A type for code that never finishes: `never`. A function that always ends the program can say so, `fun fail(message: string): never { @panic(message); }`, and a call to it fits wherever any type is expected. `let label: string = if (ready) { "go" } else { fail("not ready") };` compiles, and so does a `match` arm that calls it.
   - The branch or arm that is `never` is left out when the type of an `if` or `match` is worked out. When every branch is `never`, so is the `if`.
-  - A function that returns `never` can't use `return`, and a path that can finish is `'fail' returns never, so every path has to stop the program.` The path has to end with `@panic` for now, because a call to another `never` function doesn't stop a path yet.
+  - A function that returns `never` can't use `return`, and a path that can finish is `'fail' returns never, so every path has to stop the program.` A path stops by calling a function that returns `never`, such as `@panic`, `@exit` or one of your own.
+  - A call to a function or method that returns `never` ends the path it is on, so no value is needed after it. `if (n == 0) { return "zero"; } else { fail("not zero"); }` gives a `string` on every path. An `if` or `match` whose every branch ends a path is `never` too.
   - `never` can't name a struct, enum, trait or type alias, as with `unit` and `bool`. It is only a type name, so `var never = 3;` still works.
   - `@panic` and `@exit` have the type `never`, so `double(@panic("no value"))` compiles where a number is expected. They were `unit`.
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`.
