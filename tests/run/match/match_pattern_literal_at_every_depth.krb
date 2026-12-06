@@ -1,0 +1,22 @@
+// A literal that fails at any depth leaves the next arm's names intact
+struct Shipment {
+    pub route: (string, (i64, string));
+    pub kilos: i64;
+}
+
+fun describe(shipment: Shipment): string {
+    return match (shipment) {
+        Shipment { route: ("Leeds", (zone, "express")), kilos } => "express to Leeds",
+        Shipment { route: (city, (1, service)), kilos } => city + " zone one by " + service,
+        Shipment { route: (city, (zone, service)), kilos: 0 } => "empty to " + city,
+        Shipment { route: (city, (zone, service)), kilos } => city + " by " + service,
+    };
+}
+
+fun main(): unit {
+    @println(describe(Shipment { route: ("Leeds", (2, "express")), kilos: 5 }));
+    @println(describe(Shipment { route: ("York", (1, "road")), kilos: 5 }));
+    @println(describe(Shipment { route: ("Hull", (3, "road")), kilos: 0 }));
+    @println(describe(Shipment { route: ("Hull", (3, "road")), kilos: 7 }));
+    @println(describe(Shipment { route: ("Leeds", (2, "road")), kilos: 7 }));
+}

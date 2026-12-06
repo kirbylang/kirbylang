@@ -4848,6 +4848,233 @@ static bool typchkMatchLiteralPattern(AstNode *pattern, Type *valueType,
   }
 }
 
+// Memory that the check of one match allocates, freed together
+typedef struct {
+  void **blocks;
+  int count;
+  int capacity;
+} MatchScratch;
+
+static void *typchkScratchAlloc(MatchScratch *scratch, size_t count,
+                                size_t size) {
+  if (scratch->count == scratch->capacity) {
+    scratch->capacity = scratch->capacity == 0 ? 16 : scratch->capacity * 2;
+    scratch->blocks = (void **)realloc(
+        scratch->blocks, (size_t)scratch->capacity * sizeof(void *));
+  }
+
+  void *block = calloc(count == 0 ? 1 : count, size);
+  scratch->blocks[scratch->count++] = block;
+  return block;
+}
+
+static void typchkScratchFree(MatchScratch *scratch) {
+  for (int i = 0; i < scratch->count; i++)
+    free(scratch->blocks[i]);
+
+  free(scratch->blocks);
+}
+
+static Token typchkNameToken(InternedName name) {
+  Token token = {0};
+
+  token.type = TOKEN_IDENTIFIER;
+  token.start = internedNameChars(name);
+  token.length = name.length;
+  return token;
+}
+
+// The shape of a value of this type for the check, or NULL when it can't be
+// described
+static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
+  static const MatchShape boolShape = {.kind = MATCH_SHAPE_BOOL};
+  static const MatchShape openShape = {.kind = MATCH_SHAPE_OPEN};
+
+  if (type->kind == TYPE_BOOL)
+    return &boolShape;
+
+  int count = 0;
+  Type **partTypes = NULL;
+
+  if (type->kind == TYPE_TUPLE) {
+    count = type->as.tuple.count;
+    partTypes = type->as.tuple.itemTypes;
+  } else if (type->kind == TYPE_STRUCT && !typeIsEnum(type)) {
+    Type *declaration = typeStructDeclaration(type);
+
+    if (typchkStructMembersUnreliable(type))
+      return NULL;
+
+    count = declaration->as.struct_.fieldCount;
+    partTypes =
+        (Type **)typchkScratchAlloc(scratch, (size_t)count, sizeof(Type *));
+
+    for (int i = 0; i < count; i++) {
+      Token name = typchkNameToken(declaration->as.struct_.fields[i].name);
+
+      partTypes[i] = typeStructFieldLookup(type, name);
+
+      if (partTypes[i] == NULL)
+        return NULL;
+    }
+  } else {
+    return &openShape;
+  }
+
+  MatchShape *shape =
+      (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
+  const MatchShape **fields = (const MatchShape **)typchkScratchAlloc(
+      scratch, (size_t)count, sizeof(const MatchShape *));
+
+  for (int i = 0; i < count; i++) {
+    fields[i] = typchkMatchShape(partTypes[i], scratch);
+
+    if (fields[i] == NULL)
+      return NULL;
+  }
+
+  shape->kind = MATCH_SHAPE_PRODUCT;
+  shape->fieldCount = count;
+  shape->fields = fields;
+  return shape;
+}
+
+// Builds the pattern of the check for `pattern`, which has been checked
+// against `type`. False when the check can't describe it.
+static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
+                                    MatchScratch *scratch, MatchPattern *out) {
+  switch (pattern->kind) {
+  case NODE_PATTERN_NAME:
+  case NODE_PATTERN_WILDCARD:
+    out->kind = MATCH_PATTERN_WILDCARD;
+    return true;
+  case NODE_PATTERN_LITERAL:
+    return typchkMatchLiteralPattern(pattern, type, out);
+  case NODE_PATTERN_TUPLE: {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    if (type->kind != TYPE_TUPLE || type->as.tuple.count != pt->count)
+      return false;
+
+    MatchPattern *parts = (MatchPattern *)typchkScratchAlloc(
+        scratch, (size_t)pt->count, sizeof(MatchPattern));
+    const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+        scratch, (size_t)pt->count, sizeof(const MatchPattern *));
+
+    for (int i = 0; i < pt->count; i++) {
+      pointers[i] = &parts[i];
+
+      if (!typchkBuildMatchPattern(pt->items[i], type->as.tuple.itemTypes[i],
+                                   scratch, &parts[i]))
+        return false;
+    }
+
+    out->kind = MATCH_PATTERN_PRODUCT;
+    out->fieldCount = pt->count;
+    out->fields = pointers;
+    return true;
+  }
+  case NODE_PATTERN_STRUCT: {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    if (type->kind != TYPE_STRUCT || typeIsEnum(type) ||
+        typchkStructMembersUnreliable(type))
+      return false;
+
+    Type *declaration = typeStructDeclaration(type);
+    int count = declaration->as.struct_.fieldCount;
+    MatchPattern *parts = (MatchPattern *)typchkScratchAlloc(
+        scratch, (size_t)count, sizeof(MatchPattern));
+    const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+        scratch, (size_t)count, sizeof(const MatchPattern *));
+
+    for (int i = 0; i < count; i++) {
+      InternedName field = declaration->as.struct_.fields[i].name;
+      AstNode *fieldPattern = NULL;
+
+      for (int j = 0; j < ps->fieldCount; j++) {
+        if (ps->fields[j].name.length == field.length &&
+            memcmp(ps->fields[j].name.start, internedNameChars(field),
+                   (size_t)field.length) == 0)
+          fieldPattern = ps->fields[j].pattern;
+      }
+
+      Type *fieldType = typeStructFieldLookup(type, typchkNameToken(field));
+
+      if (fieldPattern == NULL || fieldType == NULL)
+        return false;
+
+      pointers[i] = &parts[i];
+
+      if (!typchkBuildMatchPattern(fieldPattern, fieldType, scratch, &parts[i]))
+        return false;
+    }
+
+    out->kind = MATCH_PATTERN_PRODUCT;
+    out->fieldCount = count;
+    out->fields = pointers;
+    return true;
+  }
+  default:
+    return false;
+  }
+}
+
+// True when every part of a missing value is one that the arms don't name
+static bool typchkWitnessNamesNothing(const MatchWitness *witness) {
+  if (witness->kind == MATCH_WITNESS_ANY)
+    return true;
+
+  if (witness->kind == MATCH_WITNESS_BOOL)
+    return false;
+
+  for (int i = 0; i < witness->fieldCount; i++) {
+    if (!typchkWitnessNamesNothing(witness->fields[i]))
+      return false;
+  }
+
+  return true;
+}
+
+// Writes a missing value as a pattern would, with `_` for a part that no arm
+// names
+static void typchkWriteWitness(StrBuf *sb, Type *type,
+                               const MatchWitness *witness) {
+  if (witness->kind == MATCH_WITNESS_ANY) {
+    sb_append(sb, "_");
+  } else if (witness->kind == MATCH_WITNESS_BOOL) {
+    sb_append(sb, witness->boolean ? "true" : "false");
+  } else if (type->kind == TYPE_TUPLE) {
+    sb_append(sb, "(");
+
+    for (int i = 0; i < witness->fieldCount; i++) {
+      if (i > 0)
+        sb_append(sb, ", ");
+
+      typchkWriteWitness(sb, type->as.tuple.itemTypes[i], witness->fields[i]);
+    }
+
+    sb_append(sb, witness->fieldCount == 1 ? ",)" : ")");
+  } else {
+    Type *declaration = typeStructDeclaration(type);
+
+    sb_appendf(sb, "%.*s {", declaration->as.struct_.name.length,
+               internedNameChars(declaration->as.struct_.name));
+
+    for (int i = 0; i < witness->fieldCount; i++) {
+      InternedName field = declaration->as.struct_.fields[i].name;
+
+      sb_appendf(sb, "%s %.*s: ", i > 0 ? "," : "", field.length,
+                 internedNameChars(field));
+      typchkWriteWitness(sb,
+                         typeStructFieldLookup(type, typchkNameToken(field)),
+                         witness->fields[i]);
+    }
+
+    sb_append(sb, " }");
+  }
+}
+
 // Reports the arms that can never run and a value that no arm takes. Nothing
 // is checked when a pattern is unsupported or has the wrong type, since that
 // is reported on its own. `patternOk` says which arm patterns had no error.
@@ -4858,67 +5085,52 @@ static void typchkCheckMatchCoverage(AstNode *node, Type *valueType,
   if (valueType == NULL)
     return;
 
-  MatchPattern *patterns =
-      (MatchPattern *)calloc((size_t)m->armCount, sizeof(MatchPattern));
-  const MatchPattern **pointers = (const MatchPattern **)calloc(
-      (size_t)m->armCount, sizeof(const MatchPattern *));
-  bool supported = true;
+  MatchScratch scratch = {0};
+  const MatchShape *shape = typchkMatchShape(valueType, &scratch);
+  MatchPattern *patterns = (MatchPattern *)typchkScratchAlloc(
+      &scratch, (size_t)m->armCount, sizeof(MatchPattern));
+  const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+      &scratch, (size_t)m->armCount, sizeof(const MatchPattern *));
+  bool supported = shape != NULL;
 
   for (int i = 0; i < m->armCount && supported; i++) {
-    AstNode *pattern = m->arms[i].pattern;
     pointers[i] = &patterns[i];
-
-    switch (pattern->kind) {
-    case NODE_PATTERN_NAME:
-    case NODE_PATTERN_WILDCARD:
-      patterns[i].kind = MATCH_PATTERN_WILDCARD;
-      break;
-    case NODE_PATTERN_LITERAL:
-      supported = typchkMatchLiteralPattern(pattern, valueType, &patterns[i]);
-      break;
-    case NODE_PATTERN_STRUCT:
-    case NODE_PATTERN_TUPLE:
-      // Holds only names and `_`, so it fits every value of its type
-      patterns[i].kind = MATCH_PATTERN_WILDCARD;
-      supported = patternOk[i];
-      break;
-    default:
-      supported = false;
-      break;
-    }
+    supported =
+        patternOk[i] && typchkBuildMatchPattern(m->arms[i].pattern, valueType,
+                                                &scratch, &patterns[i]);
   }
 
   if (supported) {
-    MatchShape shape = {.kind = valueType->kind == TYPE_BOOL
-                                    ? MATCH_SHAPE_BOOL
-                                    : MATCH_SHAPE_OPEN};
-
     for (int i = 0; i < m->armCount; i++) {
-      if (matchArmIsUseless(&shape, pointers, i))
+      if (matchArmIsUseless(shape, pointers, i))
         typchkErrorAtNode(m->arms[i].pattern,
                           "This arm can never run, because earlier arms "
                           "already cover every value it fits.");
     }
 
-    MatchWitness *witness = matchFindMissing(&shape, pointers, m->armCount);
+    MatchWitness *witness = matchFindMissing(shape, pointers, m->armCount);
 
-    if (witness != NULL && witness->kind == MATCH_WITNESS_BOOL) {
-      typchkErrorAtNodeFmt(node,
-                           "This match doesn't cover %s. Add an arm for it "
-                           "or a '_' arm.",
-                           witness->boolean ? "true" : "false");
-    } else if (witness != NULL) {
+    if (witness != NULL && typchkWitnessNamesNothing(witness)) {
       typchkErrorAtNodeFmt(node,
                            "This match doesn't cover every %s value. Add a "
                            "'_' arm.",
                            typeToStringUnbound(valueType));
+    } else if (witness != NULL) {
+      StrBuf missing;
+
+      sb_init(&missing);
+      typchkWriteWitness(&missing, valueType, witness);
+      typchkErrorAtNodeFmt(node,
+                           "This match doesn't cover %s. Add an arm for it or "
+                           "a '_' arm.",
+                           missing.data);
+      sb_free(&missing);
     }
 
     matchWitnessFree(witness);
   }
 
-  free(pointers);
-  free(patterns);
+  typchkScratchFree(&scratch);
 }
 
 // Infer the type of a match. Each arm sees the names of its own pattern. Arms
@@ -5673,6 +5885,10 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
     break;
   case NODE_PATTERN_WILDCARD:
     // Takes any type and declares nothing
+    break;
+  case NODE_PATTERN_LITERAL:
+    if (type != NULL)
+      typchkCheck(env, pattern->as.patternLiteral.value, type);
     break;
   default:
     break;

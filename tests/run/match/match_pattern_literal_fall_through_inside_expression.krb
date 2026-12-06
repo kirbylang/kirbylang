@@ -1,0 +1,13 @@
+// An arm that fails inside a pattern leaves the values around the match alone
+fun main(): unit {
+    let base = 100;
+    let rate = ("road", 3);
+
+    let total = base + match (rate) {
+        ("air", perKilo) => perKilo * 10,
+        ("road", perKilo) => perKilo * 2,
+        (_, perKilo) => perKilo,
+    } + base;
+
+    @println(total);
+}

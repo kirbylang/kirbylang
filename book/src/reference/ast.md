@@ -429,8 +429,8 @@ pattern as `(pattern-tuple a b)`. An array pattern prints as
  */
 typedef struct {
   /**
-   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_LITERAL,
-   * NODE_PATTERN_STRUCT, NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
+   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_STRUCT,
+   * NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
    */
   AstNode *pattern;
   AstNode *initializer;
@@ -509,8 +509,9 @@ as a block.
 
 An arm's pattern may also be a literal: a number that may start with `-`, a
 plain string, `true` or `false`. `krb parse` prints it as
-`(pattern-literal 1)`. A literal is only allowed as a whole arm pattern, not
-inside a struct, tuple or array pattern.
+`(pattern-literal 1)`. A literal may be the whole pattern of an arm or a part of
+a struct, tuple or array pattern in an arm. A `let` or `var` pattern takes no
+literal, so `PatternDeclNode.pattern` never holds one.
 
 ```c
 /**

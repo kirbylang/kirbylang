@@ -1,0 +1,54 @@
+== <script> ==
+0000   13 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   14 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 '100'
+0002    4 OP_CONSTANT         1 'road'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_TUPLE            2
+0008    6 OP_GET_LOCAL        1
+0010    | OP_GET_LOCAL        2
+0012    7 OP_GET_LOCAL        4
+0014    | OP_GET_TUPLE_ITEM    0
+0016    | OP_CONSTANT         3 'air'
+0018    | OP_EQUAL
+0019    | OP_JUMP_IF_FALSE   19 -> 37
+0022    | OP_POP
+0023    | OP_GET_LOCAL        4
+0025    | OP_GET_TUPLE_ITEM    1
+0027    | OP_GET_LOCAL        5
+0029    | OP_CONSTANT         4 '10'
+0031    | OP_MULTIPLY
+0032    | OP_CLOSE_BLOCK_EXPR    1
+0034    | OP_JUMP            34 -> 72
+0037    | OP_POP
+0038    8 OP_GET_LOCAL        4
+0040    | OP_GET_TUPLE_ITEM    0
+0042    | OP_CONSTANT         1 'road'
+0044    | OP_EQUAL
+0045    | OP_JUMP_IF_FALSE   45 -> 63
+0048    | OP_POP
+0049    | OP_GET_LOCAL        4
+0051    | OP_GET_TUPLE_ITEM    1
+0053    | OP_GET_LOCAL        5
+0055    | OP_CONSTANT         5 '2'
+0057    | OP_MULTIPLY
+0058    | OP_CLOSE_BLOCK_EXPR    1
+0060    | OP_JUMP            60 -> 72
+0063    | OP_POP
+0064    9 OP_GET_LOCAL        4
+0066    | OP_GET_TUPLE_ITEM    1
+0068    | OP_GET_LOCAL        5
+0070    | OP_CLOSE_BLOCK_EXPR    1
+0072    | OP_CLOSE_BLOCK_EXPR    1
+0074    | OP_ADD
+0075   10 OP_GET_LOCAL        1
+0077    | OP_ADD
+0078   12 OP_GET_GLOBAL       6 '@println'
+0080    | OP_GET_LOCAL        3
+0082    | OP_CALL             1
+0084    | OP_POP
+0085   13 OP_NIL
+0086    | OP_RETURN

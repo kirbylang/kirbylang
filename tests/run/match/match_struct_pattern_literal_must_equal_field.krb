@@ -1,0 +1,17 @@
+// A literal in a struct pattern must equal that field
+struct Parcel {
+    pub kilos: i64;
+    pub fragile: bool;
+}
+
+fun fee(parcel: Parcel): i64 {
+    return match (parcel) {
+        Parcel { fragile: true, kilos } => kilos * 3,
+        Parcel { fragile: false, kilos } => kilos,
+    };
+}
+
+fun main(): unit {
+    @println(fee(Parcel { kilos: 4, fragile: true }));
+    @println(fee(Parcel { kilos: 4, fragile: false }));
+}

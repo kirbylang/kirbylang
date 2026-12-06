@@ -1526,6 +1526,102 @@ static void compileExpr(AstNode *node) {
 
 static void compileMatch(AstNode *node);
 
+// True when a value can fail to fit the pattern, which it can only do through
+// a literal inside it
+static bool patternCanFail(AstNode *pattern) {
+  if (pattern->kind == NODE_PATTERN_LITERAL)
+    return true;
+
+  if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    for (int i = 0; i < ps->fieldCount; i++) {
+      if (patternCanFail(ps->fields[i].pattern))
+        return true;
+    }
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    for (int i = 0; i < pt->count; i++) {
+      if (patternCanFail(pt->items[i]))
+        return true;
+    }
+  }
+
+  return false;
+}
+
+static int patternLiteralCount(AstNode *pattern) {
+  int count = 0;
+
+  if (pattern->kind == NODE_PATTERN_LITERAL)
+    return 1;
+
+  if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    for (int i = 0; i < ps->fieldCount; i++)
+      count += patternLiteralCount(ps->fields[i].pattern);
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    for (int i = 0; i < pt->count; i++)
+      count += patternLiteralCount(pt->items[i]);
+  }
+
+  return count;
+}
+
+// How to reach a part of the matched value from the value itself
+typedef struct PatternStep {
+  const struct PatternStep *parent;
+  OpCode readOp;
+  uint8_t operand;
+} PatternStep;
+
+static void emitPatternPath(const PatternStep *step) {
+  if (step == NULL)
+    return;
+
+  emitPatternPath(step->parent);
+  emitBytes(step->readOp, step->operand);
+}
+
+// Tests each literal in `pattern` against its part of the value in the local at
+// `slot`. A test that fails jumps, with the `bool` still on the stack, and the
+// jump is added to `failJumps`. Nothing stays on the stack when a test passes.
+static void compilePatternTests(AstNode *pattern, uint8_t slot,
+                                const PatternStep *path, int *failJumps,
+                                int *failCount) {
+  if (pattern->kind == NODE_PATTERN_LITERAL) {
+    currentLine = pattern->line;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitPatternPath(path);
+    compileExpr(pattern->as.patternLiteral.value);
+    emitByte(OP_EQUAL);
+    failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+  } else if (pattern->kind == NODE_PATTERN_STRUCT) {
+    PatternStructNode *ps = &pattern->as.patternStruct;
+
+    for (int i = 0; i < ps->fieldCount; i++) {
+      PatternStep step = {path, OP_GET_PROPERTY,
+                          identifierConstant(&ps->fields[i].name)};
+
+      compilePatternTests(ps->fields[i].pattern, slot, &step, failJumps,
+                          failCount);
+    }
+  } else if (pattern->kind == NODE_PATTERN_TUPLE) {
+    PatternTupleNode *pt = &pattern->as.patternTuple;
+
+    for (int i = 0; i < pt->count; i++) {
+      PatternStep step = {path, OP_GET_TUPLE_ITEM, (uint8_t)i};
+
+      compilePatternTests(pt->items[i], slot, &step, failJumps, failCount);
+    }
+  }
+}
+
 // Compiles a `match`, leaving the value of the arm that fits on the stack. The
 // matched value is kept in a hidden local while the arms are tried in order.
 // An arm that doesn't fit jumps to the next one. The type checker has already
@@ -1550,19 +1646,18 @@ static void compileMatch(AstNode *node) {
 
   for (int i = 0; i < m->armCount && !takesAnyValue; i++) {
     AstNode *armPattern = m->arms[i].pattern;
-    int nextArm = -1;
+    int *failJumps = NULL;
+    int failCount = 0;
     bool hasName = armPattern->kind == NODE_PATTERN_NAME;
     bool takesApart = armPattern->kind == NODE_PATTERN_STRUCT ||
                       armPattern->kind == NODE_PATTERN_TUPLE;
 
     currentLine = armPattern->line;
 
-    if (armPattern->kind == NODE_PATTERN_LITERAL) {
-      emitBytes(OP_GET_LOCAL, slot);
-      compileExpr(armPattern->as.patternLiteral.value);
-      emitByte(OP_EQUAL);
-      nextArm = emitJump(OP_JUMP_IF_FALSE);
-      emitByte(OP_POP);
+    if (patternCanFail(armPattern)) {
+      failJumps =
+          (int *)malloc((size_t)patternLiteralCount(armPattern) * sizeof(int));
+      compilePatternTests(armPattern, slot, NULL, failJumps, &failCount);
     } else {
       takesAnyValue = true;
     }
@@ -1586,9 +1681,14 @@ static void compileMatch(AstNode *node) {
 
     if (!takesAnyValue) {
       endJumps[endJumpCount++] = emitJump(OP_JUMP);
-      patchJump(nextArm);
+
+      for (int j = 0; j < failCount; j++)
+        patchJump(failJumps[j]);
+
       emitByte(OP_POP);
     }
+
+    free(failJumps);
   }
 
   if (!takesAnyValue) {
@@ -1658,6 +1758,10 @@ static int addHiddenLocal(int line) {
 static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
                                OpCode readOp, uint8_t operand, int line) {
   bool isGlobal = current->scopeDepth == 0;
+
+  // A literal is tested before any name is declared
+  if (part->kind == NODE_PATTERN_LITERAL)
+    return;
 
   // `_` takes no value. A struct field is still read and dropped, so a private
   // field fails the same way as for a name.

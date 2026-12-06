@@ -891,9 +891,11 @@ These patterns work so far:
   number takes the number type of the matched value, so `200` can match a `u8`
 - A name fits any value and holds it inside its arm
 - `_` fits any value and holds nothing
-- A tuple pattern or a struct pattern takes the value apart, as in a `let`. It
-  fits every value of its type, and its names can only be used in its own arm.
-  A list or array pattern is not supported in an arm yet
+- A tuple pattern or a struct pattern takes the value apart, as in a `let`.
+  Its names can only be used in its own arm. A list or array pattern is not
+  supported in an arm yet
+- A part of a tuple or struct pattern can be a literal. The pattern fits when
+  every literal equals its part of the value
 
 ```krb
 struct Parcel {
@@ -903,7 +905,8 @@ struct Parcel {
 
 fun fee(parcel: Parcel): i64 {
     return match (parcel) {
-        Parcel { kilos, fragile } => if (fragile) { kilos * 2 } else { kilos },
+        Parcel { fragile: true, kilos } => kilos * 2,
+        Parcel { fragile: false, kilos } => kilos,
     };
 }
 ```
@@ -945,10 +948,17 @@ out is an error that says what is missing, such as `This match doesn't cover
 every i64 value. Add a '_' arm.` This holds for a `match` used as a statement
 too.
 
+The check looks at every part of a tuple or struct pattern. A pair of bools is
+covered by `(true, true)`, `(true, false)` and `(false, _)`, and leaving one
+out is an error that names it, such as `This match doesn't cover (false,
+false). Add an arm for it or a '_' arm.` A part that no arm names is written
+`_` in the error.
+
 An arm that earlier arms already cover can never run, and that is an error as
 well. It covers an arm that comes after a name, `_`, or a tuple or struct
-pattern, a repeated number or string, and a number that is equal to an earlier
-one, such as `0.0` after `0`.
+pattern of only names, a repeated number or string, a number that is equal to an
+earlier one, such as `0.0` after `0`, and an arm whose values earlier arms
+cover together, such as `(true, true)` after `(true, _)` and `(false, _)`.
 
 ### `while`
 

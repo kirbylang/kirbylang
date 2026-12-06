@@ -1,0 +1,12 @@
+// A literal inside a pattern must have the type of that part
+fun shippingRate(country: string, kilos: i64): i64 {
+    return match ((country, kilos)) {
+        (404, weight) => weight,
+        (_, "heavy") => 0,
+        (_, weight) => weight * 5,
+    };
+}
+
+fun main(): unit {
+    @println(shippingRate("US", 3));
+}

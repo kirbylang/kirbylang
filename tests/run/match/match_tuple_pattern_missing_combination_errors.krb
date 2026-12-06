@@ -1,0 +1,11 @@
+// The error names the combination of bools that no arm takes
+fun describeOrder(isPaid: bool, isShipped: bool): string {
+    return match ((isPaid, isShipped)) {
+        (true, _) => "paid",
+        (_, true) => "shipped",
+    };
+}
+
+fun main(): unit {
+    @println(describeOrder(false, false));
+}

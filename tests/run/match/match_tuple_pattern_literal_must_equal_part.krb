@@ -1,0 +1,12 @@
+// A literal inside a pattern must equal that part of the value for the arm to fit
+fun shippingRate(country: string, kilos: i64): i64 {
+    return match ((country, kilos)) {
+        ("US", weight) => weight * 2,
+        (_, weight) => weight * 5,
+    };
+}
+
+fun main(): unit {
+    @println(shippingRate("US", 3));
+    @println(shippingRate("CA", 3));
+}

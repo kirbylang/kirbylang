@@ -1,0 +1,11 @@
+// A part that no arm names is shown as '_' in the error
+fun describeOrder(boxes: i64, isShipped: bool): string {
+    return match ((boxes, isShipped)) {
+        (0, true) => "empty and shipped",
+        (_, true) => "shipped",
+    };
+}
+
+fun main(): unit {
+    @println(describeOrder(2, false));
+}

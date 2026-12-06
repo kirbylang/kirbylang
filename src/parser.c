@@ -45,6 +45,9 @@ typedef struct {
   // Set while reading the parameters after `impl`, where a `;` means the array
   // target was written without them
   bool inImplParams;
+  // Set while reading the pattern of a match arm, where a part of a pattern may
+  // be a literal
+  bool literalsInPattern;
 } Parser;
 
 typedef enum {
@@ -1549,7 +1552,16 @@ static AstNode *literalPattern(Parser *p) {
   return node;
 }
 
+static bool atLiteralPattern(Parser *p) {
+  return check(p, TOKEN_NUMBER) || check(p, TOKEN_NUMBER_SUFFIXED) ||
+         check(p, TOKEN_STRING) || check(p, TOKEN_TRUE) ||
+         check(p, TOKEN_FALSE) || check(p, TOKEN_MINUS);
+}
+
 static AstNode *pattern(Parser *p) {
+  if (p->literalsInPattern && atLiteralPattern(p))
+    return literalPattern(p);
+
   if (match(p, TOKEN_LEFT_PAREN))
     return tuplePattern(p, p->previous.line);
 
@@ -1571,14 +1583,16 @@ static AstNode *pattern(Parser *p) {
   return node;
 }
 
-// The pattern of a match arm. Only an arm's whole pattern may be a literal.
+// The pattern of a match arm. A literal may be the whole pattern or a part of
+// one, which a `let` doesn't take.
 static AstNode *matchArmPattern(Parser *p) {
-  if (check(p, TOKEN_NUMBER) || check(p, TOKEN_NUMBER_SUFFIXED) ||
-      check(p, TOKEN_STRING) || check(p, TOKEN_TRUE) || check(p, TOKEN_FALSE) ||
-      check(p, TOKEN_MINUS))
-    return literalPattern(p);
+  bool previous = p->literalsInPattern;
 
-  return pattern(p);
+  p->literalsInPattern = true;
+  AstNode *result = pattern(p);
+  p->literalsInPattern = previous;
+
+  return result;
 }
 
 // `match (value) { pattern => body, ... }`. An arm ends with a comma. The comma
@@ -2604,6 +2618,7 @@ static void initParser(Parser *parser, TokenStream *tokens) {
   parser->blockDepth = 0;
   parser->isStdlib = false;
   parser->inImplParams = false;
+  parser->literalsInPattern = false;
   advance(parser);
 }
 

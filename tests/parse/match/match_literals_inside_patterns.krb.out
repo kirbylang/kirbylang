@@ -1,0 +1,1 @@
+(match parcel (arm (pattern-tuple (pattern-literal "US") (pattern-literal (- 1))) 1) (arm (pattern-tuple _ (pattern-literal 0.5)) 2) (arm (pattern-struct Parcel (field fragile (pattern-literal true)) (field kilos kilos)) 3) (arm (pattern-tuple (pattern-literal true) (pattern-tuple (pattern-literal false) (pattern-literal "x"))) 4) (arm _ 5))

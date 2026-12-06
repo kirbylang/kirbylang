@@ -1,0 +1,20 @@
+// A name taken before a failing literal does not leak into the next arm
+struct Delivery {
+    pub address: (string, string);
+    pub service: string;
+}
+
+fun describe(delivery: Delivery): string {
+    return match (delivery) {
+        Delivery { address: (street, city), service: "express" } => street + " by air",
+        Delivery { address: (street, city), service } => city + " by " + service,
+    };
+}
+
+fun main(): unit {
+    let express = Delivery { address: ("12 Mill Lane", "Leeds"), service: "express" };
+    let standard = Delivery { address: ("3 High Street", "York"), service: "road" };
+
+    @println(describe(express));
+    @println(describe(standard));
+}
