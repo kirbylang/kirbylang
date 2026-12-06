@@ -70,6 +70,7 @@ typedef enum {
   TOKEN_NATIVE,
   TOKEN_CONST,
   TOKEN_ENUM,
+  TOKEN_MATCH,
 
   TOKEN_ERROR,
   TOKEN_EOF,

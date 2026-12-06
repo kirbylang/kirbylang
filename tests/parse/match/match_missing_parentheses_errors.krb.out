@@ -1,0 +1,1 @@
+(match (struct-init value (field _ <null>)) (arm => 1))

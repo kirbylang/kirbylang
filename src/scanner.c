@@ -302,6 +302,8 @@ static TokenType identifierType(Scanner *scanner) {
     break;
   case 'l':
     return checkKeyword(scanner, 1, 2, "et", TOKEN_LET);
+  case 'm':
+    return checkKeyword(scanner, 1, 4, "atch", TOKEN_MATCH);
   case 'n':
     if (scanner->current - scanner->start > 1) {
       switch (scanner->start[1]) {

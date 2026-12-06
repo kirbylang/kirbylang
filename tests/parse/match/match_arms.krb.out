@@ -1,0 +1,1 @@
+(match pair (arm (pattern-tuple a b) (+ a b)) (arm _ 0))

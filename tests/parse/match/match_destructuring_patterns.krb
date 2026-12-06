@@ -1,0 +1,6 @@
+match (shape) {
+  Point { x, y: v } => x + v,
+  [first, ..] => first,
+  (a, _) => a,
+  other => other,
+};

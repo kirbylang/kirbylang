@@ -1,0 +1,5 @@
+match (outer) {
+  a => match (inner) {
+    b => a + b,
+  },
+};

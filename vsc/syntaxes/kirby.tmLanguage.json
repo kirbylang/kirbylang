@@ -227,7 +227,7 @@
       "patterns": [
         {
           "name": "keyword.control.krb",
-          "match": "\\b(if|else|for|while|return|break|continue)\\b"
+          "match": "\\b(if|else|for|while|return|break|continue|match)\\b"
         },
         {
           "name": "keyword.declaration.krb",

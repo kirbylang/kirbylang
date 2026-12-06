@@ -718,6 +718,21 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "_");
     break;
 
+  case NODE_MATCH:
+    sb_append(sb, "(match ");
+    printNode(sb, node->as.match_.value);
+
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      sb_append(sb, " (arm ");
+      printNode(sb, node->as.match_.arms[i].pattern);
+      sb_append(sb, " ");
+      printNode(sb, node->as.match_.arms[i].body);
+      sb_append(sb, ")");
+    }
+
+    sb_append(sb, ")");
+    break;
+
   case NODE_COUNT:
     sb_append(sb, "<invalid>");
     break;

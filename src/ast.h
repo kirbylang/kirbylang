@@ -57,6 +57,7 @@ typedef enum {
   NODE_PATTERN_TUPLE,
   NODE_PATTERN_ARRAY,
   NODE_PATTERN_WILDCARD, // `_` in a pattern; has no data
+  NODE_MATCH,
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -670,6 +671,22 @@ typedef struct {
   bool checkLength;
 } PatternArrayNode;
 
+// One arm of a `match`: `pattern => body`
+typedef struct {
+  // A NODE_PATTERN_* node
+  AstNode *pattern;
+  AstNode *body;
+} MatchArmNode;
+
+// `match (value) { pattern => body, ... }`. There is at least one arm.
+typedef struct {
+  // The `match` keyword, for errors
+  Token keyword;
+  AstNode *value;
+  MatchArmNode *arms;
+  int armCount;
+} MatchNode;
+
 /**
  * How a value becomes a string, e.g. in an interpolated string.
  */
@@ -755,6 +772,7 @@ struct AstNode {
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
+    MatchNode match_;
   } as;
 };
 

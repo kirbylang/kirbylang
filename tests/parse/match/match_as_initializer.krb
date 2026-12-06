@@ -1,0 +1,3 @@
+let doubled = match (value) {
+  n => n * 2,
+};

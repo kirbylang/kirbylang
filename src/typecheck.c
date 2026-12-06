@@ -1811,6 +1811,10 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
     typchkErrorAtNode(node, "Internal: unexpected function declaration in "
                             "expression position.");
     return NULL;
+  case NODE_MATCH:
+    typchkErrorAtToken(&node->as.match_.keyword,
+                       "'match' can't be type checked yet.");
+    return NULL;
   default:
     typchkErrorAtNode(node, "Internal: this isn't a checkable expression.");
     return NULL;

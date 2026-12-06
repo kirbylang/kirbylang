@@ -1,0 +1,8 @@
+// A match is read but not yet checked or run
+fun main(): unit {
+    let size = match (3) {
+        n => n + 1,
+    };
+
+    @println(size);
+}

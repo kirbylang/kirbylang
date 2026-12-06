@@ -80,6 +80,7 @@ struct AstNode {
     PatternStructNode patternStruct;
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
+    MatchNode match_;
   } as;
 };
 ```
@@ -492,6 +493,47 @@ typedef struct {
    */
   bool checkLength;
 } PatternArrayNode;
+```
+
+### Match
+
+A `match` picks the first arm whose pattern fits a value. The value is in
+parentheses, as the condition of an `if` is. An arm is a pattern, `=>` and an
+expression. Arms are separated by commas, and the last comma is optional. The
+comma may also be left out after an arm whose expression ends with a `}`, such
+as a block.
+
+`krb parse` prints it as `(match value (arm pattern body) ...)`, for example
+`(match pair (arm (pattern-tuple a b) (+ a b)) (arm _ 0))`.
+
+A `match` is read anywhere an expression is. At the start of a statement it
+ends the statement without a `;`, like an `if` or a block.
+
+```c
+/**
+ * One arm of a `match`, e.g. `(a, b) => a + b`.
+ */
+typedef struct {
+  /**
+   * A NODE_PATTERN_NAME, NODE_PATTERN_WILDCARD, NODE_PATTERN_STRUCT,
+   * NODE_PATTERN_TUPLE or NODE_PATTERN_ARRAY node.
+   */
+  AstNode *pattern;
+  AstNode *body;
+} MatchArmNode;
+
+/**
+ * `match (value) { pattern => body, ... }`. There is at least one arm.
+ */
+typedef struct {
+  /**
+   * The `match` keyword, for errors.
+   */
+  Token keyword;
+  AstNode *value;
+  MatchArmNode *arms;
+  int armCount;
+} MatchNode;
 ```
 
 ### Block Statement
@@ -958,3 +1000,4 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  44 | `NODE_PATTERN_TUPLE`  |
 |  45 | `NODE_PATTERN_ARRAY`  |
 |  46 | `NODE_PATTERN_WILDCARD` |
+|  47 | `NODE_MATCH`          |

@@ -87,6 +87,7 @@ static AstNode *blockExpr(Parser *p, bool canAssign);
 static BlockNode parseBlock(Parser *p);
 static AstNode *lambda(Parser *p, bool canAssign);
 static AstNode *ifExpr(Parser *p, bool canAssign);
+static AstNode *matchExpr(Parser *p, bool canAssign);
 static AstNode *nullish_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *cast_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *struct_(Parser *p, AstNode *left, bool canAssign);
@@ -998,6 +999,7 @@ static ParseRule rules[] = {
     [TOKEN_IMPL] = {NULL, NULL, PREC_NONE},
     [TOKEN_ELSE] = {NULL, NULL, PREC_NONE},
     [TOKEN_ENUM] = {NULL, NULL, PREC_NONE},
+    [TOKEN_MATCH] = {matchExpr, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_FOR] = {NULL, NULL, PREC_NONE},
     [TOKEN_FUN] = {lambda, NULL, PREC_NONE},
@@ -1033,11 +1035,13 @@ static bool isExpressionStart(Parser *p) {
   return get_rule(p->current.type)->prefix != NULL;
 }
 
-// Parses an expression at the start of a statement. An `if` or block ends the
-// statement, so a following '{' or '(' starts a new one.
+// Parses an expression at the start of a statement. An `if`, `match` or block
+// ends the statement, so a following '{' or '(' starts a new one.
 static AstNode *statementExpression(Parser *p) {
   if (match(p, TOKEN_IF))
     return ifExpr(p, false);
+  if (match(p, TOKEN_MATCH))
+    return matchExpr(p, false);
   if (match(p, TOKEN_LEFT_BRACE))
     return blockExpr(p, false);
   return expression(p);
@@ -1126,8 +1130,8 @@ static AstNode *continueStatement(Parser *p) {
 }
 
 // Ends an expression used as a statement. A block-like expression, or one whose
-// last token is the ';' of a branch statement, is already terminated. An `if`
-// or block keeps its own node so its value is discarded.
+// last token is the ';' of a branch statement, is already terminated. An `if`,
+// `match` or block keeps its own node so its value is discarded.
 static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
   TokenType last = p->previous.type;
 
@@ -1137,7 +1141,8 @@ static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
     parse_error(p, "Expect ';' after expression.");
   }
 
-  if (expr != NULL && (expr->kind == NODE_IF || expr->kind == NODE_BLOCK))
+  if (expr != NULL && (expr->kind == NODE_IF || expr->kind == NODE_MATCH ||
+                       expr->kind == NODE_BLOCK))
     return expr;
 
   AstNode *node = astAlloc(NODE_EXPR_STMT, line);
@@ -1540,6 +1545,64 @@ static AstNode *pattern(Parser *p) {
 
   AstNode *node = astAlloc(NODE_PATTERN_NAME, name.line);
   node->as.patternName.name = name;
+  return node;
+}
+
+// `match (value) { pattern => body, ... }`. An arm ends with a comma. The comma
+// may be left out after the last arm and after a body that ends with a `}`,
+// such as a block.
+static AstNode *matchExpr(Parser *p, bool canAssign) {
+  (void)canAssign;
+
+  Token keyword = p->previous;
+
+  consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'match'.");
+  AstNode *value = expression(p);
+  consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after match value.");
+  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before match arms.");
+
+  int capacity = 4, count = 0;
+  MatchArmNode *arms = (MatchArmNode *)malloc(capacity * sizeof(MatchArmNode));
+
+  if (check(p, TOKEN_RIGHT_BRACE))
+    error_at_current(p, "A match needs at least one arm.");
+
+  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+    AstNode *armPattern = pattern(p);
+    consume(p, TOKEN_FAT_ARROW, "Expect '=>' after match pattern.");
+    AstNode *body = expression(p);
+
+    if (count == capacity) {
+      capacity *= 2;
+      arms = (MatchArmNode *)realloc(arms, capacity * sizeof(MatchArmNode));
+    }
+    arms[count].pattern = armPattern;
+    arms[count].body = body;
+    count++;
+
+    bool endsWithBrace = p->previous.type == TOKEN_RIGHT_BRACE &&
+                         body != NULL &&
+                         (body->kind == NODE_BLOCK || body->kind == NODE_IF ||
+                          body->kind == NODE_MATCH);
+
+    if (!match(p, TOKEN_COMMA) && !endsWithBrace &&
+        !check(p, TOKEN_RIGHT_BRACE))
+      error_at_current(p, "Expect ',' after match arm.");
+  }
+
+  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after match arms.");
+
+  AstNode *node = astAlloc(NODE_MATCH, keyword.line);
+  node->as.match_.keyword = keyword;
+  node->as.match_.value = value;
+  node->as.match_.armCount = count;
+  node->as.match_.arms = (MatchArmNode *)astAllocRaw((count > 0 ? count : 1) *
+                                                     sizeof(MatchArmNode));
+  if (count > 0)
+    memcpy(node->as.match_.arms, arms, count * sizeof(MatchArmNode));
+
+  free(arms);
+
   return node;
 }
 

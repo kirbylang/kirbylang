@@ -20,6 +20,10 @@
 
 ## Next
 
+- **Breaking**: `match` is a reserved word, so `var match = 1;` is now `Expect variable name.`. The syntax `match (value) { pattern => expression, }` is read, and a `match` can be the value of a `let`, an arm's expression, or a statement that needs no `;`. It is not checked or run yet: a program with a `match` reports `'match' can't be type checked yet.`
+  - The value is in parentheses, as the condition of `if` is. An arm is a pattern, `=>` and an expression, and arms are separated by commas. A trailing comma is allowed, and the comma may be left out after an arm that ends with a `}`, such as a block. A `match` needs at least one arm
+  - The patterns are the ones that `let` takes: names, `_`, and struct, tuple and array patterns
+  - New token `TOKEN_MATCH` and new AST node `NODE_MATCH` (47)
 - **Breaking**: the standard library method names `toString`, `isEmpty` and `toList` are now `to_string`, `is_empty` and `to_list`. `Display`'s method is `to_string`, so a type that implements `Display` has to name its method `to_string`, and `$"{x}"` and `@println(x)` call it by that name. The old names are no longer defined, so `n.toString()` is `Can't access '.toString' on a i64.` The entries below keep the names that were current when they were written
   - A unit test checks that every `fun` name in the standard library has no capital letter after a lower case letter or digit
 - **Breaking**: native function names are snake_case. Each capital letter becomes an underscore and a lower case letter, so `@strConcat` is now `@str_concat`, `@parseInt` is `@parse_int`, `@listIsEmpty` is `@list_is_empty` and `@readFileToString` is `@read_file_to_string`. All 53 names with a capital letter changed, and a name that was already lower case, such as `@println` or `@rand01`, did not. The old names are no longer defined, so a call to one is `Undefined variable '@strConcat'.` The entries below this one keep the names that were current when they were written
