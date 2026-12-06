@@ -1,0 +1,67 @@
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn fail>
+0002    | OP_DEFINE_GLOBAL    0 'fail'
+0004   12 OP_CLOSURE          3 <fn total>
+0006    | OP_DEFINE_GLOBAL    2 'total'
+0008   16 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012   17 OP_NIL
+0013    | OP_RETURN
+== fail ==
+0000    3 OP_GET_GLOBAL       0 '@panic'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    4 OP_NIL
+0008    | OP_RETURN
+== total ==
+0000    7 OP_GET_GLOBAL       0 'fail'
+0002    | OP_CONSTANT         1 'no first'
+0004    | OP_CALL             1
+0006    | OP_ARRAY            1
+0008    | OP_CONSTANT         2 '1'
+0010    | OP_ARRAY            1
+0012    | OP_ARRAY            2
+0014    8 OP_GET_GLOBAL       0 'fail'
+0016    | OP_CONSTANT         1 'no first'
+0018    | OP_CALL             1
+0020    | OP_ARRAY            1
+0022    | OP_ARRAY            1
+0024    | OP_CONSTANT         3 '2'
+0026    | OP_ARRAY            1
+0028    | OP_ARRAY            1
+0030    | OP_ARRAY            2
+0032    9 OP_CONSTANT         4 '3'
+0034    | OP_ARRAY            1
+0036    | OP_GET_GLOBAL       0 'fail'
+0038    | OP_CONSTANT         5 'no second'
+0040    | OP_CALL             1
+0042    | OP_ARRAY            1
+0044    | OP_ARRAY            2
+0046   11 OP_GET_LOCAL        1
+0048    | OP_CONSTANT         2 '1'
+0050    | OP_GET_INDEX
+0051    | OP_CONSTANT         6 '0'
+0053    | OP_GET_INDEX
+0054    | OP_GET_LOCAL        2
+0056    | OP_CONSTANT         2 '1'
+0058    | OP_GET_INDEX
+0059    | OP_CONSTANT         6 '0'
+0061    | OP_GET_INDEX
+0062    | OP_CONSTANT         6 '0'
+0064    | OP_GET_INDEX
+0065    | OP_ADD
+0066    | OP_GET_LOCAL        3
+0068    | OP_CONSTANT         6 '0'
+0070    | OP_GET_INDEX
+0071    | OP_CONSTANT         6 '0'
+0073    | OP_GET_INDEX
+0074    | OP_ADD
+0075    | OP_RETURN
+== main ==
+0000   15 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'declared'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   16 OP_NIL
+0008    | OP_RETURN

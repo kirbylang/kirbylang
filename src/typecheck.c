@@ -1349,6 +1349,14 @@ static uint64_t typchkLargestExactInteger(NumberKind kind) {
   return numberKindMax(kind);
 }
 
+// A type that says nothing about what its value is: never, or a function that
+// never returns, which fits any function with the same parameters.
+static bool typchkIsNeverLike(const Type *type) {
+  return type->kind == TYPE_NEVER ||
+         (type->kind == TYPE_FN &&
+          type->as.function.returnType->kind == TYPE_NEVER);
+}
+
 static bool typchkIsPlainIntegerLiteral(AstNode *node) {
   return node->kind == NODE_LITERAL &&
          node->as.literal.kind == LITERAL_NUMBER &&
@@ -1751,6 +1759,10 @@ static bool typchkCheckIndex(TypeEnv *env, AstNode *index) {
   if (type == NULL)
     return false;
 
+  // An index that never finishes fits where an integer is expected
+  if (type->kind == TYPE_NEVER)
+    return true;
+
   if (!typeIsNumber(type)) {
     typchkErrorAtNodeFmt(index, "Array index must be an integer, got %s.",
                          typeToStringUnbound(type));
@@ -1772,8 +1784,17 @@ static Type *typchkInferTuple(TypeEnv *env, AstNode *node) {
   Type **itemTypes =
       (Type **)typesAllocRaw((size_t)tuple->count * sizeof(Type *));
 
-  for (int i = 0; i < tuple->count; i++)
+  bool hasNeverItem = false;
+
+  for (int i = 0; i < tuple->count; i++) {
     itemTypes[i] = typchkInfer(env, tuple->items[i]);
+    hasNeverItem = hasNeverItem ||
+                   (itemTypes[i] != NULL && itemTypes[i]->kind == TYPE_NEVER);
+  }
+
+  // An item that never finishes means the tuple is never made
+  if (hasNeverItem)
+    return typeNever();
 
   return typeTuple(itemTypes, tuple->count);
 }
@@ -2518,7 +2539,9 @@ static Type *typchkInferCast(TypeEnv *env, AstNode *node) {
   if (typeIsEnum(sourceType))
     return typchkCheckEnumCast(c, sourceType, targetType);
 
-  if (!typeIsNumber(sourceType) || !typeIsNumber(targetType)) {
+  // A value that never finishes casts to any number type
+  if ((!typeIsNumber(sourceType) && sourceType->kind != TYPE_NEVER) ||
+      !typeIsNumber(targetType)) {
     typchkErrorAtTokenFmt(
         &c->as, "Can't cast %s to %s. Only numbers can be cast.",
         typeToStringUnbound(sourceType), typeToStringUnbound(targetType));
@@ -2537,7 +2560,7 @@ static Type *typchkInferCast(TypeEnv *env, AstNode *node) {
  */
 static bool chooseStringConversion(TypeEnv *env, Type *type,
                                    StringConversion *conversion) {
-  if (typesEqual(type, typeString())) {
+  if (typesEqual(type, typeString()) || type->kind == TYPE_NEVER) {
     *conversion = STRING_CONVERSION_STRING;
   } else if (typeIsNumber(type)) {
     *conversion = STRING_CONVERSION_NUMBER;
@@ -3403,8 +3426,18 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
     return NULL;
   }
 
-  return typeEraseGenericParams(typeSubstituteGenericParams(
+  Type *result = typeEraseGenericParams(typeSubstituteGenericParams(
       calleeType->as.function.returnType, bindings, genericCount));
+
+  // A result built from a parameter that only a never argument filled, such
+  // as `Box[never]`, is never made, because the call stops first
+  for (int i = 0; i < genericCount; i++) {
+    if (bindings[i] != NULL && bindings[i]->kind == TYPE_NEVER &&
+        typeContainsNever(result))
+      return typeNever();
+  }
+
+  return result;
 }
 
 static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
@@ -4593,6 +4626,23 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
 }
 
 // Infer the type of a struct initialization expression
+// A literal of a generic struct whose type argument is never could only be made
+// from a value that never finishes, so the literal is never made. This also
+// keeps a `Box[never]` from being used as a `Box[i64]`.
+static Type *typchkNeverIfBuiltFromNever(Type *type) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return type;
+
+  for (int i = 0; i < type->as.struct_.typeArgCount; i++) {
+    Type *arg = type->as.struct_.typeArgs[i];
+
+    if (arg != NULL && arg->kind == TYPE_NEVER)
+      return typeNever();
+  }
+
+  return type;
+}
+
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
   StructInitNode *si = &node->as.structInit;
 
@@ -4666,15 +4716,15 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
                  ? aliased
                  : NULL;
 
-    return typchkInferGenericStructInit(env, node, aliased, aliasParams,
-                                        aliasParamCount,
-                                        internTokenName(si->name));
+    return typchkNeverIfBuiltFromNever(typchkInferGenericStructInit(
+        env, node, aliased, aliasParams, aliasParamCount,
+        internTokenName(si->name)));
   }
 
   if (typeStructIsGeneric(structType))
-    return typchkInferGenericStructInit(
+    return typchkNeverIfBuiltFromNever(typchkInferGenericStructInit(
         env, node, structType, structType->as.struct_.genericParams,
-        structType->as.struct_.genericParamCount, structType->as.struct_.name);
+        structType->as.struct_.genericParamCount, structType->as.struct_.name));
 
   // Missing required fields are a separate runtime-level check, not
   // this pass's concern.
@@ -4727,21 +4777,31 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   int firstTyped = typedIndex;
   // The items from `firstTyped` to here have been inferred
   int inferredEnd = typedIndex;
+  // The types of those items, kept to check them against the item type
+  Type **early = NULL;
 
-  // An item that never finishes doesn't say what the item type is, so the next
-  // item that has a type of its own does
-  if (elementType != NULL && elementType->kind == TYPE_NEVER) {
+  // An item that never finishes, or a function that never returns, doesn't say
+  // what the item type is, so the next item that has a type of its own does
+  if (elementType != NULL && typchkIsNeverLike(elementType)) {
+    early = (Type **)calloc((size_t)a->count, sizeof(Type *));
+    early[typedIndex] = elementType;
+
     for (int i = typedIndex + 1; i < a->count; i++) {
       if (typchkIsPlainIntegerArithmetic(a->items[i]))
         continue;
 
-      elementType = typchkInfer(env, a->items[i]);
+      Type *itemType = typchkInfer(env, a->items[i]);
       inferredEnd = i;
+      early[i] = itemType;
 
-      if (elementType == NULL || elementType->kind != TYPE_NEVER) {
+      if (itemType == NULL || !typchkIsNeverLike(itemType)) {
+        elementType = itemType;
         typedIndex = i;
         break;
       }
+
+      if (elementType->kind == TYPE_NEVER)
+        elementType = itemType;
     }
 
     // Plain integers left over are i64
@@ -4776,8 +4836,29 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
       typchkInfer(env, a->items[i]); // still walk for internal errors
     }
   }
+
+  // The functions that never return still have to fit the item type
+  for (int i = firstTyped;
+       early != NULL && elementType != NULL && ok && i <= inferredEnd; i++) {
+    if (early[i] == NULL || early[i]->kind != TYPE_FN ||
+        typeJoin(elementType, early[i]) == elementType)
+      continue;
+
+    typchkErrorMismatch(a->items[i], NO_REASON, elementType, early[i],
+                        "Expected %s, got %s.", typchkMismatchName(elementType),
+                        typchkMismatchName(early[i]));
+    ok = false;
+  }
+
+  free(early);
+
   if (!ok)
     return NULL;
+
+  // Items that all never finish mean the array is never made
+  if (elementType != NULL && elementType->kind == TYPE_NEVER)
+    return typeNever();
+
   return typeArray(elementType, a->count);
 }
 
@@ -4932,7 +5013,9 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
       !typchkPairNumberType(env, i->elseBranch, &elseType, thenType))
     return NULL;
 
-  if (!typesEqual(thenType, elseType)) {
+  Type *joined = typeJoin(thenType, elseType);
+
+  if (joined == NULL) {
     typchkErrorAtNodeFmt(node,
                          "if/else branches must produce the same type, got %s "
                          "and %s.",
@@ -4941,7 +5024,7 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  return thenType;
+  return joined;
 }
 
 static const char *typchkWithArticle(const char *name) {
@@ -4959,6 +5042,12 @@ static void typchkCheckLiteralPattern(TypeEnv *env, AstNode *pattern,
 
   if (type == NULL)
     return;
+
+  // A value that never finishes can be matched against any literal
+  if (type->kind == TYPE_NEVER) {
+    typchkInfer(env, value);
+    return;
+  }
 
   AstNode *literal =
       value->kind == NODE_UNARY ? value->as.unary.operand : value;
@@ -5578,13 +5667,17 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
       break;
     }
 
-    if (!typesEqual(armTypes[i], result)) {
+    Type *joined = typeJoin(result, armTypes[i]);
+
+    if (joined == NULL) {
       typchkErrorAtNodeFmt(m->arms[i].body,
                            "match arms must produce the same type, got %s "
                            "and %s.",
                            typeToStringUnbound(result),
                            typeToStringUnbound(armTypes[i]));
       result = NULL;
+    } else {
+      result = joined;
     }
   }
 

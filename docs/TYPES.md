@@ -46,6 +46,25 @@ so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so
 `1 + fail("x")` fits wherever any type is expected. A comparison with a `never`
 operand is still a `bool`.
 
+A cast takes a `never` value, and `fail("x") as f64` is an `f64`. A `never` value
+can also be an index, a `{}` placeholder in an interpolated string, and the
+value of a `match` whose patterns are numbers, strings or bools. It has nothing
+to take apart, so a field, a method, a tuple item, a call, an index into it, and
+a tuple, list or struct pattern are errors.
+
+A literal that can't be made, because a value in it is `never`, is `never` too.
+That is an array literal whose values are all `never`, a tuple literal with a
+`never` item, a generic struct literal whose type argument is `never`, and a
+generic call that only a `never` argument fills, such as `wrap(fail("x"))`. Each
+fits wherever another type is expected, so `[[fail("x")], [1]]` is `[[i64; 1]; 2]`
+and `if (ready) { [fail("x")] } else { [1] }` is `[i64; 1]`. This is not the
+same as a `[never]` that exists, such as a parameter: that one can't be joined
+with `[i64]`, as above.
+
+A function that returns `never` fits where a function with the same parameters
+returns another type, in the branches of an `if` or `match` and as an item of
+an array.
+
 A value that is `never` doesn't decide a type that a later value can decide.
 In `pick(fail("x"), 7)`, with `fun pick[T](first: T, second: T): T`, `T` is
 `i64`, and `[fail("x"), 1]` is `[i64; 2]`. This applies to the type parameters

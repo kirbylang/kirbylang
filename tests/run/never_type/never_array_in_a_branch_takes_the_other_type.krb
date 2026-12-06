@@ -1,0 +1,19 @@
+// An array of never in one branch takes the type of the other branch
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun first(choose: bool): [i64; 1] {
+    return if (choose) { [fail("no first")] } else { [1] };
+}
+
+fun second(choose: bool): [i64; 1] {
+    let numbers = if (choose) { [2] } else { [fail("no second")] };
+
+    return numbers;
+}
+
+fun main(): unit {
+    @println(first(false)[0]);
+    @println(second(true)[0]);
+}

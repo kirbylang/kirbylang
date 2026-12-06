@@ -182,6 +182,12 @@ The parameters still have to match. The other way round is an error: a trait met
 
 An operator with a `never` operand never runs, because the program stops at the call. The other operand is still checked, so `true + fail("x")` is an error. Arithmetic and `-` give `never`, so `let label: string = 1 + fail("no total");` compiles. A comparison, such as `fail("x") < 2`, is still a `bool`.
 
+A cast takes a `never` value, so `fail("x") as f64` is an `f64`. It can also be an index, a `{}` placeholder in an interpolated string and the value of a `match` with number, string or bool patterns. It has nothing to take apart, so a field, a method, a call and a tuple, list or struct pattern are errors.
+
+A literal that can't be made, because a value in it is `never`, is `never` too, so it fits wherever another type is expected. `[[fail("x")], [1]]` is a list of `[i64; 1]` items, and `if (ready) { [fail("x")] } else { [1] }` is an `[i64; 1]`. Tuples such as `(1, fail("x"))`, generic struct literals such as `Box { item: fail("x") }` and generic calls such as `wrap(fail("x"))` work the same way. A `[never]` list that exists, such as a parameter, still can't be used as a `[i64]`.
+
+A function that returns `never` fits where a function with the same parameters returns another type, such as in the two branches of an `if`.
+
 A `never` value doesn't decide a type that a later value can decide. With `fun pick[T](first: T, second: T): T`, `pick(fail("x"), 7)` is an `i64`, and `[fail("x"), 1]` is an array of `i64`. When every value is `never`, the type is `never`.
 
 A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`

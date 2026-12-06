@@ -286,6 +286,56 @@ bool typeMethodFitsTrait(const Type *required, const Type *method) {
   return true;
 }
 
+bool typeContainsNever(const Type *type) {
+  if (type == NULL)
+    return false;
+
+  switch (type->kind) {
+  case TYPE_NEVER:
+    return true;
+  case TYPE_LIST:
+    return typeContainsNever(type->as.list.elementType);
+  case TYPE_ARRAY:
+    return typeContainsNever(type->as.array.elementType);
+  case TYPE_TUPLE:
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      if (typeContainsNever(type->as.tuple.itemTypes[i]))
+        return true;
+    }
+    return false;
+  case TYPE_STRUCT:
+    for (int i = 0; i < type->as.struct_.typeArgCount; i++) {
+      if (typeContainsNever(type->as.struct_.typeArgs[i]))
+        return true;
+    }
+    return false;
+  case TYPE_FN:
+    for (int i = 0; i < type->as.function.paramCount; i++) {
+      if (typeContainsNever(type->as.function.paramTypes[i]))
+        return true;
+    }
+    return typeContainsNever(type->as.function.returnType);
+  default:
+    return false;
+  }
+}
+
+// The type of a value that is one of two branches, or NULL when neither type
+// fits the other. Of two functions with the same parameters, the one that
+// returns never fits the other.
+Type *typeJoin(Type *a, Type *b) {
+  if (typesEqual(a, b))
+    return a;
+
+  if (typeMethodFitsTrait(a, b))
+    return a;
+
+  if (typeMethodFitsTrait(b, a))
+    return b;
+
+  return NULL;
+}
+
 Type *typeSelfPlaceholder(void) {
   if (selfPlaceholderSingleton == NULL)
     selfPlaceholderSingleton = allocType(TYPE_SELF);

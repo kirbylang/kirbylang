@@ -194,6 +194,13 @@ bool typeAccepts(const Type *expected, const Type *actual);
 // `required`.
 bool typeMethodFitsTrait(const Type *required, const Type *method);
 
+// Whether `never` appears anywhere in the type, such as `[never]`.
+bool typeContainsNever(const Type *type);
+
+// The type of a value that is one of two branches, or NULL when neither fits
+// the other.
+Type *typeJoin(Type *a, Type *b);
+
 // Returns pointer to the `Self` placeholder type
 Type *typeSelfPlaceholder(void);
 

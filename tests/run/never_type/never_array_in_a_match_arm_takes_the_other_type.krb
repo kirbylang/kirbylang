@@ -1,0 +1,15 @@
+// An array of never in one arm takes the type of the other arm
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick(choice: i64): [i64; 2] {
+    return match (choice) {
+        1 => [fail("no first"), fail("no second")],
+        _ => [4, 5],
+    };
+}
+
+fun main(): unit {
+    @println(pick(2)[1]);
+}

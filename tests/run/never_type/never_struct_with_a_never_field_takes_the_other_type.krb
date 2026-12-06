@@ -1,0 +1,32 @@
+// A struct literal with a field that never finishes fits where another struct of its kind is expected
+struct Box[T] {
+    pub var item: T;
+}
+
+struct Pair {
+    pub var left: i64;
+    pub var right: i64;
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun pick(choose: bool): Box[i64] {
+    return if (choose) { Box { item: fail("no item") } } else { Box { item: 1 } };
+}
+
+fun boxes(): Box[i64] {
+    let list = [Box { item: fail("no item") }, Box { item: 2 }];
+
+    return list[1];
+}
+
+fun pair(choose: bool): Pair {
+    return if (choose) { Pair { left: 1, right: fail("no right") } } else { Pair { left: 1, right: 2 } };
+}
+
+fun main(): unit {
+    @println(pick(false).item);
+    @println(pair(false).right);
+}

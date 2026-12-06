@@ -1,0 +1,2 @@
+[line 7] Error: if/else branches must produce the same type, got [never] and [i64; 1].
+[line 11] Error: if/else branches must produce the same type, got Box[never] and Box[i64].

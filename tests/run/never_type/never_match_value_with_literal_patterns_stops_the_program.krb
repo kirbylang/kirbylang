@@ -1,0 +1,23 @@
+// A match on a value that never finishes can use any literal pattern
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("matching");
+
+    match (fail("no value")) {
+        1 => @println("one"),
+        _ => @println("other"),
+    };
+
+    match (fail("no word")) {
+        "a" => @println("a"),
+        _ => @println("other"),
+    };
+
+    match (fail("no flag")) {
+        true => @println("yes"),
+        false => @println("no"),
+    };
+}

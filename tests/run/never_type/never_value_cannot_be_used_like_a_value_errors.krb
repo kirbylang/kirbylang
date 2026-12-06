@@ -1,0 +1,23 @@
+// A value that never finishes has no fields, methods, items or call, and can't be taken apart
+struct Point {
+    pub var x: i64;
+}
+
+impl Point {
+    pub fun get(self): i64 = self.x;
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let a = fail("a").x;
+    let b = fail("b").get();
+    let c = fail("c").0;
+    let d = fail("d")(1);
+    let e = fail("e")[0];
+    let (f, g) = fail("f");
+    let [h, i] = fail("h");
+    let Point { x } = fail("x");
+}
