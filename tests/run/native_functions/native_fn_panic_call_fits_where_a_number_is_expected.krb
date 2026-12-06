@@ -1,0 +1,9 @@
+// A panic can be given where a number is expected, because it never finishes
+fun double(n: i64): i64 {
+    return n * 2;
+}
+
+fun main(): unit {
+    @println("doubling");
+    @println(double(@panic("no value")));
+}

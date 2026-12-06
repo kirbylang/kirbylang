@@ -1004,7 +1004,7 @@ native fun @max(a: f64, b: f64): f64;
 native fun @min(a: f64, b: f64): f64;
 native fun @now(): i64;
 native fun @number_to_string(value: number): string;
-native fun @panic(message: string): unit;
+native fun @panic(message: string): never;
 native fun @parse_float(text: string): f64;
 native fun @parse_int(text: string): i64;
 native fun @pow(base: f64, exponent: f64): f64;

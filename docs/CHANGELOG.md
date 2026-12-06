@@ -24,6 +24,7 @@
   - The branch or arm that is `never` is left out when the type of an `if` or `match` is worked out. When every branch is `never`, so is the `if`.
   - A function that returns `never` can't use `return`, and a path that can finish is `'fail' returns never, so every path has to stop the program.` The path has to end with `@panic` for now, because a call to another `never` function doesn't stop a path yet.
   - `never` can't name a struct, enum, trait or type alias, as with `unit` and `bool`. It is only a type name, so `var never = 3;` still works.
+  - `@panic` has the type `never`, so `double(@panic("no value"))` compiles where a number is expected. It was `unit`.
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`.
   - A pattern can be a number, a string, `true` or `false`, which fit an equal value; a name, which holds the value inside its arm; `_`, which fits anything; or an enum variant such as `Color::Red`, written in full (`Self::Red` inside an `impl`).
   - Tuple, struct, list and array patterns take a value apart as in a `let`, and can hold any of the patterns above: `(true, _)`, `Parcel { fragile: true, kilos }` and `["add", item]`. A list pattern fits a list with exactly that many items, or at least that many when it ends with `..`.
