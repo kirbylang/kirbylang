@@ -20,6 +20,7 @@
 
 ## Next
 
+- VS Code extension: a `match` has hover text and a snippet, `=>` is highlighted as one operator, and a `_` arm is highlighted as a wildcard. A `_` inside a tuple, struct or array pattern of an arm is not highlighted yet
 - Pattern matching: a variant of an enum can be an arm, or a part of another pattern, written in full: `match (color) { Color::Red => "red", Color::Green => "green" }`. `Self::Red` works inside an `impl`. A variant pattern fits the variant itself, so it ignores an `impl Eq` and works on an enum with numbers by variant, not by number
   - A `match` on an enum has to cover every variant, and the error names the first one that is left out: `This match doesn't cover Color::Blue. Add an arm for it or a '_' arm.` Inside other patterns it is written in place: `This match doesn't cover (Speed::Standard, false). Add an arm for it or a '_' arm.` A repeated variant, or an arm after every variant, is `This arm can never run, because earlier arms already cover every value it fits.`
   - A variant of another enum, or against a value that isn't an enum, is `This pattern is a Fruit, but the value it is matched against is a Color.`

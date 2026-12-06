@@ -885,21 +885,18 @@ fun describe(n: i64): string {
 }
 ```
 
-These patterns work so far:
+A pattern can be:
 
-- A number, string, `true` or `false` fits a value that is equal to it. A plain
-  number takes the number type of the matched value, so `200` can match a `u8`
-- A variant of an enum, written in full such as `Color::Red`, fits that variant.
-  `Self::Red` works inside an `impl`
-- A name fits any value and holds it inside its arm
-- `_` fits any value and holds nothing
-- A tuple pattern, a struct pattern or a list or array pattern takes the value
-  apart, as in a `let`. Its names can only be used in its own arm
-- A part of one of these patterns can be a literal or a variant. The pattern
-  fits when every literal and variant equals its part of the value
-- A list pattern fits a list with exactly that many items, or at least that many
-  when it ends with `..`. A list of another length doesn't fit, and the next arm
-  is tried. `[..]` fits every list and array
+- A number, string, `true` or `false`, which fits a value that is equal to it. A
+  plain number takes the number type of the matched value, so `200` can match a
+  `u8`
+- A variant of an enum, written in full such as `Color::Red`, which fits that
+  variant. `Self::Red` works inside an `impl`
+- A name, which fits any value and holds it inside its arm
+- `_`, which fits any value and holds nothing
+- A tuple, struct, list or array pattern, which takes the value apart as in a
+  `let`. A part of it can be any pattern in this list, and it fits when every
+  literal and variant in it equals its part of the value
 
 ```krb
 struct Parcel {
@@ -913,11 +910,20 @@ fun fee(parcel: Parcel): i64 {
         Parcel { fragile: false, kilos } => kilos,
     };
 }
+
+fun shippingRate(country: string, kilos: i64): i64 {
+    return match ((country, kilos)) {
+        ("US", weight) => weight * 2,
+        (_, weight) => weight * 5,
+    };
+}
 ```
+
+The names in a pattern can only be used in the arm that has them.
 
 Like `if`, a `match` is an expression, and every arm must produce the same
 type. An arm may instead leave with `return`, `break` or `continue`, which ends
-with a `;`. A name from a pattern can only be used in its own arm.
+with a `;`, or stop the program with `@panic`.
 
 ```krb
 fun main(): unit {
@@ -927,42 +933,19 @@ fun main(): unit {
         0 => "none",
         n => {
             let doubled = n * 2;
-            doubled
+            $"twice that is {doubled}"
         }
     };
+
+    @println(label);
 }
 ```
 
-A `match` has to have an arm for every value, or it doesn't compile. A `bool`
-has two values, so `true` and `false` together are enough, and an enum needs an
-arm for each of its variants:
+#### Every value needs an arm
 
-```krb
-fun describePayment(isPaid: bool): string {
-    return match (isPaid) {
-        true => "paid",
-        false => "payment due",
-    };
-}
-```
-
-Numbers, floats and strings have too many values to list, so they need a name
-or `_` arm to take the rest. A float fits a number pattern when it equals it, as
-with `==`, so `0.5 => ...` is allowed, and so is `0 => ...`. Leaving a value
-out is an error that says what is missing, such as `This match doesn't cover
-every i64 value. Add a '_' arm.` This holds for a `match` used as a statement
-too.
-
-```krb
-fun describe(words: [string]): string {
-    return match (words) {
-        [] => "nothing to do",
-        ["add", item] => $"adding {item}",
-        [command, ..] => $"unknown command {command}",
-        _ => "unreachable",
-    };
-}
-```
+A `match` has to have an arm for every value, or it doesn't compile. This holds
+for a `match` used as a statement too. A `bool` has two values, so `true` and
+`false` together are enough, and an enum needs an arm for each of its variants:
 
 ```krb
 enum Color {
@@ -978,29 +961,59 @@ fun name(color: Color): string {
 }
 ```
 
-A variant that is left out is named in the error, such as `This match doesn't
-cover Color::Green. Add an arm for it or a '_' arm.` A variant pattern fits the
-variant itself, so it doesn't use the enum's `==`, and it works on an enum with
-numbers by variant, not by number. A `let` or `var` can't take a variant
-pattern, because it has to fit every value.
+A variant pattern fits the variant itself, so it doesn't use the enum's `==`,
+and on an enum with numbers it fits by variant, not by number. A `let` or `var`
+can't take a variant pattern, because it has to fit every value.
+
+Numbers, floats and strings have too many values to list, so they need a name
+or `_` arm to take the rest. A float fits a number pattern when it equals it, as
+with `==`, so `0.5 => ...` is allowed, and so is `0 => ...`.
+
+A tuple, struct or array pattern is checked part by part. A pair of bools is
+covered by `(true, true)`, `(true, false)` and `(false, _)`. A value that is
+left out is named in the error, with `_` for a part that no arm names:
+
+```text
+This match doesn't cover Color::Green. Add an arm for it or a '_' arm.
+This match doesn't cover (false, false). Add an arm for it or a '_' arm.
+This match doesn't cover every i64 value. Add a '_' arm.
+```
+
+#### Lists and arrays
+
+A list pattern fits a list with exactly that many items, or at least that many
+when it ends with `..`. A list of another length doesn't fit, and the next arm
+is tried. `[..]` fits every list and array.
+
+```krb
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing to do",
+        ["add", item] => $"adding {item}",
+        [command, ..] => $"unknown command {command}",
+        _ => "no more arms apply",
+    };
+}
+```
 
 A list has too many lengths to list, so a `match` on a list needs a name, `_`
-or `[..]` arm, like numbers do. An array has a fixed length that is part of
-its type, so it is checked item by item like a tuple, and an array pattern with
-the wrong number of items is an error, such as `Expected an array with 2 items,
-got [i64; 3].` An array of more than 32 items is checked like a list.
+or `[..]` arm, like numbers do. An array has a fixed length that is part of its
+type, so it is checked item by item like a tuple, and an array pattern with the
+wrong number of items is an error, such as `Expected an array with 2 items, got
+[i64; 3].` An array of more than 32 items is checked like a list.
 
-The check looks at every part of a tuple, struct or array pattern. A pair of bools is
-covered by `(true, true)`, `(true, false)` and `(false, _)`, and leaving one
-out is an error that names it, such as `This match doesn't cover (false,
-false). Add an arm for it or a '_' arm.` A part that no arm names is written
-`_` in the error.
+#### Arms that can never run
 
-An arm that earlier arms already cover can never run, and that is an error as
-well. It covers an arm that comes after a name, `_`, or a tuple or struct
-pattern of only names, a repeated number or string, a number that is equal to an
-earlier one, such as `0.0` after `0`, and an arm whose values earlier arms
-cover together, such as `(true, true)` after `(true, _)` and `(false, _)`.
+An arm that earlier arms already cover can never run, and that is an error:
+`This arm can never run, because earlier arms already cover every value it
+fits.` It covers an arm after a name or `_`, after a tuple, struct or array
+pattern of only names, a repeated variant, number or string, a number that is
+equal to an earlier one, such as `0.0` after `0`, and an arm whose values
+earlier arms cover together, such as `(true, true)` after `(true, _)` and
+`(false, _)`.
+
+A pattern of the wrong kind of value is an error that names both sides: `This
+pattern is a string, but the value it is matched against is an i64.`
 
 ### `while`
 

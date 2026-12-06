@@ -15,6 +15,7 @@
     { "include": "#variant-access" },
     { "include": "#pattern-declaration" },
     { "include": "#keywords" },
+    { "include": "#arm-wildcard" },
     { "include": "#self-initializer" },
     { "include": "#constants" },
     { "include": "#natives" },
@@ -424,8 +425,16 @@
       "name": "entity.name.function.krb",
       "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\()"
     },
+    "arm-wildcard": {
+      "name": "variable.language.wildcard.krb",
+      "match": "(?<![A-Za-z0-9_])_(?=\\s*=>)"
+    },
     "operators": {
       "patterns": [
+        {
+          "name": "keyword.operator.arrow.krb",
+          "match": "=>"
+        },
         {
           "name": "keyword.operator.comparison.krb",
           "match": "(==|!=|<=|>=|<|>)"
