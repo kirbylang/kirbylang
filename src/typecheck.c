@@ -6790,7 +6790,7 @@ static Type *typchkCheckTraitImplMethod(TypeEnv *env, ImplNode *impl,
   Type *concreteMethodType = typeSubstituteSelf(methodType, targetType);
   Type *concreteRequiredType = typeSubstituteSelf(requiredType, targetType);
 
-  if (!typesEqual(concreteMethodType, concreteRequiredType)) {
+  if (!typeMethodFitsTrait(concreteRequiredType, concreteMethodType)) {
     typchkErrorAtTokenFmt(
         &method->name,
         "'%.*s' doesn't match trait '%.*s': expected %s, got %s.",

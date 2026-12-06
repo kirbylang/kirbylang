@@ -1,0 +1,34 @@
+// A method that never finishes can implement a trait method that returns a number
+trait Source {
+    fun next(self): i64;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source for Counter {
+    fun next(self): i64 {
+        self.count = self.count + 1;
+        return self.count;
+    }
+}
+
+struct Exhausted {}
+
+impl Source for Exhausted {
+    fun next(self): never {
+        @panic("no more numbers");
+    }
+}
+
+fun take[T: Source](source: T): i64 {
+    return source.next();
+}
+
+fun main(): unit {
+    let counter = Counter { count: 0 };
+
+    @println(take(counter));
+    @println(take(counter));
+}

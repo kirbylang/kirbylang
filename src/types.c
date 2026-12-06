@@ -264,6 +264,28 @@ bool typeAccepts(const Type *expected, const Type *actual) {
   return typesEqual(expected, actual);
 }
 
+// A method fits the trait method it implements when the parameters are the
+// same and the return type is the same or `never`. A method that never
+// returns can't give a caller a value of the wrong type.
+bool typeMethodFitsTrait(const Type *required, const Type *method) {
+  if (typesEqual(required, method))
+    return true;
+
+  if (required == NULL || method == NULL || required->kind != TYPE_FN ||
+      method->kind != TYPE_FN ||
+      required->as.function.paramCount != method->as.function.paramCount ||
+      method->as.function.returnType->kind != TYPE_NEVER)
+    return false;
+
+  for (int i = 0; i < required->as.function.paramCount; i++) {
+    if (!typesEqual(required->as.function.paramTypes[i],
+                    method->as.function.paramTypes[i]))
+      return false;
+  }
+
+  return true;
+}
+
 Type *typeSelfPlaceholder(void) {
   if (selfPlaceholderSingleton == NULL)
     selfPlaceholderSingleton = allocType(TYPE_SELF);

@@ -35,6 +35,11 @@ because a second name for the same list could add a number to it. It is
 accepted where `[T]` is expected, with `T` a type parameter, and where `[never]`
 is expected.
 
+A method that returns `never` can implement a trait method that returns another
+type, because a call to it never gives back a value of the wrong type. The
+parameters have to match, and the reverse is an error: a trait method that
+returns `never` can't be implemented by a method that returns `i64`.
+
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
 
@@ -437,7 +442,8 @@ impl Display for string {
 
 `"abc".to_string()` is a plain call of the function `string.Display.to_string`.
 The impl must give every method the trait asks for, with the trait's signature,
-and a type implements a trait once. A trait with a supertrait needs an impl of
+except that a method may return `never` where the trait method returns another
+type. A type implements a trait once. A trait with a supertrait needs an impl of
 the supertrait too. A method of the type itself wins over a trait method of the
 same name. A static method of a trait is called on the type's name: `f64.default()` is `0`. Inside the impl, `Self.default()` does the same. A variable with the same name as the type wins over the type name.
 

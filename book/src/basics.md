@@ -162,6 +162,24 @@ A `never` expression fits wherever another type is expected, so the `else` branc
 
 This stops at the item type of a list. A `[never]` list can't be used where a `[i64]` list is expected, because the second name could add a number to it: `let numbers: [i64] = nothing;` is `Expected [i64], got [never].` A function with a type parameter, such as `fun count[T](items: [T])`, still takes a `[never]` list.
 
+A method that returns `never` can implement a trait method that returns another type, because a call to it never gives back a value:
+
+```kirby
+trait Source {
+    fun next(self): i64;
+}
+
+struct Exhausted {}
+
+impl Source for Exhausted {
+    fun next(self): never {
+        @panic("no more numbers");
+    }
+}
+```
+
+The parameters still have to match. The other way round is an error: a trait method that returns `never` can't be implemented by a method that returns `i64`.
+
 A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`
 
 A call to a function or method that returns `never` ends the path it is on, so no value is needed after it:

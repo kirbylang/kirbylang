@@ -190,6 +190,10 @@ Type *typeAnyInteger(void);
 // of `[]`, accepts and is accepted by anything.
 bool typeAccepts(const Type *expected, const Type *actual);
 
+// Whether a method with type `method` can implement the trait method with type
+// `required`.
+bool typeMethodFitsTrait(const Type *required, const Type *method);
+
 // Returns pointer to the `Self` placeholder type
 Type *typeSelfPlaceholder(void);
 
