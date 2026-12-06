@@ -20,6 +20,7 @@
 
 ## Next
 
+- The instructions that stop a program when a list or array has the wrong length for a pattern are now `OP_ASSERT_LENGTH` and `OP_ASSERT_MIN_LENGTH` (were `OP_CHECK_LENGTH` and `OP_CHECK_MIN_LENGTH`), so the listing shows which instructions stop and which only test
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`
   - A pattern can be a number (which may start with `-`), a string, `true` or `false`, which fit an equal value; a name, which holds the value inside its arm; or `_`, which fits anything. A plain number takes the number type of the matched value, so `200 => ...` matches a `u8`
   - Every arm must produce the same type, as the branches of an `if` must. An arm may instead end with `return`, `break` or `continue`

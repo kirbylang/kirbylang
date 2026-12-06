@@ -1834,7 +1834,7 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable) {
     if (pa->checkLength && !(pa->hasRest && pa->count == 0)) {
       currentLine = pattern->line;
       emitBytes(OP_GET_LOCAL, slot);
-      emitBytes(pa->hasRest ? OP_CHECK_MIN_LENGTH : OP_CHECK_LENGTH,
+      emitBytes(pa->hasRest ? OP_ASSERT_MIN_LENGTH : OP_ASSERT_LENGTH,
                 (uint8_t)pa->count);
     }
 

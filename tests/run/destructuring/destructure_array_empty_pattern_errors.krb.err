@@ -8,7 +8,7 @@
 0002    | OP_LIST             1
 0004    3 OP_GET_LOCAL        1
 0006    | OP_GET_LOCAL        2
-0008    | OP_CHECK_LENGTH     0
+0008    | OP_ASSERT_LENGTH    0
 0010    4 OP_NIL
 0011    | OP_RETURN
 Expected a list with 0 items, got a list with 1 item.
