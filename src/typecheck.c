@@ -2645,8 +2645,10 @@ static bool typchkIsGenericNonNative(Type *type) {
 // can't be judged.
 static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
                                   InternedName *unmetTrait) {
+  // A never argument meets every bound, because the call stops before the
+  // bound is used
   if (param == NULL || param->as.genericParam.boundCount == 0 || arg == NULL ||
-      !typeIsFullyKnown(arg))
+      arg->kind == TYPE_NEVER || !typeIsFullyKnown(arg))
     return false;
 
   for (int i = 0; i < param->as.genericParam.boundCount; i++) {

@@ -27,6 +27,7 @@
   - `never` can only be written as a return type or a type argument, such as `[never]`. A variable, parameter, struct field, tuple item or type alias with that type is `'never' can only be a return type or a type argument.`
   - A `never` value works as an operand, cast, index, `{}` placeholder in an interpolated string and `match` value: `1 + fail("x")` and `fail("x") as f64` compile. It has no fields, methods or items, so using one as if it had is an error.
   - A `never` value doesn't decide a type that a later value can: `pick(fail("x"), 7)` and `[fail("x"), 1]` are made of `i64`. An array, tuple or struct literal built from `never` fits anywhere, so `[[fail("x")], [1]]` compiles, and so does an `if` with `[fail("x")]` in one branch and `[1]` in the other.
+  - A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
   - A method that returns `never` can implement a trait method that returns another type. A `never` function fits a function type with the same parameters, such as in the branches of an `if`.
   - A `[never]` list or `Box[never]` can't be used as a `[i64]` or `Box[i64]`: `Expected [i64], got [never].` A type parameter takes it.
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`.

@@ -61,6 +61,9 @@ and `if (ready) { [fail("x")] } else { [1] }` is `[i64; 1]`. This is not the
 same as a `[never]` that exists, such as a parameter: that one can't be joined
 with `[i64]`, as above.
 
+A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))`
+compiles for `fun show[T: Display](value: T)`.
+
 A function that returns `never` fits where a function with the same parameters
 returns another type, in the branches of an `if` or `match` and as an item of
 an array.

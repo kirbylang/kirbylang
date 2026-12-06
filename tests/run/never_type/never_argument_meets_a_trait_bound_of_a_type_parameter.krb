@@ -1,0 +1,22 @@
+// A never argument meets any trait bound of a type parameter, because the call stops before the bound is used
+struct Point {
+    pub var x: i64;
+}
+
+impl Display for Point {
+    fun to_string(self): string = "point";
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun show[T: Display](value: T): string {
+    return value.to_string();
+}
+
+fun main(): unit {
+    @println("showing");
+    @println(show(fail("no value")));
+    @println("shown");
+}

@@ -186,6 +186,8 @@ A cast takes a `never` value, so `fail("x") as f64` is an `f64`. It can also be 
 
 A literal that can't be made, because a value in it is `never`, is `never` too, so it fits wherever another type is expected. `[[fail("x")], [1]]` is a list of `[i64; 1]` items, and `if (ready) { [fail("x")] } else { [1] }` is an `[i64; 1]`. Tuples such as `(1, fail("x"))`, generic struct literals such as `Box { item: fail("x") }` and generic calls such as `wrap(fail("x"))` work the same way. A `[never]` list that exists, such as a parameter, still can't be used as a `[i64]`.
 
+A `never` argument meets any trait bound of a type parameter, so `show(fail("x"))` compiles for `fun show[T: Display](value: T)`.
+
 A function that returns `never` fits where a function with the same parameters returns another type, such as in the two branches of an `if`.
 
 A `never` value doesn't decide a type that a later value can decide. With `fun pick[T](first: T, second: T): T`, `pick(fail("x"), 7)` is an `i64`, and `[fail("x"), 1]` is an array of `i64`. When every value is `never`, the type is `never`.
