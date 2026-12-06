@@ -69,6 +69,10 @@ typedef enum {
   OP_ASSERT_MIN_LENGTH, // 55; operand: length; like OP_ASSERT_LENGTH, but at
                         // least that many items is enough
   OP_NO_MATCH,          // 56; a runtime error: no arm of a match fits the value
+  OP_TEST_LENGTH, // 57; operand: length; a list or array becomes whether it has
+                  // exactly that many items
+  OP_TEST_MIN_LENGTH, // 58; operand: length; like OP_TEST_LENGTH, but at least
+                      // that many items is enough
   OP_COUNT,
 } OpCode;
 

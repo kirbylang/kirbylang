@@ -1,0 +1,53 @@
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   13 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   14 OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_TEST_LENGTH      1
+0006    | OP_JUMP_IF_FALSE    6 -> 33
+0009    | OP_POP
+0010    | OP_GET_LOCAL        2
+0012    | OP_GET_FIXED_INDEX    0
+0014    | OP_GET_GLOBAL       0 '@str_concat'
+0016    | OP_CONSTANT         1 'one score '
+0018    | OP_GET_GLOBAL       2 '@number_to_string'
+0020    | OP_GET_LOCAL        3
+0022    | OP_CALL             1
+0024    | OP_LIST             2
+0026    | OP_CALL             1
+0028    | OP_CLOSE_BLOCK_EXPR    1
+0030    | OP_JUMP            30 -> 38
+0033    | OP_POP
+0034    5 OP_CONSTANT         3 'some other number of scores'
+0036    | OP_CLOSE_BLOCK_EXPR    0
+0038    | OP_CLOSE_BLOCK_EXPR    1
+0040    | OP_RETURN
+== main ==
+0000   10 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_CONSTANT         2 '5'
+0006    | OP_LIST             1
+0008    | OP_CALL             1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013   11 OP_GET_GLOBAL       0 '@println'
+0015    | OP_GET_GLOBAL       1 'describe'
+0017    | OP_CONSTANT         2 '5'
+0019    | OP_CONSTANT         3 '6'
+0021    | OP_LIST             2
+0023    | OP_CALL             1
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   12 OP_GET_GLOBAL       0 '@println'
+0030    | OP_GET_GLOBAL       1 'describe'
+0032    | OP_LIST             0
+0034    | OP_CALL             1
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   13 OP_NIL
+0040    | OP_RETURN

@@ -1,0 +1,85 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   16 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   17 OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_TEST_LENGTH      0
+0006    | OP_JUMP_IF_FALSE    6 -> 17
+0009    | OP_POP
+0010    | OP_CONSTANT         0 'nothing to do'
+0012    | OP_CLOSE_BLOCK_EXPR    0
+0014    | OP_JUMP            14 -> 84
+0017    | OP_POP
+0018    5 OP_GET_LOCAL        2
+0020    | OP_TEST_LENGTH      1
+0022    | OP_JUMP_IF_FALSE   22 -> 45
+0025    | OP_POP
+0026    | OP_GET_LOCAL        2
+0028    | OP_GET_FIXED_INDEX    0
+0030    | OP_GET_GLOBAL       1 '@str_concat'
+0032    | OP_CONSTANT         2 'run '
+0034    | OP_GET_LOCAL        3
+0036    | OP_LIST             2
+0038    | OP_CALL             1
+0040    | OP_CLOSE_BLOCK_EXPR    1
+0042    | OP_JUMP            42 -> 84
+0045    | OP_POP
+0046    6 OP_GET_LOCAL        2
+0048    | OP_TEST_LENGTH      2
+0050    | OP_JUMP_IF_FALSE   50 -> 81
+0053    | OP_POP
+0054    | OP_GET_LOCAL        2
+0056    | OP_GET_FIXED_INDEX    0
+0058    | OP_GET_LOCAL        2
+0060    | OP_GET_FIXED_INDEX    1
+0062    | OP_GET_GLOBAL       1 '@str_concat'
+0064    | OP_CONSTANT         2 'run '
+0066    | OP_GET_LOCAL        3
+0068    | OP_CONSTANT         3 ' on '
+0070    | OP_GET_LOCAL        4
+0072    | OP_LIST             4
+0074    | OP_CALL             1
+0076    | OP_CLOSE_BLOCK_EXPR    2
+0078    | OP_JUMP            78 -> 84
+0081    | OP_POP
+0082    7 OP_CONSTANT         4 'too many words'
+0084    | OP_CLOSE_BLOCK_EXPR    1
+0086    | OP_RETURN
+== main ==
+0000   12 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_LIST             0
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   13 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'describe'
+0015    | OP_CONSTANT         2 'build'
+0017    | OP_LIST             1
+0019    | OP_CALL             1
+0021    | OP_CALL             1
+0023    | OP_POP
+0024   14 OP_GET_GLOBAL       0 '@println'
+0026    | OP_GET_GLOBAL       1 'describe'
+0028    | OP_CONSTANT         3 'deploy'
+0030    | OP_CONSTANT         4 'staging'
+0032    | OP_LIST             2
+0034    | OP_CALL             1
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   15 OP_GET_GLOBAL       0 '@println'
+0041    | OP_GET_GLOBAL       1 'describe'
+0043    | OP_CONSTANT         3 'deploy'
+0045    | OP_CONSTANT         4 'staging'
+0047    | OP_CONSTANT         5 'now'
+0049    | OP_LIST             3
+0051    | OP_CALL             1
+0053    | OP_CALL             1
+0055    | OP_POP
+0056   16 OP_NIL
+0057    | OP_RETURN

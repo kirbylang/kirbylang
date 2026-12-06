@@ -70,6 +70,8 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_GET_FIXED_INDEX] = {true, 1, 0, -1, 0},
     [OP_ASSERT_MIN_LENGTH] = {true, 1, -1, -1, 0},
     [OP_NO_MATCH] = {true, 0, 0, -1, 0},
+    [OP_TEST_LENGTH] = {true, 1, 0, -1, 0},
+    [OP_TEST_MIN_LENGTH] = {true, 1, 0, -1, 0},
 };
 
 const OpInfo *opInfo(OpCode op) {

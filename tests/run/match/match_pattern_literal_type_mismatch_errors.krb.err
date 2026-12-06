@@ -1,2 +1,2 @@
-[line 4] Error: Expected string, got i64.
-[line 5] Error: Expected i64, got string.
+[line 4] Error: This pattern is a number, but the value it is matched against is a string.
+[line 5] Error: This pattern is a string, but the value it is matched against is an i64.

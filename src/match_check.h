@@ -35,6 +35,9 @@ typedef enum {
   MATCH_VALUE_INTEGER,
   MATCH_VALUE_FLOAT,
   MATCH_VALUE_STRING,
+  // A value that equals only itself, for a pattern that names a value the
+  // check can't compare, such as a list of a certain length
+  MATCH_VALUE_IDENTITY,
 } MatchValueKind;
 
 // A literal of a type with too many values to list
@@ -48,6 +51,7 @@ typedef struct {
       const char *chars;
       int length;
     } string;
+    const void *identity;
   } as;
 } MatchValue;
 

@@ -33,6 +33,13 @@ static MatchPattern string(const char *chars) {
   return p;
 }
 
+static MatchPattern identity(const void *which) {
+  MatchPattern p = {.kind = MATCH_PATTERN_VALUE};
+  p.value.kind = MATCH_VALUE_IDENTITY;
+  p.value.as.identity = which;
+  return p;
+}
+
 static MatchWitness *missingOf(const MatchShape *shape,
                                const MatchPattern *const *patterns, int count) {
   return matchFindMissing(shape, patterns, count);
@@ -225,6 +232,36 @@ static void test_a_pair_is_useless_when_earlier_pairs_cover_it_together(void) {
   assert(matchArmIsUseless(&pairShape, arms, 2) == true);
 }
 
+static void test_identity_values_are_never_the_same_as_each_other(void) {
+  int first, second;
+  MatchPattern a = identity(&first);
+  MatchPattern b = identity(&second);
+  const MatchPattern *arms[] = {&a, &b};
+
+  assert(matchArmIsUseless(&openShape, arms, 0) == false);
+  assert(matchArmIsUseless(&openShape, arms, 1) == false);
+}
+
+static void test_identity_values_need_a_wildcard(void) {
+  int first;
+  MatchPattern a = identity(&first);
+  const MatchPattern *arms[] = {&a};
+  MatchWitness *witness = missingOf(&openShape, arms, 1);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_ANY);
+
+  matchWitnessFree(witness);
+}
+
+static void test_an_identity_value_after_a_wildcard_is_useless(void) {
+  int first;
+  MatchPattern a = identity(&first);
+  const MatchPattern *arms[] = {&wildcard, &a};
+
+  assert(matchArmIsUseless(&openShape, arms, 1) == true);
+}
+
 int main(void) {
   test_bool_with_only_true_misses_false();
   test_bool_with_only_false_misses_true();
@@ -244,6 +281,9 @@ int main(void) {
   test_a_pair_of_wildcards_covers_every_pair();
   test_a_pair_inside_an_earlier_pair_is_useless();
   test_a_pair_is_useless_when_earlier_pairs_cover_it_together();
+  test_identity_values_are_never_the_same_as_each_other();
+  test_identity_values_need_a_wildcard();
+  test_an_identity_value_after_a_wildcard_is_useless();
 
   printf("All match check tests passed\n");
   return 0;

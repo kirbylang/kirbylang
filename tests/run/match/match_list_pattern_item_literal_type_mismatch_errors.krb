@@ -1,0 +1,10 @@
+// A literal inside a list pattern must have the type of the list's items
+fun main(): unit {
+    let words = ["add", "milk"];
+
+    let label = match (words) {
+        [1, item] => item,
+        [true, item] => item,
+        _ => "unknown",
+    };
+}

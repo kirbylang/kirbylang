@@ -1,0 +1,12 @@
+// A pattern that ends with '..' fits a fixed-size array, and the items left out are not named
+fun describe(lap: [i64; 4]): string {
+    return match (lap) {
+        [61, ..] => "started slow",
+        [first, second, ..] => $"{first} then {second}",
+    };
+}
+
+fun main(): unit {
+    @println(describe([61, 59, 58, 60]));
+    @println(describe([58, 59, 61, 60]));
+}

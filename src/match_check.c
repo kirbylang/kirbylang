@@ -53,6 +53,8 @@ static bool valuesEqual(const MatchValue *a, const MatchValue *b) {
     return a->as.string.length == b->as.string.length &&
            memcmp(a->as.string.chars, b->as.string.chars,
                   (size_t)a->as.string.length) == 0;
+  case MATCH_VALUE_IDENTITY:
+    return a->as.identity == b->as.identity;
   }
 
   return false;

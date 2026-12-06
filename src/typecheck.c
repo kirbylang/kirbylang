@@ -4737,56 +4737,45 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   return thenType;
 }
 
-// The first list or array pattern in `pattern`, or NULL when it has none
-static AstNode *typchkFindArrayPattern(AstNode *pattern) {
-  switch (pattern->kind) {
-  case NODE_PATTERN_ARRAY:
-    return pattern;
-  case NODE_PATTERN_STRUCT:
-    for (int i = 0; i < pattern->as.patternStruct.fieldCount; i++) {
-      AstNode *found =
-          typchkFindArrayPattern(pattern->as.patternStruct.fields[i].pattern);
+static const char *typchkWithArticle(const char *name) {
+  bool anArticle = strchr("aeio", name[0]) != NULL ||
+                   ((name[0] == 'f') && name[1] >= '0' && name[1] <= '9');
 
-      if (found != NULL)
-        return found;
-    }
-    return NULL;
-  case NODE_PATTERN_TUPLE:
-    for (int i = 0; i < pattern->as.patternTuple.count; i++) {
-      AstNode *found =
-          typchkFindArrayPattern(pattern->as.patternTuple.items[i]);
-
-      if (found != NULL)
-        return found;
-    }
-    return NULL;
-  default:
-    return NULL;
-  }
+  return typchkFormat("%s %s", anArticle ? "an" : "a", name);
 }
 
-// Declares the names of an arm's pattern, and checks a literal pattern against
-// the type of the matched value. `type` is NULL when it isn't known.
-static void typchkCheckMatchPattern(TypeEnv *env, AstNode *pattern,
-                                    Type *type) {
-  switch (pattern->kind) {
-  case NODE_PATTERN_LITERAL:
-    if (type != NULL)
-      typchkCheck(env, pattern->as.patternLiteral.value, type);
-    break;
-  default: {
-    AstNode *array = typchkFindArrayPattern(pattern);
+// Checks a literal in an arm's pattern against the type of the part it fits. A
+// literal of another kind of value says so by what the pattern is.
+static void typchkCheckLiteralPattern(TypeEnv *env, AstNode *pattern,
+                                      Type *type) {
+  AstNode *value = pattern->as.patternLiteral.value;
 
-    if (array != NULL) {
-      typchkErrorAtNode(array, "A list or array pattern can't be used in a "
-                               "match so far.");
-      typchkDeclarePatternUnknown(env, pattern);
-    } else {
-      typchkCheckPattern(env, pattern, type);
-    }
-    break;
+  if (type == NULL)
+    return;
+
+  AstNode *literal =
+      value->kind == NODE_UNARY ? value->as.unary.operand : value;
+  const char *kind = NULL;
+
+  if (literal->kind == NODE_LITERAL) {
+    LiteralKind literalKind = literal->as.literal.kind;
+
+    if (literalKind == LITERAL_BOOL && type->kind != TYPE_BOOL)
+      kind = "bool";
+    else if (literalKind == LITERAL_STRING && type->kind != TYPE_STRING)
+      kind = "string";
+    else if (literalKind == LITERAL_NUMBER && !typeIsNumber(type))
+      kind = "number";
   }
+
+  if (kind == NULL) {
+    typchkCheck(env, value, type);
+    return;
   }
+
+  typchkErrorAtNodeFmt(
+      pattern, "This pattern is %s, but the value it is matched against is %s.",
+      typchkWithArticle(kind), typchkWithArticle(typeToStringUnbound(type)));
 }
 
 // The pattern for an arm that takes one literal value. Returns false when the
@@ -4884,6 +4873,17 @@ static Token typchkNameToken(InternedName name) {
   return token;
 }
 
+// Arrays with more items than this are not checked item by item
+#define TYPCHK_MATCH_ARRAY_ITEMS_MAX 32
+
+// An array of known length is checked item by item, as a tuple is. A list, or
+// an array whose length is only known when the program runs, has too many
+// lengths to list.
+static bool typchkArrayIsProduct(const Type *type) {
+  return type->kind == TYPE_ARRAY && type->as.array.lengthParam == NULL &&
+         type->as.array.length <= TYPCHK_MATCH_ARRAY_ITEMS_MAX;
+}
+
 // The shape of a value of this type for the check, or NULL when it can't be
 // described
 static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
@@ -4899,6 +4899,13 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   if (type->kind == TYPE_TUPLE) {
     count = type->as.tuple.count;
     partTypes = type->as.tuple.itemTypes;
+  } else if (typchkArrayIsProduct(type)) {
+    count = type->as.array.length;
+    partTypes =
+        (Type **)typchkScratchAlloc(scratch, (size_t)count, sizeof(Type *));
+
+    for (int i = 0; i < count; i++)
+      partTypes[i] = type->as.array.elementType;
   } else if (type->kind == TYPE_STRUCT && !typeIsEnum(type)) {
     Type *declaration = typeStructDeclaration(type);
 
@@ -4971,6 +4978,50 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
 
     out->kind = MATCH_PATTERN_PRODUCT;
     out->fieldCount = pt->count;
+    out->fields = pointers;
+    return true;
+  }
+  case NODE_PATTERN_ARRAY: {
+    PatternArrayNode *pa = &pattern->as.patternArray;
+
+    if (type->kind != TYPE_LIST && type->kind != TYPE_ARRAY)
+      return false;
+
+    // `[..]` fits every list and array
+    if (pa->hasRest && pa->count == 0) {
+      out->kind = MATCH_PATTERN_WILDCARD;
+      return true;
+    }
+
+    if (!typchkArrayIsProduct(type)) {
+      out->kind = MATCH_PATTERN_VALUE;
+      out->value.kind = MATCH_VALUE_IDENTITY;
+      out->value.as.identity = pattern;
+      return true;
+    }
+
+    int count = type->as.array.length;
+
+    if (pa->count > count)
+      return false;
+
+    MatchPattern *parts = (MatchPattern *)typchkScratchAlloc(
+        scratch, (size_t)count, sizeof(MatchPattern));
+    const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+        scratch, (size_t)count, sizeof(const MatchPattern *));
+
+    for (int i = 0; i < count; i++) {
+      pointers[i] = &parts[i];
+      parts[i].kind = MATCH_PATTERN_WILDCARD;
+
+      if (i < pa->count &&
+          !typchkBuildMatchPattern(pa->items[i], type->as.array.elementType,
+                                   scratch, &parts[i]))
+        return false;
+    }
+
+    out->kind = MATCH_PATTERN_PRODUCT;
+    out->fieldCount = count;
     out->fields = pointers;
     return true;
   }
@@ -5055,6 +5106,17 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
     }
 
     sb_append(sb, witness->fieldCount == 1 ? ",)" : ")");
+  } else if (type->kind == TYPE_ARRAY) {
+    sb_append(sb, "[");
+
+    for (int i = 0; i < witness->fieldCount; i++) {
+      if (i > 0)
+        sb_append(sb, ", ");
+
+      typchkWriteWitness(sb, type->as.array.elementType, witness->fields[i]);
+    }
+
+    sb_append(sb, "]");
   } else {
     Type *declaration = typeStructDeclaration(type);
 
@@ -5150,7 +5212,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
 
     typchkTypeEnvBeginScope(env);
     hadError = false;
-    typchkCheckMatchPattern(env, m->arms[i].pattern, valueType);
+    typchkCheckPattern(env, m->arms[i].pattern, valueType);
     patternOk[i] = !hadError;
     hadError = hadErrorBefore || hadError;
 
@@ -5887,8 +5949,7 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
     // Takes any type and declares nothing
     break;
   case NODE_PATTERN_LITERAL:
-    if (type != NULL)
-      typchkCheck(env, pattern->as.patternLiteral.value, type);
+    typchkCheckLiteralPattern(env, pattern, type);
     break;
   default:
     break;

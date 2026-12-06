@@ -1,0 +1,11 @@
+// A fixed-size array pattern match names the combination that no arm covers
+fun describe(doors: [bool; 2]): string {
+    return match (doors) {
+        [true, _] => "front door open",
+        [false, true] => "only back door open",
+    };
+}
+
+fun main(): unit {
+    @println(describe([true, false]));
+}

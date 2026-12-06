@@ -1,0 +1,18 @@
+// Literals inside a list pattern must equal their items for the arm to fit
+fun run(words: [string]): string {
+    return match (words) {
+        ["add", item] => $"adding {item}",
+        ["remove", item] => $"removing {item}",
+        ["list"] => "listing everything",
+        _ => "unknown command",
+    };
+}
+
+fun main(): unit {
+    @println(run(["add", "milk"]));
+    @println(run(["remove", "eggs"]));
+    @println(run(["list"]));
+    @println(run(["list", "all"]));
+    @println(run(["add"]));
+    @println(run(["clear", "milk"]));
+}

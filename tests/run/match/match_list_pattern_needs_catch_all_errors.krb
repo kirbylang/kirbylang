@@ -1,0 +1,11 @@
+// A list has too many lengths to list, so a match on it needs a name or '_' arm
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing",
+        [first, ..] => first,
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+}

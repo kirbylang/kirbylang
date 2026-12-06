@@ -1,0 +1,18 @@
+// A list pattern can be a part of a tuple pattern
+fun describe(pieces: [string], fragile: bool): string {
+    return match ((pieces, fragile)) {
+        ([], _) => "empty crate",
+        ([item], true) => $"handle {item} with care",
+        ([item], false) => $"carry {item}",
+        (_, true) => "handle the crate with care",
+        (_, false) => "carry the crate",
+    };
+}
+
+fun main(): unit {
+    @println(describe([], false));
+    @println(describe(["vase"], true));
+    @println(describe(["books"], false));
+    @println(describe(["vase", "lamp"], true));
+    @println(describe(["books", "shoes"], false));
+}

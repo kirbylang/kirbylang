@@ -1,0 +1,12 @@
+// An arm after a pattern that fits every list can never run
+fun describe(words: [string]): string {
+    return match (words) {
+        [..] => "some words",
+        [first] => first,
+        _ => "none",
+    };
+}
+
+fun main(): unit {
+    @println(describe([]));
+}

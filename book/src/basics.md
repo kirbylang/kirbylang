@@ -891,11 +891,13 @@ These patterns work so far:
   number takes the number type of the matched value, so `200` can match a `u8`
 - A name fits any value and holds it inside its arm
 - `_` fits any value and holds nothing
-- A tuple pattern or a struct pattern takes the value apart, as in a `let`.
-  Its names can only be used in its own arm. A list or array pattern is not
-  supported in an arm yet
-- A part of a tuple or struct pattern can be a literal. The pattern fits when
-  every literal equals its part of the value
+- A tuple pattern, a struct pattern or a list or array pattern takes the value
+  apart, as in a `let`. Its names can only be used in its own arm
+- A part of one of these patterns can be a literal. The pattern fits when every
+  literal equals its part of the value
+- A list pattern fits a list with exactly that many items, or at least that many
+  when it ends with `..`. A list of another length doesn't fit, and the next arm
+  is tried. `[..]` fits every list and array
 
 ```krb
 struct Parcel {
@@ -948,7 +950,24 @@ out is an error that says what is missing, such as `This match doesn't cover
 every i64 value. Add a '_' arm.` This holds for a `match` used as a statement
 too.
 
-The check looks at every part of a tuple or struct pattern. A pair of bools is
+```krb
+fun describe(words: [string]): string {
+    return match (words) {
+        [] => "nothing to do",
+        ["add", item] => $"adding {item}",
+        [command, ..] => $"unknown command {command}",
+        _ => "unreachable",
+    };
+}
+```
+
+A list has too many lengths to list, so a `match` on a list needs a name, `_`
+or `[..]` arm, like numbers do. An array has a fixed length that is part of
+its type, so it is checked item by item like a tuple, and an array pattern with
+the wrong number of items is an error, such as `Expected an array with 2 items,
+got [i64; 3].` An array of more than 32 items is checked like a list.
+
+The check looks at every part of a tuple, struct or array pattern. A pair of bools is
 covered by `(true, true)`, `(true, false)` and `(false, _)`, and leaving one
 out is an error that names it, such as `This match doesn't cover (false,
 false). Add an arm for it or a '_' arm.` A part that no arm names is written
