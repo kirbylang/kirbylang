@@ -160,6 +160,8 @@ fun main(): unit {
 
 A `never` expression fits wherever another type is expected, so the `else` branch above doesn't stop `label` from being a `string`. A `match` arm that is `never` works the same way.
 
+This stops at the item type of a list. A `[never]` list can't be used where a `[i64]` list is expected, because the second name could add a number to it: `let numbers: [i64] = nothing;` is `Expected [i64], got [never].` A function with a type parameter, such as `fun count[T](items: [T])`, still takes a `[never]` list.
+
 A function that returns `never` can't use `return`, and every path through it has to end by calling a function that returns `never`, such as `@panic`, or it is an error: `'fail' returns never, so every path has to stop the program.`
 
 A call to a function or method that returns `never` ends the path it is on, so no value is needed after it:

@@ -183,6 +183,17 @@ static bool lengthAccepts(const Type *expected, const Type *actual) {
   return lengthsEqual(expected, actual);
 }
 
+// A `never` item is refused where the expected item is another type, because
+// a second name for the same list or struct could add a value of that type.
+// A type parameter still accepts it.
+static bool itemTypeAccepts(const Type *expected, const Type *actual) {
+  if (expected != NULL && actual != NULL && actual->kind == TYPE_NEVER &&
+      expected->kind != TYPE_NEVER && expected->kind != TYPE_GENERIC_PARAM)
+    return false;
+
+  return typeAccepts(expected, actual);
+}
+
 bool typeAccepts(const Type *expected, const Type *actual) {
   if (expected == NULL || actual == NULL)
     return true;
@@ -200,13 +211,13 @@ bool typeAccepts(const Type *expected, const Type *actual) {
            !numberKindInfo(actual->as.number.kind)->isFloat;
 
   if (expected->kind == TYPE_LIST && actual->kind == TYPE_LIST)
-    return typeAccepts(expected->as.list.elementType,
-                       actual->as.list.elementType);
+    return itemTypeAccepts(expected->as.list.elementType,
+                           actual->as.list.elementType);
 
   if (expected->kind == TYPE_ARRAY && actual->kind == TYPE_ARRAY)
     return lengthAccepts(expected, actual) &&
-           typeAccepts(expected->as.array.elementType,
-                       actual->as.array.elementType);
+           itemTypeAccepts(expected->as.array.elementType,
+                           actual->as.array.elementType);
 
   if (expected->kind == TYPE_TUPLE && actual->kind == TYPE_TUPLE) {
     if (expected->as.tuple.count != actual->as.tuple.count)
@@ -243,8 +254,8 @@ bool typeAccepts(const Type *expected, const Type *actual) {
       return false;
 
     for (int i = 0; i < expected->as.struct_.typeArgCount; i++) {
-      if (!typeAccepts(expected->as.struct_.typeArgs[i],
-                       actual->as.struct_.typeArgs[i]))
+      if (!itemTypeAccepts(expected->as.struct_.typeArgs[i],
+                           actual->as.struct_.typeArgs[i]))
         return false;
     }
     return true;

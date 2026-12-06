@@ -29,6 +29,12 @@ others. A function that returns `never` can't use
 returns `never`, such as `@panic`. A call to such a function ends the path it is
 on, and an `if` or `match` whose every branch ends a path is `never` too.
 
+The rule that a `never` expression fits anywhere does not reach inside a list, an
+array or a generic struct. A `[never]` is not accepted where `[i64]` is expected,
+because a second name for the same list could add a number to it. It is
+accepted where `[T]` is expected, with `T` a type parameter, and where `[never]`
+is expected.
+
 `expr as Type` converts a number to another number type. A value that doesn't fit
 an integer type is an error when the program runs.
 

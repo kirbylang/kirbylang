@@ -1,0 +1,2 @@
+[line 7] Error: Expected Box[i64], got Box[never]. 'widen' returns Box[i64].
+[line 11] Error: Expected Box[never], got Box[i64]. 'narrow' returns Box[never].
