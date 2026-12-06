@@ -1,0 +1,20 @@
+// A float that isn't a number equals no literal, so it takes the '_' arm
+fun describeReading(reading: f64): string {
+    return match (reading) {
+        0 => "zero",
+        _ => "other",
+    };
+}
+
+fun main(): unit {
+    var overflowing = 10.0;
+
+    for (var doublings = 0; doublings < 400; doublings = doublings + 1) {
+        overflowing = overflowing * 10.0;
+    }
+
+    let notANumber = overflowing - overflowing;
+
+    @println(notANumber == notANumber);
+    @println(describeReading(notANumber));
+}

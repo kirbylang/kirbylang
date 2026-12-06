@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "definite_assignment.h"
+#include "match_check.h"
 #include "native_signatures.h"
 #include "resolved_impl_targets.h"
 #include "typecheck.h"
@@ -4755,6 +4756,131 @@ static void typchkCheckMatchPattern(TypeEnv *env, AstNode *pattern,
   }
 }
 
+// The pattern for an arm that takes one literal value. Returns false when the
+// literal doesn't have the type of the matched value, which is already
+// reported.
+static bool typchkMatchLiteralPattern(AstNode *pattern, Type *valueType,
+                                      MatchPattern *out) {
+  AstNode *value = pattern->as.patternLiteral.value;
+  bool negated = false;
+
+  if (value->kind == NODE_UNARY) {
+    negated = true;
+    value = value->as.unary.operand;
+  }
+
+  if (value->kind != NODE_LITERAL)
+    return false;
+
+  LiteralNode *literal = &value->as.literal;
+
+  switch (literal->kind) {
+  case LITERAL_BOOL:
+    if (valueType->kind != TYPE_BOOL)
+      return false;
+
+    out->kind = MATCH_PATTERN_BOOL;
+    out->boolean = literal->as.boolean;
+    return true;
+  case LITERAL_STRING:
+    if (valueType->kind != TYPE_STRING)
+      return false;
+
+    out->kind = MATCH_PATTERN_VALUE;
+    out->value.kind = MATCH_VALUE_STRING;
+    out->value.as.string.chars = literal->as.string.chars;
+    out->value.as.string.length = literal->as.string.length;
+    return true;
+  case LITERAL_NUMBER: {
+    if (!typeIsNumber(valueType) || literal->as.number.literalIsPlainInteger ||
+        literal->as.number.kind != valueType->as.number.kind)
+      return false;
+
+    out->kind = MATCH_PATTERN_VALUE;
+
+    if (numberKindInfo(literal->as.number.kind)->isFloat) {
+      out->value.kind = MATCH_VALUE_FLOAT;
+      out->value.as.floating =
+          negated ? -literal->as.number.as.f64 : literal->as.number.as.f64;
+    } else {
+      out->value.kind = MATCH_VALUE_INTEGER;
+      out->value.as.integer =
+          negated ? 0 - literal->as.number.as.u64 : literal->as.number.as.u64;
+    }
+
+    return true;
+  }
+  default:
+    return false;
+  }
+}
+
+// Reports the arms that can never run and a value that no arm takes. Nothing
+// is checked when a pattern is unsupported or has the wrong type, since that
+// is reported on its own.
+static void typchkCheckMatchCoverage(AstNode *node, Type *valueType) {
+  MatchNode *m = &node->as.match_;
+
+  if (valueType == NULL)
+    return;
+
+  MatchPattern *patterns =
+      (MatchPattern *)calloc((size_t)m->armCount, sizeof(MatchPattern));
+  const MatchPattern **pointers = (const MatchPattern **)calloc(
+      (size_t)m->armCount, sizeof(const MatchPattern *));
+  bool supported = true;
+
+  for (int i = 0; i < m->armCount && supported; i++) {
+    AstNode *pattern = m->arms[i].pattern;
+    pointers[i] = &patterns[i];
+
+    switch (pattern->kind) {
+    case NODE_PATTERN_NAME:
+    case NODE_PATTERN_WILDCARD:
+      patterns[i].kind = MATCH_PATTERN_WILDCARD;
+      break;
+    case NODE_PATTERN_LITERAL:
+      supported = typchkMatchLiteralPattern(pattern, valueType, &patterns[i]);
+      break;
+    default:
+      supported = false;
+      break;
+    }
+  }
+
+  if (supported) {
+    MatchShape shape = {.kind = valueType->kind == TYPE_BOOL
+                                    ? MATCH_SHAPE_BOOL
+                                    : MATCH_SHAPE_OPEN};
+
+    for (int i = 0; i < m->armCount; i++) {
+      if (matchArmIsUseless(&shape, pointers, i))
+        typchkErrorAtNode(m->arms[i].pattern,
+                          "This arm can never run, because earlier arms "
+                          "already cover every value it fits.");
+    }
+
+    MatchWitness *witness = matchFindMissing(&shape, pointers, m->armCount);
+
+    if (witness != NULL && witness->kind == MATCH_WITNESS_BOOL) {
+      typchkErrorAtNodeFmt(node,
+                           "This match doesn't cover %s. Add an arm for it "
+                           "or a '_' arm.",
+                           witness->boolean ? "true" : "false");
+    } else if (witness != NULL) {
+      typchkErrorAtNodeFmt(node,
+                           "This match doesn't cover every %s value. Add a "
+                           "'_' arm.",
+                           typeToStringUnbound(valueType));
+    }
+
+    matchWitnessFree(witness);
+  }
+
+  free(pointers);
+  free(patterns);
+}
+
 // Infer the type of a match. Each arm sees the names of its own pattern. Arms
 // that leave the function or loop don't affect the type.
 static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
@@ -4786,6 +4912,8 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
 
     typchkTypeEnvEndScope(env);
   }
+
+  typchkCheckMatchCoverage(node, valueType);
 
   Type *result = known ? (anchor >= 0 ? armTypes[anchor] : typeUnit()) : NULL;
 

@@ -1,0 +1,250 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "../src/match_check.h"
+
+static const MatchShape boolShape = {.kind = MATCH_SHAPE_BOOL};
+static const MatchShape openShape = {.kind = MATCH_SHAPE_OPEN};
+
+static const MatchPattern wildcard = {.kind = MATCH_PATTERN_WILDCARD};
+static const MatchPattern yes = {.kind = MATCH_PATTERN_BOOL, .boolean = true};
+static const MatchPattern no = {.kind = MATCH_PATTERN_BOOL, .boolean = false};
+
+static MatchPattern integer(uint64_t bits) {
+  MatchPattern p = {.kind = MATCH_PATTERN_VALUE};
+  p.value.kind = MATCH_VALUE_INTEGER;
+  p.value.as.integer = bits;
+  return p;
+}
+
+static MatchPattern floating(double number) {
+  MatchPattern p = {.kind = MATCH_PATTERN_VALUE};
+  p.value.kind = MATCH_VALUE_FLOAT;
+  p.value.as.floating = number;
+  return p;
+}
+
+static MatchPattern string(const char *chars) {
+  MatchPattern p = {.kind = MATCH_PATTERN_VALUE};
+  p.value.kind = MATCH_VALUE_STRING;
+  p.value.as.string.chars = chars;
+  p.value.as.string.length = (int)strlen(chars);
+  return p;
+}
+
+static MatchWitness *missingOf(const MatchShape *shape,
+                               const MatchPattern *const *patterns, int count) {
+  return matchFindMissing(shape, patterns, count);
+}
+
+static void test_bool_with_only_true_misses_false(void) {
+  const MatchPattern *arms[] = {&yes};
+  MatchWitness *witness = missingOf(&boolShape, arms, 1);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_BOOL);
+  assert(witness->boolean == false);
+
+  matchWitnessFree(witness);
+}
+
+static void test_bool_with_only_false_misses_true(void) {
+  const MatchPattern *arms[] = {&no};
+  MatchWitness *witness = missingOf(&boolShape, arms, 1);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_BOOL);
+  assert(witness->boolean == true);
+
+  matchWitnessFree(witness);
+}
+
+static void test_bool_with_true_and_false_misses_nothing(void) {
+  const MatchPattern *arms[] = {&yes, &no};
+
+  assert(missingOf(&boolShape, arms, 2) == NULL);
+}
+
+static void test_bool_with_a_wildcard_misses_nothing(void) {
+  const MatchPattern *arms[] = {&yes, &wildcard};
+
+  assert(missingOf(&boolShape, arms, 2) == NULL);
+}
+
+static void test_a_wildcard_after_true_and_false_is_useless(void) {
+  const MatchPattern *arms[] = {&yes, &no, &wildcard};
+
+  assert(matchArmIsUseless(&boolShape, arms, 0) == false);
+  assert(matchArmIsUseless(&boolShape, arms, 1) == false);
+  assert(matchArmIsUseless(&boolShape, arms, 2) == true);
+}
+
+static void test_a_wildcard_before_anything_makes_the_rest_useless(void) {
+  const MatchPattern *arms[] = {&wildcard, &yes};
+
+  assert(matchArmIsUseless(&boolShape, arms, 1) == true);
+}
+
+static void test_numbers_need_a_wildcard(void) {
+  MatchPattern one = integer(1);
+  MatchPattern two = integer(2);
+  const MatchPattern *arms[] = {&one, &two};
+  MatchWitness *witness = missingOf(&openShape, arms, 2);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_ANY);
+
+  matchWitnessFree(witness);
+}
+
+static void test_numbers_with_a_wildcard_miss_nothing(void) {
+  MatchPattern one = integer(1);
+  const MatchPattern *arms[] = {&one, &wildcard};
+
+  assert(missingOf(&openShape, arms, 2) == NULL);
+}
+
+static void test_a_repeated_number_is_useless(void) {
+  MatchPattern one = integer(1);
+  MatchPattern two = integer(2);
+  MatchPattern oneAgain = integer(1);
+  const MatchPattern *arms[] = {&one, &two, &oneAgain};
+
+  assert(matchArmIsUseless(&openShape, arms, 1) == false);
+  assert(matchArmIsUseless(&openShape, arms, 2) == true);
+}
+
+static void test_a_number_after_a_wildcard_is_useless(void) {
+  MatchPattern one = integer(1);
+  const MatchPattern *arms[] = {&wildcard, &one};
+
+  assert(matchArmIsUseless(&openShape, arms, 1) == true);
+}
+
+static void test_a_wildcard_after_numbers_is_not_useless(void) {
+  MatchPattern one = integer(1);
+  const MatchPattern *arms[] = {&one, &wildcard};
+
+  assert(matchArmIsUseless(&openShape, arms, 1) == false);
+}
+
+static void test_floats_are_the_same_value_when_they_are_equal(void) {
+  MatchPattern zero = floating(0.0);
+  MatchPattern negativeZero = floating(-0.0);
+  MatchPattern half = floating(0.5);
+  MatchPattern halfAgain = floating(0.50);
+  const MatchPattern *arms[] = {&zero, &negativeZero, &half, &halfAgain};
+
+  assert(matchArmIsUseless(&openShape, arms, 1) == true);
+  assert(matchArmIsUseless(&openShape, arms, 2) == false);
+  assert(matchArmIsUseless(&openShape, arms, 3) == true);
+}
+
+static void test_strings_are_the_same_value_when_the_text_is_equal(void) {
+  MatchPattern stop = string("stop");
+  MatchPattern stopAgain = string("stop");
+  MatchPattern stopped = string("stopped");
+  MatchPattern sto = string("sto");
+  const MatchPattern *arms[] = {&stop, &stopAgain, &stopped, &sto};
+
+  assert(matchArmIsUseless(&openShape, arms, 1) == true);
+  assert(matchArmIsUseless(&openShape, arms, 2) == false);
+  assert(matchArmIsUseless(&openShape, arms, 3) == false);
+}
+
+// A value of two bools, such as a tuple
+static const MatchShape *const pairFields[] = {&boolShape, &boolShape};
+static const MatchShape pairShape = {
+    .kind = MATCH_SHAPE_PRODUCT, .fieldCount = 2, .fields = pairFields};
+
+static MatchPattern pair(const MatchPattern *first,
+                         const MatchPattern *second) {
+  static const MatchPattern *fieldStore[16][2];
+  static int next = 0;
+
+  fieldStore[next][0] = first;
+  fieldStore[next][1] = second;
+
+  MatchPattern p = {.kind = MATCH_PATTERN_PRODUCT,
+                    .fieldCount = 2,
+                    .fields = fieldStore[next]};
+  next++;
+  return p;
+}
+
+static void test_a_pair_names_what_is_missing_in_each_part(void) {
+  MatchPattern yesAny = pair(&yes, &wildcard);
+  MatchPattern anyYes = pair(&wildcard, &yes);
+  const MatchPattern *arms[] = {&yesAny, &anyYes};
+  MatchWitness *witness = missingOf(&pairShape, arms, 2);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_PRODUCT);
+  assert(witness->fieldCount == 2);
+  assert(witness->fields[0]->kind == MATCH_WITNESS_BOOL);
+  assert(witness->fields[0]->boolean == false);
+  assert(witness->fields[1]->kind == MATCH_WITNESS_BOOL);
+  assert(witness->fields[1]->boolean == false);
+
+  matchWitnessFree(witness);
+}
+
+static void test_a_pair_is_covered_when_every_combination_is_named(void) {
+  MatchPattern yesYes = pair(&yes, &yes);
+  MatchPattern yesNo = pair(&yes, &no);
+  MatchPattern noAny = pair(&no, &wildcard);
+  const MatchPattern *arms[] = {&yesYes, &yesNo, &noAny};
+
+  assert(missingOf(&pairShape, arms, 3) == NULL);
+}
+
+static void test_a_pair_of_wildcards_covers_every_pair(void) {
+  MatchPattern anyAny = pair(&wildcard, &wildcard);
+  const MatchPattern *arms[] = {&anyAny};
+
+  assert(missingOf(&pairShape, arms, 1) == NULL);
+}
+
+static void test_a_pair_inside_an_earlier_pair_is_useless(void) {
+  MatchPattern yesAny = pair(&yes, &wildcard);
+  MatchPattern yesNo = pair(&yes, &no);
+  MatchPattern noNo = pair(&no, &no);
+  const MatchPattern *arms[] = {&yesAny, &yesNo, &noNo};
+
+  assert(matchArmIsUseless(&pairShape, arms, 1) == true);
+  assert(matchArmIsUseless(&pairShape, arms, 2) == false);
+}
+
+static void test_a_pair_is_useless_when_earlier_pairs_cover_it_together(void) {
+  MatchPattern yesAny = pair(&yes, &wildcard);
+  MatchPattern noAny = pair(&no, &wildcard);
+  MatchPattern anyNo = pair(&wildcard, &no);
+  const MatchPattern *arms[] = {&yesAny, &noAny, &anyNo};
+
+  assert(matchArmIsUseless(&pairShape, arms, 2) == true);
+}
+
+int main(void) {
+  test_bool_with_only_true_misses_false();
+  test_bool_with_only_false_misses_true();
+  test_bool_with_true_and_false_misses_nothing();
+  test_bool_with_a_wildcard_misses_nothing();
+  test_a_wildcard_after_true_and_false_is_useless();
+  test_a_wildcard_before_anything_makes_the_rest_useless();
+  test_numbers_need_a_wildcard();
+  test_numbers_with_a_wildcard_miss_nothing();
+  test_a_repeated_number_is_useless();
+  test_a_number_after_a_wildcard_is_useless();
+  test_a_wildcard_after_numbers_is_not_useless();
+  test_floats_are_the_same_value_when_they_are_equal();
+  test_strings_are_the_same_value_when_the_text_is_equal();
+  test_a_pair_names_what_is_missing_in_each_part();
+  test_a_pair_is_covered_when_every_combination_is_named();
+  test_a_pair_of_wildcards_covers_every_pair();
+  test_a_pair_inside_an_earlier_pair_is_useless();
+  test_a_pair_is_useless_when_earlier_pairs_cover_it_together();
+
+  printf("All match check tests passed\n");
+  return 0;
+}

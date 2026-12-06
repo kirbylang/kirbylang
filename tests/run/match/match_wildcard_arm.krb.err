@@ -1,9 +1,9 @@
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn readTemperature>
 0002    | OP_DEFINE_GLOBAL    0 'readTemperature'
-0004   15 OP_CLOSURE          3 <fn main>
+0004   14 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   16 OP_NIL
+0008   15 OP_NIL
 0009    | OP_RETURN
 == readTemperature ==
 0000    3 OP_GET_GLOBAL       0 '@println'
@@ -25,9 +25,9 @@
 0018    | OP_POP
 0019   10 OP_CONSTANT         3 'mild'
 0021    | OP_CLOSE_BLOCK_EXPR    1
-0023   14 OP_GET_GLOBAL       4 '@println'
+0023   13 OP_GET_GLOBAL       4 '@println'
 0025    | OP_GET_LOCAL        1
 0027    | OP_CALL             1
 0029    | OP_POP
-0030   15 OP_NIL
+0030   14 OP_NIL
 0031    | OP_RETURN

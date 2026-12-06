@@ -58,7 +58,7 @@
 |  `53` | `OP_CHECK_LENGTH`     | `length`                           |         -1 | Pops a list or an array. It is a runtime error if it doesn't have exactly that many items.                     |
 |  `54` | `OP_GET_FIXED_INDEX`  | `index`                            |          0 | Like `OP_GET_INDEX`, with the index in the instruction. Replaces a list or array with its item.                |
 |  `55` | `OP_CHECK_MIN_LENGTH` | `length`                           |         -1 | Like `OP_CHECK_LENGTH`, but a list or an array with more items is fine.                                        |
-|  `56` | `OP_NO_MATCH`         |                                    |          0 | A runtime error: no arm of a `match` fits the value. Nothing runs after it.                                    |
+|  `56` | `OP_NO_MATCH`         |                                    |          0 | A runtime error, placed after the last arm of a `match`. The checker makes sure an arm fits every value.       |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

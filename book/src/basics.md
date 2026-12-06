@@ -910,8 +910,28 @@ fun main(): unit {
 }
 ```
 
-If no arm fits the value, the program stops with `No arm of the match fits the
-value.` The checker doesn't find a missing case yet.
+A `match` has to have an arm for every value, or it doesn't compile. A `bool`
+has two values, so `true` and `false` together are enough:
+
+```krb
+fun describePayment(isPaid: bool): string {
+    return match (isPaid) {
+        true => "paid",
+        false => "payment due",
+    };
+}
+```
+
+Numbers, floats and strings have too many values to list, so they need a name
+or `_` arm to take the rest. A float fits a number pattern when it equals it, as
+with `==`, so `0.5 => ...` is allowed, and so is `0 => ...`. Leaving a value
+out is an error that says what is missing, such as `This match doesn't cover
+every i64 value. Add a '_' arm.` This holds for a `match` used as a statement
+too.
+
+An arm that earlier arms already cover can never run, and that is an error as
+well. It covers an arm that comes after a name or `_`, a repeated number or
+string, and a number that is equal to an earlier one, such as `0.0` after `0`.
 
 ### `while`
 

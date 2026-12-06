@@ -1527,8 +1527,9 @@ static void compileMatch(AstNode *node);
 
 // Compiles a `match`, leaving the value of the arm that fits on the stack. The
 // matched value is kept in a hidden local while the arms are tried in order.
-// An arm that doesn't fit jumps to the next one. No arm fitting is a runtime
-// error, unless an arm takes any value and ends the search.
+// An arm that doesn't fit jumps to the next one. The type checker has already
+// shown that some arm fits every value, so ending without one is only a guard
+// that stops the program, and an arm that takes any value ends the search.
 static void compileMatch(AstNode *node) {
   MatchNode *m = &node->as.match_;
 

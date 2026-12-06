@@ -1,0 +1,17 @@
+// A match on a bool needs both true and false
+fun describePayment(isPaid: bool): string {
+    return match (isPaid) {
+        true => "paid",
+    };
+}
+
+fun describeShipment(isShipped: bool): string {
+    return match (isShipped) {
+        false => "waiting",
+    };
+}
+
+fun main(): unit {
+    @println(describePayment(true));
+    @println(describeShipment(true));
+}

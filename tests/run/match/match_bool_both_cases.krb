@@ -1,0 +1,12 @@
+// true and false together cover a bool, so no '_' arm is needed
+fun describePayment(isPaid: bool): string {
+    return match (isPaid) {
+        true => "paid",
+        false => "payment due",
+    };
+}
+
+fun main(): unit {
+    @println(describePayment(true));
+    @println(describePayment(false));
+}

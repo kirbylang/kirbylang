@@ -1,0 +1,11 @@
+// A match used as a statement still has to cover every value
+fun logEvent(eventName: string): unit {
+    match (eventName) {
+        "click" => @println("clicked"),
+        "scroll" => @println("scrolled"),
+    }
+}
+
+fun main(): unit {
+    logEvent("hover");
+}

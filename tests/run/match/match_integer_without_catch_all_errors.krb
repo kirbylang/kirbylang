@@ -1,4 +1,4 @@
-// A value that no arm takes stops the program
+// A match on a number needs a name or '_' arm to take every other value
 fun main(): unit {
     let dayOfWeek = 6;
 

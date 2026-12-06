@@ -23,7 +23,11 @@
 - Pattern matching: `match` picks the first arm whose pattern fits a value, as an expression or a statement. `match (n) { 0 => "zero", -1 => "minus one", _ => "many" }` is `"zero"` for `0`
   - A pattern can be a number (which may start with `-`), a string, `true` or `false`, which fit an equal value; a name, which holds the value inside its arm; or `_`, which fits anything. A plain number takes the number type of the matched value, so `200 => ...` matches a `u8`
   - Every arm must produce the same type, as the branches of an `if` must. An arm may instead end with `return`, `break` or `continue`
-  - If no arm fits, the program stops with `No arm of the match fits the value.` Finding a missing case when the program is checked, and struct, tuple and array patterns in an arm, are not done yet
+  - Struct, tuple and array patterns in an arm are not done yet
+- Pattern matching: a `match` has to cover every value, and every arm has to be able to run. `match (isPaid) { true => "paid" }` is `This match doesn't cover false. Add an arm for it or a '_' arm.`
+  - `true` and `false` together cover a `bool`. A number, a float or a string has too many values to list, so it needs a name or `_` arm, such as `This match doesn't cover every i64 value. Add a '_' arm.` A `match` used as a statement is checked the same way
+  - An arm that earlier arms already cover is `This arm can never run, because earlier arms already cover every value it fits.` That includes an arm after a name or `_`, a repeated number or string, and a number equal to an earlier one, so `0.0` and `-0.0` repeat `0`
+  - A `match` with no name or `_` arm still ends in `OP_NO_MATCH`, which only runs if the checker missed a value
 - **Breaking**: `match` is a reserved word, so `var match = 1;` is now `Expect variable name.`
   - New token `TOKEN_MATCH`, new AST nodes `NODE_MATCH` (47) and `NODE_PATTERN_LITERAL` (48), and new opcode `OP_NO_MATCH` (56)
 - **Breaking**: the standard library method names `toString`, `isEmpty` and `toList` are now `to_string`, `is_empty` and `to_list`. `Display`'s method is `to_string`, so a type that implements `Display` has to name its method `to_string`, and `$"{x}"` and `@println(x)` call it by that name. The old names are no longer defined, so `n.toString()` is `Can't access '.toString' on a i64.` The entries below keep the names that were current when they were written
