@@ -5111,7 +5111,9 @@ static void typchkCheckVariantPattern(TypeEnv *env, AstNode *pattern,
                                       Type *type) {
   Type *enumType = typchkInferVariant(env, pattern->as.patternVariant.variant);
 
-  if (enumType == NULL || type == NULL || typesEqual(enumType, type))
+  // A value that never finishes can be matched against any variant
+  if (enumType == NULL || type == NULL || type->kind == TYPE_NEVER ||
+      typesEqual(enumType, type))
     return;
 
   typchkErrorAtNodeFmt(

@@ -1,0 +1,20 @@
+// A match on a value that never finishes can use enum variant patterns
+enum Weekday {
+    Monday,
+    Tuesday,
+}
+
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    @println("matching");
+
+    match (fail("no day")) {
+        Weekday::Monday => @println("monday"),
+        Weekday::Tuesday => @println("tuesday"),
+    };
+
+    @println("matched");
+}

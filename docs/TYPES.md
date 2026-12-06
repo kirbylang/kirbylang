@@ -48,7 +48,7 @@ operand is still a `bool`.
 
 A cast takes a `never` value, and `fail("x") as f64` is an `f64`. A `never` value
 can also be an index, a `{}` placeholder in an interpolated string, and the
-value of a `match` whose patterns are numbers, strings or bools. It has nothing
+value of a `match` whose patterns are numbers, strings, bools or enum variants. It has nothing
 to take apart, so a field, a method, a tuple item, a call, an index into it, and
 a tuple, list or struct pattern are errors.
 
