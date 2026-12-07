@@ -69,7 +69,7 @@ void arrayNodeDataWrite(ArrayNodeData *and, AstNode *item) {
     }
   }
 
-  and->data[ and->count] = item;
+  and->data[and->count] = item;
   and->count++;
 }
 

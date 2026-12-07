@@ -1647,8 +1647,13 @@ let circle = Shape::Circle(2.0);
 let rect = Shape::Rect { width: 3.0, height: 4.0 };
 ```
 
-The values are only readable in a `match`. A variant pattern takes the same
-brackets, and names the values it wants:
+Inside an `impl` block, `Self::Circle(2.0)` builds one too. A variant with values
+is built where it is written. It can't be stored or passed on as a function, so
+`let make = Shape::Circle;` is a compile error.
+
+The values are only readable in a `match`, and can't be changed once the variant
+is built. A variant pattern takes the same brackets, and names the values it
+wants:
 
 ```krb
 fun area(shape: Shape): f64 {
@@ -1664,6 +1669,18 @@ A pattern lists every value of the variant, and each one can be a name, `_` or
 any other pattern. `Shape::Rect { width: w, height: _ }` renames a value. Like
 every `match`, it needs an arm for each variant, and the error for a missing one
 shows the shape, as in `Shape::Circle(_)`.
+
+To ask which variant a value is, without reading its values, write `_` for each
+value and a `_` arm for the rest:
+
+```krb
+fun is_circle(shape: Shape): bool {
+    return match (shape) {
+        Shape::Circle(_) => true,
+        _ => false,
+    };
+}
+```
 
 A variant can hold its own enum, so an enum can describe a tree:
 
@@ -1683,9 +1700,27 @@ fun eval(expr: Expr): i64 {
 }
 ```
 
-A variant has either a number or values, never both, and an enum can't mix the
-two. `enum E { A = 1, B(i64) }` is a compile error, and so is `as` on an enum
-with values.
+An enum can have explicit numbers (`A = 1`) or variants with values, never both.
+`enum E { A = 1, B(i64) }` is a compile error, and so is `as` on an enum with
+values.
+
+Printing or interpolating an enum with values needs `impl Display`, as for any
+enum. Write it with a `match`:
+
+```krb
+impl Display for Shape {
+    fun to_string(self): string {
+        return match (self) {
+            Shape::Circle(radius) => $"circle of radius {radius}",
+            Shape::Rect { width, height } => $"{width} by {height} rectangle",
+            Shape::Empty => "empty",
+        };
+    }
+}
+```
+
+A list of enums prints each one as its variant name alone, so
+`[Shape::Circle(2.0)]` prints as `[Shape::Circle]`.
 
 `==` and `!=` compare two enums with values: they are equal when they are the
 same variant and every value is equal. This works when each value is a number,
@@ -1693,6 +1728,10 @@ same variant and every value is equal. This works when each value is a number,
 implements `Eq`. A list, an array, a function, or a struct without `impl Eq`
 can't be compared, and the error names the variant and the type that stopped
 it. Write `impl Eq` for the enum to compare it your own way.
+
+Whether an enum gets this comparison is decided where it is declared. In a file
+the order of declarations doesn't matter. In the REPL, enter the `impl Eq` for a
+value's type before the enum that holds it.
 
 ## Destructuring
 

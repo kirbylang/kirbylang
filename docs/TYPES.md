@@ -326,8 +326,9 @@ structs' names, so an enum and a struct can't have the same name.
 `::` is only for variants, and `.` is for methods, so `Color.Red` is an error.
 `Self::Red` and an alias of the enum, `Colour::Red`, work too.
 
-`==` and `!=` compare which variant two values are. An enum with no values
-satisfies an `Eq` bound. An `impl Eq` replaces the comparison:
+`==` and `!=` compare which variant two values are. An enum satisfies an `Eq`
+bound when it has no values, or when every value it holds can be compared (see
+Variants With Values below). An `impl Eq` replaces the comparison:
 
 ```
 impl Eq for Color {

@@ -774,6 +774,11 @@ typedef struct {
 
 ### Enums
 
+`krb parse` prints an enum with its number type and its variants, such as
+`(enum A : u8 (variant Red = 1) (variant Green))`. A variant that holds values
+prints them after its name: `(variant Circle (values f64))` for positional
+values, and `(variant Rect (named width f64 height f64))` for named ones.
+
 ```c
 typedef struct {
   Token name;

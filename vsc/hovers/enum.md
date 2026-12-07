@@ -38,7 +38,7 @@ fun main(): unit {
 }
 ```
 
-A variant can hold values, by position or by name. A `match` reads them. An enum has either numbers or values, not both.
+A variant can hold values, by position or by name. A `match` reads them. An enum has either explicit numbers or values, not both.
 
 ## Reference
 
