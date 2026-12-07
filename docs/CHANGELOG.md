@@ -95,20 +95,15 @@
   - New opcodes: `OP_VARIANT`, `OP_GET_VARIANT` and `OP_VARIANT_NUMBER`
 - Enum variants can have numbers, such as `enum(u16) Status { Ok = 200, Created }`
   - A variant can be cast to a whole number type that holds every variant's number. Any other cast of an enum is a compile error
-- A variant can be declared with values: `Circle(f64)` holds positional values and `Rect { width: f64, height: f64 }` holds named ones. Both take a trailing comma and need at least one value, and a variant holds at most 255
-  - An enum with values can't have numbers: `Enums with values can't have explicit numbers.`
-  - Build a variant by calling it, `Shape::Circle(2.0)`, or by naming every value, `Shape::Rect { width: 3.0, height: 4.0 }`. Named values can be written in any order and are worked out in the order written
-  - A variant that holds values can't be used without them, so `let make = Shape::Circle;` is an error
-  - An enum with values can be compared with `==` and `!=` when every value it holds can be: numbers, `bool`, `string`, `unit`, tuples of those, structs and enums that implement `Eq`, and enums with values of the same kind, including ones that hold themselves. Two variants are equal when they are the same variant and each value is equal, using the value's own `impl Eq` when it has one. It also satisfies a `T: Eq` bound and has an `equals` method
-  - An enum holding a value that can't be compared, such as a struct with no `impl Eq` or a list, needs its own `impl Eq`, which replaces the generated one. `==` on it says why: `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.`
-  - `EnumNode` has the new field `generateEquals` and `EnumVariantNode` has `valueEquals`, which tell the compiler how to compare each value
-  - Read the values with a `match`, such as `Shape::Circle(radius) => ...` and `Shape::Rect { width, height } => ...`. A pattern lists every value, in the brackets the variant was declared with, and each value can hold a name, `_`, a literal or another pattern. Named values can be listed in any order
-  - A `match` has to cover every value inside a variant, so `Shape::Circle(0.0)` alone is `This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.`, and an enum that holds itself, such as `Link(i32, Chain)`, is checked all the way down
-  - A pattern with the wrong brackets or number of values shows how it is written: `Variant 'Color' holds 3 values, but this pattern has 2. Match it as 'Shape::Color(_, _, _)'.`
-  - New opcodes `OP_TEST_VARIANT` and `OP_GET_VARIANT_VALUE`. A pattern for a variant that holds no values is still tested with `OP_EQUAL`
-  - `PatternVariantNode` has the new fields `itemCount`, `items`, `itemNames`, `isNamed` and `positions`, and `parse` prints a pattern as `(pattern-variant Shape::Circle radius)` and `(pattern-variant Shape::Rect (value width width) (value height h))`
-  - New opcode `OP_NEW_VARIANT`. `StructInitNode` has a new field `variant`, and `StructInitFieldNode` has `position`
-  - `EnumVariantNode` has the new fields `valueCount`, `isNamed`, `valueNames` and `valueTypes`, and `parse` prints them as `(values f64)` and `(named width f64 height f64)`
+- Enum variants can hold values: `Circle(f64)` holds them by position and `Rect { width: f64, height: f64 }` holds them by name
+  - A variant takes one or more values, up to 255, with an optional trailing comma. An enum can mix these with plain variants, and a variant can hold its own enum, as in `Link(i32, Chain)`
+  - Build a variant with the brackets it was declared with: `Shape::Circle(2.0)` or `Shape::Rect { width: 3.0, height: 4.0 }`. Named values can be written in any order and run in the order written. A variant with values can't be used without them, so `let make = Shape::Circle;` is `Variant 'Circle' holds values. Build it as 'Shape::Circle(f64)'.`
+  - Read the values with `match`: `Shape::Circle(radius) => ...` or `Shape::Rect { width, height } => ...`. A pattern lists every value, and each can be a name, `_`, a literal or another pattern, such as `Shape::Rect { width, height: 0.0 }`. A pattern with the wrong brackets or count shows the right one: `Variant 'Color' holds 3 values, but this pattern has 2. Match it as 'Shape::Color(_, _, _)'.`
+  - A `match` has to cover the values inside a variant, not only the variant, and it follows an enum that holds itself all the way down. `Shape::Circle(0.0)` alone is `This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.`
+  - `==` and `!=` work when every value can be compared: numbers, `bool`, `string`, `unit`, tuples of those, and structs or enums that implement `Eq`. Two values are equal when they are the same variant and every value is equal, using a value's own `impl Eq` when it has one. Such an enum also satisfies a `T: Eq` bound and has an `equals` method
+  - A value that can't be compared, such as a list or a struct with no `impl Eq`, stops the generated comparison. Write `impl Eq` for the enum, which replaces it. The error names the cause: `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.`
+  - An enum with values can't have numbers (`Enums with values can't have explicit numbers.`) and can't be cast with `as`
+  - `krb parse` prints `(variant Circle (values f64))` and `(variant Rect (named width f64 height f64))` in an enum, and a pattern as `(pattern-variant Shape::Rect (value width width) (value height h))`. New opcodes: `OP_NEW_VARIANT`, `OP_TEST_VARIANT` and `OP_GET_VARIANT_VALUE`
 - The error for a declaration inside a block now names `enum` too
 - **Breaking**: remove `@instanceOf`
 - **Breaking**: a trait or type alias can't be named like a built-in type. It was accepted and then ignored
