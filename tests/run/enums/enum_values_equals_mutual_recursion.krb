@@ -1,0 +1,20 @@
+// Two enums that hold each other are compared all the way down
+enum Expr {
+    Number(i64),
+    Block(Stmt),
+}
+
+enum Stmt {
+    Return(Expr),
+    Skip,
+}
+
+fun main(): unit {
+    let a = Expr::Block(Stmt::Return(Expr::Number(1)));
+
+    @println(a == Expr::Block(Stmt::Return(Expr::Number(1))));
+    @println(a == Expr::Block(Stmt::Return(Expr::Number(2))));
+    @println(a == Expr::Block(Stmt::Skip));
+    @println(Stmt::Return(Expr::Number(1)) == Stmt::Return(Expr::Block(Stmt::Skip)));
+    @println(Stmt::Skip == Stmt::Skip);
+}

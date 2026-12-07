@@ -1,0 +1,37 @@
+// An enum with values satisfies the `Eq` bound and has an `equals` method
+enum Reply {
+    Ok(string),
+    Failed { code: i64 },
+    Silent,
+}
+
+fun same[T: Eq](a: T, b: T): bool {
+    return a == b;
+}
+
+fun differ[T: Eq](a: T, b: T): bool {
+    return a != b;
+}
+
+fun count_equal[T: Eq](items: [T], wanted: T): i64 {
+    var count = 0;
+
+    for (var i = 0; i < items.len(); i = i + 1) {
+        if (items[i] == wanted) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+
+fun main(): unit {
+    let ok = Reply::Ok("done");
+
+    @println(same(ok, Reply::Ok("done")));
+    @println(same(ok, Reply::Ok("other")));
+    @println(differ(ok, Reply::Failed { code: 1 }));
+    @println(ok.equals(Reply::Ok("done")));
+    @println(Eq.equals(Reply::Failed { code: 2 }, Reply::Failed { code: 2 }));
+    @println(count_equal([ok, Reply::Silent, Reply::Ok("done"), Reply::Failed { code: 3 }], ok));
+}

@@ -1,0 +1,28 @@
+// Two variants with values are equal when they are the same variant with equal values
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Label(string),
+    Empty,
+}
+
+fun main(): unit {
+    @println(Shape::Circle(1.5) == Shape::Circle(1.5));
+    @println(Shape::Circle(1.5) == Shape::Circle(2.5));
+    @println(Shape::Circle(1.5) != Shape::Circle(2.5));
+    @println(Shape::Circle(1.5) != Shape::Circle(1.5));
+
+    @println(Shape::Rect { width: 3.0, height: 4.0 } == Shape::Rect { height: 4.0, width: 3.0 });
+    @println(Shape::Rect { width: 3.0, height: 4.0 } == Shape::Rect { width: 3.0, height: 5.0 });
+    @println(Shape::Rect { width: 3.0, height: 4.0 } == Shape::Rect { width: 4.0, height: 4.0 });
+
+    @println(Shape::Label("a" + "b") == Shape::Label("ab"));
+    @println(Shape::Label("ab") == Shape::Label("ba"));
+
+    @println(Shape::Circle(1.0) == Shape::Empty);
+    @println(Shape::Empty == Shape::Circle(1.0));
+    @println(Shape::Empty == Shape::Empty);
+    @println(Shape::Empty != Shape::Empty);
+    @println(Shape::Circle(1.0) == Shape::Label("1"));
+    @println(Shape::Circle(1.0) == Shape::Rect { width: 1.0, height: 1.0 });
+}

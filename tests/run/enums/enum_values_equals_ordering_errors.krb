@@ -1,0 +1,12 @@
+// Comparing the order of variants needs `impl Ord`, which an enum with values doesn't get on its own
+enum Shape {
+    Circle(f64),
+    Empty,
+}
+
+fun main(): unit {
+    let a = Shape::Circle(1.0);
+
+    a < Shape::Empty;
+    a >= Shape::Empty;
+}

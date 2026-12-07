@@ -496,6 +496,11 @@ typedef struct {
   Token *valueNames;
   // arena-allocated type nodes, one per value
   AstNode **valueTypes;
+  /**
+   * How the generated `equals` compares each value, one for each. Set by the
+   * type checker when `EnumNode.generateEquals` and the variant holds values.
+   */
+  TupleItemComparison *valueEquals;
 } EnumVariantNode;
 
 typedef struct {
@@ -508,6 +513,11 @@ typedef struct {
   EnumVariantNode *variants;
   int variantCount;
   int endLine;
+  /**
+   * Set by the type checker when the enum gets an `equals` without an `impl
+   * Eq`
+   */
+  bool generateEquals;
 } EnumNode;
 
 // `Colors::Red`

@@ -1,0 +1,20 @@
+// Each side of `==` on an enum with values is worked out once, left first
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+fun left(): Shape {
+    @println("left");
+    return Shape::Rect { width: 1.0, height: 2.0 };
+}
+
+fun right(): Shape {
+    @println("right");
+    return Shape::Rect { width: 1.0, height: 2.0 };
+}
+
+fun main(): unit {
+    @println(left() == right());
+    @println(left() != right());
+}

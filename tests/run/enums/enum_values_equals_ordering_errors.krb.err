@@ -1,0 +1,2 @@
+[line 10] Error at '<': Shape doesn't implement Ord, required by '<'.
+[line 11] Error at '>=': Shape doesn't implement Ord, required by '>='.

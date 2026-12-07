@@ -99,7 +99,9 @@
   - An enum with values can't have numbers: `Enums with values can't have explicit numbers.`
   - Build a variant by calling it, `Shape::Circle(2.0)`, or by naming every value, `Shape::Rect { width: 3.0, height: 4.0 }`. Named values can be written in any order and are worked out in the order written
   - A variant that holds values can't be used without them, so `let make = Shape::Circle;` is an error
-  - An enum with values doesn't get `==` on its own. It needs an `impl Eq`, like a struct
+  - An enum with values can be compared with `==` and `!=` when every value it holds can be: numbers, `bool`, `string`, `unit`, tuples of those, structs and enums that implement `Eq`, and enums with values of the same kind, including ones that hold themselves. Two variants are equal when they are the same variant and each value is equal, using the value's own `impl Eq` when it has one. It also satisfies a `T: Eq` bound and has an `equals` method
+  - An enum holding a value that can't be compared, such as a struct with no `impl Eq` or a list, needs its own `impl Eq`, which replaces the generated one. `==` on it says why: `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.`
+  - `EnumNode` has the new field `generateEquals` and `EnumVariantNode` has `valueEquals`, which tell the compiler how to compare each value
   - Read the values with a `match`, such as `Shape::Circle(radius) => ...` and `Shape::Rect { width, height } => ...`. A pattern lists every value, in the brackets the variant was declared with, and each value can hold a name, `_`, a literal or another pattern. Named values can be listed in any order
   - A `match` has to cover every value inside a variant, so `Shape::Circle(0.0)` alone is `This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.`, and an enum that holds itself, such as `Link(i32, Chain)`, is checked all the way down
   - A pattern with the wrong brackets or number of values shows how it is written: `Variant 'Color' holds 3 values, but this pattern has 2. Match it as 'Shape::Color(_, _, _)'.`

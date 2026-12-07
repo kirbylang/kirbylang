@@ -853,10 +853,121 @@ static bool typchkNumberImplementsTrait(Type *number, InternedName traitName) {
   return false;
 }
 
-// True when the enum gets an `equals` without an `impl Eq`. The one place that
-// decides it.
+static bool typchkComparesByValue(const Type *type);
+static const char *typchkWithArticle(const char *name);
+
+// The enums whose values are being checked for `Eq`. One met again counts as
+// comparable, so an enum that holds itself ends the check.
+#define TYPCHK_EQ_VISITING_MAX 32
+static const Type *typchkEqVisiting[TYPCHK_EQ_VISITING_MAX];
+static int typchkEqVisitingCount = 0;
+
+static bool typchkEnumHasDefaultEq(const Type *type);
+
+// Whether `==` can compare two values of the type, as an enum's generated
+// `equals` does for each value it holds
+static bool typchkValueHasEq(Type *type) {
+  if (type == NULL)
+    return false;
+
+  if (typchkComparesByValue(type))
+    return true;
+
+  if (type->kind == TYPE_TUPLE) {
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      if (!typchkValueHasEq(type->as.tuple.itemTypes[i]))
+        return false;
+    }
+
+    return true;
+  }
+
+  if (type->kind != TYPE_STRUCT)
+    return false;
+
+  return typeStructImplementsTrait(type,
+                                   internTokenName(tokenFromCString("Eq"))) ||
+         typchkEnumHasDefaultEq(type);
+}
+
+// The first value of an enum that can't be compared, or false when they all
+// can. Gives the variant and the value's type.
+static bool typchkEnumEqBlocker(const Type *type, int *variant, Type **value) {
+  for (int i = 0; i < type->as.struct_.variantCount; i++) {
+    const VariantValues *values = &type->as.struct_.variantValues[i];
+
+    for (int j = 0; j < values->count; j++) {
+      if (!typchkValueHasEq(values->types[j])) {
+        *variant = i;
+        *value = values->types[j];
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+// True when the enum gets an `equals` without an `impl Eq`: one with no values
+// always does, and one with values does when each value can be compared. The
+// one place that decides it.
 static bool typchkEnumHasDefaultEq(const Type *type) {
-  return typeIsEnum(type) && !typeEnumHasValues(type);
+  if (!typeIsEnum(type))
+    return false;
+
+  if (!typeEnumHasValues(type))
+    return true;
+
+  for (int i = 0; i < typchkEqVisitingCount; i++) {
+    if (typesEqual((Type *)typchkEqVisiting[i], (Type *)type))
+      return true;
+  }
+
+  if (typchkEqVisitingCount == TYPCHK_EQ_VISITING_MAX)
+    return false;
+
+  typchkEqVisiting[typchkEqVisitingCount++] = type;
+
+  int variant;
+  Type *value;
+  bool blocked = typchkEnumEqBlocker(type, &variant, &value);
+
+  typchkEqVisitingCount--;
+  return !blocked;
+}
+
+// Reports `==` or `!=` on a struct or an enum with no `impl Eq`. For an enum
+// with values it names the first value that stops it getting one on its own.
+static void typchkReportMissingEq(Token *op, Type *type, Type *shown) {
+  const char *symbol = op->type == TOKEN_EQUAL_EQUAL ? "==" : "!=";
+  int variant;
+  Type *value;
+
+  if (typeIsEnum(type) && typchkEnumEqBlocker(type, &variant, &value)) {
+    InternedName name = type->as.struct_.variants[variant];
+
+    typchkErrorAtTokenFmt(
+        op,
+        "%s needs 'impl Eq for %s' to support '%s', because variant '%.*s' "
+        "holds %s, which doesn't implement Eq.",
+        typeToStringUnbound(type), typeToStringUnbound(shown), symbol,
+        name.length, internedNameChars(name),
+        value == NULL ? "a value of an unknown type"
+                      : typchkWithArticle(typeToStringUnbound(value)));
+    return;
+  }
+
+  typchkErrorAtTokenFmt(op, "%s needs 'impl Eq for %s' to support '%s'.",
+                        typeToStringUnbound(type), typeToStringUnbound(shown),
+                        symbol);
+}
+
+// True when `==` on the enum compares the variants by identity: it has no
+// values and no `impl Eq`
+static bool typchkEnumComparesByIdentity(Type *type) {
+  return typeIsEnum(type) && !typeEnumHasValues(type) &&
+         !typeStructImplementsTrait(type,
+                                    internTokenName(tokenFromCString("Eq")));
 }
 
 // Whether values of `type` have the methods of a trait. A struct needs an
@@ -2313,8 +2424,9 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
         return NULL;
     } else if (typchkIsTraitOperand(type) &&
                typchkTypeImplementsTrait(env, type, eq)) {
-      // An enum with no `impl Eq` is equal only to the same variant
-      if (!typchkEnumHasDefaultEq(type) || typeStructImplementsTrait(type, eq))
+      // An enum with no values and no `impl Eq` is equal only to the same
+      // variant
+      if (!typchkEnumComparesByIdentity(type))
         item->traitDispatch = operatorTraitFor(op->type, /*isUnary=*/false);
     } else if (!typchkComparesByValue(type)) {
       typchkErrorAtTokenFmt(
@@ -2400,19 +2512,16 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
       return b->tupleComparison == NULL ? NULL : typeBool();
     }
 
-    // An enum with no `impl Eq` is equal only to the same variant
-    if (typchkEnumHasDefaultEq(leftType) &&
-        !typeStructImplementsTrait(leftType,
-                                   internTokenName(tokenFromCString("Eq"))))
+    // An enum with no values and no `impl Eq` is equal only to the same
+    // variant
+    if (typchkEnumComparesByIdentity(leftType))
       return typeBool();
 
     if (leftType->kind == TYPE_STRUCT &&
         !typeStructImplementsTrait(leftType,
-                                   internTokenName(tokenFromCString("Eq")))) {
-      typchkErrorAtTokenFmt(
-          &b->op, "%s needs 'impl Eq for %s' to support '%s'.",
-          typeToStringUnbound(leftType), typeToStringUnbound(shownLeft),
-          b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=");
+                                   internTokenName(tokenFromCString("Eq"))) &&
+        !typchkEnumHasDefaultEq(leftType)) {
+      typchkReportMissingEq(&b->op, leftType, shownLeft);
       return NULL;
     }
 
@@ -7302,6 +7411,56 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
 }
 
 // Resolves the types of the values each variant holds
+static const TupleComparison *
+typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple);
+
+// Decides whether the enum gets a generated `equals`, and records how it
+// compares each value. After every impl is registered, since a value can have
+// an `impl Eq`.
+static void typchkPlanEnumEquals(TypeEnv *env, EnumNode *enum_) {
+  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+
+  if (!typeIsEnum(type) || type->as.struct_.variantCount != enum_->variantCount)
+    return;
+
+  if (!typeEnumHasValues(type)) {
+    enum_->generateEquals = true;
+    return;
+  }
+
+  InternedName eq = internTokenName(tokenFromCString("Eq"));
+
+  if (!typchkEnumHasDefaultEq(type) || typeStructImplementsTrait(type, eq))
+    return;
+
+  enum_->generateEquals = true;
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    EnumVariantNode *variant = &enum_->variants[i];
+    const VariantValues *values = &type->as.struct_.variantValues[i];
+
+    if (values->count == 0)
+      continue;
+
+    variant->valueEquals = (TupleItemComparison *)astAllocRaw(
+        (size_t)values->count * sizeof(TupleItemComparison));
+
+    for (int j = 0; j < values->count; j++) {
+      Type *valueType = values->types[j];
+      TupleItemComparison *item = &variant->valueEquals[j];
+      item->tuple = NULL;
+      item->traitDispatch = NULL;
+
+      if (valueType->kind == TYPE_TUPLE)
+        item->tuple = typchkTupleComparison(env, &enum_->name, type, valueType);
+      else if (typchkIsTraitOperand(valueType) &&
+               !typchkEnumComparesByIdentity(valueType))
+        item->traitDispatch =
+            operatorTraitFor(TOKEN_EQUAL_EQUAL, /*isUnary=*/false);
+    }
+  }
+}
+
 static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
   Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
 
@@ -8791,6 +8950,11 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
     if (program[i]->kind == NODE_IMPL) {
       typchkRegisterImplMethods(env, program[i]);
     }
+  }
+
+  for (int i = 0; i < count; i++) {
+    if (program[i]->kind == NODE_ENUM)
+      typchkPlanEnumEquals(env, &program[i]->as.enum_);
   }
 
   // Supertrait satisfaction

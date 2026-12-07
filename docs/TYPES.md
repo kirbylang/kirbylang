@@ -370,8 +370,18 @@ case is left out, the error shows it, such as
 `This match doesn't cover Shape::Circle(_).`, and an arm that earlier arms
 already cover is an error.
 
-An enum with values doesn't satisfy `Eq` on its own, like a struct, so `==` on it
-needs an `impl Eq`.
+`==` and `!=` work on an enum with values when every value it holds can be
+compared, which is a number, `bool`, `string` or `unit`, a tuple of those, or a
+struct or enum that implements `Eq`. This includes an enum that holds itself.
+Two values are equal when they are the same variant and each value is equal,
+using the value's own `impl Eq` when it has one. Such an enum satisfies an `Eq`
+bound and has an `equals` method.
+
+An enum that holds a value that can't be compared, such as a struct with no
+`impl Eq` or a list, needs an `impl Eq` for `==`, which replaces the generated
+one. The error names the variant and the type that stops it:
+`Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds
+a Handle, which doesn't implement Eq.` The ordering operators need `impl Ord`.
 
 #### Variant Numbers
 

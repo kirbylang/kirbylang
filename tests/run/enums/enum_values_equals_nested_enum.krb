@@ -1,0 +1,26 @@
+// A variant can hold another enum with values
+enum Inner {
+    Number(i64),
+    Text(string),
+    Nothing,
+}
+
+enum Outer {
+    Wrapped(Inner),
+    Both { first: Inner, second: Inner },
+    Nothing,
+}
+
+fun main(): unit {
+    @println(Outer::Wrapped(Inner::Number(1)) == Outer::Wrapped(Inner::Number(1)));
+    @println(Outer::Wrapped(Inner::Number(1)) == Outer::Wrapped(Inner::Number(2)));
+    @println(Outer::Wrapped(Inner::Number(1)) == Outer::Wrapped(Inner::Text("1")));
+    @println(Outer::Wrapped(Inner::Nothing) == Outer::Wrapped(Inner::Nothing));
+    @println(Outer::Wrapped(Inner::Nothing) == Outer::Wrapped(Inner::Number(0)));
+
+    let both = Outer::Both { first: Inner::Text("a"), second: Inner::Number(2) };
+
+    @println(both == Outer::Both { second: Inner::Number(2), first: Inner::Text("a") });
+    @println(both == Outer::Both { first: Inner::Text("a"), second: Inner::Number(3) });
+    @println(both == Outer::Nothing);
+}

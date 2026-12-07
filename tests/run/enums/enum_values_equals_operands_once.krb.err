@@ -1,0 +1,105 @@
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn left>
+0002    | OP_DEFINE_GLOBAL    0 'left'
+0004   15 OP_CLOSURE          3 <fn right>
+0006    | OP_DEFINE_GLOBAL    2 'right'
+0008   20 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012    2 OP_STRUCT           6 'Shape'
+0014    | OP_DEFINE_GLOBAL    6 'Shape'
+0016    5 OP_CLOSURE          7 <fn installMethods>
+0018    | OP_CALL             0
+0020    | OP_POP
+0021   21 OP_NIL
+0022    | OP_RETURN
+== left ==
+0000    8 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'left'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    9 OP_GET_GLOBAL       2 'Shape'
+0009    | OP_CONSTANT         3 '1'
+0011    | OP_CONSTANT         4 '2'
+0013    | OP_NEW_VARIANT   (2 values)    5 'Rect'
+0016    | OP_RETURN
+== right ==
+0000   13 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'right'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   14 OP_GET_GLOBAL       2 'Shape'
+0009    | OP_CONSTANT         3 '1'
+0011    | OP_CONSTANT         4 '2'
+0013    | OP_NEW_VARIANT   (2 values)    5 'Rect'
+0016    | OP_RETURN
+== main ==
+0000   18 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'left'
+0004    | OP_CALL             0
+0006    | OP_GET_GLOBAL       2 'right'
+0008    | OP_CALL             0
+0010    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0013    | OP_CALL             1
+0015    | OP_POP
+0016   19 OP_GET_GLOBAL       0 '@println'
+0018    | OP_GET_GLOBAL       1 'left'
+0020    | OP_CALL             0
+0022    | OP_GET_GLOBAL       2 'right'
+0024    | OP_CALL             0
+0026    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0029    | OP_NOT
+0030    | OP_CALL             1
+0032    | OP_POP
+0033   20 OP_NIL
+0034    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Shape'
+0002    3 OP_VARIANT          1 'Circle'
+0004    4 OP_VARIANT          2 'Rect'
+0006    5 OP_CLOSURE          3 <fn equals>
+0008    | OP_METHOD           4 'Eq.equals'
+0010    | OP_POP
+0011    | OP_NIL
+0012    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Circle'
+0004    | OP_JUMP_IF_FALSE    4 -> 26
+0007    | OP_POP
+0008    | OP_GET_LOCAL        1
+0010    | OP_TEST_VARIANT     0 'Circle'
+0012    | OP_JUMP_IF_FALSE   12 -> 72
+0015    | OP_POP
+0016    | OP_GET_LOCAL        0
+0018    | OP_GET_VARIANT_VALUE    0
+0020    | OP_GET_LOCAL        1
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_EQUAL
+0025    | OP_RETURN
+0026    | OP_POP
+0027    4 OP_GET_LOCAL        0
+0029    | OP_TEST_VARIANT     1 'Rect'
+0031    | OP_JUMP_IF_FALSE   31 -> 66
+0034    | OP_POP
+0035    | OP_GET_LOCAL        1
+0037    | OP_TEST_VARIANT     1 'Rect'
+0039    | OP_JUMP_IF_FALSE   39 -> 72
+0042    | OP_POP
+0043    | OP_GET_LOCAL        0
+0045    | OP_GET_VARIANT_VALUE    0
+0047    | OP_GET_LOCAL        1
+0049    | OP_GET_VARIANT_VALUE    0
+0051    | OP_EQUAL
+0052    | OP_JUMP_IF_FALSE   52 -> 72
+0055    | OP_POP
+0056    | OP_GET_LOCAL        0
+0058    | OP_GET_VARIANT_VALUE    1
+0060    | OP_GET_LOCAL        1
+0062    | OP_GET_VARIANT_VALUE    1
+0064    | OP_EQUAL
+0065    | OP_RETURN
+0066    | OP_POP
+0067    5 OP_GET_LOCAL        0
+0069    | OP_GET_LOCAL        1
+0071    | OP_EQUAL
+0072    | OP_RETURN

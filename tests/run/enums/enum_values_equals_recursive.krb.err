@@ -1,0 +1,250 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn chain>
+0002    | OP_DEFINE_GLOBAL    0 'chain'
+0004   33 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Chain'
+0010    | OP_DEFINE_GLOBAL    4 'Chain'
+0012    5 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017    7 OP_STRUCT           6 'Tree'
+0019    | OP_DEFINE_GLOBAL    6 'Tree'
+0021   10 OP_CLOSURE          7 <fn installMethods>
+0023    | OP_CALL             0
+0025    | OP_POP
+0026   34 OP_NIL
+0027    | OP_RETURN
+== chain ==
+0000   13 OP_GET_GLOBAL       0 'Chain'
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Chain'
+0006    | OP_GET_LOCAL        2
+0008    | OP_GET_GLOBAL       0 'Chain'
+0010    | OP_GET_LOCAL        3
+0012    | OP_GET_GLOBAL       0 'Chain'
+0014    | OP_GET_VARIANT      1 'End'
+0016    | OP_NEW_VARIANT   (2 values)    2 'Link'
+0019    | OP_NEW_VARIANT   (2 values)    2 'Link'
+0022    | OP_NEW_VARIANT   (2 values)    2 'Link'
+0025    | OP_RETURN
+== main ==
+0000   17 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'chain'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_CONSTANT         3 '2'
+0008    | OP_CONSTANT         4 '3'
+0010    | OP_CALL             3
+0012    | OP_GET_GLOBAL       1 'chain'
+0014    | OP_CONSTANT         2 '1'
+0016    | OP_CONSTANT         3 '2'
+0018    | OP_CONSTANT         4 '3'
+0020    | OP_CALL             3
+0022    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   18 OP_GET_GLOBAL       0 '@println'
+0030    | OP_GET_GLOBAL       1 'chain'
+0032    | OP_CONSTANT         2 '1'
+0034    | OP_CONSTANT         3 '2'
+0036    | OP_CONSTANT         4 '3'
+0038    | OP_CALL             3
+0040    | OP_GET_GLOBAL       1 'chain'
+0042    | OP_CONSTANT         2 '1'
+0044    | OP_CONSTANT         3 '2'
+0046    | OP_CONSTANT         6 '4'
+0048    | OP_CALL             3
+0050    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0053    | OP_CALL             1
+0055    | OP_POP
+0056   19 OP_GET_GLOBAL       0 '@println'
+0058    | OP_GET_GLOBAL       1 'chain'
+0060    | OP_CONSTANT         2 '1'
+0062    | OP_CONSTANT         3 '2'
+0064    | OP_CONSTANT         4 '3'
+0066    | OP_CALL             3
+0068    | OP_GET_GLOBAL       1 'chain'
+0070    | OP_CONSTANT         7 '0'
+0072    | OP_CONSTANT         3 '2'
+0074    | OP_CONSTANT         4 '3'
+0076    | OP_CALL             3
+0078    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0081    | OP_CALL             1
+0083    | OP_POP
+0084   20 OP_GET_GLOBAL       0 '@println'
+0086    | OP_GET_GLOBAL       1 'chain'
+0088    | OP_CONSTANT         2 '1'
+0090    | OP_CONSTANT         3 '2'
+0092    | OP_CONSTANT         4 '3'
+0094    | OP_CALL             3
+0096    | OP_GET_GLOBAL       8 'Chain'
+0098    | OP_GET_VARIANT      9 'End'
+0100    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0103    | OP_CALL             1
+0105    | OP_POP
+0106   21 OP_GET_GLOBAL       0 '@println'
+0108    | OP_GET_GLOBAL       8 'Chain'
+0110    | OP_GET_VARIANT      9 'End'
+0112    | OP_GET_GLOBAL       8 'Chain'
+0114    | OP_GET_VARIANT      9 'End'
+0116    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0119    | OP_CALL             1
+0121    | OP_POP
+0122   22 OP_GET_GLOBAL       0 '@println'
+0124    | OP_GET_GLOBAL       8 'Chain'
+0126    | OP_CONSTANT         2 '1'
+0128    | OP_GET_GLOBAL       8 'Chain'
+0130    | OP_GET_VARIANT      9 'End'
+0132    | OP_NEW_VARIANT   (2 values)   10 'Link'
+0135    | OP_GET_GLOBAL       1 'chain'
+0137    | OP_CONSTANT         2 '1'
+0139    | OP_CONSTANT         3 '2'
+0141    | OP_CONSTANT         4 '3'
+0143    | OP_CALL             3
+0145    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0148    | OP_CALL             1
+0150    | OP_POP
+0151   24 OP_GET_GLOBAL      11 'Tree'
+0153    | OP_GET_GLOBAL      11 'Tree'
+0155    | OP_GET_VARIANT     12 'Leaf'
+0157    | OP_CONSTANT         3 '2'
+0159    | OP_GET_GLOBAL      11 'Tree'
+0161    | OP_GET_VARIANT     12 'Leaf'
+0163    | OP_NEW_VARIANT   (3 values)   13 'Node'
+0166   25 OP_GET_GLOBAL      11 'Tree'
+0168    | OP_GET_LOCAL        1
+0170    | OP_CONSTANT        14 '5'
+0172    | OP_GET_GLOBAL      11 'Tree'
+0174    | OP_GET_VARIANT     12 'Leaf'
+0176    | OP_NEW_VARIANT   (3 values)   13 'Node'
+0179   26 OP_GET_GLOBAL      11 'Tree'
+0181    | OP_GET_GLOBAL      11 'Tree'
+0183    | OP_GET_GLOBAL      11 'Tree'
+0185    | OP_GET_VARIANT     12 'Leaf'
+0187    | OP_CONSTANT         3 '2'
+0189    | OP_GET_GLOBAL      11 'Tree'
+0191    | OP_GET_VARIANT     12 'Leaf'
+0193    | OP_NEW_VARIANT   (3 values)   13 'Node'
+0196    | OP_CONSTANT        14 '5'
+0198    | OP_GET_GLOBAL      11 'Tree'
+0200    | OP_GET_VARIANT     12 'Leaf'
+0202    | OP_NEW_VARIANT   (3 values)   13 'Node'
+0205   27 OP_GET_GLOBAL      11 'Tree'
+0207    | OP_GET_GLOBAL      11 'Tree'
+0209    | OP_GET_GLOBAL      11 'Tree'
+0211    | OP_GET_VARIANT     12 'Leaf'
+0213    | OP_CONSTANT         4 '3'
+0215    | OP_GET_GLOBAL      11 'Tree'
+0217    | OP_GET_VARIANT     12 'Leaf'
+0219    | OP_NEW_VARIANT   (3 values)   13 'Node'
+0222    | OP_CONSTANT        14 '5'
+0224    | OP_GET_GLOBAL      11 'Tree'
+0226    | OP_GET_VARIANT     12 'Leaf'
+0228    | OP_NEW_VARIANT   (3 values)   13 'Node'
+0231   29 OP_GET_GLOBAL       0 '@println'
+0233    | OP_GET_LOCAL        2
+0235    | OP_GET_LOCAL        3
+0237    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0240    | OP_CALL             1
+0242    | OP_POP
+0243   30 OP_GET_GLOBAL       0 '@println'
+0245    | OP_GET_LOCAL        2
+0247    | OP_GET_LOCAL        4
+0249    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0252    | OP_CALL             1
+0254    | OP_POP
+0255   31 OP_GET_GLOBAL       0 '@println'
+0257    | OP_GET_LOCAL        2
+0259    | OP_GET_LOCAL        4
+0261    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0264    | OP_NOT
+0265    | OP_CALL             1
+0267    | OP_POP
+0268   32 OP_GET_GLOBAL       0 '@println'
+0270    | OP_GET_LOCAL        2
+0272    | OP_GET_GLOBAL      11 'Tree'
+0274    | OP_GET_VARIANT     12 'Leaf'
+0276    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0279    | OP_CALL             1
+0281    | OP_POP
+0282   33 OP_NIL
+0283    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Chain'
+0002    3 OP_VARIANT          1 'Link'
+0004    4 OP_VARIANT          2 'End'
+0006    5 OP_CLOSURE          3 <fn equals>
+0008    | OP_METHOD           4 'Eq.equals'
+0010    | OP_POP
+0011    | OP_NIL
+0012    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Link'
+0004    | OP_JUMP_IF_FALSE    4 -> 41
+0007    | OP_POP
+0008    | OP_GET_LOCAL        1
+0010    | OP_TEST_VARIANT     0 'Link'
+0012    | OP_JUMP_IF_FALSE   12 -> 47
+0015    | OP_POP
+0016    | OP_GET_LOCAL        0
+0018    | OP_GET_VARIANT_VALUE    0
+0020    | OP_GET_LOCAL        1
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_EQUAL
+0025    | OP_JUMP_IF_FALSE   25 -> 47
+0028    | OP_POP
+0029    | OP_GET_LOCAL        0
+0031    | OP_GET_VARIANT_VALUE    1
+0033    | OP_GET_LOCAL        1
+0035    | OP_GET_VARIANT_VALUE    1
+0037    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0040    | OP_RETURN
+0041    | OP_POP
+0042    5 OP_GET_LOCAL        0
+0044    | OP_GET_LOCAL        1
+0046    | OP_EQUAL
+0047    | OP_RETURN
+== installMethods ==
+0000    7 OP_GET_GLOBAL       0 'Tree'
+0002    8 OP_VARIANT          1 'Node'
+0004    9 OP_VARIANT          2 'Leaf'
+0006   10 OP_CLOSURE          3 <fn equals>
+0008    | OP_METHOD           4 'Eq.equals'
+0010    | OP_POP
+0011    | OP_NIL
+0012    | OP_RETURN
+== equals ==
+0000    8 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Node'
+0004    | OP_JUMP_IF_FALSE    4 -> 56
+0007    | OP_POP
+0008    | OP_GET_LOCAL        1
+0010    | OP_TEST_VARIANT     0 'Node'
+0012    | OP_JUMP_IF_FALSE   12 -> 62
+0015    | OP_POP
+0016    | OP_GET_LOCAL        0
+0018    | OP_GET_VARIANT_VALUE    0
+0020    | OP_GET_LOCAL        1
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0027    | OP_JUMP_IF_FALSE   27 -> 62
+0030    | OP_POP
+0031    | OP_GET_LOCAL        0
+0033    | OP_GET_VARIANT_VALUE    1
+0035    | OP_GET_LOCAL        1
+0037    | OP_GET_VARIANT_VALUE    1
+0039    | OP_EQUAL
+0040    | OP_JUMP_IF_FALSE   40 -> 62
+0043    | OP_POP
+0044    | OP_GET_LOCAL        0
+0046    | OP_GET_VARIANT_VALUE    2
+0048    | OP_GET_LOCAL        1
+0050    | OP_GET_VARIANT_VALUE    2
+0052    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0055    | OP_RETURN
+0056    | OP_POP
+0057   10 OP_GET_LOCAL        0
+0059    | OP_GET_LOCAL        1
+0061    | OP_EQUAL
+0062    | OP_RETURN

@@ -1129,26 +1129,27 @@ static void compileTupleItems(const TupleComparison *comparison,
   }
 }
 
-// `==` and `!=` on tuples, with both operands already pushed. The operands stay
-// on the stack while their items are read, so each is evaluated once.
-static void compileTupleComparison(BinaryNode *b) {
+// Compares two tuples that are already pushed, leaving whether they are equal.
+// The operands stay on the stack while their items are read, so each is
+// evaluated once.
+static void emitTupleEquality(const TupleComparison *comparison, Token *at) {
   int rightSlot = currentStackHeight() - 1;
 
   if (rightSlot > UINT8_MAX) {
-    compilerErrorAtToken(&b->op, "Too many local variables in function.");
+    compilerErrorAtToken(at, "Too many local variables in function.");
     return;
   }
 
   ExitJumps jumps = {NULL, 0, 0};
   bool isFirst = true;
 
-  compileTupleItems(b->tupleComparison, (uint8_t)(rightSlot - 1),
-                    (uint8_t)rightSlot, NULL, &isFirst, &jumps);
+  compileTupleItems(comparison, (uint8_t)(rightSlot - 1), (uint8_t)rightSlot,
+                    NULL, &isFirst, &jumps);
 
   // The first jump is the longest, so it alone tells whether they all fit
   if (jumps.count > 0 &&
       currentFn()->codeCount - jumps.offsets[0] - 2 > UINT16_MAX) {
-    compilerErrorAtToken(&b->op, "Tuples are too large to compare.");
+    compilerErrorAtToken(at, "Tuples are too large to compare.");
   } else {
     for (int i = 0; i < jumps.count; i++)
       patchJump(jumps.offsets[i]);
@@ -1157,6 +1158,11 @@ static void compileTupleComparison(BinaryNode *b) {
   free(jumps.offsets);
 
   emitBytes(OP_CLOSE_BLOCK_EXPR, 2);
+}
+
+// `==` and `!=` on tuples, with both operands already pushed
+static void compileTupleComparison(BinaryNode *b) {
+  emitTupleEquality(b->tupleComparison, &b->op);
 
   if (b->op.type == TOKEN_BANG_EQUAL)
     emitByte(OP_NOT);
@@ -2253,6 +2259,88 @@ static void emitDefaultEnumEquals(void) {
   emitBytes(OP_METHOD, traitMethodConstant("Eq", 2, "equals", 6));
 }
 
+// The `Eq` method of an enum with values. A variant with values is equal to one
+// of the same variant whose values are all equal. A variant with no values is
+// one shared object, so those are compared by identity.
+static void emitEnumValuesEquals(const EnumNode *en) {
+  FnCompiler compiler;
+  Token name = tokenFromCString("equals");
+  initCompiler(&compiler, TYPE_METHOD, &name);
+  current->fn->isPublic = true;
+  current->fn->arity = 1;
+  beginScope();
+
+  Token other = tokenFromCString("other");
+  declareVariable(&other, /*isMutable=*/false);
+  markInitialized();
+  resetStackHeight(currentStackHeight() + 1);
+
+  // Jumps that land with `false` on the stack
+  ExitJumps notEqual = {NULL, 0, 0};
+
+  for (int i = 0; i < en->variantCount; i++) {
+    const EnumVariantNode *variant = &en->variants[i];
+
+    if (variant->valueCount == 0)
+      continue;
+
+    currentLine = variant->name.line;
+    uint8_t variantName = identifierConstant((Token *)&variant->name);
+
+    emitBytes(OP_GET_LOCAL, 0);
+    emitBytes(OP_TEST_VARIANT, variantName);
+    int notThisVariant = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+
+    emitBytes(OP_GET_LOCAL, 1);
+    emitBytes(OP_TEST_VARIANT, variantName);
+    addExitJump(&notEqual, emitJump(OP_JUMP_IF_FALSE));
+    emitByte(OP_POP);
+
+    for (int j = 0; j < variant->valueCount; j++) {
+      const TupleItemComparison *item = &variant->valueEquals[j];
+
+      if (j > 0) {
+        addExitJump(&notEqual, emitJump(OP_JUMP_IF_FALSE));
+        emitByte(OP_POP);
+      }
+
+      emitBytes(OP_GET_LOCAL, 0);
+      emitBytes(OP_GET_VARIANT_VALUE, (uint8_t)j);
+      emitBytes(OP_GET_LOCAL, 1);
+      emitBytes(OP_GET_VARIANT_VALUE, (uint8_t)j);
+
+      if (item->tuple != NULL)
+        emitTupleEquality(item->tuple, (Token *)&en->name);
+      else if (item->traitDispatch != NULL)
+        emitOperatorInvoke(item->traitDispatch, /*argCount=*/1);
+      else
+        emitByte(OP_EQUAL);
+    }
+
+    emitValueReturn();
+    patchJump(notThisVariant);
+    emitByte(OP_POP);
+  }
+
+  currentLine = en->endLine;
+  emitBytes(OP_GET_LOCAL, 0);
+  emitBytes(OP_GET_LOCAL, 1);
+  emitByte(OP_EQUAL);
+
+  for (int i = 0; i < notEqual.count; i++)
+    patchJump(notEqual.offsets[i]);
+
+  free(notEqual.offsets);
+  emitValueReturn();
+
+  CompiledConst k;
+  k.kind = CONST_FUNCTION;
+  k.as.functionIndex = endCompiler();
+  emitBytes(OP_CLOSURE, makeConstant(k, NULL));
+  emitBytes(OP_METHOD, traitMethodConstant("Eq", 2, "equals", 6));
+}
+
 // How many variants one installer adds, which leaves room for its other
 // constants
 #define VARIANTS_PER_INSTALLER 100
@@ -2301,8 +2389,12 @@ static void compileEnumDecl(AstNode *node) {
 
     currentLine = en->endLine;
 
-    if (first == 0 && !enumHasValues(en))
-      emitDefaultEnumEquals();
+    if (first == 0 && en->generateEquals) {
+      if (enumHasValues(en))
+        emitEnumValuesEquals(en);
+      else
+        emitDefaultEnumEquals();
+    }
 
     emitByte(OP_POP);
     endMethodInstaller();
