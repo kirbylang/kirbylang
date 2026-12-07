@@ -1,0 +1,12 @@
+> // An impl Eq written before the enum lets it be compared
+> struct Pid { pub var id: i64; }
+> impl Eq for Pid { fun equals(self, other: Pid): bool = self.id == other.id; }
+> enum Job { Running(Pid), Stopped }
+> let job = Job::Running(Pid { id: 7 });
+> @println(job == Job::Running(Pid { id: 7 }));
+true
+> @println(job == Job::Running(Pid { id: 8 }));
+false
+> @println(job == Job::Stopped);
+false
+> 

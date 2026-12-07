@@ -856,11 +856,13 @@ static bool typchkNumberImplementsTrait(Type *number, InternedName traitName) {
 static bool typchkComparesByValue(const Type *type);
 static const char *typchkWithArticle(const char *name);
 
-// The enums whose values are being checked for `Eq`. One met again counts as
-// comparable, so an enum that holds itself ends the check.
-#define TYPCHK_EQ_VISITING_MAX 32
-static const Type *typchkEqVisiting[TYPCHK_EQ_VISITING_MAX];
-static int typchkEqVisitingCount = 0;
+// False until every impl of the unit is registered. Until then an answer is
+// given but not kept, because an impl still to come can change it.
+//
+// Once kept, an answer never changes. The compiler decides whether an enum has
+// an `equals` when it compiles the declaration, so an `impl Eq` written later
+// (in a later REPL input) can't give the enum one.
+static bool typchkEqKeepAnswers = false;
 
 static bool typchkEnumHasDefaultEq(const Type *type);
 
@@ -908,6 +910,108 @@ static bool typchkEnumEqBlocker(const Type *type, int *variant, Type **value) {
   return false;
 }
 
+typedef struct {
+  Type **items;
+  int count;
+  int capacity;
+} EnumEqGroup;
+
+static bool typchkEnumEqKnown(const Type *type) {
+  return type->as.struct_.eq != ENUM_EQ_UNKNOWN;
+}
+
+// Adds an enum with values that has no answer yet to the group, and assumes
+// it is comparable
+static void typchkEnumEqGroupAdd(EnumEqGroup *group, Type *type) {
+  if (group->count == group->capacity) {
+    group->capacity = group->capacity == 0 ? 8 : group->capacity * 2;
+    group->items = (Type **)realloc(group->items,
+                                    (size_t)group->capacity * sizeof(Type *));
+  }
+
+  type->as.struct_.eq = ENUM_EQ_ASSUMED;
+  group->items[group->count++] = type;
+}
+
+// Adds the enums in a value's type that the comparison of the value depends on.
+// An enum with an `impl Eq` is compared by it, so what it holds doesn't matter.
+static void typchkEnumEqGroupAddHeldBy(EnumEqGroup *group, Type *type) {
+  if (type == NULL)
+    return;
+
+  if (type->kind == TYPE_TUPLE) {
+    for (int i = 0; i < type->as.tuple.count; i++)
+      typchkEnumEqGroupAddHeldBy(group, type->as.tuple.itemTypes[i]);
+
+    return;
+  }
+
+  if (!typeEnumHasValues(type) || typchkEnumEqKnown(type) ||
+      typeStructImplementsTrait(type, internTokenName(tokenFromCString("Eq"))))
+    return;
+
+  typchkEnumEqGroupAdd(group, type);
+}
+
+// Works out whether `root` gets an `equals`, together with every enum that its
+// answer depends on and that has no answer yet.
+//
+// Each enum starts as comparable. One is then ruled out when a value it holds
+// can't be compared, which can rule out the enums that hold it, until nothing
+// changes. An enum that holds itself, directly or through others, is
+// comparable unless one of its other values rules it out. Each pass looks at
+// every enum of the group once, and there is a pass only after an enum was
+// ruled out. The work doesn't depend on how deeply enums nest or on how many
+// times one is held.
+static bool typchkSettleEnumEq(Type *root) {
+  EnumEqGroup group = {NULL, 0, 0};
+
+  typchkEnumEqGroupAdd(&group, root);
+
+  for (int i = 0; i < group.count; i++) {
+    const Type *type = group.items[i];
+
+    for (int j = 0; j < type->as.struct_.variantCount; j++) {
+      const VariantValues *values = &type->as.struct_.variantValues[j];
+
+      for (int k = 0; k < values->count; k++)
+        typchkEnumEqGroupAddHeldBy(&group, values->types[k]);
+    }
+  }
+
+  bool changed;
+
+  do {
+    changed = false;
+
+    for (int i = 0; i < group.count; i++) {
+      Type *type = group.items[i];
+      int variant;
+      Type *value;
+
+      if (type->as.struct_.eq == ENUM_EQ_ASSUMED &&
+          typchkEnumEqBlocker(type, &variant, &value)) {
+        type->as.struct_.eq = ENUM_EQ_NO;
+        changed = true;
+      }
+    }
+  } while (changed);
+
+  bool comparable = root->as.struct_.eq != ENUM_EQ_NO;
+
+  for (int i = 0; i < group.count; i++) {
+    Type *type = group.items[i];
+
+    if (!typchkEqKeepAnswers)
+      type->as.struct_.eq = ENUM_EQ_UNKNOWN;
+    else if (type->as.struct_.eq == ENUM_EQ_ASSUMED)
+      type->as.struct_.eq = ENUM_EQ_YES;
+  }
+
+  free(group.items);
+  return comparable;
+}
+
 // True when the enum gets an `equals` without an `impl Eq`: one with no values
 // always does, and one with values does when each value can be compared. The
 // one place that decides it.
@@ -918,22 +1022,10 @@ static bool typchkEnumHasDefaultEq(const Type *type) {
   if (!typeEnumHasValues(type))
     return true;
 
-  for (int i = 0; i < typchkEqVisitingCount; i++) {
-    if (typesEqual((Type *)typchkEqVisiting[i], (Type *)type))
-      return true;
-  }
+  if (typchkEnumEqKnown(type))
+    return type->as.struct_.eq != ENUM_EQ_NO;
 
-  if (typchkEqVisitingCount == TYPCHK_EQ_VISITING_MAX)
-    return false;
-
-  typchkEqVisiting[typchkEqVisitingCount++] = type;
-
-  int variant;
-  Type *value;
-  bool blocked = typchkEnumEqBlocker(type, &variant, &value);
-
-  typchkEqVisitingCount--;
-  return !blocked;
+  return typchkSettleEnumEq((Type *)type);
 }
 
 // Reports `==` or `!=` on a struct or an enum with no `impl Eq`. For an enum
@@ -8768,6 +8860,7 @@ static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
 static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
   // Diagnostics are per-unit/program
   typchkResetError();
+  typchkEqKeepAnswers = false;
 
   bool ownsEnv = sessionEnv == NULL;
   TypeEnv *env = ownsEnv ? typchkTypeEnvCreate() : sessionEnv;
@@ -8951,6 +9044,8 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
       typchkRegisterImplMethods(env, program[i]);
     }
   }
+
+  typchkEqKeepAnswers = true;
 
   for (int i = 0; i < count; i++) {
     if (program[i]->kind == NODE_ENUM)

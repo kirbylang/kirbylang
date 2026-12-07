@@ -375,7 +375,9 @@ compared, which is a number, `bool`, `string` or `unit`, a tuple of those, or a
 struct or enum that implements `Eq`. This includes an enum that holds itself.
 Two values are equal when they are the same variant and each value is equal,
 using the value's own `impl Eq` when it has one. Such an enum satisfies an `Eq`
-bound and has an `equals` method.
+bound and has an `equals` method. Whether it gets one is decided where the enum
+is declared. In a file the order of declarations doesn't matter, but in the REPL
+an `impl Eq` for a value's type has to be entered before the enum that holds it.
 
 An enum that holds a value that can't be compared, such as a struct with no
 `impl Eq` or a list, needs an `impl Eq` for `==`, which replaces the generated

@@ -57,6 +57,16 @@ typedef struct {
   Type **types;
 } VariantValues;
 
+// What the type checker has found out about whether an enum with values gets a
+// generated `equals`
+typedef enum {
+  ENUM_EQ_UNKNOWN,
+  // Being worked out. Counts as comparable until a value rules it out.
+  ENUM_EQ_ASSUMED,
+  ENUM_EQ_YES,
+  ENUM_EQ_NO,
+} EnumEq;
+
 struct Type {
   TypeKind kind;
   union {
@@ -102,6 +112,8 @@ struct Type {
       // The values each variant holds, in the order of `variants`. NULL until
       // set, and when no variant holds values.
       VariantValues *variantValues;
+      // The checker's answer about whether the enum gets an `equals`
+      EnumEq eq;
       // True if any field/method failed to resolve for any reason
       // (missing annotation, unknown type, etc)
       bool hasUnresolvedMembers;

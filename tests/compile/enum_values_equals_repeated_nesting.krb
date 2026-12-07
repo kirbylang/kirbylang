@@ -1,0 +1,34 @@
+// An enum that holds the same enum twice is checked once, not once for each path through it
+// A knockout bracket, where each round is two matches of the round before
+enum Round0 { Player(string), Bye }
+enum Round1 { Match(Round0, Round0), Bye }
+enum Round2 { Match(Round1, Round1), Bye }
+enum Round3 { Match(Round2, Round2), Bye }
+enum Round4 { Match(Round3, Round3), Bye }
+enum Round5 { Match(Round4, Round4), Bye }
+enum Round6 { Match(Round5, Round5), Bye }
+enum Round7 { Match(Round6, Round6), Bye }
+enum Round8 { Match(Round7, Round7), Bye }
+enum Round9 { Match(Round8, Round8), Bye }
+enum Round10 { Match(Round9, Round9), Bye }
+enum Round11 { Match(Round10, Round10), Bye }
+enum Round12 { Match(Round11, Round11), Bye }
+enum Round13 { Match(Round12, Round12), Bye }
+enum Round14 { Match(Round13, Round13), Bye }
+enum Round15 { Match(Round14, Round14), Bye }
+enum Round16 { Match(Round15, Round15), Bye }
+enum Round17 { Match(Round16, Round16), Bye }
+enum Round18 { Match(Round17, Round17), Bye }
+enum Round19 { Match(Round18, Round18), Bye }
+enum Round20 { Match(Round19, Round19), Bye }
+enum Round21 { Match(Round20, Round20), Bye }
+enum Round22 { Match(Round21, Round21), Bye }
+enum Round23 { Match(Round22, Round22), Bye }
+enum Round24 { Match(Round23, Round23), Bye }
+enum Round25 { Match(Round24, Round24), Bye }
+enum Round26 { Match(Round25, Round25), Bye }
+enum Round27 { Match(Round26, Round26), Bye }
+
+fun is_same_bracket(first: Round27, second: Round27): bool {
+    return first == second;
+}
