@@ -355,6 +355,21 @@ type. Named values can be written in any order, and are worked out in the order
 written. A variant that holds values can't be written without them, so
 `let make = Shape::Circle;` is an error.
 
+The values are read with a `match`. An arm's pattern lists a pattern for each
+value, in the brackets the variant was declared with: `Shape::Circle(radius)`
+for positional values and `Shape::Rect { width, height: 0.0 }` for named ones.
+Named values can be listed in any order, but all of them have to be listed, and
+`_` takes a value without declaring a variable. A pattern for a value can be a
+name, `_`, a literal or another pattern, as in `Shape::Group { inner:
+Shape::Circle(radius) }`. A variant that holds values can't be matched without
+its brackets, and one that holds none can't have them. Values can only be read
+in a pattern: `shape.0` and `shape.width` are errors.
+
+A `match` has to cover every value of a variant, not just the variant. When a
+case is left out, the error shows it, such as
+`This match doesn't cover Shape::Circle(_).`, and an arm that earlier arms
+already cover is an error.
+
 An enum with values doesn't satisfy `Eq` on its own, like a struct, so `==` on it
 needs an `impl Eq`.
 

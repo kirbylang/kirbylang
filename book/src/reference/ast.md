@@ -524,6 +524,13 @@ A variant of an enum can be written the same way, such as `Colors::Red` or
 be the whole pattern of an arm or a part of another pattern in an arm, and
 `PatternDeclNode.pattern` never holds one.
 
+A variant that holds values lists a pattern for each one: `Shape::Circle(radius)`
+for positional values and `Shape::Rect { width, height: h }` for named ones. A
+named value written alone, such as `width`, is a name pattern. `krb parse`
+prints them as `(pattern-variant Shape::Circle radius)` and
+`(pattern-variant Shape::Rect (value width width) (value height h))`. The
+brackets need at least one pattern, and a trailing comma is allowed.
+
 ```c
 /**
  * A literal pattern, such as `0`, `-1`, `"a"` or `true`.
@@ -536,13 +543,30 @@ typedef struct {
 } PatternLiteralNode;
 
 /**
- * A pattern that fits one variant of an enum, such as `Colors::Red`.
+ * A pattern that fits one variant of an enum, such as `Colors::Red`,
+ * `Shape::Circle(radius)` or `Shape::Rect { width, height: 0.0 }`.
  */
 typedef struct {
   /**
    * A NODE_VARIANT node.
    */
   AstNode *variant;
+  /**
+   * The patterns for the variant's values. There are none when no brackets are
+   * written, and at least one when they are.
+   */
+  int itemCount;
+  AstNode **items;
+  /**
+   * The value each item is for, in the order written, when `isNamed`.
+   */
+  Token *itemNames;
+  bool isNamed;
+  /**
+   * Which declared value each item takes, counting from 0. Set when the
+   * pattern is checked.
+   */
+  int *positions;
 } PatternVariantNode;
 ```
 

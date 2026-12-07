@@ -670,10 +670,21 @@ typedef struct {
   AstNode *value;
 } PatternLiteralNode;
 
-// A pattern that fits one variant of an enum, such as `Colors::Red`
+// A pattern that fits one variant of an enum, such as `Colors::Red`,
+// `Shape::Circle(radius)` or `Shape::Rect { width, height: 0.0 }`
 typedef struct {
   // The NODE_VARIANT that names the variant
   AstNode *variant;
+  // The patterns for the variant's values. There are none when no brackets are
+  // written, and at least one when they are.
+  int itemCount;
+  AstNode **items;
+  // The value each item is for, in the order written, when `isNamed`
+  Token *itemNames;
+  bool isNamed;
+  // Which declared value each item takes, counting from 0. Set when the
+  // pattern is checked.
+  int *positions;
 } PatternVariantNode;
 
 typedef struct {

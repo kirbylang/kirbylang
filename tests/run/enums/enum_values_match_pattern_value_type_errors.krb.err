@@ -1,0 +1,2 @@
+[line 8] Error: This pattern is a string, but the value it is matched against is an f64.
+[line 9] Error: This pattern is a bool, but the value it is matched against is a string.

@@ -5333,21 +5333,175 @@ static void typchkCheckLiteralPattern(TypeEnv *env, AstNode *pattern,
       typchkWithArticle(kind), typchkWithArticle(typeToStringUnbound(type)));
 }
 
+// Writes how a pattern for a variant that holds values is written, such as
+// `Shape::Color(_, _, _)` or `Shape::Rect { width, height }`
+static void typchkWriteVariantPatternShape(StrBuf *sb, Type *enumType,
+                                           const Token *name,
+                                           const VariantValues *values) {
+  sb_appendf(sb, "%s::%.*s%s", typeToStringUnbound(enumType), name->length,
+             name->start, values->names != NULL ? " { " : "(");
+
+  for (int i = 0; i < values->count; i++) {
+    if (i > 0)
+      sb_append(sb, ", ");
+
+    if (values->names != NULL) {
+      Token valueName = internedNameToToken(values->names[i]);
+      sb_appendf(sb, "%.*s", valueName.length, valueName.start);
+    } else {
+      sb_append(sb, "_");
+    }
+  }
+
+  sb_append(sb, values->names != NULL ? " }" : ")");
+}
+
+// Reports a pattern that doesn't have the values or brackets of the variant,
+// and shows how the pattern is written
+static void typchkReportVariantPatternShape(Type *enumType, const Token *name,
+                                            const VariantValues *values,
+                                            const char *problem) {
+  StrBuf shape;
+  sb_init(&shape);
+  typchkWriteVariantPatternShape(&shape, enumType, name, values);
+  typchkErrorAtTokenFmt((Token *)name, "%s Match it as '%s'.", problem,
+                        shape.data);
+  sb_free(&shape);
+}
+
+// Checks the patterns for the values of a variant, and finds which declared
+// value each one takes
+static void typchkCheckVariantPatternValues(TypeEnv *env, AstNode *pattern,
+                                            Type *enumType,
+                                            const VariantValues *values) {
+  PatternVariantNode *pv = &pattern->as.patternVariant;
+  Token *name = &pv->variant->as.variant.name;
+
+  if (pv->itemCount == 0) {
+    typchkReportVariantPatternShape(enumType, name, values,
+                                    typchkFormat("Variant '%.*s' holds values.",
+                                                 name->length, name->start));
+    return;
+  }
+
+  if (pv->isNamed != (values->names != NULL)) {
+    typchkReportVariantPatternShape(
+        enumType, name, values,
+        typchkFormat("Variant '%.*s' holds %s values.", name->length,
+                     name->start, values->names != NULL ? "named" : "unnamed"));
+    typchkDeclarePatternUnknown(env, pattern);
+    return;
+  }
+
+  if (!pv->isNamed && pv->itemCount != values->count) {
+    typchkReportVariantPatternShape(
+        enumType, name, values,
+        typchkFormat("Variant '%.*s' holds %d %s, but this pattern has %d.",
+                     name->length, name->start, values->count,
+                     values->count == 1 ? "value" : "values", pv->itemCount));
+    typchkDeclarePatternUnknown(env, pattern);
+    return;
+  }
+
+  if (pv->positions == NULL)
+    pv->positions = (int *)astAllocRaw((size_t)pv->itemCount * sizeof(int));
+
+  bool *listed = (bool *)calloc((size_t)values->count, sizeof(bool));
+
+  for (int i = 0; i < pv->itemCount; i++) {
+    int position = pv->isNamed ? -1 : i;
+
+    for (int j = 0; j < values->count && pv->isNamed && position < 0; j++) {
+      if (internedNameEqualsToken(values->names[j], pv->itemNames[i]))
+        position = j;
+    }
+
+    pv->positions[i] = position;
+
+    if (position < 0) {
+      StrBuf names;
+      sb_init(&names);
+      typchkAppendValueNames(&names, values);
+      typchkErrorAtTokenFmt(&pv->itemNames[i],
+                            "Variant '%.*s' has no value '%.*s'. Its values "
+                            "are %s.",
+                            name->length, name->start, pv->itemNames[i].length,
+                            pv->itemNames[i].start, names.data);
+      sb_free(&names);
+      typchkDeclarePatternUnknown(env, pv->items[i]);
+      continue;
+    }
+
+    listed[position] = true;
+    typchkCheckPattern(env, pv->items[i], values->types[position]);
+  }
+
+  StrBuf missingNames;
+  sb_init(&missingNames);
+  int missingCount = 0;
+
+  for (int i = 0; pv->isNamed && i < values->count; i++) {
+    if (listed[i])
+      continue;
+
+    Token valueName = internedNameToToken(values->names[i]);
+
+    if (missingCount > 0)
+      sb_append(&missingNames, " and ");
+
+    sb_appendf(&missingNames, "'%.*s'", valueName.length, valueName.start);
+    missingCount++;
+  }
+
+  if (missingCount > 0)
+    typchkErrorAtNodeFmt(
+        pattern, "The pattern for %s::%.*s doesn't list the value%s %s.",
+        typeToStringUnbound(enumType), name->length, name->start,
+        missingCount == 1 ? "" : "s", missingNames.data);
+
+  sb_free(&missingNames);
+  free(listed);
+}
+
 // Checks a variant pattern. The variant has to be one of the enum that the
-// matched part has.
+// matched part has, and the pattern has to list the values of the variant.
 static void typchkCheckVariantPattern(TypeEnv *env, AstNode *pattern,
                                       Type *type) {
-  Type *enumType = typchkInferVariant(env, pattern->as.patternVariant.variant);
+  PatternVariantNode *pv = &pattern->as.patternVariant;
+  Type *enumType = typchkInferVariant(env, pv->variant);
+
+  if (enumType == NULL) {
+    typchkDeclarePatternUnknown(env, pattern);
+    return;
+  }
 
   // A value that never finishes can be matched against any variant
-  if (enumType == NULL || type == NULL || type->kind == TYPE_NEVER ||
-      typesEqual(enumType, type))
+  if (type != NULL && type->kind != TYPE_NEVER && !typesEqual(enumType, type)) {
+    typchkErrorAtNodeFmt(
+        pattern,
+        "This pattern is %s, but the value it is matched against is %s.",
+        typchkWithArticle(typeToStringUnbound(enumType)),
+        typchkWithArticle(typeToStringUnbound(type)));
+    typchkDeclarePatternUnknown(env, pattern);
     return;
+  }
 
-  typchkErrorAtNodeFmt(
-      pattern, "This pattern is %s, but the value it is matched against is %s.",
-      typchkWithArticle(typeToStringUnbound(enumType)),
-      typchkWithArticle(typeToStringUnbound(type)));
+  Token *name = &pv->variant->as.variant.name;
+  const VariantValues *values = typeEnumVariantValues(enumType, *name);
+
+  if (values == NULL) {
+    if (pv->itemCount > 0) {
+      typchkErrorAtTokenFmt(name,
+                            "Variant '%.*s' holds no values, so its pattern "
+                            "has no brackets.",
+                            name->length, name->start);
+      typchkDeclarePatternUnknown(env, pattern);
+    }
+
+    return;
+  }
+
+  typchkCheckVariantPatternValues(env, pattern, enumType, values);
 }
 
 // The pattern for an arm that takes one literal value. Returns false when the
@@ -5465,6 +5619,52 @@ static bool typchkArrayIsProduct(const Type *type) {
 
 // The shape of a value of this type for the check, or NULL when it can't be
 // described
+static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch);
+
+// The shape of an enum whose variants hold values. A variant that holds its
+// own enum refers back to the shape being built.
+static const MatchShape *typchkMatchEnumShape(Type *type,
+                                              MatchScratch *scratch) {
+  int count = type->as.struct_.variantCount;
+  MatchShape *shape =
+      (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
+  int *counts = (int *)typchkScratchAlloc(scratch, (size_t)count, sizeof(int));
+  const MatchShape *const **variantFields =
+      (const MatchShape *const **)typchkScratchAlloc(
+          scratch, (size_t)count, sizeof(const MatchShape *const *));
+  bool supported = true;
+
+  scratch->building[scratch->buildingCount] = type;
+  scratch->buildingShapes[scratch->buildingCount++] = shape;
+
+  for (int i = 0; i < count && supported; i++) {
+    VariantValues *values = &type->as.struct_.variantValues[i];
+    const MatchShape **parts = (const MatchShape **)typchkScratchAlloc(
+        scratch, (size_t)values->count, sizeof(const MatchShape *));
+
+    counts[i] = values->count;
+    variantFields[i] = parts;
+
+    for (int j = 0; j < values->count && supported; j++) {
+      parts[j] = values->types[j] == NULL
+                     ? NULL
+                     : typchkMatchShape(values->types[j], scratch);
+      supported = parts[j] != NULL;
+    }
+  }
+
+  scratch->buildingCount--;
+
+  if (!supported)
+    return NULL;
+
+  shape->kind = MATCH_SHAPE_VARIANTS;
+  shape->variantCount = count;
+  shape->variantFieldCounts = counts;
+  shape->variantFields = variantFields;
+  return shape;
+}
+
 static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   static const MatchShape boolShape = {.kind = MATCH_SHAPE_BOOL};
   static const MatchShape openShape = {.kind = MATCH_SHAPE_OPEN};
@@ -5472,7 +5672,8 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   if (type->kind == TYPE_BOOL)
     return &boolShape;
 
-  if (type->kind == TYPE_STRUCT && !typeIsEnum(type)) {
+  if (type->kind == TYPE_STRUCT &&
+      (!typeIsEnum(type) || typeEnumHasValues(type))) {
     for (int i = 0; i < scratch->buildingCount; i++) {
       if (typesEqual(scratch->building[i], type))
         return scratch->buildingShapes[i];
@@ -5481,6 +5682,9 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
     if (scratch->buildingCount == TYPCHK_MATCH_BUILDING_MAX)
       return NULL;
   }
+
+  if (typeEnumHasValues(type))
+    return typchkMatchEnumShape(type, scratch);
 
   if (typeIsEnum(type)) {
     MatchShape *variants =
@@ -5574,17 +5778,59 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
   case NODE_PATTERN_LITERAL:
     return typchkMatchLiteralPattern(pattern, type, out);
   case NODE_PATTERN_VARIANT: {
-    Token name = pattern->as.patternVariant.variant->as.variant.name;
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+    Token name = pv->variant->as.variant.name;
 
     if (!typeIsEnum(type))
       return false;
 
     for (int i = 0; i < type->as.struct_.variantCount; i++) {
-      if (internedNameEqualsToken(type->as.struct_.variants[i], name)) {
-        out->kind = MATCH_PATTERN_VARIANT;
-        out->variant = i;
-        return true;
+      if (!internedNameEqualsToken(type->as.struct_.variants[i], name))
+        continue;
+
+      out->kind = MATCH_PATTERN_VARIANT;
+      out->variant = i;
+
+      if (!typeEnumHasValues(type))
+        return pv->itemCount == 0;
+
+      const VariantValues *values = &type->as.struct_.variantValues[i];
+
+      if (values->count != pv->itemCount || pv->positions == NULL) {
+        // A variant that holds no values has no brackets
+        return values->count == 0 && pv->itemCount == 0;
       }
+
+      MatchPattern *parts = (MatchPattern *)typchkScratchAlloc(
+          scratch, (size_t)values->count, sizeof(MatchPattern));
+      const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+          scratch, (size_t)values->count, sizeof(const MatchPattern *));
+      bool *built = (bool *)typchkScratchAlloc(scratch, (size_t)values->count,
+                                               sizeof(bool));
+
+      for (int j = 0; j < values->count; j++)
+        pointers[j] = &parts[j];
+
+      for (int j = 0; j < pv->itemCount; j++) {
+        int position = pv->positions[j];
+
+        if (position < 0 || position >= values->count ||
+            values->types[position] == NULL ||
+            !typchkBuildMatchPattern(pv->items[j], values->types[position],
+                                     scratch, &parts[position]))
+          return false;
+
+        built[position] = true;
+      }
+
+      for (int j = 0; j < values->count; j++) {
+        if (!built[j])
+          return false;
+      }
+
+      out->fieldCount = values->count;
+      out->fields = pointers;
+      return true;
     }
 
     return false;
@@ -5756,6 +6002,26 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
 
     sb_appendf(sb, "%s::%.*s", typeToStringUnbound(type), variant.length,
                internedNameChars(variant));
+
+    if (witness->fieldCount > 0) {
+      VariantValues *values = &type->as.struct_.variantValues[witness->variant];
+
+      sb_append(sb, values->names != NULL ? " { " : "(");
+
+      for (int i = 0; i < witness->fieldCount; i++) {
+        if (i > 0)
+          sb_append(sb, ", ");
+
+        if (values->names != NULL) {
+          Token valueName = internedNameToToken(values->names[i]);
+          sb_appendf(sb, "%.*s: ", valueName.length, valueName.start);
+        }
+
+        typchkWriteWitness(sb, values->types[i], witness->fields[i]);
+      }
+
+      sb_append(sb, values->names != NULL ? " }" : ")");
+    }
   } else if (type->kind == TYPE_TUPLE) {
     sb_append(sb, "(");
 
@@ -6429,6 +6695,10 @@ static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
   case NODE_PATTERN_ARRAY:
     for (int i = 0; i < pattern->as.patternArray.count; i++)
       typchkDeclarePatternUnknown(env, pattern->as.patternArray.items[i]);
+    break;
+  case NODE_PATTERN_VARIANT:
+    for (int i = 0; i < pattern->as.patternVariant.itemCount; i++)
+      typchkDeclarePatternUnknown(env, pattern->as.patternVariant.items[i]);
     break;
   default:
     break;

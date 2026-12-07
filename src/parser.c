@@ -1563,6 +1563,73 @@ static bool atLiteralPattern(Parser *p) {
          check(p, TOKEN_FALSE) || check(p, TOKEN_MINUS);
 }
 
+// The values of a variant pattern, after its `(` or `{`
+static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
+  TokenType close = isNamed ? TOKEN_RIGHT_BRACE : TOKEN_RIGHT_PAREN;
+  Token nameBuf[255];
+  AstNode *itemBuf[255];
+  int count = 0;
+
+  if (check(p, close))
+    error_at_current(p, "A variant pattern needs at least one value.");
+
+  while (!check(p, close) && !is_at_end(p)) {
+    if (count >= 255) {
+      error_at_current(p, "Can't have more than 255 values in a variant.");
+      break;
+    }
+
+    Token valueName = {0};
+    AstNode *item;
+
+    if (isNamed) {
+      consume(p, TOKEN_IDENTIFIER, "Expect value name.");
+      valueName = p->previous;
+
+      for (int i = 0; i < count; i++) {
+        if (tokensEqual(&nameBuf[i], &valueName)) {
+          parse_error(p, "Duplicate value in variant pattern.");
+          break;
+        }
+      }
+
+      if (match(p, TOKEN_COLON)) {
+        item = pattern(p);
+      } else {
+        // `Shape::Rect { width }` is `Shape::Rect { width: width }`
+        item = astAlloc(NODE_PATTERN_NAME, valueName.line);
+        item->as.patternName.name = valueName;
+      }
+    } else {
+      item = pattern(p);
+    }
+
+    nameBuf[count] = valueName;
+    itemBuf[count++] = item;
+
+    if (!match(p, TOKEN_COMMA))
+      break;
+  }
+
+  consume(p, close,
+          isNamed ? "Expect '}' after variant pattern values."
+                  : "Expect ')' after variant pattern values.");
+
+  PatternVariantNode *pv = &node->as.patternVariant;
+
+  pv->itemCount = count;
+  pv->isNamed = isNamed;
+  pv->items =
+      (AstNode **)astAllocRaw((count > 0 ? count : 1) * sizeof(AstNode *));
+  memcpy(pv->items, itemBuf, count * sizeof(AstNode *));
+
+  if (isNamed) {
+    pv->itemNames =
+        (Token *)astAllocRaw((count > 0 ? count : 1) * sizeof(Token));
+    memcpy(pv->itemNames, nameBuf, count * sizeof(Token));
+  }
+}
+
 // The rest of a variant pattern, after its enum name and `::`
 static AstNode *variantPattern(Parser *p, Token owner) {
   if (!p->inArmPattern)
@@ -1577,6 +1644,14 @@ static AstNode *variantPattern(Parser *p, Token owner) {
 
   AstNode *node = astAlloc(NODE_PATTERN_VARIANT, owner.line);
   node->as.patternVariant.variant = variant;
+
+  bool isNamed = check(p, TOKEN_LEFT_BRACE);
+
+  if (isNamed || check(p, TOKEN_LEFT_PAREN)) {
+    advance(p);
+    variantPatternValues(p, node, isNamed);
+  }
+
   return node;
 }
 

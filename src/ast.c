@@ -69,7 +69,7 @@ void arrayNodeDataWrite(ArrayNodeData *and, AstNode *item) {
     }
   }
 
-  and->data[and->count] = item;
+  and->data[ and->count] = item;
   and->count++;
 }
 
@@ -745,6 +745,21 @@ static void printNode(StrBuf *sb, AstNode *node) {
   case NODE_PATTERN_VARIANT:
     sb_append(sb, "(pattern-variant ");
     printNode(sb, node->as.patternVariant.variant);
+
+    for (int i = 0; i < node->as.patternVariant.itemCount; i++) {
+      sb_append(sb, " ");
+
+      if (node->as.patternVariant.isNamed) {
+        sb_append(sb, "(value ");
+        sb_append_token(sb, node->as.patternVariant.itemNames[i]);
+        sb_append(sb, " ");
+        printNode(sb, node->as.patternVariant.items[i]);
+        sb_append(sb, ")");
+      } else {
+        printNode(sb, node->as.patternVariant.items[i]);
+      }
+    }
+
     sb_append(sb, ")");
     break;
 
@@ -870,6 +885,11 @@ void astPatternForEachName(const AstNode *pattern,
   case NODE_PATTERN_ARRAY:
     for (int i = 0; i < pattern->as.patternArray.count; i++)
       astPatternForEachName(pattern->as.patternArray.items[i], visit, context);
+    break;
+  case NODE_PATTERN_VARIANT:
+    for (int i = 0; i < pattern->as.patternVariant.itemCount; i++)
+      astPatternForEachName(pattern->as.patternVariant.items[i], visit,
+                            context);
     break;
   default:
     break;

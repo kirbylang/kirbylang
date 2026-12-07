@@ -1,0 +1,15 @@
+// An arm that earlier arms already cover can never run
+enum Shape {
+    Circle(f64),
+    Empty,
+}
+
+fun area(shape: Shape): f64 {
+    return match (shape) {
+        Shape::Circle(radius) => radius,
+        Shape::Circle(0.0) => 0.0,
+        Shape::Empty => 0.0,
+    };
+}
+
+fun main(): unit { }

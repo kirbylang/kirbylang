@@ -1,0 +1,3 @@
+[line 8] Error at 'Circle': Variant 'Circle' holds values. Match it as 'Shape::Circle(_)'.
+[line 9] Error at 'Rect': Variant 'Rect' holds values. Match it as 'Shape::Rect { width }'.
+[line 10] Error at 'Empty': Variant 'Empty' holds no values, so its pattern has no brackets.

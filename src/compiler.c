@@ -1645,14 +1645,24 @@ static bool patternCanFail(AstNode *pattern) {
   return false;
 }
 
-// The number of tests that can fail in `pattern`: one for each literal and for
-// each length of a list
+// The number of tests that can fail in `pattern`: one for each literal, for
+// each variant and for each length of a list
 static int patternTestCount(AstNode *pattern) {
   int count = 0;
 
-  if (pattern->kind == NODE_PATTERN_LITERAL ||
-      pattern->kind == NODE_PATTERN_VARIANT)
+  if (pattern->kind == NODE_PATTERN_LITERAL)
     return 1;
+
+  if (pattern->kind == NODE_PATTERN_VARIANT) {
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+
+    count = 1;
+
+    for (int i = 0; i < pv->itemCount; i++)
+      count += patternTestCount(pv->items[i]);
+
+    return count;
+  }
 
   if (pattern->kind == NODE_PATTERN_ARRAY) {
     PatternArrayNode *pa = &pattern->as.patternArray;
@@ -1712,13 +1722,29 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
     failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
   } else if (pattern->kind == NODE_PATTERN_VARIANT) {
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+
     currentLine = pattern->line;
     emitBytes(OP_GET_LOCAL, slot);
     emitPatternPath(path);
-    compileExpr(pattern->as.patternVariant.variant);
-    emitByte(OP_EQUAL);
+
+    if (pv->itemCount == 0) {
+      compileExpr(pv->variant);
+      emitByte(OP_EQUAL);
+    } else {
+      emitBytes(OP_TEST_VARIANT,
+                identifierConstant(&pv->variant->as.variant.name));
+    }
+
     failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
+
+    for (int i = 0; i < pv->itemCount; i++) {
+      PatternStep step = {path, OP_GET_VARIANT_VALUE,
+                          (uint8_t)pv->positions[i]};
+
+      compilePatternTests(pv->items[i], slot, &step, failJumps, failCount);
+    }
   } else if (pattern->kind == NODE_PATTERN_STRUCT) {
     PatternStructNode *ps = &pattern->as.patternStruct;
 
@@ -1787,7 +1813,9 @@ static void compileMatch(AstNode *node) {
     bool hasName = armPattern->kind == NODE_PATTERN_NAME;
     bool takesApart = armPattern->kind == NODE_PATTERN_STRUCT ||
                       armPattern->kind == NODE_PATTERN_TUPLE ||
-                      armPattern->kind == NODE_PATTERN_ARRAY;
+                      armPattern->kind == NODE_PATTERN_ARRAY ||
+                      (armPattern->kind == NODE_PATTERN_VARIANT &&
+                       armPattern->as.patternVariant.itemCount > 0);
 
     currentLine = armPattern->line;
 
@@ -1897,8 +1925,11 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
                                uint8_t operand, int line) {
   bool isGlobal = current->scopeDepth == 0;
 
-  // A literal or variant is tested before any name is declared
-  if (part->kind == NODE_PATTERN_LITERAL || part->kind == NODE_PATTERN_VARIANT)
+  // A literal, or a variant that holds no values, is tested before any name is
+  // declared
+  if (part->kind == NODE_PATTERN_LITERAL ||
+      (part->kind == NODE_PATTERN_VARIANT &&
+       part->as.patternVariant.itemCount == 0))
     return;
 
   // `_` takes no value. A struct field is still read and dropped, so a private
@@ -1968,6 +1999,13 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
     for (int i = 0; i < pt->count; i++)
       compilePatternPart(pt->items[i], slot, isMutable, lengthsTested,
                          OP_GET_TUPLE_ITEM, (uint8_t)i, pt->items[i]->line);
+  } else if (pattern->kind == NODE_PATTERN_VARIANT) {
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+
+    for (int i = 0; i < pv->itemCount; i++)
+      compilePatternPart(pv->items[i], slot, isMutable, lengthsTested,
+                         OP_GET_VARIANT_VALUE, (uint8_t)pv->positions[i],
+                         pv->items[i]->line);
   } else if (pattern->kind == NODE_PATTERN_ARRAY) {
     PatternArrayNode *pa = &pattern->as.patternArray;
 

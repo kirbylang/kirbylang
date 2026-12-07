@@ -222,6 +222,10 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return byteInstruction("OP_TEST_MIN_LENGTH", chunk, offset);
   case OP_NEW_VARIANT:
     return newVariantInstruction("OP_NEW_VARIANT", chunk, offset);
+  case OP_TEST_VARIANT:
+    return constantInstruction("OP_TEST_VARIANT", chunk, offset);
+  case OP_GET_VARIANT_VALUE:
+    return byteInstruction("OP_GET_VARIANT_VALUE", chunk, offset);
   case OP_GET_INDEX:
     return simpleInstruction("OP_GET_INDEX", offset);
   case OP_SET_INDEX:

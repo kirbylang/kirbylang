@@ -10,7 +10,8 @@
  * It follows Maranget's "Warnings for pattern matching". The arms are the rows
  * of a matrix, and each column is one part of the matched value. A pattern is
  * either a wildcard or a constructor, which is one way a value can be built: a
- * bool literal, a variant of an enum, a number or string literal, or a product
+ * bool literal, a variant of an enum (with the values it holds), a number or
+ * string literal, or a product
  * (a value with a fixed list of parts, such as a tuple), or a list of a given
  * length.
  */
@@ -19,7 +20,8 @@
 typedef enum {
   // `true` and `false`. A constructor of each.
   MATCH_SHAPE_BOOL,
-  // The variants of an enum, each a constructor with no parts
+  // The variants of an enum, each a constructor with the parts that its values
+  // make
   MATCH_SHAPE_VARIANTS,
   // Too many values to list, such as numbers and strings. Only a wildcard
   // covers everything.
@@ -35,6 +37,10 @@ typedef struct MatchShape {
   int variantCount;
   int fieldCount;
   const struct MatchShape *const *fields;
+  // For MATCH_SHAPE_VARIANTS: the number of values of each variant and the
+  // shape of each. Both are NULL when no variant holds values.
+  const int *variantFieldCounts;
+  const struct MatchShape *const *const *variantFields;
 } MatchShape;
 
 typedef enum {
@@ -74,7 +80,8 @@ typedef enum {
 typedef struct MatchPattern {
   MatchPatternKind kind;
   bool boolean;
-  // Which variant, counting from 0, for MATCH_PATTERN_VARIANT
+  // Which variant, counting from 0, for MATCH_PATTERN_VARIANT, whose
+  // `fieldCount` patterns are for the values of the variant, in declared order
   int variant;
   MatchValue value;
   int fieldCount;
@@ -86,6 +93,7 @@ typedef enum {
   // Any value that the patterns so far don't name
   MATCH_WITNESS_ANY,
   MATCH_WITNESS_BOOL,
+  // A variant, with `fieldCount` values
   MATCH_WITNESS_VARIANT,
   MATCH_WITNESS_PRODUCT,
   // A list of `fieldCount` items, or more than that when `open` is set

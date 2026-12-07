@@ -1,0 +1,8 @@
+match (shape) {
+  Shape::Circle(radius) => radius,
+  Shape::Color(0, _, blue,) => blue,
+  Shape::Rect { width, height: h } => width,
+  Shape::Rect { height: 0.0, width: _, } => 0.0,
+  Token::Group { inner: Token::Number(n) } => n,
+  Shape::Empty => 0,
+}

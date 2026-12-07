@@ -100,7 +100,11 @@
   - Build a variant by calling it, `Shape::Circle(2.0)`, or by naming every value, `Shape::Rect { width: 3.0, height: 4.0 }`. Named values can be written in any order and are worked out in the order written
   - A variant that holds values can't be used without them, so `let make = Shape::Circle;` is an error
   - An enum with values doesn't get `==` on its own. It needs an `impl Eq`, like a struct
-  - Reading these values is not possible yet
+  - Read the values with a `match`, such as `Shape::Circle(radius) => ...` and `Shape::Rect { width, height } => ...`. A pattern lists every value, in the brackets the variant was declared with, and each value can hold a name, `_`, a literal or another pattern. Named values can be listed in any order
+  - A `match` has to cover every value inside a variant, so `Shape::Circle(0.0)` alone is `This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.`, and an enum that holds itself, such as `Link(i32, Chain)`, is checked all the way down
+  - A pattern with the wrong brackets or number of values shows how it is written: `Variant 'Color' holds 3 values, but this pattern has 2. Match it as 'Shape::Color(_, _, _)'.`
+  - New opcodes `OP_TEST_VARIANT` and `OP_GET_VARIANT_VALUE`. A pattern for a variant that holds no values is still tested with `OP_EQUAL`
+  - `PatternVariantNode` has the new fields `itemCount`, `items`, `itemNames`, `isNamed` and `positions`, and `parse` prints a pattern as `(pattern-variant Shape::Circle radius)` and `(pattern-variant Shape::Rect (value width width) (value height h))`
   - New opcode `OP_NEW_VARIANT`. `StructInitNode` has a new field `variant`, and `StructInitFieldNode` has `position`
   - `EnumVariantNode` has the new fields `valueCount`, `isNamed`, `valueNames` and `valueTypes`, and `parse` prints them as `(values f64)` and `(named width f64 height f64)`
 - The error for a declaration inside a block now names `enum` too

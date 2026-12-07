@@ -1,0 +1,20 @@
+// A value taken from a variant can be used by a lambda after the match ends
+enum Box {
+    Full(string),
+    Empty,
+}
+
+fun label(box: Box): fun () => string {
+    return match (box) {
+        Box::Full(text) => fun (): string { return text; },
+        Box::Empty => fun (): string { return "nothing"; },
+    };
+}
+
+fun main(): unit {
+    let full = label(Box::Full("books"));
+    let empty = label(Box::Empty);
+
+    @println(full());
+    @println(empty());
+}

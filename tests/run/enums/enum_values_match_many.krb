@@ -1,0 +1,25 @@
+// Matching many variants that hold strings survives garbage collection
+enum Item {
+    Word(string),
+    Pair { first: string, second: string },
+}
+
+fun length(item: Item): i64 {
+    return match (item) {
+        Item::Word(text) => @str_len(text),
+        Item::Pair { first, second } => @str_len(first + second),
+    };
+}
+
+fun main(): unit {
+    var sum = 0;
+    var count = 0;
+
+    while (count < 50) {
+        sum = sum + length(Item::Word("ab" + "c"));
+        sum = sum + length(Item::Pair { second: "de", first: "f" + "g" });
+        count = count + 1;
+    }
+
+    @println(sum);
+}

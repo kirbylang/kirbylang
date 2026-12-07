@@ -1,0 +1,9 @@
+// A pattern with brackets lists at least one value
+enum Shape { Circle(f64), Empty }
+
+fun main(): unit {
+    match (Shape::Empty) {
+        Shape::Circle() => { },
+        Shape::Empty => { },
+    };
+}

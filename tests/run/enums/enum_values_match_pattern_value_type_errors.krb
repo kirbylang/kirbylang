@@ -1,0 +1,12 @@
+// A pattern for a value has to fit the value's type
+enum Shape { Circle(f64), Label(string) }
+
+fun main(): unit {
+    let shape = Shape::Circle(1.0);
+
+    match (shape) {
+        Shape::Circle("round") => { },
+        Shape::Label(true) => { },
+        _ => { },
+    };
+}

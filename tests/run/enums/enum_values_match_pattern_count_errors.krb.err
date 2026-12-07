@@ -1,0 +1,2 @@
+[line 8] Error at 'Color': Variant 'Color' holds 3 values, but this pattern has 2. Match it as 'Shape::Color(_, _, _)'.
+[line 9] Error at 'Circle': Variant 'Circle' holds 1 value, but this pattern has 2. Match it as 'Shape::Circle(_)'.

@@ -1488,6 +1488,31 @@ static InterpretResult run(void) {
       pushOnStack(BOOL_VAL(atLeast ? count >= expected : count == expected));
       break;
     }
+    case OP_TEST_VARIANT: {
+      ObjString *name = READ_STRING();
+      Value target = popFromStack();
+
+      if (!isObjType(target, OBJ_VARIANT)) {
+        runtimeError(&vm, "Can only match a variant.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      pushOnStack(BOOL_VAL(AS_VARIANT(target)->name == name));
+      break;
+    }
+    case OP_GET_VARIANT_VALUE: {
+      int position = READ_BYTE();
+      Value target = popFromStack();
+
+      if (!isObjType(target, OBJ_VARIANT) ||
+          position >= AS_VARIANT(target)->valueCount) {
+        runtimeError(&vm, "The variant doesn't hold that value.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      pushOnStack(AS_VARIANT(target)->values[position]);
+      break;
+    }
     case OP_NO_MATCH:
       runtimeError(&vm, "No arm of the match fits the value.");
       return INTERPRET_RUNTIME_ERROR;

@@ -74,6 +74,8 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_TEST_MIN_LENGTH] = {true, 1, 0, -1, 0},
     // The enum and its n values become the variant.
     [OP_NEW_VARIANT] = {true, 2, 0, 1, -1},
+    [OP_TEST_VARIANT] = {true, 1, 0, -1, 0},
+    [OP_GET_VARIANT_VALUE] = {true, 1, 0, -1, 0},
 };
 
 const OpInfo *opInfo(OpCode op) {

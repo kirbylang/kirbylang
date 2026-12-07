@@ -1,0 +1,14 @@
+// A tuple of variants lists the combinations that are left out
+enum Shape {
+    Circle(f64),
+    Empty,
+}
+
+fun main(): unit {
+    let pair = (Shape::Empty, true);
+
+    match (pair) {
+        (Shape::Circle(radius), true) => { },
+        (Shape::Empty, _) => { },
+    };
+}
