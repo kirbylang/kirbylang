@@ -1052,7 +1052,9 @@ A pattern can be:
   plain number takes the number type of the matched value, so `200` can match a
   `u8`
 - A variant of an enum, written in full such as `Color::Red`, which fits that
-  variant. `Self::Red` works inside an `impl`
+  variant. `Self::Red` works inside an `impl`. A variant with values lists a
+  pattern for each, such as `Shape::Circle(radius)` or
+  `Shape::Rect { width, height }`
 - A name, which fits any value and holds it inside its arm
 - `_`, which fits any value and holds nothing
 - A tuple, struct, list or array pattern, which takes the value apart as in a
@@ -1597,9 +1599,10 @@ fun main(): unit {
 }
 ```
 
-`==` and `!=` work on every enum. An `impl Eq` replaces how they compare. An
-enum takes the same `impl` blocks as a struct, but a static method can't have
-the name of a variant.
+`==` and `!=` work on an enum when every value its variants hold can be
+compared (see [Variants With Values](#variants-with-values)). An `impl Eq`
+replaces how they compare. An enum takes the same `impl` blocks as a struct,
+but a static method can't have the name of a variant.
 
 Printing or interpolating an enum needs `impl Display`.
 
@@ -1622,6 +1625,74 @@ fun main(): unit {
 
 `as` casts a variant to a whole number type that holds every variant's number.
 Any other cast of an enum is a compile error.
+
+#### Variants With Values
+
+A variant can hold values. Write them in brackets after the name, either by
+position or by name. A variant with no brackets holds nothing.
+
+```krb
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Empty,
+}
+```
+
+Build one with the same brackets. A value of a variant with values is made fresh
+each time it is built. `Shape::Empty` is one shared value.
+
+```krb
+let circle = Shape::Circle(2.0);
+let rect = Shape::Rect { width: 3.0, height: 4.0 };
+```
+
+The values are only readable in a `match`. A variant pattern takes the same
+brackets, and names the values it wants:
+
+```krb
+fun area(shape: Shape): f64 {
+    return match (shape) {
+        Shape::Circle(radius) => radius * radius * 3.0,
+        Shape::Rect { width, height } => width * height,
+        Shape::Empty => 0.0,
+    };
+}
+```
+
+A pattern lists every value of the variant, and each one can be a name, `_` or
+any other pattern. `Shape::Rect { width: w, height: _ }` renames a value. Like
+every `match`, it needs an arm for each variant, and the error for a missing one
+shows the shape, as in `Shape::Circle(_)`.
+
+A variant can hold its own enum, so an enum can describe a tree:
+
+```krb
+enum Expr {
+    Number(i64),
+    Add(Expr, Expr),
+    Neg(Expr),
+}
+
+fun eval(expr: Expr): i64 {
+    return match (expr) {
+        Expr::Number(n) => n,
+        Expr::Add(left, right) => eval(left) + eval(right),
+        Expr::Neg(inner) => 0 - eval(inner),
+    };
+}
+```
+
+A variant has either a number or values, never both, and an enum can't mix the
+two. `enum E { A = 1, B(i64) }` is a compile error, and so is `as` on an enum
+with values.
+
+`==` and `!=` compare two enums with values: they are equal when they are the
+same variant and every value is equal. This works when each value is a number,
+`bool`, `string`, `unit`, a tuple of those, or a struct or enum that
+implements `Eq`. A list, an array, a function, or a struct without `impl Eq`
+can't be compared, and the error names the variant and the type that stopped
+it. Write `impl Eq` for the enum to compare it your own way.
 
 ## Destructuring
 
