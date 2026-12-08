@@ -27,9 +27,6 @@ enum JsonValue {
 }
 
 impl JsonValue {
-    pub fun string(value: string): JsonValue =
-        JsonValue::String(value);
-
     pub fun is_string(self): bool = match (self) {
         JsonValue::String(_) => true,
         _ => false,
@@ -39,9 +36,6 @@ impl JsonValue {
         JsonValue::String(value) => value,
         _ => @panic("JSON value is not a string"),
     };
-    
-    pub fun number(value: f64): JsonValue =
-        JsonValue::Number(value);
 
     pub fun is_number(self): bool = match (self) {
         JsonValue::Number(_) => true,
@@ -53,9 +47,6 @@ impl JsonValue {
         _ => @panic("JSON value is not a number"),
     };
 
-    pub fun bool(value: bool): JsonValue =
-        JsonValue::Bool(value);
-
     pub fun is_bool(self): bool = match (self) {
         JsonValue::Bool(_) => true,
         _ => false,
@@ -65,9 +56,6 @@ impl JsonValue {
         JsonValue::Bool(value) => value,
         _ => @panic("JSON value is not a bool"),
     };
-
-    pub fun array(values: [JsonValue]): JsonValue =
-        JsonValue::Array(values);
 
     pub fun is_array(self): bool = match (self) {
         JsonValue::Array(_) => true,
@@ -79,9 +67,6 @@ impl JsonValue {
         _ => @panic("JSON value is not an array"),
     };
 
-    pub fun object(pairs: [(string, JsonValue)]): JsonValue =
-        JsonValue::Object(pairs);
-
     pub fun is_object(self): bool = match (self) {
         JsonValue::Object(_) => true,
         _ => false,
@@ -91,8 +76,6 @@ impl JsonValue {
         JsonValue::Object(pairs) => pairs,
         _ => @panic("JSON value is not an object"),
     };
-
-    pub fun null(): JsonValue = JsonValue::Null;
 
     pub fun is_null(self): bool = match (self) {
         JsonValue::Null => true,
@@ -464,14 +447,9 @@ impl Lexer {
     }
 
     fun is_digit(input: string): bool = 
-        input == "0" or
-        input == "1" or
-        input == "2" or
-        input == "3" or
-        input == "4" or
-        input == "5" or
-        input == "6" or
-        input == "7" or
-        input == "8" or
-        input == "9";
+        input == "0" or input == "1" or
+        input == "2" or input == "3" or
+        input == "4" or input == "5" or
+        input == "6" or input == "7" or
+        input == "8" or input == "9";
 }
