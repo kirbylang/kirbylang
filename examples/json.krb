@@ -1,0 +1,477 @@
+fun main(): unit {
+    let input = @stdin();
+
+    let tokens = lex(input);
+    let json = parse(tokens);
+
+    let json_string = json.to_string();
+
+    let tokens2 = lex(json_string);
+    let json2 = parse(tokens2);
+
+    @assert(
+        json.to_string() == json2.to_string(),
+        $"Two JSON strings don't match:\n'{json}'\nvs\n'{json2}'"
+    );
+
+    @println(json);
+}
+
+enum JsonValue {
+    String(string),
+    Number(f64),
+    Bool(bool),
+    Array([JsonValue]),
+    Object([(string, JsonValue)]),
+    Null
+}
+
+impl JsonValue {
+    pub fun string(value: string): JsonValue =
+        JsonValue::String(value);
+
+    pub fun is_string(self): bool = match (self) {
+        JsonValue::String(_) => true,
+        _ => false,
+    };
+
+    pub fun get_string(self): string = match (self) {
+        JsonValue::String(value) => value,
+        _ => @panic("JSON value is not a string"),
+    };
+    
+    pub fun number(value: f64): JsonValue =
+        JsonValue::Number(value);
+
+    pub fun is_number(self): bool = match (self) {
+        JsonValue::Number(_) => true,
+        _ => false,
+    };
+
+    pub fun get_number(self): f64 = match (self) {
+        JsonValue::Number(value) => value,
+        _ => @panic("JSON value is not a number"),
+    };
+
+    pub fun bool(value: bool): JsonValue =
+        JsonValue::Bool(value);
+
+    pub fun is_bool(self): bool = match (self) {
+        JsonValue::Bool(_) => true,
+        _ => false,
+    };
+
+    pub fun get_bool(self): bool = match (self) {
+        JsonValue::Bool(value) => value,
+        _ => @panic("JSON value is not a bool"),
+    };
+
+    pub fun array(values: [JsonValue]): JsonValue =
+        JsonValue::Array(values);
+
+    pub fun is_array(self): bool = match (self) {
+        JsonValue::Array(_) => true,
+        _ => false,
+    };
+
+    pub fun get_array(self): [JsonValue] = match (self) {
+        JsonValue::Array(values) => values,
+        _ => @panic("JSON value is not an array"),
+    };
+
+    pub fun object(pairs: [(string, JsonValue)]): JsonValue =
+        JsonValue::Object(pairs);
+
+    pub fun is_object(self): bool = match (self) {
+        JsonValue::Object(_) => true,
+        _ => false,
+    };
+
+    pub fun get_object(self): [(string, JsonValue)] = match (self) {
+        JsonValue::Object(pairs) => pairs,
+        _ => @panic("JSON value is not an object"),
+    };
+
+    pub fun null(): JsonValue = JsonValue::Null;
+
+    pub fun is_null(self): bool = match (self) {
+        JsonValue::Null => true,
+        _ => false,
+    };
+}
+
+impl Display for JsonValue {
+    fun to_string(self): string = match (self) {
+        Self::String(value) => $"\"{value}\"",
+        Self::Number(value) => value.to_string(),
+        Self::Bool(value) => value.to_string(),
+        Self::Array(values) =>
+            $"[{@list_join(values.map(fun (value) { value.to_string() }), ", ")}]",
+        Self::Object(pairs) => {
+            let string_pairs = @list_join(
+                pairs.map(fun (pair) {
+                    $"\"{pair.0}\": {pair.1}"
+                }),
+                ", "
+            );
+
+            $"{{{string_pairs}}}"
+        },
+        Self::Null => "null",
+    };
+}
+
+impl Eq for JsonValue {
+    fun equals(self, other: Self): bool = match (self) {
+        Self::String(value) =>
+            other.is_string()
+                and value == other.get_string(),
+        Self::Number(value) =>
+            other.is_number()
+                and value == other.get_number(),
+        Self::Bool(value) =>
+            other.is_bool()
+                and value == other.get_bool(),
+        Self::Array(values) =>
+            other.is_array()
+                and value == other.get_array(),
+        Self::Object(pairs) =>
+            other.is_object()
+                and value == other.get_object(),
+        Self::Null => other.is_null(),
+    };
+}
+
+// Parser
+
+fun parse(tokens: [Token]): JsonValue {
+    let parser = Parser.new(tokens);
+    
+
+    parser.parse_value()
+}
+
+struct Parser {
+    let tokens: [Token];
+    var index: i64;
+}
+
+impl Parser {
+    pub fun new(tokens: [Token]): Self = Self {
+        tokens,
+        index: 0
+    };
+
+    pub fun current_index(self): i64 = self.index;
+
+    pub fun current(self): Token =
+        if (self.index < self.tokens.len())
+            self.tokens[self.index]
+        else
+            @panic("Unexpected end of token stream");
+
+    pub fun advance(self): unit {
+        self.index = self.index + 1;
+    }
+
+    pub fun expect(self, description: string): Token {
+        if (self.index < self.tokens.len()) {
+            let token = self.tokens[self.index];
+            self.advance();
+            token
+        } else
+           @panic($"Expected {description} but reached end of input")
+    }
+
+    pub fun parse_value(self): JsonValue {
+        let token = self.current();
+
+        match (token) {
+            Token::LeftBrace => self.parse_object(),
+            Token::LeftBracket => self.parse_array(),
+            Token::Bool(value) => {
+                self.advance();
+                JsonValue::Bool(value)
+            },
+            Token::Null => {
+                self.advance();
+                JsonValue::Null
+            }
+            Token::Number(n) => {
+                self.advance();
+                JsonValue::Number(n)
+            }
+            Token::String(s) => {
+                self.advance();
+                JsonValue::String(s)
+            }
+            Token::RightBrace => @panic("Unexpected '}'"),
+            Token::RightBracket => @panic("Unexpected ']'"),
+            Token::Colon => @panic("Unexpected ':'"),
+            Token::Comma => @panic("Unexpected ','"),
+        }
+    }
+
+    fun parse_object(self): JsonValue {
+        self.advance(); // Consume '{'
+
+        let pairs: [(string, JsonValue)] = [];
+
+        match (self.current()) {
+            Token::RightBrace => {
+                self.advance();
+                return JsonValue::Object(pairs);
+            },
+            _ => {},
+        }
+
+        for (;;) {
+            let key = match (self.expect("object key")) {
+                Token::String(value) => value,
+                token => @panic($"Expected string key but got '{token}'"),
+            };
+
+            match (self.expect("colon")) {
+                Token::Colon => {},
+                _ => @panic("Expected ':' after object key"),
+            };
+
+            let value = self.parse_value();
+
+            pairs.push((key, value));
+
+            match (self.current()) {
+                Token::Comma => {
+                    self.advance();
+                },
+                Token::RightBrace => {
+                    self.advance();
+                    break;
+                },
+                _ => @panic("Expected ',' or '}' in object"),
+            }
+        }
+
+        JsonValue::Object(pairs)
+    }
+
+    fun parse_array(self): JsonValue = {
+        self.advance(); // Consume '['
+
+        let elements: [JsonValue] = [];
+
+        match (self.current()) {
+            Token::RightBracket => {
+                self.advance();
+                return JsonValue::Array(elements);
+            },
+            _ => {},
+        }
+
+        for (;;) {
+            let element = self.parse_value();
+            elements.push(element);
+
+            match (self.current()) {
+                Token::Comma => {
+                    self.advance();
+                },
+                Token::RightBracket => {
+                    self.advance();
+                    break;
+                },
+                _ => @panic("Expected ',' or ']' in array"),
+            }
+        }
+
+        JsonValue::Array(elements)
+    };
+}
+
+// Lexer
+
+enum Token {
+    LeftBrace,
+    RightBrace,
+    LeftBracket,
+    RightBracket,
+    Colon,
+    Comma,
+    String(string),
+    Number(f64),
+    Bool(bool),
+    Null,
+}
+
+impl Display for Token {
+    fun to_string(self): string = match (self) {
+        Token::LeftBrace => "{",
+        Token::RightBrace => "}",
+        Token::LeftBracket => "[",
+        Token::RightBracket => "]",
+        Token::Colon => ":",
+        Token::Comma => ",",
+        Token::String(value) => $"\"{value}\"",
+        Token::Number(value) => value.to_string(),
+        Token::Bool(value) => value.to_string(),
+        Token::Null => "null",
+    };
+}
+
+fun lex(input: string): [Token] {
+    let lexer = Lexer.new(input);
+    let tokens: [Token] = [];
+
+    for (;;) {
+        let char = lexer.current();
+
+        match (char) {
+            // Whitespace
+            " " => { lexer.advance(); },
+            "\t" => { lexer.advance(); },
+            "\n" => { lexer.advance(); },
+            "\r" => { lexer.advance(); },
+
+            "{" => { tokens.push(Token::LeftBrace); lexer.advance(); },
+            "}" => { tokens.push(Token::RightBrace); lexer.advance(); },
+            "[" => { tokens.push(Token::LeftBracket); lexer.advance(); },
+            "]" => { tokens.push(Token::RightBracket); lexer.advance(); },
+            ":" => { tokens.push(Token::Colon); lexer.advance(); },
+            "," => { tokens.push(Token::Comma); lexer.advance(); },
+
+            "t" => { lexer.read_keyword("true"); tokens.push(Token::Bool(true)); },
+            "f" => { lexer.read_keyword("false"); tokens.push(Token::Bool(false)); },
+            "n" => { lexer.read_keyword("null"); tokens.push(Token::Null); },
+
+            "\"" => { tokens.push(Token::String(lexer.read_string())); },
+
+            "-" => { tokens.push(Token::Number(lexer.read_number())) },
+            "0" => { tokens.push(Token::Number(lexer.read_number())) },
+            "1" => { tokens.push(Token::Number(lexer.read_number())) },
+            "2" => { tokens.push(Token::Number(lexer.read_number())) },
+            "3" => { tokens.push(Token::Number(lexer.read_number())) },
+            "4" => { tokens.push(Token::Number(lexer.read_number())) },
+            "5" => { tokens.push(Token::Number(lexer.read_number())) },
+            "6" => { tokens.push(Token::Number(lexer.read_number())) },
+            "7" => { tokens.push(Token::Number(lexer.read_number())) },
+            "8" => { tokens.push(Token::Number(lexer.read_number())) },
+            "9" => { tokens.push(Token::Number(lexer.read_number())) },
+
+            "" => {  break; },
+            c => @panic($"Invalid character: '{c}' at {lexer.current_index()}"),
+        }
+    }
+
+    tokens
+}
+
+struct Lexer {
+    let chars: [string];
+    var index: i64;
+}
+
+impl Lexer {
+    pub fun new(input: string): Self = Self {
+        chars: input.split(""),
+        index: 0
+    };
+
+    pub fun current_index(self): i64 = self.index;
+
+    pub fun current(self): string =
+        if (self.index < self.chars.len())
+            self.chars[self.index]
+        else
+            "";
+
+    pub fun advance(self): unit {
+        self.index = self.index + 1;
+    }
+
+    pub fun read_keyword(self, keyword: string): unit {
+        let chars = keyword.split("");
+
+        for (var i = 0; i < chars.len(); i = i + 1) {
+            let char = chars[i];
+            let current = self.current();
+
+            if (current == "") {
+                @panic($"Unexpected end of input while reading keyword '{keyword}'");
+            } else if (current == char) {
+                self.advance();
+            } else {
+                @panic($"Unexpected character '{current}' while reading keyword '{keyword}'");
+            }
+        }
+    }
+
+    pub fun read_string(self): string {
+        self.advance(); // Opening '"' character
+
+        let result: [string] = [];
+
+        for (;;) {
+            let char = self.current();
+
+            if (char == "\"") {
+                self.advance();
+                return @list_join(result, "");
+            } else {
+                result.push(char);
+                self.advance();
+            }
+        }
+
+        @list_join(result, "")
+    }
+
+    pub fun read_number(self): f64 {
+        let result: [string] = [];
+
+        if (self.current() == "-") {
+            result.push("-");
+            self.advance();
+        }
+
+        for (;;) {
+            let char = self.current();
+
+            if (Self.is_digit(char)) {
+                result.push(char);
+                self.advance();
+            } else {
+                break;
+            }
+        }
+
+        if (self.current() == ".") {
+            result.push(".");
+            self.advance();
+
+            for (;;) {
+                let char = self.current();
+
+                if (Self.is_digit(char)) {
+                    result.push(char);
+                    self.advance();
+                } else {
+                    break;
+                }
+            }
+        }
+
+        @parse_float(@list_join(result, ""))
+    }
+
+    fun is_digit(input: string): bool = 
+        input == "0" or
+        input == "1" or
+        input == "2" or
+        input == "3" or
+        input == "4" or
+        input == "5" or
+        input == "6" or
+        input == "7" or
+        input == "8" or
+        input == "9";
+}
