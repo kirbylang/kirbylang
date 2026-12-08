@@ -56,6 +56,7 @@ static void emitStringConstant(const char *chars, int length);
 static void emitByte(uint8_t byte);
 static void emitBytes(uint8_t byte1, uint8_t byte2);
 static void emitDisplayToString(void);
+static void emitGetNative(const char *name);
 static void declareVariable(Token *name, bool isMutable);
 static void compileMatch(AstNode *node);
 static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
@@ -819,9 +820,161 @@ static void compileVariantInit(StructInitNode *si) {
     compileBlockExprClose();
 }
 
+// Writes a string with a print native, such as `@print`
+static void emitPrintText(const char *native, const char *text) {
+  emitGetNative(native);
+  emitStringConstant(text, (int)strlen(text));
+  emitBytes(OP_CALL, 1);
+  emitByte(OP_POP);
+}
+
+static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
+                          const char *native, int line);
+
+// Writes each item of the list or array in `slot` with `plan->items[0]`
+static void emitPrintItems(const DisplayPlan *plan, uint8_t slot,
+                           const char *native, int line) {
+  const char *length =
+      plan->kind == DISPLAY_PLAN_LIST ? "@list_len" : "@arr_len";
+
+  emitPrintText(native, "[");
+  beginScope();
+
+  int indexLocal = addHiddenLocal(line);
+  if (indexLocal < 0)
+    return;
+  uint8_t index = (uint8_t)current->locals[indexLocal].slot;
+  emitNumberConstant(NUMBER_KIND_I64, (NumberPayload){.i64 = 0});
+  markInitialized();
+
+  int loopStart = currentFn()->codeCount;
+  emitBytes(OP_GET_LOCAL, index);
+  emitGetNative(length);
+  emitBytes(OP_GET_LOCAL, slot);
+  emitBytes(OP_CALL, 1);
+  emitByte(OP_LESS);
+  int exitJump = emitJump(OP_JUMP_IF_FALSE);
+  emitByte(OP_POP);
+
+  emitBytes(OP_GET_LOCAL, index);
+  emitNumberConstant(NUMBER_KIND_I64, (NumberPayload){.i64 = 0});
+  emitByte(OP_GREATER);
+  int firstJump = emitJump(OP_JUMP_IF_FALSE);
+  emitByte(OP_POP);
+  emitPrintText(native, ", ");
+  int afterJump = emitJump(OP_JUMP);
+  patchJump(firstJump);
+  emitByte(OP_POP);
+  patchJump(afterJump);
+
+  beginScope();
+  int itemLocal = addHiddenLocal(line);
+  if (itemLocal < 0)
+    return;
+  uint8_t item = (uint8_t)current->locals[itemLocal].slot;
+  emitBytes(OP_GET_LOCAL, slot);
+  emitBytes(OP_GET_LOCAL, index);
+  emitByte(OP_GET_INDEX);
+  markInitialized();
+  emitPrintPlan(plan->items[0], item, native, line);
+  endScope();
+
+  emitBytes(OP_GET_LOCAL, index);
+  emitNumberConstant(NUMBER_KIND_I64, (NumberPayload){.i64 = 1});
+  emitByte(OP_ADD);
+  emitBytes(OP_SET_LOCAL, index);
+  emitByte(OP_POP);
+  emitLoop(loopStart);
+
+  patchJump(exitJump);
+  emitByte(OP_POP);
+  endScope();
+  emitPrintText(native, "]");
+}
+
+// Writes each item of the tuple in `slot` with its own part of the plan
+static void emitPrintTupleItems(const DisplayPlan *plan, uint8_t slot,
+                                const char *native, int line) {
+  emitPrintText(native, "(");
+
+  for (int i = 0; i < plan->itemCount; i++) {
+    if (i > 0)
+      emitPrintText(native, ", ");
+
+    beginScope();
+    int itemLocal = addHiddenLocal(line);
+    if (itemLocal < 0)
+      return;
+    uint8_t item = (uint8_t)current->locals[itemLocal].slot;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitBytes(OP_GET_TUPLE_ITEM, (uint8_t)i);
+    markInitialized();
+    emitPrintPlan(plan->items[i], item, native, line);
+    endScope();
+  }
+
+  if (plan->itemCount == 1)
+    emitPrintText(native, ",");
+
+  emitPrintText(native, ")");
+}
+
+// Writes the value in `slot` with a print native, one part at a time, so that
+// the parts with a Display impl are written with their to_string().
+static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
+                          const char *native, int line) {
+  switch (plan->kind) {
+  case DISPLAY_PLAN_AS_IS:
+  case DISPLAY_PLAN_DISPLAY:
+    emitGetNative(native);
+    emitBytes(OP_GET_LOCAL, slot);
+    if (plan->kind == DISPLAY_PLAN_DISPLAY)
+      emitDisplayToString();
+    emitBytes(OP_CALL, 1);
+    emitByte(OP_POP);
+    break;
+  case DISPLAY_PLAN_LIST:
+  case DISPLAY_PLAN_ARRAY:
+    emitPrintItems(plan, slot, native, line);
+    break;
+  case DISPLAY_PLAN_TUPLE:
+    emitPrintTupleItems(plan, slot, native, line);
+    break;
+  }
+}
+
+// A print native called on a value with parts that have a Display impl. The
+// program's native is called last with an empty string, so that it ends the
+// line and gives the call its value.
+static void compilePrintWithPlan(CallNode *c) {
+  int line = c->callee->line;
+  const char *name = c->callee->as.variable.name.start;
+  const char *piece = name[1] == 'e' ? "@eprint" : "@print";
+
+  beginScope();
+  int hidden = addHiddenLocal(line);
+  if (hidden < 0)
+    return;
+  uint8_t slot = (uint8_t)current->locals[hidden].slot;
+  compileExpr(c->args[0]);
+  markInitialized();
+
+  emitPrintPlan(c->argDisplayPlan, slot, piece, line);
+
+  compileExpr(c->callee);
+  emitStringConstant("", 0);
+  emitBytes(OP_CALL, 1);
+  compileBlockExprClose();
+}
+
 static void compileCall(CallNode *c) {
   if (c->callee->kind == NODE_VARIANT) {
     compileVariantCall(c);
+    return;
+  }
+
+  if (c->argDisplayPlan != NULL) {
+    compilePrintWithPlan(c);
     return;
   }
 

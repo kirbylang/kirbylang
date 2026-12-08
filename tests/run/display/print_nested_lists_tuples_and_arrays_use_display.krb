@@ -1,0 +1,22 @@
+// Display is used however deep the items are nested
+struct Tag {
+    pub var label: string;
+}
+
+impl Display for Tag {
+    fun to_string(self): string = $"#{self.label}";
+}
+
+fun main(): unit {
+    let posts: [[Tag]] = [
+        [Tag { label: "news" }, Tag { label: "kirby" }],
+        [Tag { label: "release" }]
+    ];
+    @println(posts);
+
+    @println((1, Tag { label: "pinned" }));
+    @println([(Tag { label: "a" }, 2.5), (Tag { label: "b" }, 3.0)]);
+
+    let queue: [Tag] = [Tag { label: "left" }, Tag { label: "right" }];
+    @println(queue);
+}

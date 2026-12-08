@@ -35,9 +35,9 @@ fun main(): unit {
 enum Color { Red, Green, Blue }
 
 impl Display for Color {
-    fun to_string(self): string {
-        if (self == Color::Red) "red"
-        else if (self == Color::Green) "green"
-        else "blue"
-    }
+    fun to_string(self): string = match (self) {
+        Color::Red => "red",
+        Color::Green => "green",
+        Color::Blue => "blue",
+    };
 }

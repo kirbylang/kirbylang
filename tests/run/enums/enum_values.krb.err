@@ -75,34 +75,80 @@
 0089    | OP_INVOKE        (0 args)    2 'Display.to_string'
 0092    | OP_CALL             1
 0094    | OP_POP
-0095   23 OP_GET_GLOBAL       0 '@println'
-0097    | OP_GET_LOCAL        2
-0099    | OP_CALL             1
-0101    | OP_POP
-0102   25 OP_CLOSURE         11 <fn lambda0x1>
-0104   26 OP_GET_GLOBAL       0 '@println'
-0106    | OP_GET_LOCAL        3
-0108    | OP_CALL             0
-0110    | OP_GET_GLOBAL       9 'pick'
-0112    | OP_GET_LOCAL        2
-0114    | OP_CONSTANT        10 '1'
-0116    | OP_CALL             2
-0118    | OP_EQUAL
-0119    | OP_CALL             1
-0121    | OP_POP
-0122   29 OP_CONSTANT        10 '1'
-0124   30 OP_GET_GLOBAL       0 '@println'
-0126    | OP_GET_GLOBAL       5 'Color'
-0128    | OP_GET_VARIANT      0 'Red'
-0132    | OP_INVOKE        (0 args)    2 'Display.to_string'
-0135    | OP_CALL             1
-0137    | OP_POP
-0138   31 OP_GET_GLOBAL       0 '@println'
-0140    | OP_GET_LOCAL        4
-0142    | OP_CALL             1
-0144    | OP_POP
-0145   32 OP_NIL
-0146    | OP_RETURN
+0095   23 OP_GET_LOCAL        2
+0097    | OP_GET_GLOBAL      11 '@print'
+0099    | OP_CONSTANT        12 '['
+0101    | OP_CALL             1
+0103    | OP_POP
+0104    | OP_CONSTANT        13 '0'
+0106    | OP_GET_LOCAL        4
+0108    | OP_GET_GLOBAL      14 '@list_len'
+0110    | OP_GET_LOCAL        3
+0112    | OP_CALL             1
+0114    | OP_LESS
+0115    | OP_JUMP_IF_FALSE  115 -> 166
+0118    | OP_POP
+0119    | OP_GET_LOCAL        4
+0121    | OP_CONSTANT        13 '0'
+0123    | OP_GREATER
+0124    | OP_JUMP_IF_FALSE  124 -> 138
+0127    | OP_POP
+0128    | OP_GET_GLOBAL      11 '@print'
+0130    | OP_CONSTANT        15 ', '
+0132    | OP_CALL             1
+0134    | OP_POP
+0135    | OP_JUMP           135 -> 139
+0138    | OP_POP
+0139    | OP_GET_LOCAL        3
+0141    | OP_GET_LOCAL        4
+0143    | OP_GET_INDEX
+0144    | OP_GET_GLOBAL      11 '@print'
+0146    | OP_GET_LOCAL        5
+0148    | OP_INVOKE        (0 args)    2 'Display.to_string'
+0151    | OP_CALL             1
+0153    | OP_POP
+0154    | OP_POP
+0155    | OP_GET_LOCAL        4
+0157    | OP_CONSTANT        10 '1'
+0159    | OP_ADD
+0160    | OP_SET_LOCAL        4
+0162    | OP_POP
+0163    | OP_LOOP           163 -> 106
+0166    | OP_POP
+0167    | OP_POP
+0168    | OP_GET_GLOBAL      11 '@print'
+0170    | OP_CONSTANT        16 ']'
+0172    | OP_CALL             1
+0174    | OP_POP
+0175    | OP_GET_GLOBAL       0 '@println'
+0177    | OP_CONSTANT        17 ''
+0179    | OP_CALL             1
+0181    | OP_CLOSE_BLOCK_EXPR    1
+0183    | OP_POP
+0184   25 OP_CLOSURE         18 <fn lambda0x1>
+0186   26 OP_GET_GLOBAL       0 '@println'
+0188    | OP_GET_LOCAL        3
+0190    | OP_CALL             0
+0192    | OP_GET_GLOBAL       9 'pick'
+0194    | OP_GET_LOCAL        2
+0196    | OP_CONSTANT        10 '1'
+0198    | OP_CALL             2
+0200    | OP_EQUAL
+0201    | OP_CALL             1
+0203    | OP_POP
+0204   29 OP_CONSTANT        10 '1'
+0206   30 OP_GET_GLOBAL       0 '@println'
+0208    | OP_GET_GLOBAL       5 'Color'
+0210    | OP_GET_VARIANT      0 'Red'
+0214    | OP_INVOKE        (0 args)    2 'Display.to_string'
+0217    | OP_CALL             1
+0219    | OP_POP
+0220   31 OP_GET_GLOBAL       0 '@println'
+0222    | OP_GET_LOCAL        4
+0224    | OP_CALL             1
+0226    | OP_POP
+0227   32 OP_NIL
+0228    | OP_RETURN
 == lambda0x1 ==
 0000   25 OP_GET_GLOBAL       0 'Color'
 0002    | OP_GET_VARIANT      2 'Blue'
@@ -123,23 +169,34 @@
 0004    | OP_EQUAL
 0005    | OP_RETURN
 == to_string ==
-0000   39 OP_GET_LOCAL        0
-0002    | OP_GET_GLOBAL       0 'Color'
-0004    | OP_GET_VARIANT      0 'Red'
-0008    | OP_EQUAL
-0009    | OP_JUMP_IF_FALSE    9 -> 18
-0012    | OP_POP
-0013    | OP_CONSTANT         2 'red'
-0015    | OP_JUMP            15 -> 40
-0018    | OP_POP
-0019   40 OP_GET_LOCAL        0
-0021    | OP_GET_GLOBAL       0 'Color'
-0023    | OP_GET_VARIANT      1 'Green'
-0027    | OP_EQUAL
-0028    | OP_JUMP_IF_FALSE   28 -> 37
-0031    | OP_POP
-0032    | OP_CONSTANT         4 'green'
-0034    | OP_JUMP            34 -> 40
-0037    | OP_POP
-0038   41 OP_CONSTANT         5 'blue'
-0040    | OP_RETURN
+0000   38 OP_GET_LOCAL        0
+0002   39 OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Color'
+0006    | OP_GET_VARIANT      0 'Red'
+0010    | OP_EQUAL
+0011    | OP_JUMP_IF_FALSE   11 -> 20
+0014    | OP_POP
+0015    | OP_CONSTANT         2 'red'
+0017    | OP_JUMP            17 -> 60
+0020    | OP_POP
+0021   40 OP_GET_LOCAL        1
+0023    | OP_GET_GLOBAL       0 'Color'
+0025    | OP_GET_VARIANT      1 'Green'
+0029    | OP_EQUAL
+0030    | OP_JUMP_IF_FALSE   30 -> 39
+0033    | OP_POP
+0034    | OP_CONSTANT         4 'green'
+0036    | OP_JUMP            36 -> 60
+0039    | OP_POP
+0040   41 OP_GET_LOCAL        1
+0042    | OP_GET_GLOBAL       0 'Color'
+0044    | OP_GET_VARIANT      2 'Blue'
+0048    | OP_EQUAL
+0049    | OP_JUMP_IF_FALSE   49 -> 58
+0052    | OP_POP
+0053    | OP_CONSTANT         6 'blue'
+0055    | OP_JUMP            55 -> 60
+0058    | OP_POP
+0059   38 OP_NO_MATCH
+0060    | OP_CLOSE_BLOCK_EXPR    1
+0062    | OP_RETURN

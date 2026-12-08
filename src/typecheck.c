@@ -2447,6 +2447,61 @@ static bool typeImplementsDisplay(TypeEnv *env, Type *type) {
       env, type, internTokenName(tokenFromCString("Display")));
 }
 
+static DisplayPlan *newDisplayPlan(DisplayPlanKind kind, int itemCount) {
+  DisplayPlan *plan = (DisplayPlan *)astAllocRaw(sizeof(DisplayPlan));
+  plan->kind = kind;
+  plan->itemCount = itemCount;
+  plan->items = itemCount == 0 ? NULL
+                               : (DisplayPlan **)astAllocRaw(
+                                     (size_t)itemCount * sizeof(DisplayPlan *));
+  return plan;
+}
+
+// How a print function writes a value of this type, or NULL when it writes
+// every part itself. Numbers, strings and bool are always left to it. A plan is
+// only made when some item has a Display impl, so a list of numbers is printed
+// as before.
+static DisplayPlan *typchkDisplayPlan(TypeEnv *env, Type *type) {
+  switch (type->kind) {
+  case TYPE_STRUCT:
+  case TYPE_GENERIC_PARAM:
+    return typeImplementsDisplay(env, type)
+               ? newDisplayPlan(DISPLAY_PLAN_DISPLAY, 0)
+               : NULL;
+  case TYPE_LIST:
+  case TYPE_ARRAY: {
+    Type *item = type->kind == TYPE_LIST ? type->as.list.elementType
+                                         : type->as.array.elementType;
+    DisplayPlan *itemPlan = typchkDisplayPlan(env, item);
+
+    if (itemPlan == NULL)
+      return NULL;
+
+    DisplayPlan *plan = newDisplayPlan(
+        type->kind == TYPE_LIST ? DISPLAY_PLAN_LIST : DISPLAY_PLAN_ARRAY, 1);
+    plan->items[0] = itemPlan;
+    return plan;
+  }
+  case TYPE_TUPLE: {
+    DisplayPlan *plan =
+        newDisplayPlan(DISPLAY_PLAN_TUPLE, type->as.tuple.count);
+    bool any = false;
+
+    for (int i = 0; i < plan->itemCount; i++) {
+      DisplayPlan *itemPlan =
+          typchkDisplayPlan(env, type->as.tuple.itemTypes[i]);
+      any = any || itemPlan != NULL;
+      plan->items[i] =
+          itemPlan != NULL ? itemPlan : newDisplayPlan(DISPLAY_PLAN_AS_IS, 0);
+    }
+
+    return any ? plan : NULL;
+  }
+  default:
+    return NULL;
+  }
+}
+
 // The user-facing symbol for a binary operator token, used in error messages.
 static const char *binaryOperatorSymbol(TokenType type) {
   switch (type) {
@@ -3317,6 +3372,9 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
 
         if (typeImplementsDisplay(env, argType)) {
           c->argUsesDisplay = true;
+        } else if (argType != NULL && (c->argDisplayPlan = typchkDisplayPlan(
+                                           env, argType)) != NULL) {
+          // The compiler writes the parts that have a Display impl
         } else if (typeIsEnum(argType)) {
           typchkErrorAtNodeFmt(c->args[i],
                                "Can't print %s. An enum needs to implement "

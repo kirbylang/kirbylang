@@ -1719,8 +1719,8 @@ impl Display for Shape {
 }
 ```
 
-A list of enums prints each one as its variant name alone, so
-`[Shape::Circle(2.0)]` prints as `[Shape::Circle]`.
+A list of enums prints each one with its `impl Display`, so
+`[Shape::Empty, Shape::Circle(2.0)]` prints as `[empty, circle of radius 2]`.
 
 `==` and `!=` compare two enums with values: they are equal when they are the
 same variant and every value is equal. This works when each value is a number,
@@ -2121,6 +2121,20 @@ impl Display for Point {
 
 fun main(): unit {
     @println(Point { x: 1 }); // Point(1)
+}
+```
+
+Printing a list, an array or a tuple writes each item with its own `Display`,
+however deeply they are nested. An item without a `Display` impl is printed as
+it always was. Interpolation (`$"{x}"`) still doesn't accept a list, an array
+or a tuple.
+
+```krb
+fun main(): unit {
+    let points: [Point] = [Point { x: 1 }, Point { x: 2 }];
+
+    @println(points); // [Point(1), Point(2)]
+    @println((1, Point { x: 3 })); // (1, Point(3))
 }
 ```
 

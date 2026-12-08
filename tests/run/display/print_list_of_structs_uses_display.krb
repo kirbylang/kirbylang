@@ -1,0 +1,22 @@
+// Each item of a list prints the way the item's own Display writes it
+struct Player {
+    pub var name: string;
+    pub var score: i32;
+}
+
+impl Display for Player {
+    fun to_string(self): string = $"{self.name} ({self.score})";
+}
+
+fun main(): unit {
+    let podium = [
+        Player { name: "Ada", score: 120 },
+        Player { name: "Grace", score: 95 }
+    ];
+
+    @println(podium);
+    @println([Player { name: "Linus", score: 80 }]);
+
+    let nobody: [Player] = [];
+    @println(nobody);
+}

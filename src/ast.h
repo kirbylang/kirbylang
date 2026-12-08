@@ -223,6 +223,23 @@ typedef struct {
   Token keyword;
 } SelfNode;
 
+/**
+ * How a print function writes a value that holds items with a Display impl.
+ */
+typedef enum {
+  DISPLAY_PLAN_AS_IS,   // printed by the print function itself
+  DISPLAY_PLAN_DISPLAY, // written with to_string(), from the type's Display
+  DISPLAY_PLAN_LIST,    // a list: every item is written by items[0]
+  DISPLAY_PLAN_ARRAY,   // an array: every item is written by items[0]
+  DISPLAY_PLAN_TUPLE,   // a tuple: item i is written by items[i]
+} DisplayPlanKind;
+
+typedef struct DisplayPlan {
+  DisplayPlanKind kind;
+  struct DisplayPlan **items;
+  int itemCount;
+} DisplayPlan;
+
 typedef struct {
   AstNode *callee;
   /**
@@ -238,6 +255,12 @@ typedef struct {
    * checker, because the compiler has no types.
    */
   bool argUsesDisplay;
+  /**
+   * For a print function called on a list, array or tuple that holds items
+   * with a Display impl: how to write each part. NULL otherwise. Set by the
+   * type checker.
+   */
+  struct DisplayPlan *argDisplayPlan;
   /**
    * `Trait.method(value, ...)`: the callee's object names the trait, and the
    * first argument is the value the method runs on. Set by the type checker.

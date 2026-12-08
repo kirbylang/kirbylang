@@ -2,7 +2,7 @@ green
 true
 blue
 blue
-[Color::Red, Color::Blue]
+[red, blue]
 true
 red
 1
