@@ -27,79 +27,79 @@
 0012    | OP_CONSTANT         4 'second'
 0014    | OP_CONSTANT         5 '2'
 0016    | OP_CALL             2
-0018    | OP_NEW_VARIANT   (2 values)    6 'Pair'
-0021    | OP_POP
-0022   14 OP_GET_GLOBAL       1 'say'
-0024    | OP_CONSTANT         7 'to'
-0026    | OP_CONSTANT         8 '9'
-0028    | OP_CALL             2
-0030    | OP_GET_GLOBAL       1 'say'
-0032    | OP_CONSTANT         9 'from'
-0034    | OP_CONSTANT        10 '3'
-0036    | OP_CALL             2
-0038    | OP_GET_GLOBAL       0 'Segment'
-0040    | OP_GET_LOCAL        2
-0042    | OP_GET_LOCAL        1
-0044    | OP_NEW_VARIANT   (2 values)   11 'Line'
-0047    | OP_CLOSE_BLOCK_EXPR    2
-0049    | OP_POP
-0050   15 OP_NIL
-0051    | OP_RETURN
+0018    | OP_NEW_VARIANT      1 'Pair' (2 values)
+0023    | OP_POP
+0024   14 OP_GET_GLOBAL       1 'say'
+0026    | OP_CONSTANT         7 'to'
+0028    | OP_CONSTANT         8 '9'
+0030    | OP_CALL             2
+0032    | OP_GET_GLOBAL       1 'say'
+0034    | OP_CONSTANT         9 'from'
+0036    | OP_CONSTANT        10 '3'
+0038    | OP_CALL             2
+0040    | OP_GET_GLOBAL       0 'Segment'
+0042    | OP_GET_LOCAL        2
+0044    | OP_GET_LOCAL        1
+0046    | OP_NEW_VARIANT      0 'Line' (2 values)
+0051    | OP_CLOSE_BLOCK_EXPR    2
+0053    | OP_POP
+0054   15 OP_NIL
+0055    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Segment'
-0002    3 OP_VARIANT          1 'Line'
-0004    4 OP_VARIANT          2 'Pair'
-0006    5 OP_CLOSURE          3 <fn equals>
-0008    | OP_METHOD           4 'Eq.equals'
-0010    | OP_POP
-0011    | OP_NIL
-0012    | OP_RETURN
+0002    3 OP_VARIANT          1 'Line' (2 values)
+0005    4 OP_VARIANT          2 'Pair' (2 values)
+0008    5 OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
 0002    | OP_TEST_VARIANT     0 'Line'
-0004    | OP_JUMP_IF_FALSE    4 -> 39
-0007    | OP_POP
-0008    | OP_GET_LOCAL        1
-0010    | OP_TEST_VARIANT     0 'Line'
-0012    | OP_JUMP_IF_FALSE   12 -> 85
-0015    | OP_POP
-0016    | OP_GET_LOCAL        0
-0018    | OP_GET_VARIANT_VALUE    0
-0020    | OP_GET_LOCAL        1
+0006    | OP_JUMP_IF_FALSE    6 -> 43
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Line'
+0016    | OP_JUMP_IF_FALSE   16 -> 93
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
 0022    | OP_GET_VARIANT_VALUE    0
-0024    | OP_EQUAL
-0025    | OP_JUMP_IF_FALSE   25 -> 85
-0028    | OP_POP
-0029    | OP_GET_LOCAL        0
-0031    | OP_GET_VARIANT_VALUE    1
-0033    | OP_GET_LOCAL        1
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_JUMP_IF_FALSE   29 -> 93
+0032    | OP_POP
+0033    | OP_GET_LOCAL        0
 0035    | OP_GET_VARIANT_VALUE    1
-0037    | OP_EQUAL
-0038    | OP_RETURN
-0039    | OP_POP
-0040    4 OP_GET_LOCAL        0
-0042    | OP_TEST_VARIANT     1 'Pair'
-0044    | OP_JUMP_IF_FALSE   44 -> 79
-0047    | OP_POP
-0048    | OP_GET_LOCAL        1
-0050    | OP_TEST_VARIANT     1 'Pair'
-0052    | OP_JUMP_IF_FALSE   52 -> 85
-0055    | OP_POP
-0056    | OP_GET_LOCAL        0
-0058    | OP_GET_VARIANT_VALUE    0
-0060    | OP_GET_LOCAL        1
-0062    | OP_GET_VARIANT_VALUE    0
-0064    | OP_EQUAL
-0065    | OP_JUMP_IF_FALSE   65 -> 85
-0068    | OP_POP
-0069    | OP_GET_LOCAL        0
-0071    | OP_GET_VARIANT_VALUE    1
-0073    | OP_GET_LOCAL        1
-0075    | OP_GET_VARIANT_VALUE    1
-0077    | OP_EQUAL
-0078    | OP_RETURN
-0079    | OP_POP
-0080    5 OP_GET_LOCAL        0
-0082    | OP_GET_LOCAL        1
-0084    | OP_EQUAL
-0085    | OP_RETURN
+0037    | OP_GET_LOCAL        1
+0039    | OP_GET_VARIANT_VALUE    1
+0041    | OP_EQUAL
+0042    | OP_RETURN
+0043    | OP_POP
+0044    4 OP_GET_LOCAL        0
+0046    | OP_TEST_VARIANT     1 'Pair'
+0050    | OP_JUMP_IF_FALSE   50 -> 87
+0053    | OP_POP
+0054    | OP_GET_LOCAL        1
+0056    | OP_TEST_VARIANT     1 'Pair'
+0060    | OP_JUMP_IF_FALSE   60 -> 93
+0063    | OP_POP
+0064    | OP_GET_LOCAL        0
+0066    | OP_GET_VARIANT_VALUE    0
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    0
+0072    | OP_EQUAL
+0073    | OP_JUMP_IF_FALSE   73 -> 93
+0076    | OP_POP
+0077    | OP_GET_LOCAL        0
+0079    | OP_GET_VARIANT_VALUE    1
+0081    | OP_GET_LOCAL        1
+0083    | OP_GET_VARIANT_VALUE    1
+0085    | OP_EQUAL
+0086    | OP_RETURN
+0087    | OP_POP
+0088    5 OP_GET_LOCAL        0
+0090    | OP_GET_LOCAL        1
+0092    | OP_EQUAL
+0093    | OP_RETURN

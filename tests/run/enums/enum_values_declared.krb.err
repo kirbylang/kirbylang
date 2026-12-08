@@ -17,83 +17,83 @@
 0008    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Message'
-0002    3 OP_VARIANT          1 'Quit'
-0004    4 OP_VARIANT          2 'Move'
-0006    5 OP_VARIANT          3 'Write'
-0008    6 OP_VARIANT          4 'Color'
-0010    7 OP_CLOSURE          5 <fn equals>
-0012    | OP_METHOD           6 'Eq.equals'
-0014    | OP_POP
-0015    | OP_NIL
-0016    | OP_RETURN
+0002    3 OP_VARIANT          1 'Quit' (0 values)
+0005    4 OP_VARIANT          2 'Move' (2 values)
+0008    5 OP_VARIANT          3 'Write' (1 values)
+0011    6 OP_VARIANT          4 'Color' (3 values)
+0014    7 OP_CLOSURE          5 <fn equals>
+0016    | OP_METHOD           6 'Eq.equals'
+0018    | OP_POP
+0019    | OP_NIL
+0020    | OP_RETURN
 == equals ==
 0000    4 OP_GET_LOCAL        0
-0002    | OP_TEST_VARIANT     0 'Move'
-0004    | OP_JUMP_IF_FALSE    4 -> 39
-0007    | OP_POP
-0008    | OP_GET_LOCAL        1
-0010    | OP_TEST_VARIANT     0 'Move'
-0012    | OP_JUMP_IF_FALSE   12 -> 125
-0015    | OP_POP
-0016    | OP_GET_LOCAL        0
-0018    | OP_GET_VARIANT_VALUE    0
-0020    | OP_GET_LOCAL        1
+0002    | OP_TEST_VARIANT     1 'Move'
+0006    | OP_JUMP_IF_FALSE    6 -> 43
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     1 'Move'
+0016    | OP_JUMP_IF_FALSE   16 -> 137
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
 0022    | OP_GET_VARIANT_VALUE    0
-0024    | OP_EQUAL
-0025    | OP_JUMP_IF_FALSE   25 -> 125
-0028    | OP_POP
-0029    | OP_GET_LOCAL        0
-0031    | OP_GET_VARIANT_VALUE    1
-0033    | OP_GET_LOCAL        1
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_JUMP_IF_FALSE   29 -> 137
+0032    | OP_POP
+0033    | OP_GET_LOCAL        0
 0035    | OP_GET_VARIANT_VALUE    1
-0037    | OP_EQUAL
-0038    | OP_RETURN
-0039    | OP_POP
-0040    5 OP_GET_LOCAL        0
-0042    | OP_TEST_VARIANT     1 'Write'
-0044    | OP_JUMP_IF_FALSE   44 -> 66
-0047    | OP_POP
-0048    | OP_GET_LOCAL        1
-0050    | OP_TEST_VARIANT     1 'Write'
-0052    | OP_JUMP_IF_FALSE   52 -> 125
-0055    | OP_POP
-0056    | OP_GET_LOCAL        0
-0058    | OP_GET_VARIANT_VALUE    0
-0060    | OP_GET_LOCAL        1
-0062    | OP_GET_VARIANT_VALUE    0
-0064    | OP_EQUAL
-0065    | OP_RETURN
-0066    | OP_POP
-0067    6 OP_GET_LOCAL        0
-0069    | OP_TEST_VARIANT     2 'Color'
-0071    | OP_JUMP_IF_FALSE   71 -> 119
+0037    | OP_GET_LOCAL        1
+0039    | OP_GET_VARIANT_VALUE    1
+0041    | OP_EQUAL
+0042    | OP_RETURN
+0043    | OP_POP
+0044    5 OP_GET_LOCAL        0
+0046    | OP_TEST_VARIANT     2 'Write'
+0050    | OP_JUMP_IF_FALSE   50 -> 74
+0053    | OP_POP
+0054    | OP_GET_LOCAL        1
+0056    | OP_TEST_VARIANT     2 'Write'
+0060    | OP_JUMP_IF_FALSE   60 -> 137
+0063    | OP_POP
+0064    | OP_GET_LOCAL        0
+0066    | OP_GET_VARIANT_VALUE    0
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    0
+0072    | OP_EQUAL
+0073    | OP_RETURN
 0074    | OP_POP
-0075    | OP_GET_LOCAL        1
-0077    | OP_TEST_VARIANT     2 'Color'
-0079    | OP_JUMP_IF_FALSE   79 -> 125
-0082    | OP_POP
-0083    | OP_GET_LOCAL        0
-0085    | OP_GET_VARIANT_VALUE    0
-0087    | OP_GET_LOCAL        1
-0089    | OP_GET_VARIANT_VALUE    0
-0091    | OP_EQUAL
-0092    | OP_JUMP_IF_FALSE   92 -> 125
-0095    | OP_POP
-0096    | OP_GET_LOCAL        0
-0098    | OP_GET_VARIANT_VALUE    1
-0100    | OP_GET_LOCAL        1
-0102    | OP_GET_VARIANT_VALUE    1
-0104    | OP_EQUAL
-0105    | OP_JUMP_IF_FALSE  105 -> 125
-0108    | OP_POP
-0109    | OP_GET_LOCAL        0
-0111    | OP_GET_VARIANT_VALUE    2
-0113    | OP_GET_LOCAL        1
-0115    | OP_GET_VARIANT_VALUE    2
-0117    | OP_EQUAL
-0118    | OP_RETURN
-0119    | OP_POP
-0120    7 OP_GET_LOCAL        0
-0122    | OP_GET_LOCAL        1
-0124    | OP_EQUAL
-0125    | OP_RETURN
+0075    6 OP_GET_LOCAL        0
+0077    | OP_TEST_VARIANT     3 'Color'
+0081    | OP_JUMP_IF_FALSE   81 -> 131
+0084    | OP_POP
+0085    | OP_GET_LOCAL        1
+0087    | OP_TEST_VARIANT     3 'Color'
+0091    | OP_JUMP_IF_FALSE   91 -> 137
+0094    | OP_POP
+0095    | OP_GET_LOCAL        0
+0097    | OP_GET_VARIANT_VALUE    0
+0099    | OP_GET_LOCAL        1
+0101    | OP_GET_VARIANT_VALUE    0
+0103    | OP_EQUAL
+0104    | OP_JUMP_IF_FALSE  104 -> 137
+0107    | OP_POP
+0108    | OP_GET_LOCAL        0
+0110    | OP_GET_VARIANT_VALUE    1
+0112    | OP_GET_LOCAL        1
+0114    | OP_GET_VARIANT_VALUE    1
+0116    | OP_EQUAL
+0117    | OP_JUMP_IF_FALSE  117 -> 137
+0120    | OP_POP
+0121    | OP_GET_LOCAL        0
+0123    | OP_GET_VARIANT_VALUE    2
+0125    | OP_GET_LOCAL        1
+0127    | OP_GET_VARIANT_VALUE    2
+0129    | OP_EQUAL
+0130    | OP_RETURN
+0131    | OP_POP
+0132    7 OP_GET_LOCAL        0
+0134    | OP_GET_LOCAL        1
+0136    | OP_EQUAL
+0137    | OP_RETURN

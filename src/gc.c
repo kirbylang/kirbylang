@@ -91,14 +91,19 @@ static void blackenObject(GC *gc, Obj *object) {
     markObject(gc, (Obj *)struct_->name);
     markTable(gc, &struct_->methods);
     markTable(gc, &struct_->fields);
-    markTable(gc, &struct_->variants);
+
+    for (int i = 0; i < struct_->variantCount; i++) {
+      VariantInfo *info = &struct_->variants[i];
+      markObject(gc, (Obj *)info->name);
+      markObject(gc, (Obj *)info->shared);
+      markValue(gc, info->number);
+    }
 
     break;
   }
   case OBJ_VARIANT: {
     ObjVariant *variant = (ObjVariant *)object;
     markObject(gc, (Obj *)variant->enum_);
-    markObject(gc, (Obj *)variant->name);
 
     for (int i = 0; i < variant->valueCount; i++)
       markValue(gc, variant->values[i]);
@@ -186,7 +191,7 @@ static void freeObject(GC *gc, Obj *object) {
     ObjStruct *struct_ = (ObjStruct *)object;
     freeTable(gc, &struct_->methods);
     freeTable(gc, &struct_->fields);
-    freeTable(gc, &struct_->variants);
+    FREE_ARRAY(gc, VariantInfo, struct_->variants, struct_->variantCapacity);
     FREE(gc, ObjStruct, object);
     break;
   }
@@ -198,8 +203,8 @@ static void freeObject(GC *gc, Obj *object) {
   }
   case OBJ_VARIANT: {
     ObjVariant *variant = (ObjVariant *)object;
-    FREE_ARRAY(gc, Value, variant->values, variant->valueCount);
-    FREE(gc, ObjVariant, object);
+    reallocate(gc, object,
+               sizeof(ObjVariant) + variant->valueCount * sizeof(Value), 0);
     break;
   }
   case OBJ_BOUND_METHOD:

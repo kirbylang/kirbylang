@@ -235,6 +235,8 @@ Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount);
 Type *typeEnum(Token name, const Token *variants, int count);
 bool typeIsEnum(const Type *type);
 bool typeEnumHasVariant(const Type *type, Token name);
+// The position of a variant in the enum's declaration, or -1
+int typeEnumVariantIndex(const Type *type, Token name);
 // Sets the values each variant holds, one entry per variant
 void typeEnumSetVariantValues(Type *type, VariantValues *values);
 // True if any variant of the enum holds values

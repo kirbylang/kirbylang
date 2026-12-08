@@ -119,6 +119,19 @@ typedef struct {
   struct ObjStruct *owner;
 } ObjClosure;
 
+struct ObjVariant;
+
+// What an enum keeps about one of its variants
+typedef struct {
+  ObjString *name;
+  int valueCount;
+  // The one object of a variant that holds no values, so equal ones are the
+  // same object. NULL for a variant that holds values.
+  struct ObjVariant *shared;
+  // nil when the variant has no number
+  Value number;
+} VariantInfo;
+
 typedef struct ObjStruct {
   Obj obj;
   ObjString *name;
@@ -127,21 +140,21 @@ typedef struct ObjStruct {
   int fieldCount;
   bool fieldPublic[256];
   bool fieldMutable[256];
-  // An enum's variants by name. Empty for a struct
-  Table variants;
+  // An enum's variants in the order they are declared. Empty for a struct
+  VariantInfo *variants;
+  int variantCount;
+  int variantCapacity;
 } ObjStruct;
 
-// A variant of an enum. A variant with no values is made once, so equal ones
-// are one object. A variant with values is made each time it is built.
-typedef struct {
+// A variant of an enum. A variant with values is made each time it is built.
+typedef struct ObjVariant {
   Obj obj;
   ObjStruct *enum_;
-  ObjString *name;
-  // nil for an enum without numbers
-  Value number;
-  int valueCount;
-  // In the order the variant declares them. NULL when there are none.
-  Value *values;
+  // Its position in the enum's declaration, and in `enum_->variants`
+  uint16_t index;
+  uint8_t valueCount;
+  // In the order the variant declares them
+  Value values[];
 } ObjVariant;
 
 typedef struct {
@@ -205,10 +218,14 @@ ObjFunction *newFunction(GC *gc);
  */
 ObjInstance *newInstance(GC *gc, ObjStruct *struct_);
 ObjNative *newNative(GC *gc, NativeFn function);
-ObjVariant *newVariant(GC *gc, ObjStruct *enum_, ObjString *name);
-// Its values start as nil
-ObjVariant *newVariantWithValues(GC *gc, ObjStruct *enum_, ObjString *name,
-                                 int valueCount);
+// Declares the next variant of an enum. One that holds no values gets its
+// shared object. The enum has to be reachable by the garbage collector.
+void enumAddVariant(GC *gc, ObjStruct *enum_, ObjString *name, int valueCount);
+// A variant of the enum, with its values set to nil
+ObjVariant *newVariant(GC *gc, ObjStruct *enum_, int index, int valueCount);
+ObjString *variantName(const ObjVariant *variant);
+// nil when the variant has no number
+Value variantNumber(const ObjVariant *variant);
 ObjString *takeString(GC *gc, char *chars, int length);
 ObjString *copyString(GC *gc, const char *chars, int length);
 

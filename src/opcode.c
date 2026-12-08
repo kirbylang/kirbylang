@@ -61,9 +61,9 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_CAST] = {true, 1, 0, -1, 0},
     [OP_ARRAY] = {true, 1, 1, 0, -1},
     [OP_BIND_METHOD] = {true, 0, -1, -1, 0},
-    [OP_VARIANT] = {true, 1, 0, -1, 0},
-    [OP_GET_VARIANT] = {true, 1, 0, -1, 0},
-    [OP_VARIANT_NUMBER] = {true, 1, -1, -1, 0},
+    [OP_VARIANT] = {true, 2, 0, -1, 0},
+    [OP_GET_VARIANT] = {true, 3, 0, -1, 0},
+    [OP_VARIANT_NUMBER] = {true, 3, -1, -1, 0},
     [OP_TUPLE] = {true, 1, 1, 0, -1},
     [OP_GET_TUPLE_ITEM] = {true, 1, 0, -1, 0},
     [OP_ASSERT_LENGTH] = {true, 1, -1, -1, 0},
@@ -73,8 +73,8 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_TEST_LENGTH] = {true, 1, 0, -1, 0},
     [OP_TEST_MIN_LENGTH] = {true, 1, 0, -1, 0},
     // The enum and its n values become the variant.
-    [OP_NEW_VARIANT] = {true, 2, 0, 1, -1},
-    [OP_TEST_VARIANT] = {true, 1, 0, -1, 0},
+    [OP_NEW_VARIANT] = {true, 4, 0, 3, -1},
+    [OP_TEST_VARIANT] = {true, 3, 0, -1, 0},
     [OP_GET_VARIANT_VALUE] = {true, 1, 0, -1, 0},
 };
 

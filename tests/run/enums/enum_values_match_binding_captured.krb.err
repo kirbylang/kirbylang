@@ -14,27 +14,27 @@
 0000    8 OP_GET_LOCAL        1
 0002    9 OP_GET_LOCAL        2
 0004    | OP_TEST_VARIANT     0 'Full'
-0006    | OP_JUMP_IF_FALSE    6 -> 23
-0009    | OP_POP
-0010    | OP_GET_LOCAL        2
-0012    | OP_GET_VARIANT_VALUE    0
-0014    | OP_CLOSURE          1 <fn lambda0x1>
-0016      |                     local 3
-0018    | OP_CLOSE_BLOCK_EXPR    1
-0020    | OP_JUMP            20 -> 42
-0023    | OP_POP
-0024   10 OP_GET_LOCAL        2
-0026    | OP_GET_GLOBAL       2 'Box'
-0028    | OP_GET_VARIANT      3 'Empty'
-0030    | OP_EQUAL
-0031    | OP_JUMP_IF_FALSE   31 -> 40
-0034    | OP_POP
-0035    | OP_CLOSURE          4 <fn lambda0x2>
-0037    | OP_JUMP            37 -> 42
-0040    | OP_POP
-0041    8 OP_NO_MATCH
-0042    | OP_CLOSE_BLOCK_EXPR    1
-0044    | OP_RETURN
+0008    | OP_JUMP_IF_FALSE    8 -> 25
+0011    | OP_POP
+0012    | OP_GET_LOCAL        2
+0014    | OP_GET_VARIANT_VALUE    0
+0016    | OP_CLOSURE          1 <fn lambda0x1>
+0018      |                     local 3
+0020    | OP_CLOSE_BLOCK_EXPR    1
+0022    | OP_JUMP            22 -> 46
+0025    | OP_POP
+0026   10 OP_GET_LOCAL        2
+0028    | OP_GET_GLOBAL       2 'Box'
+0030    | OP_GET_VARIANT      1 'Empty'
+0034    | OP_EQUAL
+0035    | OP_JUMP_IF_FALSE   35 -> 44
+0038    | OP_POP
+0039    | OP_CLOSURE          4 <fn lambda0x2>
+0041    | OP_JUMP            41 -> 46
+0044    | OP_POP
+0045    8 OP_NO_MATCH
+0046    | OP_CLOSE_BLOCK_EXPR    1
+0048    | OP_RETURN
 == lambda0x1 ==
 0000    9 OP_GET_UPVALUE      0
 0002    | OP_RETURN
@@ -45,50 +45,50 @@
 0000   15 OP_GET_GLOBAL       0 'label'
 0002    | OP_GET_GLOBAL       1 'Box'
 0004    | OP_CONSTANT         2 'books'
-0006    | OP_NEW_VARIANT   (1 values)    3 'Full'
-0009    | OP_CALL             1
-0011   16 OP_GET_GLOBAL       0 'label'
-0013    | OP_GET_GLOBAL       1 'Box'
-0015    | OP_GET_VARIANT      4 'Empty'
-0017    | OP_CALL             1
-0019   18 OP_GET_GLOBAL       5 '@println'
-0021    | OP_GET_LOCAL        1
-0023    | OP_CALL             0
-0025    | OP_CALL             1
-0027    | OP_POP
-0028   19 OP_GET_GLOBAL       5 '@println'
-0030    | OP_GET_LOCAL        2
-0032    | OP_CALL             0
-0034    | OP_CALL             1
-0036    | OP_POP
-0037   20 OP_NIL
-0038    | OP_RETURN
+0006    | OP_NEW_VARIANT      0 'Full' (1 values)
+0011    | OP_CALL             1
+0013   16 OP_GET_GLOBAL       0 'label'
+0015    | OP_GET_GLOBAL       1 'Box'
+0017    | OP_GET_VARIANT      1 'Empty'
+0021    | OP_CALL             1
+0023   18 OP_GET_GLOBAL       5 '@println'
+0025    | OP_GET_LOCAL        1
+0027    | OP_CALL             0
+0029    | OP_CALL             1
+0031    | OP_POP
+0032   19 OP_GET_GLOBAL       5 '@println'
+0034    | OP_GET_LOCAL        2
+0036    | OP_CALL             0
+0038    | OP_CALL             1
+0040    | OP_POP
+0041   20 OP_NIL
+0042    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Box'
-0002    3 OP_VARIANT          1 'Full'
-0004    4 OP_VARIANT          2 'Empty'
-0006    5 OP_CLOSURE          3 <fn equals>
-0008    | OP_METHOD           4 'Eq.equals'
-0010    | OP_POP
-0011    | OP_NIL
-0012    | OP_RETURN
+0002    3 OP_VARIANT          1 'Full' (1 values)
+0005    4 OP_VARIANT          2 'Empty' (0 values)
+0008    5 OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
 0002    | OP_TEST_VARIANT     0 'Full'
-0004    | OP_JUMP_IF_FALSE    4 -> 26
-0007    | OP_POP
-0008    | OP_GET_LOCAL        1
-0010    | OP_TEST_VARIANT     0 'Full'
-0012    | OP_JUMP_IF_FALSE   12 -> 32
-0015    | OP_POP
-0016    | OP_GET_LOCAL        0
-0018    | OP_GET_VARIANT_VALUE    0
-0020    | OP_GET_LOCAL        1
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Full'
+0016    | OP_JUMP_IF_FALSE   16 -> 36
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
 0022    | OP_GET_VARIANT_VALUE    0
-0024    | OP_EQUAL
-0025    | OP_RETURN
-0026    | OP_POP
-0027    5 OP_GET_LOCAL        0
-0029    | OP_GET_LOCAL        1
-0031    | OP_EQUAL
-0032    | OP_RETURN
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    5 OP_GET_LOCAL        0
+0033    | OP_GET_LOCAL        1
+0035    | OP_EQUAL
+0036    | OP_RETURN

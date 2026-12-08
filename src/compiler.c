@@ -463,6 +463,15 @@ static void emitByte(uint8_t byte) {
   cuWriteByte(currentFn(), byte, currentLine);
 }
 
+// An instruction followed by a variant's position in its enum and its name. The
+// name is only for listings.
+static void emitVariantOp(uint8_t op, int index, Token *name) {
+  emitByte(op);
+  emitByte((uint8_t)(index >> 8));
+  emitByte((uint8_t)(index & 0xff));
+  emitByte(identifierConstant(name));
+}
+
 static void emitBytes(uint8_t byte1, uint8_t byte2) {
   emitByte(byte1);
   emitByte(byte2);
@@ -758,7 +767,7 @@ static void compileVariantCall(CallNode *c) {
     compileExpr(c->args[i]);
 
   currentLine = c->paren.line;
-  emitBytes(OP_NEW_VARIANT, identifierConstant(&variant->name));
+  emitVariantOp(OP_NEW_VARIANT, variant->index, &variant->name);
   emitByte((uint8_t)c->argCount);
 }
 
@@ -803,7 +812,7 @@ static void compileVariantInit(StructInitNode *si) {
   }
 
   currentLine = si->endLine;
-  emitBytes(OP_NEW_VARIANT, identifierConstant(&variant->name));
+  emitVariantOp(OP_NEW_VARIANT, variant->index, &variant->name);
   emitByte((uint8_t)si->fieldCount);
 
   if (!inOrder)
@@ -1442,7 +1451,7 @@ static void compileExpr(AstNode *node) {
     VariantNode *variant = &node->as.variant;
     // Enums are always globals, whatever a local of the same name holds
     emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
-    emitBytes(OP_GET_VARIANT, identifierConstant(&variant->name));
+    emitVariantOp(OP_GET_VARIANT, variant->index, &variant->name);
     break;
   }
 
@@ -1738,8 +1747,8 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
       compileExpr(pv->variant);
       emitByte(OP_EQUAL);
     } else {
-      emitBytes(OP_TEST_VARIANT,
-                identifierConstant(&pv->variant->as.variant.name));
+      emitVariantOp(OP_TEST_VARIANT, pv->variant->as.variant.index,
+                    &pv->variant->as.variant.name);
     }
 
     failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
@@ -2285,15 +2294,13 @@ static void emitEnumValuesEquals(const EnumNode *en) {
       continue;
 
     currentLine = variant->name.line;
-    uint8_t variantName = identifierConstant((Token *)&variant->name);
-
     emitBytes(OP_GET_LOCAL, 0);
-    emitBytes(OP_TEST_VARIANT, variantName);
+    emitVariantOp(OP_TEST_VARIANT, i, (Token *)&variant->name);
     int notThisVariant = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
 
     emitBytes(OP_GET_LOCAL, 1);
-    emitBytes(OP_TEST_VARIANT, variantName);
+    emitVariantOp(OP_TEST_VARIANT, i, (Token *)&variant->name);
     addExitJump(&notEqual, emitJump(OP_JUMP_IF_FALSE));
     emitByte(OP_POP);
 
@@ -2359,6 +2366,11 @@ static bool enumHasValues(const EnumNode *en) {
 static void compileEnumDecl(AstNode *node) {
   EnumNode *en = &node->as.enum_;
 
+  if (en->variantCount > UINT16_MAX) {
+    compilerErrorAtToken(&en->name, "Too many variants in one enum.");
+    return;
+  }
+
   uint8_t nameConstant = identifierConstant(&en->name);
   checkImmutableRedeclaration(&en->name);
   addImmutableBinding(&en->name);
@@ -2380,10 +2392,11 @@ static void compileEnumDecl(AstNode *node) {
       currentLine = variant->name.line;
       uint8_t name = identifierConstant(&variant->name);
       emitBytes(OP_VARIANT, name);
+      emitByte((uint8_t)variant->valueCount);
 
       if (variant->hasNumber) {
         emitNumberConstant(variant->numberKind, variant->number);
-        emitBytes(OP_VARIANT_NUMBER, name);
+        emitVariantOp(OP_VARIANT_NUMBER, i, (Token *)&variant->name);
       }
     }
 

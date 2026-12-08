@@ -419,16 +419,20 @@ bool typeIsEnum(const Type *type) {
   return type != NULL && type->kind == TYPE_STRUCT && type->as.struct_.isEnum;
 }
 
-bool typeEnumHasVariant(const Type *type, Token name) {
+int typeEnumVariantIndex(const Type *type, Token name) {
   if (!typeIsEnum(type))
-    return false;
+    return -1;
 
   for (int i = 0; i < type->as.struct_.variantCount; i++) {
     if (internedNameEqualsToken(type->as.struct_.variants[i], name))
-      return true;
+      return i;
   }
 
-  return false;
+  return -1;
+}
+
+bool typeEnumHasVariant(const Type *type, Token name) {
+  return typeEnumVariantIndex(type, name) >= 0;
 }
 
 void typeEnumSetVariantValues(Type *type, VariantValues *values) {

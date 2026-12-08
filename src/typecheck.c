@@ -4113,7 +4113,9 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  if (!typeEnumHasVariant(type, variant->name)) {
+  variant->index = typeEnumVariantIndex(type, variant->name);
+
+  if (variant->index < 0) {
     typchkErrorAtTokenFmt(&variant->name, "%s has no variant '%.*s'.",
                           typeToStringUnbound(type), variant->name.length,
                           variant->name.start);

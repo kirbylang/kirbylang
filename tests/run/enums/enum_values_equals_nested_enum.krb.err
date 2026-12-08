@@ -18,209 +18,209 @@
 0002    | OP_GET_GLOBAL       1 'Outer'
 0004    | OP_GET_GLOBAL       2 'Inner'
 0006    | OP_CONSTANT         3 '1'
-0008    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0011    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0014    | OP_GET_GLOBAL       1 'Outer'
-0016    | OP_GET_GLOBAL       2 'Inner'
-0018    | OP_CONSTANT         3 '1'
-0020    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0023    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0026    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0029    | OP_CALL             1
-0031    | OP_POP
-0032   16 OP_GET_GLOBAL       0 '@println'
-0034    | OP_GET_GLOBAL       1 'Outer'
-0036    | OP_GET_GLOBAL       2 'Inner'
-0038    | OP_CONSTANT         3 '1'
-0040    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0043    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0046    | OP_GET_GLOBAL       1 'Outer'
-0048    | OP_GET_GLOBAL       2 'Inner'
-0050    | OP_CONSTANT         7 '2'
-0052    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0055    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0058    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0061    | OP_CALL             1
-0063    | OP_POP
-0064   17 OP_GET_GLOBAL       0 '@println'
-0066    | OP_GET_GLOBAL       1 'Outer'
-0068    | OP_GET_GLOBAL       2 'Inner'
-0070    | OP_CONSTANT         3 '1'
-0072    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0075    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0078    | OP_GET_GLOBAL       1 'Outer'
-0080    | OP_GET_GLOBAL       2 'Inner'
-0082    | OP_CONSTANT         8 '1'
-0084    | OP_NEW_VARIANT   (1 values)    9 'Text'
-0087    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0090    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0093    | OP_CALL             1
-0095    | OP_POP
-0096   18 OP_GET_GLOBAL       0 '@println'
+0008    | OP_NEW_VARIANT      0 'Number' (1 values)
+0013    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0018    | OP_GET_GLOBAL       1 'Outer'
+0020    | OP_GET_GLOBAL       2 'Inner'
+0022    | OP_CONSTANT         3 '1'
+0024    | OP_NEW_VARIANT      0 'Number' (1 values)
+0029    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0034    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0037    | OP_CALL             1
+0039    | OP_POP
+0040   16 OP_GET_GLOBAL       0 '@println'
+0042    | OP_GET_GLOBAL       1 'Outer'
+0044    | OP_GET_GLOBAL       2 'Inner'
+0046    | OP_CONSTANT         3 '1'
+0048    | OP_NEW_VARIANT      0 'Number' (1 values)
+0053    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0058    | OP_GET_GLOBAL       1 'Outer'
+0060    | OP_GET_GLOBAL       2 'Inner'
+0062    | OP_CONSTANT         7 '2'
+0064    | OP_NEW_VARIANT      0 'Number' (1 values)
+0069    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0074    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0077    | OP_CALL             1
+0079    | OP_POP
+0080   17 OP_GET_GLOBAL       0 '@println'
+0082    | OP_GET_GLOBAL       1 'Outer'
+0084    | OP_GET_GLOBAL       2 'Inner'
+0086    | OP_CONSTANT         3 '1'
+0088    | OP_NEW_VARIANT      0 'Number' (1 values)
+0093    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
 0098    | OP_GET_GLOBAL       1 'Outer'
 0100    | OP_GET_GLOBAL       2 'Inner'
-0102    | OP_GET_VARIANT     10 'Nothing'
-0104    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0107    | OP_GET_GLOBAL       1 'Outer'
-0109    | OP_GET_GLOBAL       2 'Inner'
-0111    | OP_GET_VARIANT     10 'Nothing'
-0113    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0116    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0119    | OP_CALL             1
-0121    | OP_POP
-0122   19 OP_GET_GLOBAL       0 '@println'
-0124    | OP_GET_GLOBAL       1 'Outer'
-0126    | OP_GET_GLOBAL       2 'Inner'
-0128    | OP_GET_VARIANT     10 'Nothing'
-0130    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0133    | OP_GET_GLOBAL       1 'Outer'
-0135    | OP_GET_GLOBAL       2 'Inner'
-0137    | OP_CONSTANT        11 '0'
-0139    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0142    | OP_NEW_VARIANT   (1 values)    5 'Wrapped'
-0145    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0148    | OP_CALL             1
-0150    | OP_POP
-0151   21 OP_GET_GLOBAL       1 'Outer'
-0153    | OP_GET_GLOBAL       2 'Inner'
-0155    | OP_CONSTANT        12 'a'
-0157    | OP_NEW_VARIANT   (1 values)    9 'Text'
-0160    | OP_GET_GLOBAL       2 'Inner'
-0162    | OP_CONSTANT         7 '2'
-0164    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0167    | OP_NEW_VARIANT   (2 values)   13 'Both'
-0170   23 OP_GET_GLOBAL       0 '@println'
-0172    | OP_GET_LOCAL        1
-0174    | OP_GET_GLOBAL       2 'Inner'
-0176    | OP_CONSTANT         7 '2'
-0178    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0181    | OP_GET_GLOBAL       2 'Inner'
-0183    | OP_CONSTANT        12 'a'
-0185    | OP_NEW_VARIANT   (1 values)    9 'Text'
-0188    | OP_GET_GLOBAL       1 'Outer'
-0190    | OP_GET_LOCAL        5
-0192    | OP_GET_LOCAL        4
-0194    | OP_NEW_VARIANT   (2 values)   13 'Both'
-0197    | OP_CLOSE_BLOCK_EXPR    2
-0199    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0202    | OP_CALL             1
-0204    | OP_POP
-0205   24 OP_GET_GLOBAL       0 '@println'
-0207    | OP_GET_LOCAL        1
-0209    | OP_GET_GLOBAL       1 'Outer'
-0211    | OP_GET_GLOBAL       2 'Inner'
-0213    | OP_CONSTANT        12 'a'
-0215    | OP_NEW_VARIANT   (1 values)    9 'Text'
-0218    | OP_GET_GLOBAL       2 'Inner'
-0220    | OP_CONSTANT        14 '3'
-0222    | OP_NEW_VARIANT   (1 values)    4 'Number'
-0225    | OP_NEW_VARIANT   (2 values)   13 'Both'
-0228    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0231    | OP_CALL             1
-0233    | OP_POP
-0234   25 OP_GET_GLOBAL       0 '@println'
-0236    | OP_GET_LOCAL        1
+0102    | OP_CONSTANT         8 '1'
+0104    | OP_NEW_VARIANT      1 'Text' (1 values)
+0109    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0114    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0117    | OP_CALL             1
+0119    | OP_POP
+0120   18 OP_GET_GLOBAL       0 '@println'
+0122    | OP_GET_GLOBAL       1 'Outer'
+0124    | OP_GET_GLOBAL       2 'Inner'
+0126    | OP_GET_VARIANT      2 'Nothing'
+0130    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0135    | OP_GET_GLOBAL       1 'Outer'
+0137    | OP_GET_GLOBAL       2 'Inner'
+0139    | OP_GET_VARIANT      2 'Nothing'
+0143    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0148    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0151    | OP_CALL             1
+0153    | OP_POP
+0154   19 OP_GET_GLOBAL       0 '@println'
+0156    | OP_GET_GLOBAL       1 'Outer'
+0158    | OP_GET_GLOBAL       2 'Inner'
+0160    | OP_GET_VARIANT      2 'Nothing'
+0164    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0169    | OP_GET_GLOBAL       1 'Outer'
+0171    | OP_GET_GLOBAL       2 'Inner'
+0173    | OP_CONSTANT        11 '0'
+0175    | OP_NEW_VARIANT      0 'Number' (1 values)
+0180    | OP_NEW_VARIANT      0 'Wrapped' (1 values)
+0185    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0188    | OP_CALL             1
+0190    | OP_POP
+0191   21 OP_GET_GLOBAL       1 'Outer'
+0193    | OP_GET_GLOBAL       2 'Inner'
+0195    | OP_CONSTANT        12 'a'
+0197    | OP_NEW_VARIANT      1 'Text' (1 values)
+0202    | OP_GET_GLOBAL       2 'Inner'
+0204    | OP_CONSTANT         7 '2'
+0206    | OP_NEW_VARIANT      0 'Number' (1 values)
+0211    | OP_NEW_VARIANT      1 'Both' (2 values)
+0216   23 OP_GET_GLOBAL       0 '@println'
+0218    | OP_GET_LOCAL        1
+0220    | OP_GET_GLOBAL       2 'Inner'
+0222    | OP_CONSTANT         7 '2'
+0224    | OP_NEW_VARIANT      0 'Number' (1 values)
+0229    | OP_GET_GLOBAL       2 'Inner'
+0231    | OP_CONSTANT        12 'a'
+0233    | OP_NEW_VARIANT      1 'Text' (1 values)
 0238    | OP_GET_GLOBAL       1 'Outer'
-0240    | OP_GET_VARIANT     10 'Nothing'
-0242    | OP_INVOKE        (1 args)    6 'Eq.equals'
-0245    | OP_CALL             1
-0247    | OP_POP
-0248   26 OP_NIL
-0249    | OP_RETURN
+0240    | OP_GET_LOCAL        5
+0242    | OP_GET_LOCAL        4
+0244    | OP_NEW_VARIANT      1 'Both' (2 values)
+0249    | OP_CLOSE_BLOCK_EXPR    2
+0251    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0254    | OP_CALL             1
+0256    | OP_POP
+0257   24 OP_GET_GLOBAL       0 '@println'
+0259    | OP_GET_LOCAL        1
+0261    | OP_GET_GLOBAL       1 'Outer'
+0263    | OP_GET_GLOBAL       2 'Inner'
+0265    | OP_CONSTANT        12 'a'
+0267    | OP_NEW_VARIANT      1 'Text' (1 values)
+0272    | OP_GET_GLOBAL       2 'Inner'
+0274    | OP_CONSTANT        14 '3'
+0276    | OP_NEW_VARIANT      0 'Number' (1 values)
+0281    | OP_NEW_VARIANT      1 'Both' (2 values)
+0286    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0289    | OP_CALL             1
+0291    | OP_POP
+0292   25 OP_GET_GLOBAL       0 '@println'
+0294    | OP_GET_LOCAL        1
+0296    | OP_GET_GLOBAL       1 'Outer'
+0298    | OP_GET_VARIANT      2 'Nothing'
+0302    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0305    | OP_CALL             1
+0307    | OP_POP
+0308   26 OP_NIL
+0309    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Inner'
-0002    3 OP_VARIANT          1 'Number'
-0004    4 OP_VARIANT          2 'Text'
-0006    5 OP_VARIANT          3 'Nothing'
-0008    6 OP_CLOSURE          4 <fn equals>
-0010    | OP_METHOD           5 'Eq.equals'
-0012    | OP_POP
-0013    | OP_NIL
-0014    | OP_RETURN
+0002    3 OP_VARIANT          1 'Number' (1 values)
+0005    4 OP_VARIANT          2 'Text' (1 values)
+0008    5 OP_VARIANT          3 'Nothing' (0 values)
+0011    6 OP_CLOSURE          4 <fn equals>
+0013    | OP_METHOD           5 'Eq.equals'
+0015    | OP_POP
+0016    | OP_NIL
+0017    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
 0002    | OP_TEST_VARIANT     0 'Number'
-0004    | OP_JUMP_IF_FALSE    4 -> 26
-0007    | OP_POP
-0008    | OP_GET_LOCAL        1
-0010    | OP_TEST_VARIANT     0 'Number'
-0012    | OP_JUMP_IF_FALSE   12 -> 59
-0015    | OP_POP
-0016    | OP_GET_LOCAL        0
-0018    | OP_GET_VARIANT_VALUE    0
-0020    | OP_GET_LOCAL        1
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Number'
+0016    | OP_JUMP_IF_FALSE   16 -> 67
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
 0022    | OP_GET_VARIANT_VALUE    0
-0024    | OP_EQUAL
-0025    | OP_RETURN
-0026    | OP_POP
-0027    4 OP_GET_LOCAL        0
-0029    | OP_TEST_VARIANT     1 'Text'
-0031    | OP_JUMP_IF_FALSE   31 -> 53
-0034    | OP_POP
-0035    | OP_GET_LOCAL        1
-0037    | OP_TEST_VARIANT     1 'Text'
-0039    | OP_JUMP_IF_FALSE   39 -> 59
-0042    | OP_POP
-0043    | OP_GET_LOCAL        0
-0045    | OP_GET_VARIANT_VALUE    0
-0047    | OP_GET_LOCAL        1
-0049    | OP_GET_VARIANT_VALUE    0
-0051    | OP_EQUAL
-0052    | OP_RETURN
-0053    | OP_POP
-0054    6 OP_GET_LOCAL        0
-0056    | OP_GET_LOCAL        1
-0058    | OP_EQUAL
-0059    | OP_RETURN
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    4 OP_GET_LOCAL        0
+0033    | OP_TEST_VARIANT     1 'Text'
+0037    | OP_JUMP_IF_FALSE   37 -> 61
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_TEST_VARIANT     1 'Text'
+0047    | OP_JUMP_IF_FALSE   47 -> 67
+0050    | OP_POP
+0051    | OP_GET_LOCAL        0
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_GET_LOCAL        1
+0057    | OP_GET_VARIANT_VALUE    0
+0059    | OP_EQUAL
+0060    | OP_RETURN
+0061    | OP_POP
+0062    6 OP_GET_LOCAL        0
+0064    | OP_GET_LOCAL        1
+0066    | OP_EQUAL
+0067    | OP_RETURN
 == installMethods ==
 0000    8 OP_GET_GLOBAL       0 'Outer'
-0002    9 OP_VARIANT          1 'Wrapped'
-0004   10 OP_VARIANT          2 'Both'
-0006   11 OP_VARIANT          3 'Nothing'
-0008   12 OP_CLOSURE          4 <fn equals>
-0010    | OP_METHOD           5 'Eq.equals'
-0012    | OP_POP
-0013    | OP_NIL
-0014    | OP_RETURN
+0002    9 OP_VARIANT          1 'Wrapped' (1 values)
+0005   10 OP_VARIANT          2 'Both' (2 values)
+0008   11 OP_VARIANT          3 'Nothing' (0 values)
+0011   12 OP_CLOSURE          4 <fn equals>
+0013    | OP_METHOD           5 'Eq.equals'
+0015    | OP_POP
+0016    | OP_NIL
+0017    | OP_RETURN
 == equals ==
 0000    9 OP_GET_LOCAL        0
 0002    | OP_TEST_VARIANT     0 'Wrapped'
-0004    | OP_JUMP_IF_FALSE    4 -> 28
-0007    | OP_POP
-0008    | OP_GET_LOCAL        1
-0010    | OP_TEST_VARIANT     0 'Wrapped'
-0012    | OP_JUMP_IF_FALSE   12 -> 78
-0015    | OP_POP
-0016    | OP_GET_LOCAL        0
-0018    | OP_GET_VARIANT_VALUE    0
-0020    | OP_GET_LOCAL        1
+0006    | OP_JUMP_IF_FALSE    6 -> 32
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Wrapped'
+0016    | OP_JUMP_IF_FALSE   16 -> 86
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
 0022    | OP_GET_VARIANT_VALUE    0
-0024    | OP_INVOKE        (1 args)    1 'Eq.equals'
-0027    | OP_RETURN
-0028    | OP_POP
-0029   10 OP_GET_LOCAL        0
-0031    | OP_TEST_VARIANT     2 'Both'
-0033    | OP_JUMP_IF_FALSE   33 -> 72
-0036    | OP_POP
-0037    | OP_GET_LOCAL        1
-0039    | OP_TEST_VARIANT     2 'Both'
-0041    | OP_JUMP_IF_FALSE   41 -> 78
-0044    | OP_POP
-0045    | OP_GET_LOCAL        0
-0047    | OP_GET_VARIANT_VALUE    0
-0049    | OP_GET_LOCAL        1
-0051    | OP_GET_VARIANT_VALUE    0
-0053    | OP_INVOKE        (1 args)    1 'Eq.equals'
-0056    | OP_JUMP_IF_FALSE   56 -> 78
-0059    | OP_POP
-0060    | OP_GET_LOCAL        0
-0062    | OP_GET_VARIANT_VALUE    1
-0064    | OP_GET_LOCAL        1
-0066    | OP_GET_VARIANT_VALUE    1
-0068    | OP_INVOKE        (1 args)    1 'Eq.equals'
-0071    | OP_RETURN
-0072    | OP_POP
-0073   12 OP_GET_LOCAL        0
-0075    | OP_GET_LOCAL        1
-0077    | OP_EQUAL
-0078    | OP_RETURN
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0031    | OP_RETURN
+0032    | OP_POP
+0033   10 OP_GET_LOCAL        0
+0035    | OP_TEST_VARIANT     1 'Both'
+0039    | OP_JUMP_IF_FALSE   39 -> 80
+0042    | OP_POP
+0043    | OP_GET_LOCAL        1
+0045    | OP_TEST_VARIANT     1 'Both'
+0049    | OP_JUMP_IF_FALSE   49 -> 86
+0052    | OP_POP
+0053    | OP_GET_LOCAL        0
+0055    | OP_GET_VARIANT_VALUE    0
+0057    | OP_GET_LOCAL        1
+0059    | OP_GET_VARIANT_VALUE    0
+0061    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0064    | OP_JUMP_IF_FALSE   64 -> 86
+0067    | OP_POP
+0068    | OP_GET_LOCAL        0
+0070    | OP_GET_VARIANT_VALUE    1
+0072    | OP_GET_LOCAL        1
+0074    | OP_GET_VARIANT_VALUE    1
+0076    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0079    | OP_RETURN
+0080    | OP_POP
+0081   12 OP_GET_LOCAL        0
+0083    | OP_GET_LOCAL        1
+0085    | OP_EQUAL
+0086    | OP_RETURN

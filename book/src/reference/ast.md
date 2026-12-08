@@ -838,6 +838,8 @@ typedef struct {
    * `Self` or a type alias.
    */
   Token enumName;
+  // Its position in the enum's declaration, set by the type checker
+  int index;
 } VariantNode;
 ```
 

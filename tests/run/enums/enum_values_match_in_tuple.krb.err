@@ -17,183 +17,183 @@
 0006   10 OP_GET_LOCAL        3
 0008    | OP_GET_TUPLE_ITEM    0
 0010    | OP_TEST_VARIANT     0 'Circle'
-0012    | OP_JUMP_IF_FALSE   12 -> 53
-0015    | OP_POP
-0016    | OP_GET_LOCAL        3
-0018    | OP_GET_TUPLE_ITEM    1
-0020    | OP_TRUE
-0021    | OP_EQUAL
-0022    | OP_JUMP_IF_FALSE   22 -> 53
-0025    | OP_POP
-0026    | OP_GET_LOCAL        3
-0028    | OP_GET_TUPLE_ITEM    0
-0030    | OP_GET_LOCAL        4
-0032    | OP_GET_VARIANT_VALUE    0
-0034    | OP_GET_GLOBAL       1 '@str_concat'
-0036    | OP_CONSTANT         2 'filled circle '
-0038    | OP_GET_GLOBAL       3 '@number_to_string'
-0040    | OP_GET_LOCAL        5
-0042    | OP_CALL             1
-0044    | OP_LIST             2
-0046    | OP_CALL             1
-0048    | OP_CLOSE_BLOCK_EXPR    2
-0050    | OP_JUMP            50 -> 174
-0053    | OP_POP
-0054   11 OP_GET_LOCAL        3
-0056    | OP_GET_TUPLE_ITEM    0
-0058    | OP_TEST_VARIANT     0 'Circle'
-0060    | OP_JUMP_IF_FALSE   60 -> 101
-0063    | OP_POP
-0064    | OP_GET_LOCAL        3
-0066    | OP_GET_TUPLE_ITEM    1
-0068    | OP_FALSE
-0069    | OP_EQUAL
-0070    | OP_JUMP_IF_FALSE   70 -> 101
-0073    | OP_POP
-0074    | OP_GET_LOCAL        3
-0076    | OP_GET_TUPLE_ITEM    0
-0078    | OP_GET_LOCAL        4
-0080    | OP_GET_VARIANT_VALUE    0
-0082    | OP_GET_GLOBAL       1 '@str_concat'
-0084    | OP_CONSTANT         4 'outline circle '
-0086    | OP_GET_GLOBAL       3 '@number_to_string'
-0088    | OP_GET_LOCAL        5
-0090    | OP_CALL             1
-0092    | OP_LIST             2
+0014    | OP_JUMP_IF_FALSE   14 -> 55
+0017    | OP_POP
+0018    | OP_GET_LOCAL        3
+0020    | OP_GET_TUPLE_ITEM    1
+0022    | OP_TRUE
+0023    | OP_EQUAL
+0024    | OP_JUMP_IF_FALSE   24 -> 55
+0027    | OP_POP
+0028    | OP_GET_LOCAL        3
+0030    | OP_GET_TUPLE_ITEM    0
+0032    | OP_GET_LOCAL        4
+0034    | OP_GET_VARIANT_VALUE    0
+0036    | OP_GET_GLOBAL       1 '@str_concat'
+0038    | OP_CONSTANT         2 'filled circle '
+0040    | OP_GET_GLOBAL       3 '@number_to_string'
+0042    | OP_GET_LOCAL        5
+0044    | OP_CALL             1
+0046    | OP_LIST             2
+0048    | OP_CALL             1
+0050    | OP_CLOSE_BLOCK_EXPR    2
+0052    | OP_JUMP            52 -> 182
+0055    | OP_POP
+0056   11 OP_GET_LOCAL        3
+0058    | OP_GET_TUPLE_ITEM    0
+0060    | OP_TEST_VARIANT     0 'Circle'
+0064    | OP_JUMP_IF_FALSE   64 -> 105
+0067    | OP_POP
+0068    | OP_GET_LOCAL        3
+0070    | OP_GET_TUPLE_ITEM    1
+0072    | OP_FALSE
+0073    | OP_EQUAL
+0074    | OP_JUMP_IF_FALSE   74 -> 105
+0077    | OP_POP
+0078    | OP_GET_LOCAL        3
+0080    | OP_GET_TUPLE_ITEM    0
+0082    | OP_GET_LOCAL        4
+0084    | OP_GET_VARIANT_VALUE    0
+0086    | OP_GET_GLOBAL       1 '@str_concat'
+0088    | OP_CONSTANT         4 'outline circle '
+0090    | OP_GET_GLOBAL       3 '@number_to_string'
+0092    | OP_GET_LOCAL        5
 0094    | OP_CALL             1
-0096    | OP_CLOSE_BLOCK_EXPR    2
-0098    | OP_JUMP            98 -> 174
-0101    | OP_POP
-0102   12 OP_GET_LOCAL        3
-0104    | OP_GET_TUPLE_ITEM    0
-0106    | OP_TEST_VARIANT     5 'Rect'
-0108    | OP_JUMP_IF_FALSE  108 -> 151
-0111    | OP_POP
-0112    | OP_GET_LOCAL        3
-0114    | OP_GET_TUPLE_ITEM    0
-0116    | OP_GET_LOCAL        4
-0118    | OP_GET_VARIANT_VALUE    0
-0120    | OP_GET_LOCAL        4
-0122    | OP_GET_VARIANT_VALUE    1
-0124    | OP_GET_GLOBAL       1 '@str_concat'
-0126    | OP_CONSTANT         6 'rect '
-0128    | OP_GET_GLOBAL       3 '@number_to_string'
-0130    | OP_GET_LOCAL        5
-0132    | OP_CALL             1
-0134    | OP_CONSTANT         7 ' by '
-0136    | OP_GET_GLOBAL       3 '@number_to_string'
-0138    | OP_GET_LOCAL        6
-0140    | OP_CALL             1
-0142    | OP_LIST             4
-0144    | OP_CALL             1
-0146    | OP_CLOSE_BLOCK_EXPR    3
-0148    | OP_JUMP           148 -> 174
-0151    | OP_POP
-0152   13 OP_GET_LOCAL        3
-0154    | OP_GET_TUPLE_ITEM    0
-0156    | OP_GET_GLOBAL       8 'Shape'
-0158    | OP_GET_VARIANT      9 'Empty'
-0160    | OP_EQUAL
-0161    | OP_JUMP_IF_FALSE  161 -> 172
-0164    | OP_POP
-0165    | OP_CONSTANT        10 'nothing'
-0167    | OP_CLOSE_BLOCK_EXPR    0
-0169    | OP_JUMP           169 -> 174
+0096    | OP_LIST             2
+0098    | OP_CALL             1
+0100    | OP_CLOSE_BLOCK_EXPR    2
+0102    | OP_JUMP           102 -> 182
+0105    | OP_POP
+0106   12 OP_GET_LOCAL        3
+0108    | OP_GET_TUPLE_ITEM    0
+0110    | OP_TEST_VARIANT     1 'Rect'
+0114    | OP_JUMP_IF_FALSE  114 -> 157
+0117    | OP_POP
+0118    | OP_GET_LOCAL        3
+0120    | OP_GET_TUPLE_ITEM    0
+0122    | OP_GET_LOCAL        4
+0124    | OP_GET_VARIANT_VALUE    0
+0126    | OP_GET_LOCAL        4
+0128    | OP_GET_VARIANT_VALUE    1
+0130    | OP_GET_GLOBAL       1 '@str_concat'
+0132    | OP_CONSTANT         6 'rect '
+0134    | OP_GET_GLOBAL       3 '@number_to_string'
+0136    | OP_GET_LOCAL        5
+0138    | OP_CALL             1
+0140    | OP_CONSTANT         7 ' by '
+0142    | OP_GET_GLOBAL       3 '@number_to_string'
+0144    | OP_GET_LOCAL        6
+0146    | OP_CALL             1
+0148    | OP_LIST             4
+0150    | OP_CALL             1
+0152    | OP_CLOSE_BLOCK_EXPR    3
+0154    | OP_JUMP           154 -> 182
+0157    | OP_POP
+0158   13 OP_GET_LOCAL        3
+0160    | OP_GET_TUPLE_ITEM    0
+0162    | OP_GET_GLOBAL       8 'Shape'
+0164    | OP_GET_VARIANT      2 'Empty'
+0168    | OP_EQUAL
+0169    | OP_JUMP_IF_FALSE  169 -> 180
 0172    | OP_POP
-0173    9 OP_NO_MATCH
-0174    | OP_CLOSE_BLOCK_EXPR    1
-0176    | OP_RETURN
+0173    | OP_CONSTANT        10 'nothing'
+0175    | OP_CLOSE_BLOCK_EXPR    0
+0177    | OP_JUMP           177 -> 182
+0180    | OP_POP
+0181    9 OP_NO_MATCH
+0182    | OP_CLOSE_BLOCK_EXPR    1
+0184    | OP_RETURN
 == main ==
 0000   18 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'describe'
 0004    | OP_GET_GLOBAL       2 'Shape'
 0006    | OP_CONSTANT         3 '1.5'
-0008    | OP_NEW_VARIANT   (1 values)    4 'Circle'
-0011    | OP_TRUE
-0012    | OP_CALL             2
-0014    | OP_CALL             1
-0016    | OP_POP
-0017   19 OP_GET_GLOBAL       0 '@println'
-0019    | OP_GET_GLOBAL       1 'describe'
-0021    | OP_GET_GLOBAL       2 'Shape'
-0023    | OP_CONSTANT         5 '2.5'
-0025    | OP_NEW_VARIANT   (1 values)    4 'Circle'
-0028    | OP_FALSE
-0029    | OP_CALL             2
-0031    | OP_CALL             1
-0033    | OP_POP
-0034   20 OP_GET_GLOBAL       0 '@println'
-0036    | OP_GET_GLOBAL       1 'describe'
-0038    | OP_CONSTANT         6 '4'
-0040    | OP_CONSTANT         7 '3'
-0042    | OP_GET_GLOBAL       2 'Shape'
-0044    | OP_GET_LOCAL        4
-0046    | OP_GET_LOCAL        3
-0048    | OP_NEW_VARIANT   (2 values)    8 'Rect'
-0051    | OP_CLOSE_BLOCK_EXPR    2
-0053    | OP_TRUE
-0054    | OP_CALL             2
-0056    | OP_CALL             1
-0058    | OP_POP
-0059   21 OP_GET_GLOBAL       0 '@println'
-0061    | OP_GET_GLOBAL       1 'describe'
-0063    | OP_GET_GLOBAL       2 'Shape'
-0065    | OP_GET_VARIANT      9 'Empty'
-0067    | OP_FALSE
-0068    | OP_CALL             2
-0070    | OP_CALL             1
-0072    | OP_POP
-0073   22 OP_NIL
-0074    | OP_RETURN
+0008    | OP_NEW_VARIANT      0 'Circle' (1 values)
+0013    | OP_TRUE
+0014    | OP_CALL             2
+0016    | OP_CALL             1
+0018    | OP_POP
+0019   19 OP_GET_GLOBAL       0 '@println'
+0021    | OP_GET_GLOBAL       1 'describe'
+0023    | OP_GET_GLOBAL       2 'Shape'
+0025    | OP_CONSTANT         5 '2.5'
+0027    | OP_NEW_VARIANT      0 'Circle' (1 values)
+0032    | OP_FALSE
+0033    | OP_CALL             2
+0035    | OP_CALL             1
+0037    | OP_POP
+0038   20 OP_GET_GLOBAL       0 '@println'
+0040    | OP_GET_GLOBAL       1 'describe'
+0042    | OP_CONSTANT         6 '4'
+0044    | OP_CONSTANT         7 '3'
+0046    | OP_GET_GLOBAL       2 'Shape'
+0048    | OP_GET_LOCAL        4
+0050    | OP_GET_LOCAL        3
+0052    | OP_NEW_VARIANT      1 'Rect' (2 values)
+0057    | OP_CLOSE_BLOCK_EXPR    2
+0059    | OP_TRUE
+0060    | OP_CALL             2
+0062    | OP_CALL             1
+0064    | OP_POP
+0065   21 OP_GET_GLOBAL       0 '@println'
+0067    | OP_GET_GLOBAL       1 'describe'
+0069    | OP_GET_GLOBAL       2 'Shape'
+0071    | OP_GET_VARIANT      2 'Empty'
+0075    | OP_FALSE
+0076    | OP_CALL             2
+0078    | OP_CALL             1
+0080    | OP_POP
+0081   22 OP_NIL
+0082    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Shape'
-0002    3 OP_VARIANT          1 'Circle'
-0004    4 OP_VARIANT          2 'Rect'
-0006    5 OP_VARIANT          3 'Empty'
-0008    6 OP_CLOSURE          4 <fn equals>
-0010    | OP_METHOD           5 'Eq.equals'
-0012    | OP_POP
-0013    | OP_NIL
-0014    | OP_RETURN
+0002    3 OP_VARIANT          1 'Circle' (1 values)
+0005    4 OP_VARIANT          2 'Rect' (2 values)
+0008    5 OP_VARIANT          3 'Empty' (0 values)
+0011    6 OP_CLOSURE          4 <fn equals>
+0013    | OP_METHOD           5 'Eq.equals'
+0015    | OP_POP
+0016    | OP_NIL
+0017    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
 0002    | OP_TEST_VARIANT     0 'Circle'
-0004    | OP_JUMP_IF_FALSE    4 -> 26
-0007    | OP_POP
-0008    | OP_GET_LOCAL        1
-0010    | OP_TEST_VARIANT     0 'Circle'
-0012    | OP_JUMP_IF_FALSE   12 -> 72
-0015    | OP_POP
-0016    | OP_GET_LOCAL        0
-0018    | OP_GET_VARIANT_VALUE    0
-0020    | OP_GET_LOCAL        1
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Circle'
+0016    | OP_JUMP_IF_FALSE   16 -> 80
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
 0022    | OP_GET_VARIANT_VALUE    0
-0024    | OP_EQUAL
-0025    | OP_RETURN
-0026    | OP_POP
-0027    4 OP_GET_LOCAL        0
-0029    | OP_TEST_VARIANT     1 'Rect'
-0031    | OP_JUMP_IF_FALSE   31 -> 66
-0034    | OP_POP
-0035    | OP_GET_LOCAL        1
-0037    | OP_TEST_VARIANT     1 'Rect'
-0039    | OP_JUMP_IF_FALSE   39 -> 72
-0042    | OP_POP
-0043    | OP_GET_LOCAL        0
-0045    | OP_GET_VARIANT_VALUE    0
-0047    | OP_GET_LOCAL        1
-0049    | OP_GET_VARIANT_VALUE    0
-0051    | OP_EQUAL
-0052    | OP_JUMP_IF_FALSE   52 -> 72
-0055    | OP_POP
-0056    | OP_GET_LOCAL        0
-0058    | OP_GET_VARIANT_VALUE    1
-0060    | OP_GET_LOCAL        1
-0062    | OP_GET_VARIANT_VALUE    1
-0064    | OP_EQUAL
-0065    | OP_RETURN
-0066    | OP_POP
-0067    6 OP_GET_LOCAL        0
-0069    | OP_GET_LOCAL        1
-0071    | OP_EQUAL
-0072    | OP_RETURN
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    4 OP_GET_LOCAL        0
+0033    | OP_TEST_VARIANT     1 'Rect'
+0037    | OP_JUMP_IF_FALSE   37 -> 74
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_TEST_VARIANT     1 'Rect'
+0047    | OP_JUMP_IF_FALSE   47 -> 80
+0050    | OP_POP
+0051    | OP_GET_LOCAL        0
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_GET_LOCAL        1
+0057    | OP_GET_VARIANT_VALUE    0
+0059    | OP_EQUAL
+0060    | OP_JUMP_IF_FALSE   60 -> 80
+0063    | OP_POP
+0064    | OP_GET_LOCAL        0
+0066    | OP_GET_VARIANT_VALUE    1
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    1
+0072    | OP_EQUAL
+0073    | OP_RETURN
+0074    | OP_POP
+0075    6 OP_GET_LOCAL        0
+0077    | OP_GET_LOCAL        1
+0079    | OP_EQUAL
+0080    | OP_RETURN
