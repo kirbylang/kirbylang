@@ -1,0 +1,8 @@
+// A tuple is refused where Display is needed, because a tuple implements no traits
+fun announce[T: Display](value: T): string = "Position: " + value.to_string();
+
+fun main(): unit {
+    let position = (3, 4);
+
+    @println(announce(position));
+}

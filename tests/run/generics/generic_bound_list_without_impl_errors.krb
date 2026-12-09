@@ -1,0 +1,8 @@
+// A list is refused where Display is needed, because the standard library has no Display impl for lists
+fun announce[T: Display](value: T): string = "Scores: " + value.to_string();
+
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println(announce(scores));
+}
