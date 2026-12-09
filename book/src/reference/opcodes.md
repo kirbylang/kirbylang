@@ -50,9 +50,9 @@
 |  `45` | `OP_LESS_EQUAL`        |                                    |      -2 +1 | False when either float is `NaN`.                                                                              |
 |  `46` | `OP_GREATER_EQUAL`     |                                    |      -2 +1 | False when either float is `NaN`.                                                                              |
 |  `47` | `OP_BIND_METHOD`       |                                    |      -2 +1 | Makes one value of a built-in type's method and the value it runs on.                                          |
-|  `48` | `OP_VARIANT`           | `index`                            |          0 | Adds the variant named by the constant to the enum on top of the stack.                                        |
-|  `49` | `OP_GET_VARIANT`       | `index`                            |          0 | The enum on top of the stack becomes its variant named by the constant.                                        |
-|  `50` | `OP_VARIANT_NUMBER`    | `index`                            |         -1 | Pops a number and gives it to the named variant of the enum below it.                                          |
+|  `48` | `OP_VARIANT`           | `name`, `valueCount`               |          0 | Adds the next variant to the enum on top of the stack. The constant at `name` is its name, and `valueCount` is how many values it holds. Its position is the number of variants the enum already has. |
+|  `49` | `OP_GET_VARIANT`       | `index` (2 bytes), `name`          |          0 | The enum on top of the stack becomes its variant at `index`, counting from 0 in declared order. The variant holds no values. The constant at `name` is the variant's name, shown in listings and ignored when running. |
+|  `50` | `OP_VARIANT_NUMBER`    | `index` (2 bytes), `name`          |         -1 | Pops a number and gives it to the variant at `index` of the enum below it. `name` is as in `OP_GET_VARIANT`.   |
 |  `51` | `OP_TUPLE`             | `itemCount`                        |      -n +1 | Makes a tuple from the top n values.                                                                           |
 |  `52` | `OP_GET_TUPLE_ITEM`    | `position`                         |          0 | The tuple on top of the stack becomes its item at the position.                                                |
 |  `53` | `OP_ASSERT_LENGTH`     | `length`                           |         -1 | Pops a list or an array. It is a runtime error if it doesn't have exactly that many items.                     |
@@ -61,6 +61,9 @@
 |  `56` | `OP_NO_MATCH`          |                                    |          0 | A runtime error, placed after the last arm of a `match`. The checker makes sure an arm fits every value.       |
 |  `57` | `OP_TEST_LENGTH`       | `length`                           |          0 | The list or array on top of the stack becomes `true` when it has exactly that many items, otherwise `false`.   |
 |  `58` | `OP_TEST_MIN_LENGTH`   | `length`                           |          0 | Like `OP_TEST_LENGTH`, but a list or an array with more items is fine.                                         |
+|  `59` | `OP_NEW_VARIANT`       | `index` (2 bytes), `name`, `valueCount` | -(n+1) +1  | Pops an enum and the n values of its variant at `index`, and pushes a new variant that holds them. `name` is as in `OP_GET_VARIANT`. |
+|  `60` | `OP_TEST_VARIANT`      | `index` (2 bytes), `name`          |          0 | The variant on top of the stack becomes `true` when it is the variant at `index`, otherwise `false`. `name` is as in `OP_GET_VARIANT`. |
+|  `61` | `OP_GET_VARIANT_VALUE` | `position`                         |          0 | The variant on top of the stack becomes the value it holds at `position`, counting from 0 in declared order.   |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

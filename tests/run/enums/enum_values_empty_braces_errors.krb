@@ -1,0 +1,4 @@
+// A variant with braces must hold at least one value
+enum Shape { Rect {}, Empty }
+
+fun main(): unit { }

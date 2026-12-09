@@ -405,6 +405,133 @@ test_a_longer_list_pattern_is_not_covered_by_a_shorter_exact_one(void) {
   assert(matchArmIsUseless(&listShape, arms, 2) == false);
 }
 
+// An enum with `Circle(bool)`, `Pair(bool, bool)` and `Empty`
+static const MatchShape *const circleParts[] = {&boolShape};
+static const MatchShape *const pairParts[] = {&boolShape, &boolShape};
+static const MatchShape *const *const shapeVariantParts[] = {circleParts,
+                                                             pairParts, NULL};
+static const int shapeVariantCounts[] = {1, 2, 0};
+static const MatchShape shapeWithValues = {.kind = MATCH_SHAPE_VARIANTS,
+                                           .variantCount = 3,
+                                           .variantFieldCounts =
+                                               shapeVariantCounts,
+                                           .variantFields = shapeVariantParts};
+
+static MatchPattern variantOf(int which, const MatchPattern *const *items,
+                              int count) {
+  MatchPattern p = {.kind = MATCH_PATTERN_VARIANT,
+                    .variant = which,
+                    .fieldCount = count,
+                    .fields = items};
+  return p;
+}
+
+static void test_a_variant_with_values_misses_the_values_left_out(void) {
+  const MatchPattern *items[] = {&yes};
+  MatchPattern circle = variantOf(0, items, 1);
+  MatchPattern empty = variant(2);
+  const MatchPattern *pairWild[] = {&wildcard, &wildcard};
+  MatchPattern pair = variantOf(1, pairWild, 2);
+  const MatchPattern *arms[] = {&circle, &pair, &empty};
+  MatchWitness *witness = missingOf(&shapeWithValues, arms, 3);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_VARIANT);
+  assert(witness->variant == 0);
+  assert(witness->fieldCount == 1);
+  assert(witness->fields[0]->kind == MATCH_WITNESS_BOOL);
+  assert(witness->fields[0]->boolean == false);
+
+  matchWitnessFree(witness);
+}
+
+static void test_a_witness_for_a_variant_with_values_holds_one_part_each(void) {
+  const MatchPattern *items[] = {&yes, &wildcard};
+  MatchPattern pair = variantOf(1, items, 2);
+  const MatchPattern *arms[] = {&pair};
+  MatchWitness *witness = missingOf(&shapeWithValues, arms, 1);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_VARIANT);
+  assert(witness->variant == 0);
+  assert(witness->fieldCount == 1);
+  assert(witness->fields[0]->kind == MATCH_WITNESS_ANY);
+
+  matchWitnessFree(witness);
+}
+
+static void test_values_of_a_variant_are_covered_together(void) {
+  const MatchPattern *yesItem[] = {&yes};
+  const MatchPattern *noItem[] = {&no};
+  const MatchPattern *pairYes[] = {&yes, &wildcard};
+  const MatchPattern *pairNo[] = {&no, &wildcard};
+  MatchPattern circleYes = variantOf(0, yesItem, 1);
+  MatchPattern circleNo = variantOf(0, noItem, 1);
+  MatchPattern pairA = variantOf(1, pairYes, 2);
+  MatchPattern pairB = variantOf(1, pairNo, 2);
+  MatchPattern empty = variant(2);
+  const MatchPattern *arms[] = {&circleYes, &circleNo, &pairA, &pairB, &empty};
+
+  assert(missingOf(&shapeWithValues, arms, 5) == NULL);
+}
+
+static void test_a_variant_with_values_after_a_wildcard_value_is_useless(void) {
+  const MatchPattern *anyItem[] = {&wildcard};
+  const MatchPattern *yesItem[] = {&yes};
+  MatchPattern circleAny = variantOf(0, anyItem, 1);
+  MatchPattern circleYes = variantOf(0, yesItem, 1);
+  const MatchPattern *arms[] = {&circleAny, &circleYes};
+
+  assert(matchArmIsUseless(&shapeWithValues, arms, 1) == true);
+}
+
+static void test_a_variant_with_other_values_is_not_useless(void) {
+  const MatchPattern *yesItem[] = {&yes};
+  const MatchPattern *noItem[] = {&no};
+  MatchPattern circleYes = variantOf(0, yesItem, 1);
+  MatchPattern circleNo = variantOf(0, noItem, 1);
+  const MatchPattern *arms[] = {&circleYes, &circleNo};
+
+  assert(matchArmIsUseless(&shapeWithValues, arms, 1) == false);
+}
+
+// `Link(bool, Chain)` and `End`, where a chain holds a chain
+static const MatchShape chainShape;
+static const MatchShape *const linkParts[] = {&boolShape, &chainShape};
+static const MatchShape *const *const chainVariantParts[] = {linkParts, NULL};
+static const int chainVariantCounts[] = {2, 0};
+static const MatchShape chainShape = {.kind = MATCH_SHAPE_VARIANTS,
+                                      .variantCount = 2,
+                                      .variantFieldCounts = chainVariantCounts,
+                                      .variantFields = chainVariantParts};
+
+static void test_a_variant_that_holds_its_own_enum_names_the_missing_end(void) {
+  MatchPattern end = variant(1);
+  const MatchPattern *endItem[] = {&wildcard, &end};
+  MatchPattern linkToEnd = variantOf(0, endItem, 2);
+  const MatchPattern *arms[] = {&linkToEnd, &end};
+  MatchWitness *witness = missingOf(&chainShape, arms, 2);
+
+  assert(witness != NULL);
+  assert(witness->kind == MATCH_WITNESS_VARIANT);
+  assert(witness->variant == 0);
+  assert(witness->fieldCount == 2);
+  assert(witness->fields[0]->kind == MATCH_WITNESS_ANY);
+  assert(witness->fields[1]->kind == MATCH_WITNESS_VARIANT);
+  assert(witness->fields[1]->variant == 0);
+
+  matchWitnessFree(witness);
+}
+
+static void test_a_chain_is_covered_by_a_link_of_anything_and_an_end(void) {
+  MatchPattern end = variant(1);
+  const MatchPattern *anyItems[] = {&wildcard, &wildcard};
+  MatchPattern link = variantOf(0, anyItems, 2);
+  const MatchPattern *arms[] = {&link, &end};
+
+  assert(missingOf(&chainShape, arms, 2) == NULL);
+}
+
 int main(void) {
   test_bool_with_only_true_misses_false();
   test_bool_with_only_false_misses_true();
@@ -439,6 +566,13 @@ int main(void) {
   test_a_list_after_lists_that_cover_it_is_useless();
   test_a_repeated_list_pattern_is_useless();
   test_a_longer_list_pattern_is_not_covered_by_a_shorter_exact_one();
+  test_a_variant_with_values_misses_the_values_left_out();
+  test_a_witness_for_a_variant_with_values_holds_one_part_each();
+  test_values_of_a_variant_are_covered_together();
+  test_a_variant_with_values_after_a_wildcard_value_is_useless();
+  test_a_variant_with_other_values_is_not_useless();
+  test_a_variant_that_holds_its_own_enum_names_the_missing_end();
+  test_a_chain_is_covered_by_a_link_of_anything_and_an_end();
 
   printf("All match check tests passed\n");
   return 0;

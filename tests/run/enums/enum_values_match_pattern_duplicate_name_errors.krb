@@ -1,0 +1,8 @@
+// A pattern can't name one value twice
+enum Shape { Rect { width: f64, height: f64 } }
+
+fun main(): unit {
+    match (Shape::Rect { width: 1.0, height: 2.0 }) {
+        Shape::Rect { width, width: _, height } => { },
+    };
+}

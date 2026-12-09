@@ -1,0 +1,31 @@
+// An enum that holds a value that can't be compared is compared by its own `impl Eq`
+struct Handle {
+    pub var id: i64;
+}
+
+enum Resource {
+    Open(Handle),
+    Closed,
+}
+
+impl Eq for Resource {
+    fun equals(self, other: Self): bool {
+        return match (self) {
+            Resource::Open(a) => match (other) {
+                Resource::Open(b) => a.id == b.id,
+                Resource::Closed => false,
+            },
+            Resource::Closed => match (other) {
+                Resource::Open(b) => false,
+                Resource::Closed => true,
+            },
+        };
+    }
+}
+
+fun main(): unit {
+    @println(Resource::Open(Handle { id: 1 }) == Resource::Open(Handle { id: 1 }));
+    @println(Resource::Open(Handle { id: 1 }) == Resource::Open(Handle { id: 2 }));
+    @println(Resource::Open(Handle { id: 1 }) == Resource::Closed);
+    @println(Resource::Closed == Resource::Closed);
+}

@@ -1,0 +1,1 @@
+[line 5] Error at 'as': Can't cast Shape to i32, as 'Shape' has no numbers.

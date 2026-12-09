@@ -1,0 +1,6 @@
+// A variant pattern is only for a match arm, so a `let` can't take one
+enum Shape { Circle(f64) }
+
+fun main(): unit {
+    let Shape::Circle(radius) = Shape::Circle(1.0);
+}

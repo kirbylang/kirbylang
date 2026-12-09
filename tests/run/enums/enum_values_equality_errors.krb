@@ -1,0 +1,36 @@
+// An enum with values is compared with `==` when every value can be compared
+struct Handle {
+    pub var id: i64;
+}
+
+enum Shape {
+    Circle(f64),
+    Owned(Handle),
+    Empty,
+}
+
+enum Wrapper {
+    Inside(Shape),
+    Other,
+}
+
+enum Listed { Items([i64]) }
+
+fun same[T: Eq](a: T, b: T): bool {
+    return a == b;
+}
+
+fun main(): unit {
+    let shape = Shape::Circle(1.0);
+    shape == Shape::Empty;
+    shape != Shape::Empty;
+    shape.equals(Shape::Empty);
+
+    let wrapper = Wrapper::Other;
+    wrapper == Wrapper::Other;
+
+    let listed = Listed::Items([1]);
+    listed == listed;
+
+    same(shape, Shape::Empty);
+}

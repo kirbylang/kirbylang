@@ -1,0 +1,26 @@
+// An enum with values is compared by its own `impl Eq`
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Empty,
+}
+
+impl Eq for Shape {
+    fun equals(self, other: Self): bool {
+        // Every shape counts as the same shape
+        true
+    }
+}
+
+fun same[T: Eq](a: T, b: T): bool {
+    a == b
+}
+
+fun main(): unit {
+    let circle = Shape::Circle(1.0);
+
+    @println(circle == Shape::Rect { width: 1.0, height: 2.0 });
+    @println(circle != Shape::Empty);
+    @println(same(circle, Shape::Empty));
+    @println(circle.equals(Shape::Circle(9.0)));
+}

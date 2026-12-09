@@ -73,6 +73,39 @@ static int invokeInstruction(const char *name, Chunk *chunk, int offset) {
   return offset + 3;
 }
 
+// A name constant and a value count
+static int declareVariantInstruction(const char *name, Chunk *chunk,
+                                     int offset) {
+  uint8_t constant = chunk->code[offset + 1];
+  uint8_t count = chunk->code[offset + 2];
+  fprintf(stderr, "%-16s %4d '", name, constant);
+  printValueToErr(chunk->constants.values[constant]);
+  fprintf(stderr, "' (%d values)\n", count);
+  return offset + 3;
+}
+
+// A variant's index in its enum, then its name
+static void printVariantIndexAndName(const char *name, Chunk *chunk,
+                                     int offset) {
+  uint16_t index = (uint16_t)(chunk->code[offset + 1] << 8);
+  index |= chunk->code[offset + 2];
+  fprintf(stderr, "%-16s %4d '", name, index);
+  printValueToErr(chunk->constants.values[chunk->code[offset + 3]]);
+  fprintf(stderr, "'");
+}
+
+static int variantIndexInstruction(const char *name, Chunk *chunk, int offset) {
+  printVariantIndexAndName(name, chunk, offset);
+  fprintf(stderr, "\n");
+  return offset + 4;
+}
+
+static int newVariantInstruction(const char *name, Chunk *chunk, int offset) {
+  printVariantIndexAndName(name, chunk, offset);
+  fprintf(stderr, " (%d values)\n", chunk->code[offset + 4]);
+  return offset + 5;
+}
+
 int disassembleInstruction(Chunk *chunk, int offset) {
   fprintf(stderr, "%04d ", offset);
 
@@ -182,11 +215,11 @@ int disassembleInstruction(Chunk *chunk, int offset) {
   case OP_METHOD:
     return constantInstruction("OP_METHOD", chunk, offset);
   case OP_VARIANT:
-    return constantInstruction("OP_VARIANT", chunk, offset);
+    return declareVariantInstruction("OP_VARIANT", chunk, offset);
   case OP_GET_VARIANT:
-    return constantInstruction("OP_GET_VARIANT", chunk, offset);
+    return variantIndexInstruction("OP_GET_VARIANT", chunk, offset);
   case OP_VARIANT_NUMBER:
-    return constantInstruction("OP_VARIANT_NUMBER", chunk, offset);
+    return variantIndexInstruction("OP_VARIANT_NUMBER", chunk, offset);
   case OP_TRAIT_METHOD:
     return traitMethodInstruction(chunk, offset);
   case OP_INVOKE:
@@ -211,6 +244,12 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return byteInstruction("OP_TEST_LENGTH", chunk, offset);
   case OP_TEST_MIN_LENGTH:
     return byteInstruction("OP_TEST_MIN_LENGTH", chunk, offset);
+  case OP_NEW_VARIANT:
+    return newVariantInstruction("OP_NEW_VARIANT", chunk, offset);
+  case OP_TEST_VARIANT:
+    return variantIndexInstruction("OP_TEST_VARIANT", chunk, offset);
+  case OP_GET_VARIANT_VALUE:
+    return byteInstruction("OP_GET_VARIANT_VALUE", chunk, offset);
   case OP_GET_INDEX:
     return simpleInstruction("OP_GET_INDEX", offset);
   case OP_SET_INDEX:

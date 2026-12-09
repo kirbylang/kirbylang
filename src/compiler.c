@@ -56,6 +56,7 @@ static void emitStringConstant(const char *chars, int length);
 static void emitByte(uint8_t byte);
 static void emitBytes(uint8_t byte1, uint8_t byte2);
 static void emitDisplayToString(void);
+static void emitGetNative(const char *name);
 static void declareVariable(Token *name, bool isMutable);
 static void compileMatch(AstNode *node);
 static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
@@ -463,6 +464,15 @@ static void emitByte(uint8_t byte) {
   cuWriteByte(currentFn(), byte, currentLine);
 }
 
+// An instruction followed by a variant's position in its enum and its name. The
+// name is only for listings.
+static void emitVariantOp(uint8_t op, int index, Token *name) {
+  emitByte(op);
+  emitByte((uint8_t)(index >> 8));
+  emitByte((uint8_t)(index & 0xff));
+  emitByte(identifierConstant(name));
+}
+
 static void emitBytes(uint8_t byte1, uint8_t byte2) {
   emitByte(byte1);
   emitByte(byte2);
@@ -748,7 +758,226 @@ static uint8_t tuplePosition(const Token *name) {
   return (uint8_t)position;
 }
 
+// `Shape::Circle(2.0)`: the enum, then the values, become the variant
+static void compileVariantCall(CallNode *c) {
+  VariantNode *variant = &c->callee->as.variant;
+
+  emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
+
+  for (int i = 0; i < c->argCount; i++)
+    compileExpr(c->args[i]);
+
+  currentLine = c->paren.line;
+  emitVariantOp(OP_NEW_VARIANT, variant->index, &variant->name);
+  emitByte((uint8_t)c->argCount);
+}
+
+// `Shape::Rect { height: 2.0, width: 1.0 }`: values are worked out in the order
+// written but the variant holds them in the order declared. When the two
+// differ, each is kept in a hidden local until all are known.
+static void compileVariantInit(StructInitNode *si) {
+  VariantNode *variant = &si->variant->as.variant;
+  bool inOrder = true;
+
+  for (int i = 0; i < si->fieldCount; i++)
+    inOrder = inOrder && si->fields[i].position == i;
+
+  uint8_t slots[UINT8_MAX];
+
+  if (!inOrder)
+    beginScope();
+
+  for (int i = 0; i < si->fieldCount && !inOrder; i++) {
+    int hidden = addHiddenLocal(si->fields[i].name.line);
+    if (hidden < 0)
+      return;
+
+    slots[i] = (uint8_t)current->locals[hidden].slot;
+    compileExpr(si->fields[i].value);
+    markInitialized();
+  }
+
+  currentLine = variant->name.line;
+  emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
+
+  for (int position = 0; position < si->fieldCount; position++) {
+    for (int i = 0; i < si->fieldCount; i++) {
+      if (si->fields[i].position != position)
+        continue;
+
+      if (inOrder)
+        compileExpr(si->fields[i].value);
+      else
+        emitBytes(OP_GET_LOCAL, slots[i]);
+    }
+  }
+
+  currentLine = si->endLine;
+  emitVariantOp(OP_NEW_VARIANT, variant->index, &variant->name);
+  emitByte((uint8_t)si->fieldCount);
+
+  if (!inOrder)
+    compileBlockExprClose();
+}
+
+// Writes a string with a print native, such as `@print`
+static void emitPrintText(const char *native, const char *text) {
+  emitGetNative(native);
+  emitStringConstant(text, (int)strlen(text));
+  emitBytes(OP_CALL, 1);
+  emitByte(OP_POP);
+}
+
+static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
+                          const char *native, int line);
+
+// Writes each item of the list or array in `slot` with `plan->items[0]`
+static void emitPrintItems(const DisplayPlan *plan, uint8_t slot,
+                           const char *native, int line) {
+  const char *length =
+      plan->kind == DISPLAY_PLAN_LIST ? "@list_len" : "@arr_len";
+
+  emitPrintText(native, "[");
+  beginScope();
+
+  int indexLocal = addHiddenLocal(line);
+  if (indexLocal < 0)
+    return;
+  uint8_t index = (uint8_t)current->locals[indexLocal].slot;
+  emitNumberConstant(NUMBER_KIND_I64, (NumberPayload){.i64 = 0});
+  markInitialized();
+
+  int loopStart = currentFn()->codeCount;
+  emitBytes(OP_GET_LOCAL, index);
+  emitGetNative(length);
+  emitBytes(OP_GET_LOCAL, slot);
+  emitBytes(OP_CALL, 1);
+  emitByte(OP_LESS);
+  int exitJump = emitJump(OP_JUMP_IF_FALSE);
+  emitByte(OP_POP);
+
+  emitBytes(OP_GET_LOCAL, index);
+  emitNumberConstant(NUMBER_KIND_I64, (NumberPayload){.i64 = 0});
+  emitByte(OP_GREATER);
+  int firstJump = emitJump(OP_JUMP_IF_FALSE);
+  emitByte(OP_POP);
+  emitPrintText(native, ", ");
+  int afterJump = emitJump(OP_JUMP);
+  patchJump(firstJump);
+  emitByte(OP_POP);
+  patchJump(afterJump);
+
+  beginScope();
+  int itemLocal = addHiddenLocal(line);
+  if (itemLocal < 0)
+    return;
+  uint8_t item = (uint8_t)current->locals[itemLocal].slot;
+  emitBytes(OP_GET_LOCAL, slot);
+  emitBytes(OP_GET_LOCAL, index);
+  emitByte(OP_GET_INDEX);
+  markInitialized();
+  emitPrintPlan(plan->items[0], item, native, line);
+  endScope();
+
+  emitBytes(OP_GET_LOCAL, index);
+  emitNumberConstant(NUMBER_KIND_I64, (NumberPayload){.i64 = 1});
+  emitByte(OP_ADD);
+  emitBytes(OP_SET_LOCAL, index);
+  emitByte(OP_POP);
+  emitLoop(loopStart);
+
+  patchJump(exitJump);
+  emitByte(OP_POP);
+  endScope();
+  emitPrintText(native, "]");
+}
+
+// Writes each item of the tuple in `slot` with its own part of the plan
+static void emitPrintTupleItems(const DisplayPlan *plan, uint8_t slot,
+                                const char *native, int line) {
+  emitPrintText(native, "(");
+
+  for (int i = 0; i < plan->itemCount; i++) {
+    if (i > 0)
+      emitPrintText(native, ", ");
+
+    beginScope();
+    int itemLocal = addHiddenLocal(line);
+    if (itemLocal < 0)
+      return;
+    uint8_t item = (uint8_t)current->locals[itemLocal].slot;
+    emitBytes(OP_GET_LOCAL, slot);
+    emitBytes(OP_GET_TUPLE_ITEM, (uint8_t)i);
+    markInitialized();
+    emitPrintPlan(plan->items[i], item, native, line);
+    endScope();
+  }
+
+  if (plan->itemCount == 1)
+    emitPrintText(native, ",");
+
+  emitPrintText(native, ")");
+}
+
+// Writes the value in `slot` with a print native, one part at a time, so that
+// the parts with a Display impl are written with their to_string().
+static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
+                          const char *native, int line) {
+  switch (plan->kind) {
+  case DISPLAY_PLAN_AS_IS:
+  case DISPLAY_PLAN_DISPLAY:
+    emitGetNative(native);
+    emitBytes(OP_GET_LOCAL, slot);
+    if (plan->kind == DISPLAY_PLAN_DISPLAY)
+      emitDisplayToString();
+    emitBytes(OP_CALL, 1);
+    emitByte(OP_POP);
+    break;
+  case DISPLAY_PLAN_LIST:
+  case DISPLAY_PLAN_ARRAY:
+    emitPrintItems(plan, slot, native, line);
+    break;
+  case DISPLAY_PLAN_TUPLE:
+    emitPrintTupleItems(plan, slot, native, line);
+    break;
+  }
+}
+
+// A print native called on a value with parts that have a Display impl. The
+// program's native is called last with an empty string, so that it ends the
+// line and gives the call its value.
+static void compilePrintWithPlan(CallNode *c) {
+  int line = c->callee->line;
+  const char *name = c->callee->as.variable.name.start;
+  const char *piece = name[1] == 'e' ? "@eprint" : "@print";
+
+  beginScope();
+  int hidden = addHiddenLocal(line);
+  if (hidden < 0)
+    return;
+  uint8_t slot = (uint8_t)current->locals[hidden].slot;
+  compileExpr(c->args[0]);
+  markInitialized();
+
+  emitPrintPlan(c->argDisplayPlan, slot, piece, line);
+
+  compileExpr(c->callee);
+  emitStringConstant("", 0);
+  emitBytes(OP_CALL, 1);
+  compileBlockExprClose();
+}
+
 static void compileCall(CallNode *c) {
+  if (c->callee->kind == NODE_VARIANT) {
+    compileVariantCall(c);
+    return;
+  }
+
+  if (c->argDisplayPlan != NULL) {
+    compilePrintWithPlan(c);
+    return;
+  }
+
   // The value a method runs on, and the arguments after it. `Trait.method(x)`
   // has the value as its first argument, and any other method call has it as
   // the callee's object.
@@ -1062,26 +1291,27 @@ static void compileTupleItems(const TupleComparison *comparison,
   }
 }
 
-// `==` and `!=` on tuples, with both operands already pushed. The operands stay
-// on the stack while their items are read, so each is evaluated once.
-static void compileTupleComparison(BinaryNode *b) {
+// Compares two tuples that are already pushed, leaving whether they are equal.
+// The operands stay on the stack while their items are read, so each is
+// evaluated once.
+static void emitTupleEquality(const TupleComparison *comparison, Token *at) {
   int rightSlot = currentStackHeight() - 1;
 
   if (rightSlot > UINT8_MAX) {
-    compilerErrorAtToken(&b->op, "Too many local variables in function.");
+    compilerErrorAtToken(at, "Too many local variables in function.");
     return;
   }
 
   ExitJumps jumps = {NULL, 0, 0};
   bool isFirst = true;
 
-  compileTupleItems(b->tupleComparison, (uint8_t)(rightSlot - 1),
-                    (uint8_t)rightSlot, NULL, &isFirst, &jumps);
+  compileTupleItems(comparison, (uint8_t)(rightSlot - 1), (uint8_t)rightSlot,
+                    NULL, &isFirst, &jumps);
 
   // The first jump is the longest, so it alone tells whether they all fit
   if (jumps.count > 0 &&
       currentFn()->codeCount - jumps.offsets[0] - 2 > UINT16_MAX) {
-    compilerErrorAtToken(&b->op, "Tuples are too large to compare.");
+    compilerErrorAtToken(at, "Tuples are too large to compare.");
   } else {
     for (int i = 0; i < jumps.count; i++)
       patchJump(jumps.offsets[i]);
@@ -1090,6 +1320,11 @@ static void compileTupleComparison(BinaryNode *b) {
   free(jumps.offsets);
 
   emitBytes(OP_CLOSE_BLOCK_EXPR, 2);
+}
+
+// `==` and `!=` on tuples, with both operands already pushed
+static void compileTupleComparison(BinaryNode *b) {
+  emitTupleEquality(b->tupleComparison, &b->op);
 
   if (b->op.type == TOKEN_BANG_EQUAL)
     emitByte(OP_NOT);
@@ -1338,6 +1573,11 @@ static void compileExpr(AstNode *node) {
   case NODE_STRUCT_INIT: {
     StructInitNode *si = &node->as.structInit;
 
+    if (si->variant != NULL) {
+      compileVariantInit(si);
+      break;
+    }
+
     if (si->structName.length > 0) {
       // A struct named through a type alias, which a local can't hide
       emitBytes(OP_GET_GLOBAL, identifierConstant(&si->structName));
@@ -1364,7 +1604,7 @@ static void compileExpr(AstNode *node) {
     VariantNode *variant = &node->as.variant;
     // Enums are always globals, whatever a local of the same name holds
     emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
-    emitBytes(OP_GET_VARIANT, identifierConstant(&variant->name));
+    emitVariantOp(OP_GET_VARIANT, variant->index, &variant->name);
     break;
   }
 
@@ -1573,14 +1813,24 @@ static bool patternCanFail(AstNode *pattern) {
   return false;
 }
 
-// The number of tests that can fail in `pattern`: one for each literal and for
-// each length of a list
+// The number of tests that can fail in `pattern`: one for each literal, for
+// each variant and for each length of a list
 static int patternTestCount(AstNode *pattern) {
   int count = 0;
 
-  if (pattern->kind == NODE_PATTERN_LITERAL ||
-      pattern->kind == NODE_PATTERN_VARIANT)
+  if (pattern->kind == NODE_PATTERN_LITERAL)
     return 1;
+
+  if (pattern->kind == NODE_PATTERN_VARIANT) {
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+
+    count = 1;
+
+    for (int i = 0; i < pv->itemCount; i++)
+      count += patternTestCount(pv->items[i]);
+
+    return count;
+  }
 
   if (pattern->kind == NODE_PATTERN_ARRAY) {
     PatternArrayNode *pa = &pattern->as.patternArray;
@@ -1640,13 +1890,29 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
     failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
   } else if (pattern->kind == NODE_PATTERN_VARIANT) {
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+
     currentLine = pattern->line;
     emitBytes(OP_GET_LOCAL, slot);
     emitPatternPath(path);
-    compileExpr(pattern->as.patternVariant.variant);
-    emitByte(OP_EQUAL);
+
+    if (pv->itemCount == 0) {
+      compileExpr(pv->variant);
+      emitByte(OP_EQUAL);
+    } else {
+      emitVariantOp(OP_TEST_VARIANT, pv->variant->as.variant.index,
+                    &pv->variant->as.variant.name);
+    }
+
     failJumps[(*failCount)++] = emitJump(OP_JUMP_IF_FALSE);
     emitByte(OP_POP);
+
+    for (int i = 0; i < pv->itemCount; i++) {
+      PatternStep step = {path, OP_GET_VARIANT_VALUE,
+                          (uint8_t)pv->positions[i]};
+
+      compilePatternTests(pv->items[i], slot, &step, failJumps, failCount);
+    }
   } else if (pattern->kind == NODE_PATTERN_STRUCT) {
     PatternStructNode *ps = &pattern->as.patternStruct;
 
@@ -1715,7 +1981,9 @@ static void compileMatch(AstNode *node) {
     bool hasName = armPattern->kind == NODE_PATTERN_NAME;
     bool takesApart = armPattern->kind == NODE_PATTERN_STRUCT ||
                       armPattern->kind == NODE_PATTERN_TUPLE ||
-                      armPattern->kind == NODE_PATTERN_ARRAY;
+                      armPattern->kind == NODE_PATTERN_ARRAY ||
+                      (armPattern->kind == NODE_PATTERN_VARIANT &&
+                       armPattern->as.patternVariant.itemCount > 0);
 
     currentLine = armPattern->line;
 
@@ -1825,8 +2093,11 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
                                uint8_t operand, int line) {
   bool isGlobal = current->scopeDepth == 0;
 
-  // A literal or variant is tested before any name is declared
-  if (part->kind == NODE_PATTERN_LITERAL || part->kind == NODE_PATTERN_VARIANT)
+  // A literal, or a variant that holds no values, is tested before any name is
+  // declared
+  if (part->kind == NODE_PATTERN_LITERAL ||
+      (part->kind == NODE_PATTERN_VARIANT &&
+       part->as.patternVariant.itemCount == 0))
     return;
 
   // `_` takes no value. A struct field is still read and dropped, so a private
@@ -1896,6 +2167,13 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
     for (int i = 0; i < pt->count; i++)
       compilePatternPart(pt->items[i], slot, isMutable, lengthsTested,
                          OP_GET_TUPLE_ITEM, (uint8_t)i, pt->items[i]->line);
+  } else if (pattern->kind == NODE_PATTERN_VARIANT) {
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+
+    for (int i = 0; i < pv->itemCount; i++)
+      compilePatternPart(pv->items[i], slot, isMutable, lengthsTested,
+                         OP_GET_VARIANT_VALUE, (uint8_t)pv->positions[i],
+                         pv->items[i]->line);
   } else if (pattern->kind == NODE_PATTERN_ARRAY) {
     PatternArrayNode *pa = &pattern->as.patternArray;
 
@@ -2143,14 +2421,108 @@ static void emitDefaultEnumEquals(void) {
   emitBytes(OP_METHOD, traitMethodConstant("Eq", 2, "equals", 6));
 }
 
+// The `Eq` method of an enum with values. A variant with values is equal to one
+// of the same variant whose values are all equal. A variant with no values is
+// one shared object, so those are compared by identity.
+static void emitEnumValuesEquals(const EnumNode *en) {
+  FnCompiler compiler;
+  Token name = tokenFromCString("equals");
+  initCompiler(&compiler, TYPE_METHOD, &name);
+  current->fn->isPublic = true;
+  current->fn->arity = 1;
+  beginScope();
+
+  Token other = tokenFromCString("other");
+  declareVariable(&other, /*isMutable=*/false);
+  markInitialized();
+  resetStackHeight(currentStackHeight() + 1);
+
+  // Jumps that land with `false` on the stack
+  ExitJumps notEqual = {NULL, 0, 0};
+
+  for (int i = 0; i < en->variantCount; i++) {
+    const EnumVariantNode *variant = &en->variants[i];
+
+    if (variant->valueCount == 0)
+      continue;
+
+    currentLine = variant->name.line;
+    emitBytes(OP_GET_LOCAL, 0);
+    emitVariantOp(OP_TEST_VARIANT, i, (Token *)&variant->name);
+    int notThisVariant = emitJump(OP_JUMP_IF_FALSE);
+    emitByte(OP_POP);
+
+    emitBytes(OP_GET_LOCAL, 1);
+    emitVariantOp(OP_TEST_VARIANT, i, (Token *)&variant->name);
+    addExitJump(&notEqual, emitJump(OP_JUMP_IF_FALSE));
+    emitByte(OP_POP);
+
+    for (int j = 0; j < variant->valueCount; j++) {
+      const TupleItemComparison *item = &variant->valueEquals[j];
+
+      if (j > 0) {
+        addExitJump(&notEqual, emitJump(OP_JUMP_IF_FALSE));
+        emitByte(OP_POP);
+      }
+
+      emitBytes(OP_GET_LOCAL, 0);
+      emitBytes(OP_GET_VARIANT_VALUE, (uint8_t)j);
+      emitBytes(OP_GET_LOCAL, 1);
+      emitBytes(OP_GET_VARIANT_VALUE, (uint8_t)j);
+
+      if (item->tuple != NULL)
+        emitTupleEquality(item->tuple, (Token *)&en->name);
+      else if (item->traitDispatch != NULL)
+        emitOperatorInvoke(item->traitDispatch, /*argCount=*/1);
+      else
+        emitByte(OP_EQUAL);
+    }
+
+    emitValueReturn();
+    patchJump(notThisVariant);
+    emitByte(OP_POP);
+  }
+
+  currentLine = en->endLine;
+  emitBytes(OP_GET_LOCAL, 0);
+  emitBytes(OP_GET_LOCAL, 1);
+  emitByte(OP_EQUAL);
+
+  for (int i = 0; i < notEqual.count; i++)
+    patchJump(notEqual.offsets[i]);
+
+  free(notEqual.offsets);
+  emitValueReturn();
+
+  CompiledConst k;
+  k.kind = CONST_FUNCTION;
+  k.as.functionIndex = endCompiler();
+  emitBytes(OP_CLOSURE, makeConstant(k, NULL));
+  emitBytes(OP_METHOD, traitMethodConstant("Eq", 2, "equals", 6));
+}
+
 // How many variants one installer adds, which leaves room for its other
 // constants
 #define VARIANTS_PER_INSTALLER 100
+
+static bool enumHasValues(const EnumNode *en) {
+  for (int i = 0; i < en->variantCount; i++) {
+    if (en->variants[i].valueCount > 0)
+      return true;
+  }
+
+  return false;
+}
 
 // An enum is a struct whose variants are added by installer functions, because
 // a function has room for only so many constants
 static void compileEnumDecl(AstNode *node) {
   EnumNode *en = &node->as.enum_;
+
+  if (en->variantCount > UINT16_MAX) {
+    compilerErrorAtToken(&en->name, "Too many variants in one enum.");
+    return;
+  }
 
   uint8_t nameConstant = identifierConstant(&en->name);
   checkImmutableRedeclaration(&en->name);
@@ -2173,17 +2545,22 @@ static void compileEnumDecl(AstNode *node) {
       currentLine = variant->name.line;
       uint8_t name = identifierConstant(&variant->name);
       emitBytes(OP_VARIANT, name);
+      emitByte((uint8_t)variant->valueCount);
 
       if (variant->hasNumber) {
         emitNumberConstant(variant->numberKind, variant->number);
-        emitBytes(OP_VARIANT_NUMBER, name);
+        emitVariantOp(OP_VARIANT_NUMBER, i, (Token *)&variant->name);
       }
     }
 
     currentLine = en->endLine;
 
-    if (first == 0)
-      emitDefaultEnumEquals();
+    if (first == 0 && en->generateEquals) {
+      if (enumHasValues(en))
+        emitEnumValuesEquals(en);
+      else
+        emitDefaultEnumEquals();
+    }
 
     emitByte(OP_POP);
     endMethodInstaller();

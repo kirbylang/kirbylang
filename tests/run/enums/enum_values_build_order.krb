@@ -1,0 +1,15 @@
+// Values are worked out in the order they are written, whatever order the variant declares them
+enum Segment {
+    Line { from: i32, to: i32 },
+    Pair(i32, i32),
+}
+
+fun say(label: string, value: i32): i32 {
+    @println(label);
+    return value;
+}
+
+fun main(): unit {
+    Segment::Pair(say("first", 1), say("second", 2));
+    Segment::Line { to: say("to", 9), from: say("from", 3) };
+}

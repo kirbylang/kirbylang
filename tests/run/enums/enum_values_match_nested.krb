@@ -1,0 +1,27 @@
+// Patterns can nest: a variant inside a variant, and a tuple inside a variant
+enum Token {
+    Number(i32),
+    Pair((i32, i32)),
+    Group { inner: Token },
+    Stop,
+}
+
+fun show(token: Token): string {
+    return match (token) {
+        Token::Number(n) => $"number {n}",
+        Token::Pair((a, b)) => $"pair {a} {b}",
+        Token::Group { inner: Token::Number(n) } => $"group of number {n}",
+        Token::Group { inner: Token::Group { inner } } => "group of group",
+        Token::Group { inner: _ } => "other group",
+        Token::Stop => "stop",
+    };
+}
+
+fun main(): unit {
+    @println(show(Token::Number(1)));
+    @println(show(Token::Pair((2, 3))));
+    @println(show(Token::Group { inner: Token::Number(4) }));
+    @println(show(Token::Group { inner: Token::Group { inner: Token::Stop } }));
+    @println(show(Token::Group { inner: Token::Stop }));
+    @println(show(Token::Stop));
+}

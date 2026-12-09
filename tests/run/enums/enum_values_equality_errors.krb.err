@@ -1,0 +1,6 @@
+[line 25] Error at '==': Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds a Handle, which doesn't implement Eq.
+[line 26] Error at '!=': Shape needs 'impl Eq for Shape' to support '!=', because variant 'Owned' holds a Handle, which doesn't implement Eq.
+[line 27] Error at 'equals': Shape has no field or method 'equals'.
+[line 30] Error at '==': Wrapper needs 'impl Eq for Wrapper' to support '==', because variant 'Inside' holds a Shape, which doesn't implement Eq.
+[line 33] Error at '==': Listed needs 'impl Eq for Listed' to support '==', because variant 'Items' holds a [i64], which doesn't implement Eq.
+[line 35] Error: Shape doesn't implement Eq, required by T.

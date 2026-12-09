@@ -870,8 +870,8 @@ static InterpretResult run(void) {
       }
 
       // A variant casts as its number
-      if (IS_VARIANT(value) && IS_NUMBER(AS_VARIANT(value)->number))
-        value = AS_VARIANT(value)->number;
+      if (IS_VARIANT(value) && IS_NUMBER(variantNumber(AS_VARIANT(value))))
+        value = variantNumber(AS_VARIANT(value));
 
       if (!IS_NUMBER(value)) {
         runtimeError(&vm, "can't cast a value that is not a number.");
@@ -1286,45 +1286,66 @@ static InterpretResult run(void) {
     }
     case OP_VARIANT: {
       ObjString *name = READ_STRING();
+      int valueCount = READ_BYTE();
 
       if (!IS_STRUCT(peekStack(0))) {
         runtimeError(&vm, "Variant declaration outside enum.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      ObjStruct *enum_ = AS_STRUCT(peekStack(0));
-
-      // Kept on the stack while the table grows, so it isn't collected
-      pushOnStack(OBJ_VAL(newVariant(vm.gc, enum_, name)));
-      tableSet(vm.gc, &enum_->variants, name, peekStack(0));
-      popFromStack();
+      enumAddVariant(vm.gc, AS_STRUCT(peekStack(0)), name, valueCount);
       break;
     }
     case OP_GET_VARIANT: {
-      ObjString *name = READ_STRING();
-      Value variant;
+      int index = READ_SHORT();
+      frame->ip++; // the name, which is only for listings
 
       if (!IS_STRUCT(peekStack(0)) ||
-          !tableGet(&AS_STRUCT(peekStack(0))->variants, name, &variant)) {
-        runtimeError(&vm, "Undefined variant '%s'.", name->chars);
+          index >= AS_STRUCT(peekStack(0))->variantCount ||
+          AS_STRUCT(peekStack(0))->variants[index].shared == NULL) {
+        runtimeError(&vm, "Undefined variant.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
+      Value variant = OBJ_VAL(AS_STRUCT(peekStack(0))->variants[index].shared);
       popFromStack(); // enum
       pushOnStack(variant);
       break;
     }
-    case OP_VARIANT_NUMBER: {
-      ObjString *name = READ_STRING();
-      Value variant;
+    case OP_NEW_VARIANT: {
+      int index = READ_SHORT();
+      frame->ip++; // the name, which is only for listings
+      int count = READ_BYTE();
 
-      if (!IS_STRUCT(peekStack(1)) || !IS_NUMBER(peekStack(0)) ||
-          !tableGet(&AS_STRUCT(peekStack(1))->variants, name, &variant)) {
-        runtimeError(&vm, "Undefined variant '%s'.", name->chars);
+      if (!IS_STRUCT(peekStack(count)) ||
+          index >= AS_STRUCT(peekStack(count))->variantCount ||
+          AS_STRUCT(peekStack(count))->variants[index].valueCount != count) {
+        runtimeError(&vm, "Undefined variant.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      AS_VARIANT(variant)->number = popFromStack();
+      // The enum and values stay on the stack until the variant holds them
+      ObjVariant *variant =
+          newVariant(vm.gc, AS_STRUCT(peekStack(count)), index, count);
+
+      for (int i = 0; i < count; i++)
+        variant->values[i] = peekStack(count - 1 - i);
+
+      popNFromStack(count + 1);
+      pushOnStack(OBJ_VAL(variant));
+      break;
+    }
+    case OP_VARIANT_NUMBER: {
+      int index = READ_SHORT();
+      frame->ip++; // the name, which is only for listings
+
+      if (!IS_STRUCT(peekStack(1)) || !IS_NUMBER(peekStack(0)) ||
+          index >= AS_STRUCT(peekStack(1))->variantCount) {
+        runtimeError(&vm, "Undefined variant.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      AS_STRUCT(peekStack(1))->variants[index].number = popFromStack();
       break;
     }
     case OP_METHOD: {
@@ -1464,6 +1485,32 @@ static InterpretResult run(void) {
           IS_LIST(target) ? AS_LIST(target)->count : AS_ARRAY(target)->count;
 
       pushOnStack(BOOL_VAL(atLeast ? count >= expected : count == expected));
+      break;
+    }
+    case OP_TEST_VARIANT: {
+      int index = READ_SHORT();
+      frame->ip++; // the name, which is only for listings
+      Value target = popFromStack();
+
+      if (!isObjType(target, OBJ_VARIANT)) {
+        runtimeError(&vm, "Can only match a variant.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      pushOnStack(BOOL_VAL(AS_VARIANT(target)->index == index));
+      break;
+    }
+    case OP_GET_VARIANT_VALUE: {
+      int position = READ_BYTE();
+      Value target = popFromStack();
+
+      if (!isObjType(target, OBJ_VARIANT) ||
+          position >= AS_VARIANT(target)->valueCount) {
+        runtimeError(&vm, "The variant doesn't hold that value.");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+
+      pushOnStack(AS_VARIANT(target)->values[position]);
       break;
     }
     case OP_NO_MATCH:

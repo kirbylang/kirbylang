@@ -1,0 +1,13 @@
+// A pattern for a variant with values lists them, and one for a plain variant doesn't
+enum Shape { Circle(f64), Rect { width: f64 }, Empty }
+
+fun main(): unit {
+    let shape = Shape::Empty;
+
+    match (shape) {
+        Shape::Circle => { },
+        Shape::Rect => { },
+        Shape::Empty(_) => { },
+        Shape::Empty => { },
+    };
+}

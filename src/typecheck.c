@@ -28,7 +28,8 @@ typedef enum {
   SUBJECT_FIELD,         // of the struct type `owner`
   SUBJECT_LITERAL_FIELD, // of `owner`, a generic struct as declared
   SUBJECT_VARIABLE,
-  SUBJECT_RETURN, // of the function `name`
+  SUBJECT_VARIANT_VALUE, // `name`, a value a variant holds
+  SUBJECT_RETURN,        // of the function `name`
 } Subject;
 
 // Why a value is expected to have a type, said after a mismatch. A value with
@@ -281,6 +282,8 @@ static const char *typchkSubjectSentence(Reason reason) {
   }
   case SUBJECT_VARIABLE:
     return typchkFormat("'%.*s' is %s.", name->length, name->start, type);
+  case SUBJECT_VARIANT_VALUE:
+    return typchkFormat("Value '%.*s' is %s.", name->length, name->start, type);
   case SUBJECT_RETURN:
     return typchkFormat("'%.*s' returns %s.", name->length, name->start, type);
   case SUBJECT_NONE:
@@ -850,6 +853,215 @@ static bool typchkNumberImplementsTrait(Type *number, InternedName traitName) {
   return false;
 }
 
+static bool typchkComparesByValue(const Type *type);
+static const char *typchkWithArticle(const char *name);
+
+// False until every impl of the unit is registered. Until then an answer is
+// given but not kept, because an impl still to come can change it.
+//
+// Once kept, an answer never changes. The compiler decides whether an enum has
+// an `equals` when it compiles the declaration, so an `impl Eq` written later
+// (in a later REPL input) can't give the enum one.
+static bool typchkEqKeepAnswers = false;
+
+static bool typchkEnumHasDefaultEq(const Type *type);
+
+// Whether `==` can compare two values of the type, as an enum's generated
+// `equals` does for each value it holds
+static bool typchkValueHasEq(Type *type) {
+  if (type == NULL)
+    return false;
+
+  if (typchkComparesByValue(type))
+    return true;
+
+  if (type->kind == TYPE_TUPLE) {
+    for (int i = 0; i < type->as.tuple.count; i++) {
+      if (!typchkValueHasEq(type->as.tuple.itemTypes[i]))
+        return false;
+    }
+
+    return true;
+  }
+
+  if (type->kind != TYPE_STRUCT)
+    return false;
+
+  return typeStructImplementsTrait(type,
+                                   internTokenName(tokenFromCString("Eq"))) ||
+         typchkEnumHasDefaultEq(type);
+}
+
+// The first value of an enum that can't be compared, or false when they all
+// can. Gives the variant and the value's type.
+static bool typchkEnumEqBlocker(const Type *type, int *variant, Type **value) {
+  for (int i = 0; i < type->as.struct_.variantCount; i++) {
+    const VariantValues *values = &type->as.struct_.variantValues[i];
+
+    for (int j = 0; j < values->count; j++) {
+      if (!typchkValueHasEq(values->types[j])) {
+        *variant = i;
+        *value = values->types[j];
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+typedef struct {
+  Type **items;
+  int count;
+  int capacity;
+} EnumEqGroup;
+
+static bool typchkEnumEqKnown(const Type *type) {
+  return type->as.struct_.eq != ENUM_EQ_UNKNOWN;
+}
+
+// Adds an enum with values that has no answer yet to the group, and assumes
+// it is comparable
+static void typchkEnumEqGroupAdd(EnumEqGroup *group, Type *type) {
+  if (group->count == group->capacity) {
+    group->capacity = group->capacity == 0 ? 8 : group->capacity * 2;
+    group->items = (Type **)realloc(group->items,
+                                    (size_t)group->capacity * sizeof(Type *));
+  }
+
+  type->as.struct_.eq = ENUM_EQ_ASSUMED;
+  group->items[group->count++] = type;
+}
+
+// Adds the enums in a value's type that the comparison of the value depends on.
+// An enum with an `impl Eq` is compared by it, so what it holds doesn't matter.
+static void typchkEnumEqGroupAddHeldBy(EnumEqGroup *group, Type *type) {
+  if (type == NULL)
+    return;
+
+  if (type->kind == TYPE_TUPLE) {
+    for (int i = 0; i < type->as.tuple.count; i++)
+      typchkEnumEqGroupAddHeldBy(group, type->as.tuple.itemTypes[i]);
+
+    return;
+  }
+
+  if (!typeEnumHasValues(type) || typchkEnumEqKnown(type) ||
+      typeStructImplementsTrait(type, internTokenName(tokenFromCString("Eq"))))
+    return;
+
+  typchkEnumEqGroupAdd(group, type);
+}
+
+// Works out whether `root` gets an `equals`, together with every enum that its
+// answer depends on and that has no answer yet.
+//
+// Each enum starts as comparable. One is then ruled out when a value it holds
+// can't be compared, which can rule out the enums that hold it, until nothing
+// changes. An enum that holds itself, directly or through others, is
+// comparable unless one of its other values rules it out. Each pass looks at
+// every enum of the group once, and there is a pass only after an enum was
+// ruled out. The work doesn't depend on how deeply enums nest or on how many
+// times one is held.
+static bool typchkSettleEnumEq(Type *root) {
+  EnumEqGroup group = {NULL, 0, 0};
+
+  typchkEnumEqGroupAdd(&group, root);
+
+  for (int i = 0; i < group.count; i++) {
+    const Type *type = group.items[i];
+
+    for (int j = 0; j < type->as.struct_.variantCount; j++) {
+      const VariantValues *values = &type->as.struct_.variantValues[j];
+
+      for (int k = 0; k < values->count; k++)
+        typchkEnumEqGroupAddHeldBy(&group, values->types[k]);
+    }
+  }
+
+  bool changed;
+
+  do {
+    changed = false;
+
+    for (int i = 0; i < group.count; i++) {
+      Type *type = group.items[i];
+      int variant;
+      Type *value;
+
+      if (type->as.struct_.eq == ENUM_EQ_ASSUMED &&
+          typchkEnumEqBlocker(type, &variant, &value)) {
+        type->as.struct_.eq = ENUM_EQ_NO;
+        changed = true;
+      }
+    }
+  } while (changed);
+
+  bool comparable = root->as.struct_.eq != ENUM_EQ_NO;
+
+  for (int i = 0; i < group.count; i++) {
+    Type *type = group.items[i];
+
+    if (!typchkEqKeepAnswers)
+      type->as.struct_.eq = ENUM_EQ_UNKNOWN;
+    else if (type->as.struct_.eq == ENUM_EQ_ASSUMED)
+      type->as.struct_.eq = ENUM_EQ_YES;
+  }
+
+  free(group.items);
+  return comparable;
+}
+
+// True when the enum gets an `equals` without an `impl Eq`: one with no values
+// always does, and one with values does when each value can be compared. The
+// one place that decides it.
+static bool typchkEnumHasDefaultEq(const Type *type) {
+  if (!typeIsEnum(type))
+    return false;
+
+  if (!typeEnumHasValues(type))
+    return true;
+
+  if (typchkEnumEqKnown(type))
+    return type->as.struct_.eq != ENUM_EQ_NO;
+
+  return typchkSettleEnumEq((Type *)type);
+}
+
+// Reports `==` or `!=` on a struct or an enum with no `impl Eq`. For an enum
+// with values it names the first value that stops it getting one on its own.
+static void typchkReportMissingEq(Token *op, Type *type, Type *shown) {
+  const char *symbol = op->type == TOKEN_EQUAL_EQUAL ? "==" : "!=";
+  int variant;
+  Type *value;
+
+  if (typeIsEnum(type) && typchkEnumEqBlocker(type, &variant, &value)) {
+    InternedName name = type->as.struct_.variants[variant];
+
+    typchkErrorAtTokenFmt(
+        op,
+        "%s needs 'impl Eq for %s' to support '%s', because variant '%.*s' "
+        "holds %s, which doesn't implement Eq.",
+        typeToStringUnbound(type), typeToStringUnbound(shown), symbol,
+        name.length, internedNameChars(name),
+        value == NULL ? "a value of an unknown type"
+                      : typchkWithArticle(typeToStringUnbound(value)));
+    return;
+  }
+
+  typchkErrorAtTokenFmt(op, "%s needs 'impl Eq for %s' to support '%s'.",
+                        typeToStringUnbound(type), typeToStringUnbound(shown),
+                        symbol);
+}
+
+// True when `==` on the enum compares the variants by identity: it has no
+// values and no `impl Eq`
+static bool typchkEnumComparesByIdentity(Type *type) {
+  return typeIsEnum(type) && !typeEnumHasValues(type) &&
+         !typeStructImplementsTrait(type,
+                                    internTokenName(tokenFromCString("Eq")));
+}
+
 // Whether values of `type` have the methods of a trait. A struct needs an
 // impl. A generic parameter has them through a bound, or through a supertrait
 // of a bound, so `T: Ord` also gives `Eq`.
@@ -858,8 +1070,8 @@ static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
   if (type != NULL && typeIsNumber(type))
     return typchkNumberImplementsTrait(type, traitName);
 
-  // Every enum can be compared, with or without an `impl Eq`
-  if (typeIsEnum(type) &&
+  // An enum without values can be compared, with or without an `impl Eq`
+  if (typchkEnumHasDefaultEq(type) &&
       internedNameEqualsToken(traitName, tokenFromCString("Eq")))
     return true;
 
@@ -1285,6 +1497,7 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
                                                 AstNode **args, int argCount);
 static Type *typchkInferGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariant(TypeEnv *env, AstNode *node);
+static Type *typchkInferBareVariant(TypeEnv *env, AstNode *node);
 static bool typchkIsTypeParameter(TypeEnv *env, Token name);
 static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
                                     Token traitToken, Type *objectType);
@@ -1303,6 +1516,8 @@ static Type *typchkInferSelf(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node);
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
+static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node);
+static Type *typchkInferVariantInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferArray(TypeEnv *env, AstNode *node);
 static Type *typchkInferInterpString(TypeEnv *env, AstNode *node);
 static Type *typchkInferIf(TypeEnv *env, AstNode *node);
@@ -1864,7 +2079,7 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
   case NODE_GET:
     return typchkInferGet(env, node);
   case NODE_VARIANT:
-    return typchkInferVariant(env, node);
+    return typchkInferBareVariant(env, node);
   case NODE_SET:
     return typchkInferSet(env, node);
   case NODE_SELF:
@@ -2232,6 +2447,61 @@ static bool typeImplementsDisplay(TypeEnv *env, Type *type) {
       env, type, internTokenName(tokenFromCString("Display")));
 }
 
+static DisplayPlan *newDisplayPlan(DisplayPlanKind kind, int itemCount) {
+  DisplayPlan *plan = (DisplayPlan *)astAllocRaw(sizeof(DisplayPlan));
+  plan->kind = kind;
+  plan->itemCount = itemCount;
+  plan->items = itemCount == 0 ? NULL
+                               : (DisplayPlan **)astAllocRaw(
+                                     (size_t)itemCount * sizeof(DisplayPlan *));
+  return plan;
+}
+
+// How a print function writes a value of this type, or NULL when it writes
+// every part itself. Numbers, strings and bool are always left to it. A plan is
+// only made when some item has a Display impl, so a list of numbers is printed
+// as before.
+static DisplayPlan *typchkDisplayPlan(TypeEnv *env, Type *type) {
+  switch (type->kind) {
+  case TYPE_STRUCT:
+  case TYPE_GENERIC_PARAM:
+    return typeImplementsDisplay(env, type)
+               ? newDisplayPlan(DISPLAY_PLAN_DISPLAY, 0)
+               : NULL;
+  case TYPE_LIST:
+  case TYPE_ARRAY: {
+    Type *item = type->kind == TYPE_LIST ? type->as.list.elementType
+                                         : type->as.array.elementType;
+    DisplayPlan *itemPlan = typchkDisplayPlan(env, item);
+
+    if (itemPlan == NULL)
+      return NULL;
+
+    DisplayPlan *plan = newDisplayPlan(
+        type->kind == TYPE_LIST ? DISPLAY_PLAN_LIST : DISPLAY_PLAN_ARRAY, 1);
+    plan->items[0] = itemPlan;
+    return plan;
+  }
+  case TYPE_TUPLE: {
+    DisplayPlan *plan =
+        newDisplayPlan(DISPLAY_PLAN_TUPLE, type->as.tuple.count);
+    bool any = false;
+
+    for (int i = 0; i < plan->itemCount; i++) {
+      DisplayPlan *itemPlan =
+          typchkDisplayPlan(env, type->as.tuple.itemTypes[i]);
+      any = any || itemPlan != NULL;
+      plan->items[i] =
+          itemPlan != NULL ? itemPlan : newDisplayPlan(DISPLAY_PLAN_AS_IS, 0);
+    }
+
+    return any ? plan : NULL;
+  }
+  default:
+    return NULL;
+  }
+}
+
 // The user-facing symbol for a binary operator token, used in error messages.
 static const char *binaryOperatorSymbol(TokenType type) {
   switch (type) {
@@ -2301,8 +2571,9 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
         return NULL;
     } else if (typchkIsTraitOperand(type) &&
                typchkTypeImplementsTrait(env, type, eq)) {
-      // An enum with no `impl Eq` is equal only to the same variant
-      if (!typeIsEnum(type) || typeStructImplementsTrait(type, eq))
+      // An enum with no values and no `impl Eq` is equal only to the same
+      // variant
+      if (!typchkEnumComparesByIdentity(type))
         item->traitDispatch = operatorTraitFor(op->type, /*isUnary=*/false);
     } else if (!typchkComparesByValue(type)) {
       typchkErrorAtTokenFmt(
@@ -2388,19 +2659,16 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
       return b->tupleComparison == NULL ? NULL : typeBool();
     }
 
-    // An enum with no `impl Eq` is equal only to the same variant
-    if (typeIsEnum(leftType) &&
-        !typeStructImplementsTrait(leftType,
-                                   internTokenName(tokenFromCString("Eq"))))
+    // An enum with no values and no `impl Eq` is equal only to the same
+    // variant
+    if (typchkEnumComparesByIdentity(leftType))
       return typeBool();
 
     if (leftType->kind == TYPE_STRUCT &&
         !typeStructImplementsTrait(leftType,
-                                   internTokenName(tokenFromCString("Eq")))) {
-      typchkErrorAtTokenFmt(
-          &b->op, "%s needs 'impl Eq for %s' to support '%s'.",
-          typeToStringUnbound(leftType), typeToStringUnbound(shownLeft),
-          b->op.type == TOKEN_EQUAL_EQUAL ? "==" : "!=");
+                                   internTokenName(tokenFromCString("Eq"))) &&
+        !typchkEnumHasDefaultEq(leftType)) {
+      typchkReportMissingEq(&b->op, leftType, shownLeft);
       return NULL;
     }
 
@@ -3076,6 +3344,9 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
   env->_callExpected = NULL;
   env->_member = NO_REASON;
 
+  if (c->callee->kind == NODE_VARIANT)
+    return typchkInferVariantCall(env, node);
+
   if (c->callee->kind == NODE_GET) {
     Type *traitCallType;
 
@@ -3101,6 +3372,9 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
 
         if (typeImplementsDisplay(env, argType)) {
           c->argUsesDisplay = true;
+        } else if (argType != NULL && (c->argDisplayPlan = typchkDisplayPlan(
+                                           env, argType)) != NULL) {
+          // The compiler writes the parts that have a Display impl
         } else if (typeIsEnum(argType)) {
           typchkErrorAtNodeFmt(c->args[i],
                                "Can't print %s. An enum needs to implement "
@@ -3328,6 +3602,9 @@ static Reason typchkMemberParam(Reason member, int index) {
 static const Token *typchkCalleeName(const CallNode *c) {
   if (c->callee->kind == NODE_VARIABLE)
     return &c->callee->as.variable.name;
+
+  if (c->callee->kind == NODE_VARIANT)
+    return &c->callee->as.variant.name;
 
   if (c->callee->kind == NODE_GET &&
       c->callee->as.get.name.type != TOKEN_NUMBER)
@@ -3840,7 +4117,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
   }
 
   // The `equals` an enum has without an `impl Eq`
-  if (typeIsEnum(objectType) &&
+  if (typchkEnumHasDefaultEq(objectType) &&
       typchkTypeImplementsTrait(env, objectType, traitName)) {
     typchkMarkViaTrait(get, traitName);
     return typeSubstituteSelf(declared, objectType);
@@ -3894,7 +4171,9 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  if (!typeEnumHasVariant(type, variant->name)) {
+  variant->index = typeEnumVariantIndex(type, variant->name);
+
+  if (variant->index < 0) {
     typchkErrorAtTokenFmt(&variant->name, "%s has no variant '%.*s'.",
                           typeToStringUnbound(type), variant->name.length,
                           variant->name.start);
@@ -3903,6 +4182,204 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
 
   variant->enumName = typchkStructNameToken(type, owner->line);
   return type;
+}
+
+// `'a'`, `'a' and 'b'` or `'a', 'b' and 'c'`
+static void typchkAppendValueNames(StrBuf *sb, const VariantValues *values) {
+  for (int i = 0; i < values->count; i++) {
+    Token name = internedNameToToken(values->names[i]);
+
+    if (i > 0)
+      sb_append(sb, i == values->count - 1 ? " and " : ", ");
+
+    sb_appendf(sb, "'%.*s'", name.length, name.start);
+  }
+}
+
+// Shows how a variant is built, as it was declared, such as `Variant 'Rect'
+// holds values. Build it as 'Shape::Rect { width: f64, height: f64 }'.`
+static void typchkReportVariantBuild(Type *enumType, const Token *name,
+                                     const VariantValues *values) {
+  StrBuf shape;
+  sb_init(&shape);
+  sb_append(&shape, values->names != NULL ? " { " : "(");
+
+  for (int i = 0; i < values->count; i++) {
+    if (i > 0)
+      sb_append(&shape, ", ");
+
+    if (values->names != NULL) {
+      Token valueName = internedNameToToken(values->names[i]);
+      sb_appendf(&shape, "%.*s: ", valueName.length, valueName.start);
+    }
+
+    sb_append(&shape, values->types[i] == NULL
+                          ? "?"
+                          : typeToStringUnbound(values->types[i]));
+  }
+
+  sb_append(&shape, values->names != NULL ? " }" : ")");
+
+  typchkErrorAtTokenFmt(
+      (Token *)name, "Variant '%.*s' holds values. Build it as '%s::%.*s%s'.",
+      name->length, name->start, typeToStringUnbound(enumType), name->length,
+      name->start, shape.data);
+  sb_free(&shape);
+}
+
+// A variant that holds values can only be used with them
+static Type *typchkInferBareVariant(TypeEnv *env, AstNode *node) {
+  Type *type = typchkInferVariant(env, node);
+  VariantNode *variant = &node->as.variant;
+
+  if (type != NULL && typeEnumVariantValues(type, variant->name) != NULL) {
+    typchkReportVariantBuild(type, &variant->name,
+                             typeEnumVariantValues(type, variant->name));
+    return NULL;
+  }
+
+  return type;
+}
+
+// Checks the values of a variant, or reports why it can't be built with the
+// brackets written. Returns NULL after an error.
+static const VariantValues *typchkVariantToBuild(TypeEnv *env, AstNode *variant,
+                                                 const Token *paren,
+                                                 Type **enumType) {
+  bool withBraces = paren == NULL;
+  *enumType = typchkInferVariant(env, variant);
+
+  if (*enumType == NULL)
+    return NULL;
+
+  Token *name = &variant->as.variant.name;
+  const VariantValues *values = typeEnumVariantValues(*enumType, *name);
+
+  if (values == NULL && !withBraces) {
+    typchkErrorAtTokenFmt((Token *)paren, "%s isn't callable.",
+                          typeToStringUnbound(*enumType));
+    return NULL;
+  }
+
+  if (values == NULL) {
+    typchkErrorAtTokenFmt(name,
+                          "Variant '%.*s' holds no values, so it has no '{ }' "
+                          "literal.",
+                          name->length, name->start);
+    return NULL;
+  }
+
+  if (withBraces != (values->names != NULL)) {
+    typchkReportVariantBuild(*enumType, name, values);
+    return NULL;
+  }
+
+  return values;
+}
+
+// A value whose type didn't resolve was already reported
+static bool typchkValuesResolved(const VariantValues *values) {
+  for (int i = 0; i < values->count; i++) {
+    if (values->types[i] == NULL)
+      return false;
+  }
+
+  return true;
+}
+
+// `Shape::Circle(2.0)`: a call is checked like a function from the variant's
+// values to the enum
+static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node) {
+  CallNode *c = &node->as.call;
+  Type *enumType;
+  const VariantValues *values =
+      typchkVariantToBuild(env, c->callee, &c->paren, &enumType);
+
+  if (values == NULL || !typchkValuesResolved(values)) {
+    for (int i = 0; i < c->argCount; i++)
+      typchkInfer(env, c->args[i]);
+
+    return values == NULL ? NULL : enumType;
+  }
+
+  Type *builder = typeFunction(values->types, values->count, enumType);
+
+  return typchkCheckCallAgainstFunctionType(env, node, builder, c->args,
+                                            c->argCount);
+}
+
+// `Shape::Rect { width: 1.0, height: 2.0 }`: every value is named once
+static Type *typchkInferVariantInit(TypeEnv *env, AstNode *node) {
+  StructInitNode *si = &node->as.structInit;
+  Type *enumType;
+  const VariantValues *values =
+      typchkVariantToBuild(env, si->variant, NULL, &enumType);
+
+  if (values == NULL) {
+    for (int i = 0; i < si->fieldCount; i++)
+      typchkInfer(env, si->fields[i].value);
+
+    return NULL;
+  }
+
+  Token *variantName = &si->variant->as.variant.name;
+  bool ok = true;
+  bool *given = (bool *)calloc((size_t)values->count, sizeof(bool));
+
+  for (int i = 0; i < si->fieldCount; i++) {
+    StructInitFieldNode *field = &si->fields[i];
+    int position = -1;
+
+    for (int j = 0; j < values->count && position < 0; j++) {
+      if (internedNameEqualsToken(values->names[j], field->name))
+        position = j;
+    }
+
+    if (position < 0) {
+      typchkErrorAtTokenFmt(&field->name, "Variant '%.*s' has no value '%.*s'.",
+                            variantName->length, variantName->start,
+                            field->name.length, field->name.start);
+      typchkInfer(env, field->value);
+      ok = false;
+      continue;
+    }
+
+    given[position] = true;
+    field->position = position;
+
+    Reason reason = {.subject = SUBJECT_VARIANT_VALUE,
+                     .name = &field->name,
+                     .expected = values->types[position]};
+
+    if (values->types[position] != NULL &&
+        !typchkCheckInto(env, field->value, values->types[position], NULL,
+                         reason))
+      ok = false;
+  }
+
+  VariantValues absent = {.names = (InternedName *)calloc(
+                              (size_t)values->count, sizeof(InternedName))};
+
+  for (int i = 0; i < values->count; i++) {
+    if (!given[i])
+      absent.names[absent.count++] = values->names[i];
+  }
+
+  if (absent.count > 0) {
+    StrBuf list;
+    sb_init(&list);
+    typchkAppendValueNames(&list, &absent);
+    typchkErrorAtTokenFmt(variantName, "Variant '%.*s' needs the value%s %s.",
+                          variantName->length, variantName->start,
+                          absent.count == 1 ? "" : "s", list.data);
+    sb_free(&list);
+    ok = false;
+  }
+
+  free(absent.names);
+
+  free(given);
+  return ok ? enumType : NULL;
 }
 
 // The position `name` reads in a tuple of `count` items, or -1 if it has none.
@@ -4243,7 +4720,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   InternedName eq = internTokenName(tokenFromCString("Eq"));
 
-  if (typeIsEnum(objectType) && tokenTextEquals(&get->name, "equals") &&
+  if (typchkEnumHasDefaultEq(objectType) &&
+      tokenTextEquals(&get->name, "equals") &&
       !typeStructImplementsTrait(objectType, eq)) {
     Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(eq));
     typchkMarkViaTrait(get, eq);
@@ -4685,6 +5163,9 @@ static Type *typchkNeverIfBuiltFromNever(Type *type) {
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
   StructInitNode *si = &node->as.structInit;
 
+  if (si->variant != NULL)
+    return typchkInferVariantInit(env, node);
+
   Type *structType;
   // Set when the literal's name is a generic alias
   Type **aliasParams = NULL;
@@ -5113,21 +5594,175 @@ static void typchkCheckLiteralPattern(TypeEnv *env, AstNode *pattern,
       typchkWithArticle(kind), typchkWithArticle(typeToStringUnbound(type)));
 }
 
+// Writes how a pattern for a variant that holds values is written, such as
+// `Shape::Color(_, _, _)` or `Shape::Rect { width, height }`
+static void typchkWriteVariantPatternShape(StrBuf *sb, Type *enumType,
+                                           const Token *name,
+                                           const VariantValues *values) {
+  sb_appendf(sb, "%s::%.*s%s", typeToStringUnbound(enumType), name->length,
+             name->start, values->names != NULL ? " { " : "(");
+
+  for (int i = 0; i < values->count; i++) {
+    if (i > 0)
+      sb_append(sb, ", ");
+
+    if (values->names != NULL) {
+      Token valueName = internedNameToToken(values->names[i]);
+      sb_appendf(sb, "%.*s", valueName.length, valueName.start);
+    } else {
+      sb_append(sb, "_");
+    }
+  }
+
+  sb_append(sb, values->names != NULL ? " }" : ")");
+}
+
+// Reports a pattern that doesn't have the values or brackets of the variant,
+// and shows how the pattern is written
+static void typchkReportVariantPatternShape(Type *enumType, const Token *name,
+                                            const VariantValues *values,
+                                            const char *problem) {
+  StrBuf shape;
+  sb_init(&shape);
+  typchkWriteVariantPatternShape(&shape, enumType, name, values);
+  typchkErrorAtTokenFmt((Token *)name, "%s Match it as '%s'.", problem,
+                        shape.data);
+  sb_free(&shape);
+}
+
+// Checks the patterns for the values of a variant, and finds which declared
+// value each one takes
+static void typchkCheckVariantPatternValues(TypeEnv *env, AstNode *pattern,
+                                            Type *enumType,
+                                            const VariantValues *values) {
+  PatternVariantNode *pv = &pattern->as.patternVariant;
+  Token *name = &pv->variant->as.variant.name;
+
+  if (pv->itemCount == 0) {
+    typchkReportVariantPatternShape(enumType, name, values,
+                                    typchkFormat("Variant '%.*s' holds values.",
+                                                 name->length, name->start));
+    return;
+  }
+
+  if (pv->isNamed != (values->names != NULL)) {
+    typchkReportVariantPatternShape(
+        enumType, name, values,
+        typchkFormat("Variant '%.*s' holds %s values.", name->length,
+                     name->start, values->names != NULL ? "named" : "unnamed"));
+    typchkDeclarePatternUnknown(env, pattern);
+    return;
+  }
+
+  if (!pv->isNamed && pv->itemCount != values->count) {
+    typchkReportVariantPatternShape(
+        enumType, name, values,
+        typchkFormat("Variant '%.*s' holds %d %s, but this pattern has %d.",
+                     name->length, name->start, values->count,
+                     values->count == 1 ? "value" : "values", pv->itemCount));
+    typchkDeclarePatternUnknown(env, pattern);
+    return;
+  }
+
+  if (pv->positions == NULL)
+    pv->positions = (int *)astAllocRaw((size_t)pv->itemCount * sizeof(int));
+
+  bool *listed = (bool *)calloc((size_t)values->count, sizeof(bool));
+
+  for (int i = 0; i < pv->itemCount; i++) {
+    int position = pv->isNamed ? -1 : i;
+
+    for (int j = 0; j < values->count && pv->isNamed && position < 0; j++) {
+      if (internedNameEqualsToken(values->names[j], pv->itemNames[i]))
+        position = j;
+    }
+
+    pv->positions[i] = position;
+
+    if (position < 0) {
+      StrBuf names;
+      sb_init(&names);
+      typchkAppendValueNames(&names, values);
+      typchkErrorAtTokenFmt(&pv->itemNames[i],
+                            "Variant '%.*s' has no value '%.*s'. Its values "
+                            "are %s.",
+                            name->length, name->start, pv->itemNames[i].length,
+                            pv->itemNames[i].start, names.data);
+      sb_free(&names);
+      typchkDeclarePatternUnknown(env, pv->items[i]);
+      continue;
+    }
+
+    listed[position] = true;
+    typchkCheckPattern(env, pv->items[i], values->types[position]);
+  }
+
+  StrBuf missingNames;
+  sb_init(&missingNames);
+  int missingCount = 0;
+
+  for (int i = 0; pv->isNamed && i < values->count; i++) {
+    if (listed[i])
+      continue;
+
+    Token valueName = internedNameToToken(values->names[i]);
+
+    if (missingCount > 0)
+      sb_append(&missingNames, " and ");
+
+    sb_appendf(&missingNames, "'%.*s'", valueName.length, valueName.start);
+    missingCount++;
+  }
+
+  if (missingCount > 0)
+    typchkErrorAtNodeFmt(
+        pattern, "The pattern for %s::%.*s doesn't list the value%s %s.",
+        typeToStringUnbound(enumType), name->length, name->start,
+        missingCount == 1 ? "" : "s", missingNames.data);
+
+  sb_free(&missingNames);
+  free(listed);
+}
+
 // Checks a variant pattern. The variant has to be one of the enum that the
-// matched part has.
+// matched part has, and the pattern has to list the values of the variant.
 static void typchkCheckVariantPattern(TypeEnv *env, AstNode *pattern,
                                       Type *type) {
-  Type *enumType = typchkInferVariant(env, pattern->as.patternVariant.variant);
+  PatternVariantNode *pv = &pattern->as.patternVariant;
+  Type *enumType = typchkInferVariant(env, pv->variant);
+
+  if (enumType == NULL) {
+    typchkDeclarePatternUnknown(env, pattern);
+    return;
+  }
 
   // A value that never finishes can be matched against any variant
-  if (enumType == NULL || type == NULL || type->kind == TYPE_NEVER ||
-      typesEqual(enumType, type))
+  if (type != NULL && type->kind != TYPE_NEVER && !typesEqual(enumType, type)) {
+    typchkErrorAtNodeFmt(
+        pattern,
+        "This pattern is %s, but the value it is matched against is %s.",
+        typchkWithArticle(typeToStringUnbound(enumType)),
+        typchkWithArticle(typeToStringUnbound(type)));
+    typchkDeclarePatternUnknown(env, pattern);
     return;
+  }
 
-  typchkErrorAtNodeFmt(
-      pattern, "This pattern is %s, but the value it is matched against is %s.",
-      typchkWithArticle(typeToStringUnbound(enumType)),
-      typchkWithArticle(typeToStringUnbound(type)));
+  Token *name = &pv->variant->as.variant.name;
+  const VariantValues *values = typeEnumVariantValues(enumType, *name);
+
+  if (values == NULL) {
+    if (pv->itemCount > 0) {
+      typchkErrorAtTokenFmt(name,
+                            "Variant '%.*s' holds no values, so its pattern "
+                            "has no brackets.",
+                            name->length, name->start);
+      typchkDeclarePatternUnknown(env, pattern);
+    }
+
+    return;
+  }
+
+  typchkCheckVariantPatternValues(env, pattern, enumType, values);
 }
 
 // The pattern for an arm that takes one literal value. Returns false when the
@@ -5245,6 +5880,52 @@ static bool typchkArrayIsProduct(const Type *type) {
 
 // The shape of a value of this type for the check, or NULL when it can't be
 // described
+static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch);
+
+// The shape of an enum whose variants hold values. A variant that holds its
+// own enum refers back to the shape being built.
+static const MatchShape *typchkMatchEnumShape(Type *type,
+                                              MatchScratch *scratch) {
+  int count = type->as.struct_.variantCount;
+  MatchShape *shape =
+      (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
+  int *counts = (int *)typchkScratchAlloc(scratch, (size_t)count, sizeof(int));
+  const MatchShape *const **variantFields =
+      (const MatchShape *const **)typchkScratchAlloc(
+          scratch, (size_t)count, sizeof(const MatchShape *const *));
+  bool supported = true;
+
+  scratch->building[scratch->buildingCount] = type;
+  scratch->buildingShapes[scratch->buildingCount++] = shape;
+
+  for (int i = 0; i < count && supported; i++) {
+    VariantValues *values = &type->as.struct_.variantValues[i];
+    const MatchShape **parts = (const MatchShape **)typchkScratchAlloc(
+        scratch, (size_t)values->count, sizeof(const MatchShape *));
+
+    counts[i] = values->count;
+    variantFields[i] = parts;
+
+    for (int j = 0; j < values->count && supported; j++) {
+      parts[j] = values->types[j] == NULL
+                     ? NULL
+                     : typchkMatchShape(values->types[j], scratch);
+      supported = parts[j] != NULL;
+    }
+  }
+
+  scratch->buildingCount--;
+
+  if (!supported)
+    return NULL;
+
+  shape->kind = MATCH_SHAPE_VARIANTS;
+  shape->variantCount = count;
+  shape->variantFieldCounts = counts;
+  shape->variantFields = variantFields;
+  return shape;
+}
+
 static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   static const MatchShape boolShape = {.kind = MATCH_SHAPE_BOOL};
   static const MatchShape openShape = {.kind = MATCH_SHAPE_OPEN};
@@ -5252,7 +5933,8 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   if (type->kind == TYPE_BOOL)
     return &boolShape;
 
-  if (type->kind == TYPE_STRUCT && !typeIsEnum(type)) {
+  if (type->kind == TYPE_STRUCT &&
+      (!typeIsEnum(type) || typeEnumHasValues(type))) {
     for (int i = 0; i < scratch->buildingCount; i++) {
       if (typesEqual(scratch->building[i], type))
         return scratch->buildingShapes[i];
@@ -5261,6 +5943,9 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
     if (scratch->buildingCount == TYPCHK_MATCH_BUILDING_MAX)
       return NULL;
   }
+
+  if (typeEnumHasValues(type))
+    return typchkMatchEnumShape(type, scratch);
 
   if (typeIsEnum(type)) {
     MatchShape *variants =
@@ -5354,17 +6039,59 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
   case NODE_PATTERN_LITERAL:
     return typchkMatchLiteralPattern(pattern, type, out);
   case NODE_PATTERN_VARIANT: {
-    Token name = pattern->as.patternVariant.variant->as.variant.name;
+    PatternVariantNode *pv = &pattern->as.patternVariant;
+    Token name = pv->variant->as.variant.name;
 
     if (!typeIsEnum(type))
       return false;
 
     for (int i = 0; i < type->as.struct_.variantCount; i++) {
-      if (internedNameEqualsToken(type->as.struct_.variants[i], name)) {
-        out->kind = MATCH_PATTERN_VARIANT;
-        out->variant = i;
-        return true;
+      if (!internedNameEqualsToken(type->as.struct_.variants[i], name))
+        continue;
+
+      out->kind = MATCH_PATTERN_VARIANT;
+      out->variant = i;
+
+      if (!typeEnumHasValues(type))
+        return pv->itemCount == 0;
+
+      const VariantValues *values = &type->as.struct_.variantValues[i];
+
+      if (values->count != pv->itemCount || pv->positions == NULL) {
+        // A variant that holds no values has no brackets
+        return values->count == 0 && pv->itemCount == 0;
       }
+
+      MatchPattern *parts = (MatchPattern *)typchkScratchAlloc(
+          scratch, (size_t)values->count, sizeof(MatchPattern));
+      const MatchPattern **pointers = (const MatchPattern **)typchkScratchAlloc(
+          scratch, (size_t)values->count, sizeof(const MatchPattern *));
+      bool *built = (bool *)typchkScratchAlloc(scratch, (size_t)values->count,
+                                               sizeof(bool));
+
+      for (int j = 0; j < values->count; j++)
+        pointers[j] = &parts[j];
+
+      for (int j = 0; j < pv->itemCount; j++) {
+        int position = pv->positions[j];
+
+        if (position < 0 || position >= values->count ||
+            values->types[position] == NULL ||
+            !typchkBuildMatchPattern(pv->items[j], values->types[position],
+                                     scratch, &parts[position]))
+          return false;
+
+        built[position] = true;
+      }
+
+      for (int j = 0; j < values->count; j++) {
+        if (!built[j])
+          return false;
+      }
+
+      out->fieldCount = values->count;
+      out->fields = pointers;
+      return true;
     }
 
     return false;
@@ -5536,6 +6263,26 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
 
     sb_appendf(sb, "%s::%.*s", typeToStringUnbound(type), variant.length,
                internedNameChars(variant));
+
+    if (witness->fieldCount > 0) {
+      VariantValues *values = &type->as.struct_.variantValues[witness->variant];
+
+      sb_append(sb, values->names != NULL ? " { " : "(");
+
+      for (int i = 0; i < witness->fieldCount; i++) {
+        if (i > 0)
+          sb_append(sb, ", ");
+
+        if (values->names != NULL) {
+          Token valueName = internedNameToToken(values->names[i]);
+          sb_appendf(sb, "%.*s: ", valueName.length, valueName.start);
+        }
+
+        typchkWriteWitness(sb, values->types[i], witness->fields[i]);
+      }
+
+      sb_append(sb, values->names != NULL ? " }" : ")");
+    }
   } else if (type->kind == TYPE_TUPLE) {
     sb_append(sb, "(");
 
@@ -6210,6 +6957,10 @@ static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
     for (int i = 0; i < pattern->as.patternArray.count; i++)
       typchkDeclarePatternUnknown(env, pattern->as.patternArray.items[i]);
     break;
+  case NODE_PATTERN_VARIANT:
+    for (int i = 0; i < pattern->as.patternVariant.itemCount; i++)
+      typchkDeclarePatternUnknown(env, pattern->as.patternVariant.items[i]);
+    break;
   default:
     break;
   }
@@ -6809,6 +7560,101 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
   } else {
     typeStructMarkUnresolvedMembers(structType);
   }
+}
+
+// Resolves the types of the values each variant holds
+static const TupleComparison *
+typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple);
+
+// Decides whether the enum gets a generated `equals`, and records how it
+// compares each value. After every impl is registered, since a value can have
+// an `impl Eq`.
+static void typchkPlanEnumEquals(TypeEnv *env, EnumNode *enum_) {
+  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+
+  if (!typeIsEnum(type) || type->as.struct_.variantCount != enum_->variantCount)
+    return;
+
+  if (!typeEnumHasValues(type)) {
+    enum_->generateEquals = true;
+    return;
+  }
+
+  InternedName eq = internTokenName(tokenFromCString("Eq"));
+
+  if (!typchkEnumHasDefaultEq(type) || typeStructImplementsTrait(type, eq))
+    return;
+
+  enum_->generateEquals = true;
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    EnumVariantNode *variant = &enum_->variants[i];
+    const VariantValues *values = &type->as.struct_.variantValues[i];
+
+    if (values->count == 0)
+      continue;
+
+    variant->valueEquals = (TupleItemComparison *)astAllocRaw(
+        (size_t)values->count * sizeof(TupleItemComparison));
+
+    for (int j = 0; j < values->count; j++) {
+      Type *valueType = values->types[j];
+      TupleItemComparison *item = &variant->valueEquals[j];
+      item->tuple = NULL;
+      item->traitDispatch = NULL;
+
+      if (valueType->kind == TYPE_TUPLE)
+        item->tuple = typchkTupleComparison(env, &enum_->name, type, valueType);
+      else if (typchkIsTraitOperand(valueType) &&
+               !typchkEnumComparesByIdentity(valueType))
+        item->traitDispatch =
+            operatorTraitFor(TOKEN_EQUAL_EQUAL, /*isUnary=*/false);
+    }
+  }
+}
+
+static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
+  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+
+  // A repeated variant or a taken name was already reported
+  if (!typeIsEnum(type) || type->as.struct_.variantCount != enum_->variantCount)
+    return;
+
+  bool hasValues = false;
+  for (int i = 0; i < enum_->variantCount; i++)
+    hasValues = hasValues || enum_->variants[i].valueCount > 0;
+
+  if (!hasValues)
+    return;
+
+  VariantValues *values = (VariantValues *)typesAllocRaw(
+      (size_t)enum_->variantCount * sizeof(VariantValues));
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    EnumVariantNode *variant = &enum_->variants[i];
+    values[i].count = variant->valueCount;
+    values[i].names = NULL;
+    values[i].types = NULL;
+
+    if (variant->valueCount == 0)
+      continue;
+
+    values[i].types =
+        (Type **)typesAllocRaw((size_t)variant->valueCount * sizeof(Type *));
+
+    if (variant->isNamed)
+      values[i].names = (InternedName *)typesAllocRaw(
+          (size_t)variant->valueCount * sizeof(InternedName));
+
+    for (int j = 0; j < variant->valueCount; j++) {
+      values[i].types[j] = typchkResolveType(env, variant->valueTypes[j]);
+
+      if (variant->isNamed)
+        values[i].names[j] = internTokenName(variant->valueNames[j]);
+    }
+  }
+
+  typeEnumSetVariantValues(type, values);
 }
 
 static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
@@ -8015,8 +8861,39 @@ static bool typchkEnumNumbers(TypeEnv *env, EnumNode *enum_,
   return true;
 }
 
+// Reports an enum that writes numbers and has variants with values, as a cast
+// to a number has no meaning for the variants with values. Returns true if it
+// reported.
+static bool typchkEnumNumbersWithValues(EnumNode *enum_) {
+  bool hasValues = false;
+  Token *firstNumber = NULL;
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    hasValues = hasValues || enum_->variants[i].valueCount > 0;
+
+    if (firstNumber == NULL && enum_->variants[i].value != NULL)
+      firstNumber = &enum_->variants[i].name;
+  }
+
+  if (!hasValues)
+    return false;
+
+  if (firstNumber == NULL && enum_->numberType != NULL)
+    firstNumber = &enum_->name;
+
+  if (firstNumber == NULL)
+    return false;
+
+  typchkErrorAtToken(firstNumber,
+                     "Enums with values can't have explicit numbers.");
+  return true;
+}
+
 // An enum has numbers if it writes a number type or any variant's value
 static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
+  if (typchkEnumNumbersWithValues(enum_))
+    return;
+
   bool hasNumbers = enum_->numberType != NULL;
 
   for (int i = 0; i < enum_->variantCount; i++)
@@ -8043,6 +8920,7 @@ static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
 static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
   // Diagnostics are per-unit/program
   typchkResetError();
+  typchkEqKeepAnswers = false;
 
   bool ownsEnv = sessionEnv == NULL;
   TypeEnv *env = ownsEnv ? typchkTypeEnvCreate() : sessionEnv;
@@ -8216,6 +9094,8 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
   for (int i = 0; i < count; i++) {
     if (program[i]->kind == NODE_STRUCT) {
       typchkResolveStructFields(env, program[i]);
+    } else if (program[i]->kind == NODE_ENUM) {
+      typchkResolveEnumValues(env, &program[i]->as.enum_);
     }
   }
 
@@ -8223,6 +9103,13 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
     if (program[i]->kind == NODE_IMPL) {
       typchkRegisterImplMethods(env, program[i]);
     }
+  }
+
+  typchkEqKeepAnswers = true;
+
+  for (int i = 0; i < count; i++) {
+    if (program[i]->kind == NODE_ENUM)
+      typchkPlanEnumEquals(env, &program[i]->as.enum_);
   }
 
   // Supertrait satisfaction

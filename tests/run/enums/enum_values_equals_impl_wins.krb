@@ -1,0 +1,23 @@
+// A written `impl Eq` replaces the equality an enum with values gets on its own
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+enum Token {
+    Number(i64),
+    Word(string),
+}
+
+impl Eq for Shape {
+    fun equals(self, other: Self): bool {
+        // Every shape counts as the same shape
+        true
+    }
+}
+
+fun main(): unit {
+    @println(Shape::Circle(1.0) == Shape::Circle(2.0));
+    @println(Shape::Circle(1.0) == Shape::Rect { width: 1.0, height: 1.0 });
+    @println(Token::Number(1) == Token::Number(2));
+}

@@ -1,0 +1,2 @@
+[line 9] Error: This match doesn't cover Shape::Rect { width: _, height: _ }. Add an arm for it or a '_' arm.
+[line 16] Error: This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.

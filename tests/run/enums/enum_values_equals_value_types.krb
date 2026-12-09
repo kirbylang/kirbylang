@@ -1,0 +1,46 @@
+// The values of a variant are compared the way `==` compares their types
+enum Level { Low, High }
+
+struct Id {
+    pub var number: i64;
+}
+
+impl Eq for Id {
+    // Only the last digit counts
+    pub fun equals(self, other: Self): bool = self.number % 10 == other.number % 10;
+}
+
+enum Item {
+    Flag(bool),
+    Count(i64),
+    Small(u8),
+    Pair((i64, string)),
+    Nested((i64, (bool, string))),
+    Graded(Level),
+    Named(Id),
+    Nothing(unit),
+}
+
+fun main(): unit {
+    @println(Item::Flag(true) == Item::Flag(true));
+    @println(Item::Flag(true) == Item::Flag(false));
+    @println(Item::Count(7) == Item::Count(7));
+    @println(Item::Count(7) == Item::Count(8));
+    @println(Item::Small(200) == Item::Small(200));
+    @println(Item::Small(200) == Item::Small(100));
+
+    @println(Item::Pair((1, "a")) == Item::Pair((1, "a")));
+    @println(Item::Pair((1, "a")) == Item::Pair((1, "b")));
+    @println(Item::Pair((1, "a")) == Item::Pair((2, "a")));
+
+    @println(Item::Nested((1, (true, "x"))) == Item::Nested((1, (true, "x"))));
+    @println(Item::Nested((1, (true, "x"))) == Item::Nested((1, (false, "x"))));
+
+    @println(Item::Graded(Level::High) == Item::Graded(Level::High));
+    @println(Item::Graded(Level::High) == Item::Graded(Level::Low));
+
+    @println(Item::Named(Id { number: 13 }) == Item::Named(Id { number: 23 }));
+    @println(Item::Named(Id { number: 13 }) == Item::Named(Id { number: 14 }));
+
+    @println(Item::Nothing(()) == Item::Nothing(()));
+}

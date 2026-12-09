@@ -1,0 +1,4 @@
+// A variant with parentheses must hold at least one value
+enum Shape { Circle(), Empty }
+
+fun main(): unit { }

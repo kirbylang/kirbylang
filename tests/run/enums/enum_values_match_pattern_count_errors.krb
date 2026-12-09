@@ -1,0 +1,11 @@
+// A pattern needs one part for each value
+enum Shape { Color(i32, i32, i32), Circle(f64) }
+
+fun main(): unit {
+    let shape = Shape::Circle(1.0);
+
+    match (shape) {
+        Shape::Color(red, green) => { },
+        Shape::Circle(radius, extra) => { },
+    };
+}

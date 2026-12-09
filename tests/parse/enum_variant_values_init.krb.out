@@ -1,0 +1,3 @@
+(let circle (call Shape::Circle 2))
+(let rect (struct-init Shape::Rect (field width 3) (field height 4)))
+(let side (struct-init Shape::Rect (field width width) (field height 1)))

@@ -1,0 +1,6 @@
+// A value can be named only once
+enum Shape { Rect { width: f64, height: f64 } }
+
+fun main(): unit {
+    Shape::Rect { width: 1.0, width: 2.0, height: 3.0 };
+}

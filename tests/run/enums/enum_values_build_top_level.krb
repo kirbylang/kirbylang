@@ -1,0 +1,15 @@
+// A top level `let` can build variants with values, before or after the enum is declared
+let before = Shape::Circle(1.5);
+let before_swapped = Shape::Rect { height: 2.0, width: 1.0 };
+
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+let after = Shape::Circle(2.5);
+let after_swapped = Shape::Rect { height: 4.0, width: 3.0 };
+
+fun main(): unit {
+    @println("built");
+}

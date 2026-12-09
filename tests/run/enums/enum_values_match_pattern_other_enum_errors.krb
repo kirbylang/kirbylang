@@ -1,0 +1,12 @@
+// A pattern for another enum's variant doesn't fit
+enum Shape { Circle(f64) }
+enum Solid { Sphere(f64) }
+
+fun main(): unit {
+    let shape = Shape::Circle(1.0);
+
+    match (shape) {
+        Solid::Sphere(radius) => { },
+        _ => { },
+    };
+}

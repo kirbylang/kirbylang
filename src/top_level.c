@@ -58,6 +58,15 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
         return false;
     }
     return true;
+  case NODE_CALL:
+    // Building a variant with values runs no code of the program's own
+    if (node->as.call.callee->kind != NODE_VARIANT)
+      return false;
+    for (int i = 0; i < node->as.call.argCount; i++) {
+      if (!isComptime(node->as.call.args[i], names))
+        return false;
+    }
+    return true;
   case NODE_STRUCT_INIT:
     for (int i = 0; i < node->as.structInit.fieldCount; i++) {
       if (!isComptime(node->as.structInit.fields[i].value, names))

@@ -18,59 +18,59 @@
 0000   14 OP_GET_LOCAL        1
 0002   15 OP_GET_LOCAL        2
 0004    | OP_GET_GLOBAL       0 'Size'
-0006    | OP_GET_VARIANT      1 'Small'
-0008    | OP_EQUAL
-0009    | OP_JUMP_IF_FALSE    9 -> 18
-0012    | OP_POP
-0013    | OP_CONSTANT         2 'small'
-0015    | OP_JUMP            15 -> 37
-0018    | OP_POP
-0019   16 OP_GET_LOCAL        2
-0021    | OP_GET_GLOBAL       0 'Size'
-0023    | OP_GET_VARIANT      3 'Large'
-0025    | OP_EQUAL
-0026    | OP_JUMP_IF_FALSE   26 -> 35
-0029    | OP_POP
-0030    | OP_CONSTANT         4 'large'
-0032    | OP_JUMP            32 -> 37
-0035    | OP_POP
-0036   14 OP_NO_MATCH
-0037    | OP_CLOSE_BLOCK_EXPR    1
-0039    | OP_RETURN
+0006    | OP_GET_VARIANT      0 'Small'
+0010    | OP_EQUAL
+0011    | OP_JUMP_IF_FALSE   11 -> 20
+0014    | OP_POP
+0015    | OP_CONSTANT         2 'small'
+0017    | OP_JUMP            17 -> 41
+0020    | OP_POP
+0021   16 OP_GET_LOCAL        2
+0023    | OP_GET_GLOBAL       0 'Size'
+0025    | OP_GET_VARIANT      1 'Large'
+0029    | OP_EQUAL
+0030    | OP_JUMP_IF_FALSE   30 -> 39
+0033    | OP_POP
+0034    | OP_CONSTANT         4 'large'
+0036    | OP_JUMP            36 -> 41
+0039    | OP_POP
+0040   14 OP_NO_MATCH
+0041    | OP_CLOSE_BLOCK_EXPR    1
+0043    | OP_RETURN
 == main ==
 0000   21 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'Size'
-0004    | OP_GET_VARIANT      2 'Small'
-0006    | OP_GET_GLOBAL       1 'Size'
-0008    | OP_GET_VARIANT      3 'Large'
-0010    | OP_INVOKE        (1 args)    4 'Eq.equals'
-0013    | OP_CALL             1
-0015    | OP_POP
-0016   22 OP_GET_GLOBAL       0 '@println'
-0018    | OP_GET_GLOBAL       5 'label'
-0020    | OP_GET_GLOBAL       1 'Size'
-0022    | OP_GET_VARIANT      2 'Small'
-0024    | OP_CALL             1
-0026    | OP_CALL             1
-0028    | OP_POP
-0029   23 OP_GET_GLOBAL       0 '@println'
-0031    | OP_GET_GLOBAL       5 'label'
-0033    | OP_GET_GLOBAL       1 'Size'
-0035    | OP_GET_VARIANT      3 'Large'
-0037    | OP_CALL             1
-0039    | OP_CALL             1
-0041    | OP_POP
-0042   24 OP_NIL
-0043    | OP_RETURN
+0004    | OP_GET_VARIANT      0 'Small'
+0008    | OP_GET_GLOBAL       1 'Size'
+0010    | OP_GET_VARIANT      1 'Large'
+0014    | OP_INVOKE        (1 args)    4 'Eq.equals'
+0017    | OP_CALL             1
+0019    | OP_POP
+0020   22 OP_GET_GLOBAL       0 '@println'
+0022    | OP_GET_GLOBAL       5 'label'
+0024    | OP_GET_GLOBAL       1 'Size'
+0026    | OP_GET_VARIANT      0 'Small'
+0030    | OP_CALL             1
+0032    | OP_CALL             1
+0034    | OP_POP
+0035   23 OP_GET_GLOBAL       0 '@println'
+0037    | OP_GET_GLOBAL       5 'label'
+0039    | OP_GET_GLOBAL       1 'Size'
+0041    | OP_GET_VARIANT      1 'Large'
+0045    | OP_CALL             1
+0047    | OP_CALL             1
+0049    | OP_POP
+0050   24 OP_NIL
+0051    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Size'
-0002    3 OP_VARIANT          1 'Small'
-0004    4 OP_VARIANT          2 'Large'
-0006    5 OP_CLOSURE          3 <fn equals>
-0008    | OP_METHOD           4 'Eq.equals'
-0010    | OP_POP
-0011    | OP_NIL
-0012    | OP_RETURN
+0002    3 OP_VARIANT          1 'Small' (0 values)
+0005    4 OP_VARIANT          2 'Large' (0 values)
+0008    5 OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
 == equals ==
 0000    5 OP_GET_LOCAL        0
 0002    | OP_GET_LOCAL        1

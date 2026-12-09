@@ -56,9 +56,12 @@ typedef enum {
   OP_LESS_EQUAL,       // 45
   OP_GREATER_EQUAL,    // 46
   OP_BIND_METHOD, // 47; a value and a built-in type's method become one value
-  OP_VARIANT,     // 48; adds a variant to the enum on the stack
-  OP_GET_VARIANT, // 49; an enum becomes one of its variants
-  OP_VARIANT_NUMBER, // 50; pops a number and gives it to a variant
+  OP_VARIANT,     // 48; operands: name constant, value count; adds the next
+                  // variant to the enum on the stack
+  OP_GET_VARIANT, // 49; operand: u16 index; an enum becomes its variant
+                  // with no values at that index
+  OP_VARIANT_NUMBER, // 50; operand: u16 index; pops a number and gives it to
+                     // the variant at that index
   // Sentinel
   OP_TUPLE,             // 51; operand: item count
   OP_GET_TUPLE_ITEM,    // 52; operand: position
@@ -73,6 +76,12 @@ typedef enum {
                   // exactly that many items
   OP_TEST_MIN_LENGTH, // 58; operand: length; like OP_TEST_LENGTH, but at least
                       // that many items is enough
+  OP_NEW_VARIANT,     // 59; operands: u16 index, value count; an enum and the
+                  // values of its variant at that index become a new variant
+  OP_TEST_VARIANT, // 60; operand: u16 index; a variant becomes whether it is
+                   // the one at that index
+  OP_GET_VARIANT_VALUE, // 61; operand: position; a variant becomes the value
+                        // it holds there
   OP_COUNT,
 } OpCode;
 

@@ -1,0 +1,4 @@
+// A variant can't use the same value name twice
+enum Shape { Rect { width: f64, width: f64 } }
+
+fun main(): unit { }

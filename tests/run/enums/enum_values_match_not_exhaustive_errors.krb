@@ -1,0 +1,23 @@
+// A match that leaves out a variant with values says which one
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Empty,
+}
+
+fun missing_variant(shape: Shape): f64 {
+    return match (shape) {
+        Shape::Circle(radius) => radius,
+        Shape::Empty => 0.0,
+    };
+}
+
+fun missing_value(shape: Shape): f64 {
+    return match (shape) {
+        Shape::Circle(0.0) => 0.0,
+        Shape::Rect { width, height } => width * height,
+        Shape::Empty => 0.0,
+    };
+}
+
+fun main(): unit { }

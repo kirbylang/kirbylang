@@ -524,6 +524,13 @@ A variant of an enum can be written the same way, such as `Colors::Red` or
 be the whole pattern of an arm or a part of another pattern in an arm, and
 `PatternDeclNode.pattern` never holds one.
 
+A variant that holds values lists a pattern for each one: `Shape::Circle(radius)`
+for positional values and `Shape::Rect { width, height: h }` for named ones. A
+named value written alone, such as `width`, is a name pattern. `krb parse`
+prints them as `(pattern-variant Shape::Circle radius)` and
+`(pattern-variant Shape::Rect (value width width) (value height h))`. The
+brackets need at least one pattern, and a trailing comma is allowed.
+
 ```c
 /**
  * A literal pattern, such as `0`, `-1`, `"a"` or `true`.
@@ -536,13 +543,30 @@ typedef struct {
 } PatternLiteralNode;
 
 /**
- * A pattern that fits one variant of an enum, such as `Colors::Red`.
+ * A pattern that fits one variant of an enum, such as `Colors::Red`,
+ * `Shape::Circle(radius)` or `Shape::Rect { width, height: 0.0 }`.
  */
 typedef struct {
   /**
    * A NODE_VARIANT node.
    */
   AstNode *variant;
+  /**
+   * The patterns for the variant's values. There are none when no brackets are
+   * written, and at least one when they are.
+   */
+  int itemCount;
+  AstNode **items;
+  /**
+   * The value each item is for, in the order written, when `isNamed`.
+   */
+  Token *itemNames;
+  bool isNamed;
+  /**
+   * Which declared value each item takes, counting from 0. Set when the
+   * pattern is checked.
+   */
+  int *positions;
 } PatternVariantNode;
 ```
 
@@ -728,12 +752,18 @@ typedef struct {
 typedef struct {
   Token name;
   AstNode *value;
+  // For a variant's values: the position of the value in the variant's
+  // declaration, set by the type checker
+  int position;
 } StructInitFieldNode;
 ```
 
 ```c
 typedef struct {
   Token name;
+  // The `Shape::Rect` of `Shape::Rect { width: 1.0 }`. NULL for a struct, whose
+  // `name` is the struct's name. For a variant, `name` is the enum's name.
+  AstNode *variant;
   StructInitFieldNode *fields;
   int fieldCount;
   int endLine;
@@ -743,6 +773,11 @@ typedef struct {
 ```
 
 ### Enums
+
+`krb parse` prints an enum with its number type and its variants, such as
+`(enum A : u8 (variant Red = 1) (variant Green))`. A variant that holds values
+prints them after its name: `(variant Circle (values f64))` for positional
+values, and `(variant Rect (named width f64 height f64))` for named ones.
 
 ```c
 typedef struct {
@@ -758,6 +793,19 @@ typedef struct {
   bool hasNumber;
   NumberKind numberKind;
   NumberPayload number;
+  // How many values the variant holds. 0 for a variant with no values.
+  int valueCount;
+  // True for `Name { a: T }`, false for `Name(T)`.
+  bool isNamed;
+  // arena-allocated. NULL when `isNamed` is false or there are no values.
+  Token *valueNames;
+  // arena-allocated type nodes, one per value
+  AstNode **valueTypes;
+  /**
+   * How the generated `equals` compares each value, one for each. Set by the
+   * type checker when `EnumNode.generateEquals` and the variant holds values.
+   */
+  TupleItemComparison *valueEquals;
 } EnumVariantNode;
 ```
 
@@ -772,6 +820,11 @@ typedef struct {
   EnumVariantNode *variants;
   int variantCount;
   int endLine;
+  /**
+   * Set by the type checker when the enum gets an `equals` without an `impl
+   * Eq`
+   */
+  bool generateEquals;
 } EnumNode;
 ```
 
@@ -785,6 +838,8 @@ typedef struct {
    * `Self` or a type alias.
    */
   Token enumName;
+  // Its position in the enum's declaration, set by the type checker
+  int index;
 } VariantNode;
 ```
 

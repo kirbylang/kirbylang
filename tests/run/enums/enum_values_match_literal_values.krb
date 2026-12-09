@@ -1,0 +1,26 @@
+// A value can be matched against a literal, and the arms are tried in order
+enum Command {
+    Move(i32, i32),
+    Say(string),
+    Quit,
+}
+
+fun run(command: Command): string {
+    return match (command) {
+        Command::Move(0, 0) => "stay",
+        Command::Move(0, y) => $"vertical {y}",
+        Command::Move(x, _) => $"sideways {x}",
+        Command::Say("hello") => "greeting",
+        Command::Say(text) => text,
+        Command::Quit => "quit",
+    };
+}
+
+fun main(): unit {
+    @println(run(Command::Move(0, 0)));
+    @println(run(Command::Move(0, 4)));
+    @println(run(Command::Move(3, 4)));
+    @println(run(Command::Say("hello")));
+    @println(run(Command::Say("bye")));
+    @println(run(Command::Quit));
+}

@@ -1,0 +1,20 @@
+// A list of enums prints each variant with its Display, so no values are lost
+enum Shape {
+    Empty,
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+impl Display for Shape {
+    fun to_string(self): string {
+        return match (self) {
+            Shape::Empty => "empty",
+            Shape::Circle(radius) => $"circle of radius {radius}",
+            Shape::Rect { width, height } => $"{width} by {height} rectangle",
+        };
+    }
+}
+
+fun main(): unit {
+    @println([Shape::Empty, Shape::Circle(2.5), Shape::Rect { width: 3.0, height: 4.0 }]);
+}

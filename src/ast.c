@@ -455,7 +455,10 @@ static void printNode(StrBuf *sb, AstNode *node) {
 
   case NODE_STRUCT_INIT:
     sb_append(sb, "(struct-init ");
-    sb_append_token(sb, node->as.structInit.name);
+    if (node->as.structInit.variant != NULL)
+      printNode(sb, node->as.structInit.variant);
+    else
+      sb_append_token(sb, node->as.structInit.name);
 
     for (int i = 0; i < node->as.structInit.fieldCount; i++) {
       StructInitFieldNode *field = &node->as.structInit.fields[i];
@@ -650,6 +653,21 @@ static void printNode(StrBuf *sb, AstNode *node) {
         printNode(sb, variant->value);
       }
 
+      if (variant->valueCount > 0) {
+        sb_append(sb, variant->isNamed ? " (named" : " (values");
+
+        for (int j = 0; j < variant->valueCount; j++) {
+          sb_append(sb, " ");
+          if (variant->isNamed) {
+            sb_append_token(sb, variant->valueNames[j]);
+            sb_append(sb, " ");
+          }
+          printNode(sb, variant->valueTypes[j]);
+        }
+
+        sb_append(sb, ")");
+      }
+
       sb_append(sb, ")");
     }
 
@@ -727,6 +745,21 @@ static void printNode(StrBuf *sb, AstNode *node) {
   case NODE_PATTERN_VARIANT:
     sb_append(sb, "(pattern-variant ");
     printNode(sb, node->as.patternVariant.variant);
+
+    for (int i = 0; i < node->as.patternVariant.itemCount; i++) {
+      sb_append(sb, " ");
+
+      if (node->as.patternVariant.isNamed) {
+        sb_append(sb, "(value ");
+        sb_append_token(sb, node->as.patternVariant.itemNames[i]);
+        sb_append(sb, " ");
+        printNode(sb, node->as.patternVariant.items[i]);
+        sb_append(sb, ")");
+      } else {
+        printNode(sb, node->as.patternVariant.items[i]);
+      }
+    }
+
     sb_append(sb, ")");
     break;
 
@@ -852,6 +885,11 @@ void astPatternForEachName(const AstNode *pattern,
   case NODE_PATTERN_ARRAY:
     for (int i = 0; i < pattern->as.patternArray.count; i++)
       astPatternForEachName(pattern->as.patternArray.items[i], visit, context);
+    break;
+  case NODE_PATTERN_VARIANT:
+    for (int i = 0; i < pattern->as.patternVariant.itemCount; i++)
+      astPatternForEachName(pattern->as.patternVariant.items[i], visit,
+                            context);
     break;
   default:
     break;

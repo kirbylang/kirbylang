@@ -1,0 +1,33 @@
+// An enum that holds itself is equal when every link is equal
+enum Chain {
+    Link(i64, Chain),
+    End,
+}
+
+enum Tree {
+    Node { left: Tree, value: i64, right: Tree },
+    Leaf,
+}
+
+fun chain(a: i64, b: i64, c: i64): Chain {
+    return Chain::Link(a, Chain::Link(b, Chain::Link(c, Chain::End)));
+}
+
+fun main(): unit {
+    @println(chain(1, 2, 3) == chain(1, 2, 3));
+    @println(chain(1, 2, 3) == chain(1, 2, 4));
+    @println(chain(1, 2, 3) == chain(0, 2, 3));
+    @println(chain(1, 2, 3) == Chain::End);
+    @println(Chain::End == Chain::End);
+    @println(Chain::Link(1, Chain::End) == chain(1, 2, 3));
+
+    let small = Tree::Node { left: Tree::Leaf, value: 2, right: Tree::Leaf };
+    let big = Tree::Node { left: small, value: 5, right: Tree::Leaf };
+    let other = Tree::Node { left: Tree::Node { left: Tree::Leaf, value: 2, right: Tree::Leaf }, value: 5, right: Tree::Leaf };
+    let different = Tree::Node { left: Tree::Node { left: Tree::Leaf, value: 3, right: Tree::Leaf }, value: 5, right: Tree::Leaf };
+
+    @println(big == other);
+    @println(big == different);
+    @println(big != different);
+    @println(big == Tree::Leaf);
+}

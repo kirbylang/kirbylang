@@ -1,0 +1,11 @@
+// An enum can declare plain variants, positional values and named values
+enum Message {
+    Quit,
+    Move { x: i32, y: i32 },
+    Write(string),
+    Color(i32, i32, i32,),
+}
+
+fun main(): unit {
+    @println("declared");
+}

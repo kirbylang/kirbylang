@@ -25,48 +25,48 @@
 == main ==
 0000   15 OP_GET_GLOBAL       0 '@print'
 0002    | OP_GET_GLOBAL       1 'Color'
-0004    | OP_GET_VARIANT      2 'Red'
-0006    | OP_INVOKE        (0 args)    3 'Display.to_string'
-0009    | OP_CALL             1
-0011    | OP_POP
-0012   16 OP_GET_GLOBAL       0 '@print'
-0014    | OP_CONSTANT         4 '
+0004    | OP_GET_VARIANT      0 'Red'
+0008    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0011    | OP_CALL             1
+0013    | OP_POP
+0014   16 OP_GET_GLOBAL       0 '@print'
+0016    | OP_CONSTANT         4 '
 '
-0016    | OP_CALL             1
-0018    | OP_POP
-0019   17 OP_GET_GLOBAL       5 '@println'
-0021    | OP_GET_GLOBAL       1 'Color'
-0023    | OP_GET_VARIANT      2 'Red'
-0025    | OP_INVOKE        (0 args)    3 'Display.to_string'
-0028    | OP_CALL             1
-0030    | OP_POP
-0031   18 OP_GET_GLOBAL       6 '@eprintln'
-0033    | OP_GET_GLOBAL       1 'Color'
-0035    | OP_GET_VARIANT      2 'Red'
-0037    | OP_INVOKE        (0 args)    3 'Display.to_string'
-0040    | OP_CALL             1
-0042    | OP_POP
-0043   19 OP_GET_GLOBAL       5 '@println'
-0045    | OP_GET_GLOBAL       1 'Color'
-0047    | OP_GET_VARIANT      2 'Red'
-0049    | OP_INVOKE        (0 args)    3 'Display.to_string'
-0052    | OP_CALL             1
-0054    | OP_POP
-0055   20 OP_GET_GLOBAL       7 'show'
-0057    | OP_GET_GLOBAL       1 'Color'
-0059    | OP_GET_VARIANT      2 'Red'
-0061    | OP_CALL             1
-0063    | OP_POP
-0064   21 OP_NIL
-0065    | OP_RETURN
+0018    | OP_CALL             1
+0020    | OP_POP
+0021   17 OP_GET_GLOBAL       5 '@println'
+0023    | OP_GET_GLOBAL       1 'Color'
+0025    | OP_GET_VARIANT      0 'Red'
+0029    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0032    | OP_CALL             1
+0034    | OP_POP
+0035   18 OP_GET_GLOBAL       6 '@eprintln'
+0037    | OP_GET_GLOBAL       1 'Color'
+0039    | OP_GET_VARIANT      0 'Red'
+0043    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0046    | OP_CALL             1
+0048    | OP_POP
+0049   19 OP_GET_GLOBAL       5 '@println'
+0051    | OP_GET_GLOBAL       1 'Color'
+0053    | OP_GET_VARIANT      0 'Red'
+0057    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0060    | OP_CALL             1
+0062    | OP_POP
+0063   20 OP_GET_GLOBAL       7 'show'
+0065    | OP_GET_GLOBAL       1 'Color'
+0067    | OP_GET_VARIANT      0 'Red'
+0071    | OP_CALL             1
+0073    | OP_POP
+0074   21 OP_NIL
+0075    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Color'
-0002    | OP_VARIANT          1 'Red'
-0004    | OP_CLOSURE          2 <fn equals>
-0006    | OP_METHOD           3 'Eq.equals'
-0008    | OP_POP
-0009    | OP_NIL
-0010    | OP_RETURN
+0002    | OP_VARIANT          1 'Red' (0 values)
+0005    | OP_CLOSURE          2 <fn equals>
+0007    | OP_METHOD           3 'Eq.equals'
+0009    | OP_POP
+0010    | OP_NIL
+0011    | OP_RETURN
 == equals ==
 0000    2 OP_GET_LOCAL        0
 0002    | OP_GET_LOCAL        1

@@ -1,0 +1,22 @@
+// A variant pattern can be a part of a tuple pattern, with other arms for what it leaves out
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Empty,
+}
+
+fun describe(shape: Shape, filled: bool): string {
+    return match ((shape, filled)) {
+        (Shape::Circle(radius), true) => $"filled circle {radius}",
+        (Shape::Circle(radius), false) => $"outline circle {radius}",
+        (Shape::Rect { width, height }, _) => $"rect {width} by {height}",
+        (Shape::Empty, _) => "nothing",
+    };
+}
+
+fun main(): unit {
+    @println(describe(Shape::Circle(1.5), true));
+    @println(describe(Shape::Circle(2.5), false));
+    @println(describe(Shape::Rect { height: 4.0, width: 3.0 }, true));
+    @println(describe(Shape::Empty, false));
+}

@@ -1,0 +1,46 @@
+// An enum is compared the same way however many enums are nested inside it
+// A set of nesting dolls, where each doll can hold the next smaller one
+enum Doll0 { Solid(string), Hollow }
+enum Doll1 { Holding(Doll0), Hollow }
+enum Doll2 { Holding(Doll1), Hollow }
+enum Doll3 { Holding(Doll2), Hollow }
+enum Doll4 { Holding(Doll3), Hollow }
+enum Doll5 { Holding(Doll4), Hollow }
+enum Doll6 { Holding(Doll5), Hollow }
+enum Doll7 { Holding(Doll6), Hollow }
+enum Doll8 { Holding(Doll7), Hollow }
+enum Doll9 { Holding(Doll8), Hollow }
+enum Doll10 { Holding(Doll9), Hollow }
+enum Doll11 { Holding(Doll10), Hollow }
+enum Doll12 { Holding(Doll11), Hollow }
+enum Doll13 { Holding(Doll12), Hollow }
+enum Doll14 { Holding(Doll13), Hollow }
+enum Doll15 { Holding(Doll14), Hollow }
+enum Doll16 { Holding(Doll15), Hollow }
+enum Doll17 { Holding(Doll16), Hollow }
+enum Doll18 { Holding(Doll17), Hollow }
+enum Doll19 { Holding(Doll18), Hollow }
+enum Doll20 { Holding(Doll19), Hollow }
+enum Doll21 { Holding(Doll20), Hollow }
+enum Doll22 { Holding(Doll21), Hollow }
+enum Doll23 { Holding(Doll22), Hollow }
+enum Doll24 { Holding(Doll23), Hollow }
+enum Doll25 { Holding(Doll24), Hollow }
+enum Doll26 { Holding(Doll25), Hollow }
+enum Doll27 { Holding(Doll26), Hollow }
+enum Doll28 { Holding(Doll27), Hollow }
+enum Doll29 { Holding(Doll28), Hollow }
+enum Doll30 { Holding(Doll29), Hollow }
+enum Doll31 { Holding(Doll30), Hollow }
+enum Doll32 { Holding(Doll31), Hollow }
+enum Doll33 { Holding(Doll32), Hollow }
+enum Doll34 { Holding(Doll33), Hollow }
+enum Doll35 { Holding(Doll34), Hollow }
+enum Doll36 { Holding(Doll35), Hollow }
+enum Doll37 { Holding(Doll36), Hollow }
+enum Doll38 { Holding(Doll37), Hollow }
+enum Doll39 { Holding(Doll38), Hollow }
+
+fun is_same_set(first: Doll39, second: Doll39): bool {
+    return first == second;
+}

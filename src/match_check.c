@@ -65,6 +65,15 @@ static bool valuesEqual(const MatchValue *a, const MatchValue *b) {
   return false;
 }
 
+// Sets the parts of a variant's constructor, which are the values it holds
+static void variantParts(const MatchShape *shape, int variant, Ctor *c) {
+  if (shape->variantFieldCounts == NULL)
+    return;
+
+  c->arity = shape->variantFieldCounts[variant];
+  c->fieldShapes = shape->variantFields[variant];
+}
+
 static Ctor ctorOfPattern(const MatchPattern *pattern,
                           const MatchShape *shape) {
   Ctor c = {.kind = pattern->kind,
@@ -77,6 +86,8 @@ static Ctor ctorOfPattern(const MatchPattern *pattern,
   if (pattern->kind == MATCH_PATTERN_PRODUCT) {
     c.arity = pattern->fieldCount;
     c.fieldShapes = shape->fields;
+  } else if (pattern->kind == MATCH_PATTERN_VARIANT) {
+    variantParts(shape, pattern->variant, &c);
   } else if (pattern->kind == MATCH_PATTERN_LIST) {
     c.arity = pattern->fieldCount;
     c.item = shape->fields[0];
@@ -159,6 +170,7 @@ static Ctor signatureCtor(const MatchShape *shape, int index, int listMax) {
   } else if (shape->kind == MATCH_SHAPE_VARIANTS) {
     c.kind = MATCH_PATTERN_VARIANT;
     c.variant = index;
+    variantParts(shape, index, &c);
   } else if (shape->kind == MATCH_SHAPE_LIST) {
     c.kind = MATCH_PATTERN_LIST;
     c.arity = index;
@@ -385,6 +397,13 @@ static MatchWitness *witnessOfCtor(const Ctor *c, MatchWitness **parts) {
   } else if (c->kind == MATCH_PATTERN_VARIANT) {
     witness = newWitness(MATCH_WITNESS_VARIANT);
     witness->variant = c->variant;
+    witness->fieldCount = c->arity;
+    witness->fields =
+        (MatchWitness **)allocate((size_t)c->arity, sizeof(MatchWitness *));
+
+    for (int i = 0; i < c->arity; i++)
+      witness->fields[i] =
+          parts != NULL ? parts[i] : newWitness(MATCH_WITNESS_ANY);
   } else if (c->kind == MATCH_PATTERN_LIST) {
     witness = newWitness(MATCH_WITNESS_LIST);
     witness->fieldCount = c->arity;

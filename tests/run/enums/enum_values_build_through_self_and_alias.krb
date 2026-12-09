@@ -1,0 +1,29 @@
+// A variant with values can be built through `Self`, a type alias and a lambda
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+type Figure = Shape;
+
+impl Shape {
+    pub fun unit_circle(): Self {
+        return Self::Circle(1.0);
+    }
+
+    pub fun tall(height: f64): Self {
+        return Self::Rect { height: height, width: 1.0 };
+    }
+}
+
+fun main(): unit {
+    let circle = Shape.unit_circle();
+    let tall = Shape.tall(3.0);
+    let aliased = Figure::Circle(2.0);
+    let make = fun (side: f64): Shape {
+        return Figure::Rect { height: side, width: side };
+    };
+
+    make(1.0);
+    @println("built");
+}

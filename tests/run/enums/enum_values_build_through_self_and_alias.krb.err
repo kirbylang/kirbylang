@@ -1,0 +1,110 @@
+== <script> ==
+0000   29 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Shape'
+0006    | OP_DEFINE_GLOBAL    2 'Shape'
+0008    5 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013    9 OP_GET_GLOBAL       2 'Shape'
+0015   12 OP_CLOSURE          5 <fn unit_circle>
+0017    | OP_METHOD           4 'unit_circle'
+0019   16 OP_CLOSURE          7 <fn tall>
+0021    | OP_METHOD           6 'tall'
+0023   17 OP_POP
+0024   30 OP_NIL
+0025    | OP_RETURN
+== main ==
+0000   20 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_INVOKE        (0 args)    1 'unit_circle'
+0005   21 OP_GET_GLOBAL       0 'Shape'
+0007    | OP_CONSTANT         3 '3'
+0009    | OP_INVOKE        (1 args)    2 'tall'
+0012   22 OP_GET_GLOBAL       0 'Shape'
+0014    | OP_CONSTANT         4 '2'
+0016    | OP_NEW_VARIANT      0 'Circle' (1 values)
+0021   25 OP_CLOSURE          6 <fn lambda0x1>
+0023   27 OP_GET_LOCAL        4
+0025    | OP_CONSTANT         7 '1'
+0027    | OP_CALL             1
+0029    | OP_POP
+0030   28 OP_GET_GLOBAL       8 '@println'
+0032    | OP_CONSTANT         9 'built'
+0034    | OP_CALL             1
+0036    | OP_POP
+0037   29 OP_NIL
+0038    | OP_RETURN
+== lambda0x1 ==
+0000   24 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Shape'
+0006    | OP_GET_LOCAL        3
+0008    | OP_GET_LOCAL        2
+0010    | OP_NEW_VARIANT      1 'Rect' (2 values)
+0015    | OP_CLOSE_BLOCK_EXPR    2
+0017    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Shape'
+0002    3 OP_VARIANT          1 'Circle' (1 values)
+0005    4 OP_VARIANT          2 'Rect' (2 values)
+0008    5 OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Circle'
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Circle'
+0016    | OP_JUMP_IF_FALSE   16 -> 80
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    4 OP_GET_LOCAL        0
+0033    | OP_TEST_VARIANT     1 'Rect'
+0037    | OP_JUMP_IF_FALSE   37 -> 74
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_TEST_VARIANT     1 'Rect'
+0047    | OP_JUMP_IF_FALSE   47 -> 80
+0050    | OP_POP
+0051    | OP_GET_LOCAL        0
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_GET_LOCAL        1
+0057    | OP_GET_VARIANT_VALUE    0
+0059    | OP_EQUAL
+0060    | OP_JUMP_IF_FALSE   60 -> 80
+0063    | OP_POP
+0064    | OP_GET_LOCAL        0
+0066    | OP_GET_VARIANT_VALUE    1
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    1
+0072    | OP_EQUAL
+0073    | OP_RETURN
+0074    | OP_POP
+0075    5 OP_GET_LOCAL        0
+0077    | OP_GET_LOCAL        1
+0079    | OP_EQUAL
+0080    | OP_RETURN
+== unit_circle ==
+0000   11 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_CONSTANT         1 '1'
+0004    | OP_NEW_VARIANT      0 'Circle' (1 values)
+0009    | OP_RETURN
+== tall ==
+0000   15 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_GET_GLOBAL       1 'Shape'
+0006    | OP_GET_LOCAL        3
+0008    | OP_GET_LOCAL        2
+0010    | OP_NEW_VARIANT      1 'Rect' (2 values)
+0015    | OP_CLOSE_BLOCK_EXPR    2
+0017    | OP_RETURN

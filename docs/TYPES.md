@@ -326,8 +326,9 @@ structs' names, so an enum and a struct can't have the same name.
 `::` is only for variants, and `.` is for methods, so `Color.Red` is an error.
 `Self::Red` and an alias of the enum, `Colour::Red`, work too.
 
-`==` and `!=` compare which variant two values are. Every enum satisfies an `Eq`
-bound. An `impl Eq` replaces the comparison:
+`==` and `!=` compare which variant two values are. An enum satisfies an `Eq`
+bound when it has no values, or when every value it holds can be compared (see
+Variants With Values below). An `impl Eq` replaces the comparison:
 
 ```
 impl Eq for Color {
@@ -341,6 +342,49 @@ instance method can.
 
 Printing an enum with `@print`, `@println`, `@eprint` or `@eprintln`, or
 interpolating it, needs `impl Display`.
+
+#### Variants With Values
+
+A variant can hold values. `Circle(f64)` holds positional values and
+`Rect { width: f64, height: f64 }` holds named ones. Both take a trailing comma
+and hold at most 255 values. An enum can mix them with variants that hold none,
+but it can't also have numbers.
+
+A variant is built by calling it, `Shape::Circle(2.0)`, or by naming every value,
+`Shape::Rect { width: 3.0, height: 4.0 }`. Each value has to fit its declared
+type. Named values can be written in any order, and are worked out in the order
+written. A variant that holds values can't be written without them, so
+`let make = Shape::Circle;` is an error.
+
+The values are read with a `match`. An arm's pattern lists a pattern for each
+value, in the brackets the variant was declared with: `Shape::Circle(radius)`
+for positional values and `Shape::Rect { width, height: 0.0 }` for named ones.
+Named values can be listed in any order, but all of them have to be listed, and
+`_` takes a value without declaring a variable. A pattern for a value can be a
+name, `_`, a literal or another pattern, as in `Shape::Group { inner:
+Shape::Circle(radius) }`. A variant that holds values can't be matched without
+its brackets, and one that holds none can't have them. Values can only be read
+in a pattern: `shape.0` and `shape.width` are errors.
+
+A `match` has to cover every value of a variant, not just the variant. When a
+case is left out, the error shows it, such as
+`This match doesn't cover Shape::Circle(_).`, and an arm that earlier arms
+already cover is an error.
+
+`==` and `!=` work on an enum with values when every value it holds can be
+compared, which is a number, `bool`, `string` or `unit`, a tuple of those, or a
+struct or enum that implements `Eq`. This includes an enum that holds itself.
+Two values are equal when they are the same variant and each value is equal,
+using the value's own `impl Eq` when it has one. Such an enum satisfies an `Eq`
+bound and has an `equals` method. Whether it gets one is decided where the enum
+is declared. In a file the order of declarations doesn't matter, but in the REPL
+an `impl Eq` for a value's type has to be entered before the enum that holds it.
+
+An enum that holds a value that can't be compared, such as a struct with no
+`impl Eq` or a list, needs an `impl Eq` for `==`, which replaces the generated
+one. The error names the variant and the type that stops it:
+`Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds
+a Handle, which doesn't implement Eq.` The ordering operators need `impl Ord`.
 
 #### Variant Numbers
 

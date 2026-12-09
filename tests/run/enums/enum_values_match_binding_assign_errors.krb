@@ -1,0 +1,11 @@
+// A value taken from a variant can't be assigned to
+enum Shape { Circle(f64), Rect { width: f64 } }
+
+fun main(): unit {
+    let shape = Shape::Circle(1.0);
+
+    match (shape) {
+        Shape::Circle(radius) => { radius = 2.0; },
+        Shape::Rect { width } => { width = 2.0; },
+    };
+}

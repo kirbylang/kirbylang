@@ -1,0 +1,12 @@
+// An enum with values can't have numbers on its other variants
+enum Level {
+    Quiet = 0,
+    Loud(i32),
+}
+
+enum(u8) Mode {
+    Fast,
+    Custom(string),
+}
+
+fun main(): unit { }

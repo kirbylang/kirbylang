@@ -1,0 +1,23 @@
+// Named values can be matched in any order, renamed, or skipped with `_`
+enum Segment {
+    Line { from: i32, to: i32 },
+}
+
+fun describe(segment: Segment): string {
+    return match (segment) {
+        Segment::Line { to: 0, from } => $"starts at {from} and ends at zero",
+        Segment::Line { to, from: _ } => $"ends at {to}",
+    };
+}
+
+fun span(segment: Segment): i32 {
+    return match (segment) {
+        Segment::Line { to: end, from: start } => end - start,
+    };
+}
+
+fun main(): unit {
+    @println(describe(Segment::Line { from: 5, to: 0 }));
+    @println(describe(Segment::Line { to: 9, from: 1 }));
+    @println(span(Segment::Line { from: 2, to: 10 }));
+}

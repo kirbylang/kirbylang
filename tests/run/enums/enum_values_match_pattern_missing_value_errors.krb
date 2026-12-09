@@ -1,0 +1,12 @@
+// A pattern with names lists every value
+enum Shape { Rect { width: f64, height: f64, depth: f64 }, Empty }
+
+fun main(): unit {
+    let shape = Shape::Empty;
+
+    match (shape) {
+        Shape::Rect { width } => { },
+        Shape::Rect { width, height, depth: _ } => { },
+        Shape::Empty => { },
+    };
+}

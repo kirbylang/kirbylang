@@ -1,0 +1,14 @@
+// A match that leaves out a case inside a variant shows the case
+enum Chain {
+    Link(i32, Chain),
+    End,
+}
+
+fun second(chain: Chain): i32 {
+    return match (chain) {
+        Chain::Link(_, Chain::Link(value, _)) => value,
+        Chain::End => 0,
+    };
+}
+
+fun main(): unit { }

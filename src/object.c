@@ -39,7 +39,9 @@ ObjStruct *newStruct(GC *gc, ObjString *name) {
   struct_->name = name;
   initTable(&struct_->methods);
   initTable(&struct_->fields);
-  initTable(&struct_->variants);
+  struct_->variants = NULL;
+  struct_->variantCount = 0;
+  struct_->variantCapacity = 0;
   struct_->fieldCount = 0;
 
   for (int i = 0; i < 256; i++) {
@@ -113,12 +115,44 @@ ObjInstance *newInstance(GC *gc, ObjStruct *struct_) {
   return instance;
 }
 
-ObjVariant *newVariant(GC *gc, ObjStruct *enum_, ObjString *name) {
-  ObjVariant *variant = ALLOCATE_OBJ(gc, ObjVariant, OBJ_VARIANT);
+ObjVariant *newVariant(GC *gc, ObjStruct *enum_, int index, int valueCount) {
+  ObjVariant *variant = (ObjVariant *)allocateObject(
+      gc, sizeof(ObjVariant) + (size_t)valueCount * sizeof(Value), OBJ_VARIANT);
   variant->enum_ = enum_;
-  variant->name = name;
-  variant->number = NIL_VAL;
+  variant->index = (uint16_t)index;
+  variant->valueCount = (uint8_t)valueCount;
+
+  for (int i = 0; i < valueCount; i++)
+    variant->values[i] = NIL_VAL;
+
   return variant;
+}
+
+void enumAddVariant(GC *gc, ObjStruct *enum_, ObjString *name, int valueCount) {
+  if (enum_->variantCount == enum_->variantCapacity) {
+    int oldCapacity = enum_->variantCapacity;
+    enum_->variantCapacity = GROW_CAPACITY(oldCapacity);
+    enum_->variants = GROW_ARRAY(gc, VariantInfo, enum_->variants, oldCapacity,
+                                 enum_->variantCapacity);
+  }
+
+  int index = enum_->variantCount;
+  ObjVariant *shared = valueCount == 0 ? newVariant(gc, enum_, index, 0) : NULL;
+
+  // Nothing allocates between making the object and keeping it
+  enum_->variants[index] = (VariantInfo){.name = name,
+                                         .valueCount = valueCount,
+                                         .shared = shared,
+                                         .number = NIL_VAL};
+  enum_->variantCount++;
+}
+
+ObjString *variantName(const ObjVariant *variant) {
+  return variant->enum_->variants[variant->index].name;
+}
+
+Value variantNumber(const ObjVariant *variant) {
+  return variant->enum_->variants[variant->index].number;
 }
 
 ObjNative *newNative(GC *gc, NativeFn function) {
@@ -312,7 +346,7 @@ void objectToString(Value value, char *buffer, size_t size) {
   }
   case OBJ_VARIANT: {
     snprintf(buffer, size, "%s::%s", AS_VARIANT(value)->enum_->name->chars,
-             AS_VARIANT(value)->name->chars);
+             variantName(AS_VARIANT(value))->chars);
     break;
   }
   case OBJ_BOUND_METHOD: {
@@ -420,7 +454,7 @@ void printObject(Value value) {
     break;
   case OBJ_VARIANT:
     printf("%s::%s", AS_VARIANT(value)->enum_->name->chars,
-           AS_VARIANT(value)->name->chars);
+           variantName(AS_VARIANT(value))->chars);
     break;
   case OBJ_BOUND_METHOD:
     printFunction(AS_BOUND_METHOD(value)->method->function);
@@ -514,7 +548,7 @@ void printObjectToErr(Value value) {
   }
   case OBJ_VARIANT:
     fprintf(stderr, "%s::%s", AS_VARIANT(value)->enum_->name->chars,
-            AS_VARIANT(value)->name->chars);
+            variantName(AS_VARIANT(value))->chars);
     break;
   case OBJ_BOUND_METHOD:
     fprintf(stderr, "<fn method %s>",

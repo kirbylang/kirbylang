@@ -1,0 +1,20 @@
+// A match reads the values of a variant, whichever way they were declared
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+    Empty,
+}
+
+fun area(shape: Shape): f64 {
+    return match (shape) {
+        Shape::Circle(radius) => radius * radius * 3.0,
+        Shape::Rect { width, height } => width * height,
+        Shape::Empty => 0.0,
+    };
+}
+
+fun main(): unit {
+    @println(area(Shape::Circle(2.0)));
+    @println(area(Shape::Rect { width: 3.0, height: 4.0 }));
+    @println(area(Shape::Empty));
+}

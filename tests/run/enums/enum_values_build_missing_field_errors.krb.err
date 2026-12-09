@@ -1,0 +1,2 @@
+[line 5] Error at 'Rect': Variant 'Rect' needs the value 'height'.
+[line 6] Error at 'Rect': Variant 'Rect' needs the values 'width' and 'height'.

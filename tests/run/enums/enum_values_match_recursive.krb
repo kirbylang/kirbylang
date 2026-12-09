@@ -1,0 +1,29 @@
+// An enum can hold itself, and a match on it still checks every case
+enum Chain {
+    Link(i32, Chain),
+    End,
+}
+
+fun total(chain: Chain): i32 {
+    return match (chain) {
+        Chain::Link(value, rest) => value + total(rest),
+        Chain::End => 0,
+    };
+}
+
+fun second(chain: Chain): i32 {
+    return match (chain) {
+        Chain::Link(_, Chain::Link(value, _)) => value,
+        Chain::Link(_, Chain::End) => -1,
+        Chain::End => -2,
+    };
+}
+
+fun main(): unit {
+    let chain = Chain::Link(1, Chain::Link(20, Chain::Link(300, Chain::End)));
+
+    @println(total(chain));
+    @println(second(chain));
+    @println(second(Chain::Link(5, Chain::End)));
+    @println(second(Chain::End));
+}

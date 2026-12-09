@@ -1,0 +1,11 @@
+// Values are only read with a match, not by position or name
+enum Shape { Circle(f64), Rect { width: f64 } }
+
+fun main(): unit {
+    let circle = Shape::Circle(1.0);
+    let rect = Shape::Rect { width: 1.0 };
+
+    circle.0;
+    rect.width;
+    rect.width = 2.0;
+}

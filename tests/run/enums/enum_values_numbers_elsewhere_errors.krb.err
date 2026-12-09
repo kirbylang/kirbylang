@@ -1,0 +1,2 @@
+[line 3] Error at 'Quiet': Enums with values can't have explicit numbers.
+[line 7] Error at 'Mode': Enums with values can't have explicit numbers.

@@ -223,6 +223,23 @@ typedef struct {
   Token keyword;
 } SelfNode;
 
+/**
+ * How a print function writes a value that holds items with a Display impl.
+ */
+typedef enum {
+  DISPLAY_PLAN_AS_IS,   // printed by the print function itself
+  DISPLAY_PLAN_DISPLAY, // written with to_string(), from the type's Display
+  DISPLAY_PLAN_LIST,    // a list: every item is written by items[0]
+  DISPLAY_PLAN_ARRAY,   // an array: every item is written by items[0]
+  DISPLAY_PLAN_TUPLE,   // a tuple: item i is written by items[i]
+} DisplayPlanKind;
+
+typedef struct DisplayPlan {
+  DisplayPlanKind kind;
+  struct DisplayPlan **items;
+  int itemCount;
+} DisplayPlan;
+
 typedef struct {
   AstNode *callee;
   /**
@@ -238,6 +255,12 @@ typedef struct {
    * checker, because the compiler has no types.
    */
   bool argUsesDisplay;
+  /**
+   * For a print function called on a list, array or tuple that holds items
+   * with a Display impl: how to write each part. NULL otherwise. Set by the
+   * type checker.
+   */
+  struct DisplayPlan *argDisplayPlan;
   /**
    * `Trait.method(value, ...)`: the callee's object names the trait, and the
    * first argument is the value the method runs on. Set by the type checker.
@@ -488,6 +511,19 @@ typedef struct {
   bool hasNumber;
   NumberKind numberKind;
   NumberPayload number;
+  // How many values the variant holds. 0 for a variant with no values.
+  int valueCount;
+  // True for `Name { a: T }`, false for `Name(T)`.
+  bool isNamed;
+  // arena-allocated. NULL when `isNamed` is false or there are no values.
+  Token *valueNames;
+  // arena-allocated type nodes, one per value
+  AstNode **valueTypes;
+  /**
+   * How the generated `equals` compares each value, one for each. Set by the
+   * type checker when `EnumNode.generateEquals` and the variant holds values.
+   */
+  TupleItemComparison *valueEquals;
 } EnumVariantNode;
 
 typedef struct {
@@ -500,6 +536,11 @@ typedef struct {
   EnumVariantNode *variants;
   int variantCount;
   int endLine;
+  /**
+   * Set by the type checker when the enum gets an `equals` without an `impl
+   * Eq`
+   */
+  bool generateEquals;
 } EnumNode;
 
 // `Colors::Red`
@@ -511,15 +552,23 @@ typedef struct {
    * `Self` or a type alias.
    */
   Token enumName;
+  // Its position in the enum's declaration, set by the type checker
+  int index;
 } VariantNode;
 
 typedef struct {
   Token name;
   AstNode *value;
+  // For a variant's values: the position of the value in the variant's
+  // declaration, set by the type checker
+  int position;
 } StructInitFieldNode;
 
 typedef struct {
   Token name;
+  // The `Shape::Rect` of `Shape::Rect { width: 1.0 }`. NULL for a struct, whose
+  // `name` is the struct's name. For a variant, `name` is the enum's name.
+  AstNode *variant;
   StructInitFieldNode *fields;
   int fieldCount;
   int endLine;
@@ -656,10 +705,21 @@ typedef struct {
   AstNode *value;
 } PatternLiteralNode;
 
-// A pattern that fits one variant of an enum, such as `Colors::Red`
+// A pattern that fits one variant of an enum, such as `Colors::Red`,
+// `Shape::Circle(radius)` or `Shape::Rect { width, height: 0.0 }`
 typedef struct {
   // The NODE_VARIANT that names the variant
   AstNode *variant;
+  // The patterns for the variant's values. There are none when no brackets are
+  // written, and at least one when they are.
+  int itemCount;
+  AstNode **items;
+  // The value each item is for, in the order written, when `isNamed`
+  Token *itemNames;
+  bool isNamed;
+  // Which declared value each item takes, counting from 0. Set when the
+  // pattern is checked.
+  int *positions;
 } PatternVariantNode;
 
 typedef struct {

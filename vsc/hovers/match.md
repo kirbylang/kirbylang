@@ -28,7 +28,7 @@ fun main(): unit {
 }
 ```
 
-A pattern can be a number, string, `true` or `false`, a variant such as `Color::Red`, a name that holds the value, `_`, or a tuple, struct, list or array pattern that takes the value apart.
+A pattern can be a number, string, `true` or `false`, a variant such as `Color::Red` or `Shape::Circle(radius)`, a name that holds the value, `_`, or a tuple, struct, list or array pattern that takes the value apart.
 
 ## Reference
 

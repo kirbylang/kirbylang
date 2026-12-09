@@ -1,0 +1,18 @@
+// A variant is declared, built and tested by its position in the enum
+enum Shape {
+    Empty,
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+fun is_circle(shape: Shape): bool {
+    return match (shape) {
+        Shape::Circle(_) => true,
+        _ => false,
+    };
+}
+
+fun main(): unit {
+    @println(is_circle(Shape::Circle(2.0)));
+    @println(is_circle(Shape::Empty));
+}

@@ -1,0 +1,311 @@
+== <script> ==
+0000   22 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Tag'
+0006    | OP_DEFINE_GLOBAL    2 'Tag'
+0008    | OP_GET_GLOBAL       2 'Tag'
+0010    3 OP_NIL
+0011    | OP_FIELD            3 'label' public mutable
+0015    4 OP_POP
+0016    6 OP_GET_GLOBAL       2 'Tag'
+0018    7 OP_CLOSURE          5 <fn to_string>
+0020    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
+0023    8 OP_POP
+0024   23 OP_NIL
+0025    | OP_RETURN
+== main ==
+0000   12 OP_GET_GLOBAL       0 'Tag'
+0002    | OP_CONSTANT         1 'label'
+0004    | OP_CONSTANT         2 'news'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_GET_GLOBAL       0 'Tag'
+0010    | OP_CONSTANT         1 'label'
+0012    | OP_CONSTANT         3 'kirby'
+0014    | OP_STRUCT_INIT      1
+0016    | OP_LIST             2
+0018   13 OP_GET_GLOBAL       0 'Tag'
+0020    | OP_CONSTANT         1 'label'
+0022    | OP_CONSTANT         4 'release'
+0024    | OP_STRUCT_INIT      1
+0026    | OP_LIST             1
+0028    | OP_LIST             2
+0030   15 OP_GET_LOCAL        1
+0032    | OP_GET_GLOBAL       5 '@print'
+0034    | OP_CONSTANT         6 '['
+0036    | OP_CALL             1
+0038    | OP_POP
+0039    | OP_CONSTANT         7 '0'
+0041    | OP_GET_LOCAL        3
+0043    | OP_GET_GLOBAL       8 '@list_len'
+0045    | OP_GET_LOCAL        2
+0047    | OP_CALL             1
+0049    | OP_LESS
+0050    | OP_JUMP_IF_FALSE   50 -> 169
+0053    | OP_POP
+0054    | OP_GET_LOCAL        3
+0056    | OP_CONSTANT         7 '0'
+0058    | OP_GREATER
+0059    | OP_JUMP_IF_FALSE   59 -> 73
+0062    | OP_POP
+0063    | OP_GET_GLOBAL       5 '@print'
+0065    | OP_CONSTANT         9 ', '
+0067    | OP_CALL             1
+0069    | OP_POP
+0070    | OP_JUMP            70 -> 74
+0073    | OP_POP
+0074    | OP_GET_LOCAL        2
+0076    | OP_GET_LOCAL        3
+0078    | OP_GET_INDEX
+0079    | OP_GET_GLOBAL       5 '@print'
+0081    | OP_CONSTANT         6 '['
+0083    | OP_CALL             1
+0085    | OP_POP
+0086    | OP_CONSTANT         7 '0'
+0088    | OP_GET_LOCAL        5
+0090    | OP_GET_GLOBAL       8 '@list_len'
+0092    | OP_GET_LOCAL        4
+0094    | OP_CALL             1
+0096    | OP_LESS
+0097    | OP_JUMP_IF_FALSE   97 -> 148
+0100    | OP_POP
+0101    | OP_GET_LOCAL        5
+0103    | OP_CONSTANT         7 '0'
+0105    | OP_GREATER
+0106    | OP_JUMP_IF_FALSE  106 -> 120
+0109    | OP_POP
+0110    | OP_GET_GLOBAL       5 '@print'
+0112    | OP_CONSTANT         9 ', '
+0114    | OP_CALL             1
+0116    | OP_POP
+0117    | OP_JUMP           117 -> 121
+0120    | OP_POP
+0121    | OP_GET_LOCAL        4
+0123    | OP_GET_LOCAL        5
+0125    | OP_GET_INDEX
+0126    | OP_GET_GLOBAL       5 '@print'
+0128    | OP_GET_LOCAL        6
+0130    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0133    | OP_CALL             1
+0135    | OP_POP
+0136    | OP_POP
+0137    | OP_GET_LOCAL        5
+0139    | OP_CONSTANT        11 '1'
+0141    | OP_ADD
+0142    | OP_SET_LOCAL        5
+0144    | OP_POP
+0145    | OP_LOOP           145 -> 88
+0148    | OP_POP
+0149    | OP_POP
+0150    | OP_GET_GLOBAL       5 '@print'
+0152    | OP_CONSTANT        12 ']'
+0154    | OP_CALL             1
+0156    | OP_POP
+0157    | OP_POP
+0158    | OP_GET_LOCAL        3
+0160    | OP_CONSTANT        11 '1'
+0162    | OP_ADD
+0163    | OP_SET_LOCAL        3
+0165    | OP_POP
+0166    | OP_LOOP           166 -> 41
+0169    | OP_POP
+0170    | OP_POP
+0171    | OP_GET_GLOBAL       5 '@print'
+0173    | OP_CONSTANT        12 ']'
+0175    | OP_CALL             1
+0177    | OP_POP
+0178    | OP_GET_GLOBAL      13 '@println'
+0180    | OP_CONSTANT        14 ''
+0182    | OP_CALL             1
+0184    | OP_CLOSE_BLOCK_EXPR    1
+0186    | OP_POP
+0187   17 OP_CONSTANT        11 '1'
+0189    | OP_GET_GLOBAL       0 'Tag'
+0191    | OP_CONSTANT         1 'label'
+0193    | OP_CONSTANT        15 'pinned'
+0195    | OP_STRUCT_INIT      1
+0197    | OP_TUPLE            2
+0199    | OP_GET_GLOBAL       5 '@print'
+0201    | OP_CONSTANT        16 '('
+0203    | OP_CALL             1
+0205    | OP_POP
+0206    | OP_GET_LOCAL        2
+0208    | OP_GET_TUPLE_ITEM    0
+0210    | OP_GET_GLOBAL       5 '@print'
+0212    | OP_GET_LOCAL        3
+0214    | OP_CALL             1
+0216    | OP_POP
+0217    | OP_POP
+0218    | OP_GET_GLOBAL       5 '@print'
+0220    | OP_CONSTANT         9 ', '
+0222    | OP_CALL             1
+0224    | OP_POP
+0225    | OP_GET_LOCAL        2
+0227    | OP_GET_TUPLE_ITEM    1
+0229    | OP_GET_GLOBAL       5 '@print'
+0231    | OP_GET_LOCAL        3
+0233    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0236    | OP_CALL             1
+0238    | OP_POP
+0239    | OP_POP
+0240    | OP_GET_GLOBAL       5 '@print'
+0242    | OP_CONSTANT        17 ')'
+0244    | OP_CALL             1
+0246    | OP_POP
+0247    | OP_GET_GLOBAL      13 '@println'
+0249    | OP_CONSTANT        14 ''
+0251    | OP_CALL             1
+0253    | OP_CLOSE_BLOCK_EXPR    1
+0255    | OP_POP
+0256   18 OP_GET_GLOBAL       0 'Tag'
+0258    | OP_CONSTANT         1 'label'
+0260    | OP_CONSTANT        18 'a'
+0262    | OP_STRUCT_INIT      1
+0264    | OP_CONSTANT        19 '2.5'
+0266    | OP_TUPLE            2
+0268    | OP_GET_GLOBAL       0 'Tag'
+0270    | OP_CONSTANT         1 'label'
+0272    | OP_CONSTANT        20 'b'
+0274    | OP_STRUCT_INIT      1
+0276    | OP_CONSTANT        21 '3'
+0278    | OP_TUPLE            2
+0280    | OP_ARRAY            2
+0282    | OP_GET_GLOBAL       5 '@print'
+0284    | OP_CONSTANT         6 '['
+0286    | OP_CALL             1
+0288    | OP_POP
+0289    | OP_CONSTANT         7 '0'
+0291    | OP_GET_LOCAL        3
+0293    | OP_GET_GLOBAL      22 '@arr_len'
+0295    | OP_GET_LOCAL        2
+0297    | OP_CALL             1
+0299    | OP_LESS
+0300    | OP_JUMP_IF_FALSE  300 -> 389
+0303    | OP_POP
+0304    | OP_GET_LOCAL        3
+0306    | OP_CONSTANT         7 '0'
+0308    | OP_GREATER
+0309    | OP_JUMP_IF_FALSE  309 -> 323
+0312    | OP_POP
+0313    | OP_GET_GLOBAL       5 '@print'
+0315    | OP_CONSTANT         9 ', '
+0317    | OP_CALL             1
+0319    | OP_POP
+0320    | OP_JUMP           320 -> 324
+0323    | OP_POP
+0324    | OP_GET_LOCAL        2
+0326    | OP_GET_LOCAL        3
+0328    | OP_GET_INDEX
+0329    | OP_GET_GLOBAL       5 '@print'
+0331    | OP_CONSTANT        16 '('
+0333    | OP_CALL             1
+0335    | OP_POP
+0336    | OP_GET_LOCAL        4
+0338    | OP_GET_TUPLE_ITEM    0
+0340    | OP_GET_GLOBAL       5 '@print'
+0342    | OP_GET_LOCAL        5
+0344    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0347    | OP_CALL             1
+0349    | OP_POP
+0350    | OP_POP
+0351    | OP_GET_GLOBAL       5 '@print'
+0353    | OP_CONSTANT         9 ', '
+0355    | OP_CALL             1
+0357    | OP_POP
+0358    | OP_GET_LOCAL        4
+0360    | OP_GET_TUPLE_ITEM    1
+0362    | OP_GET_GLOBAL       5 '@print'
+0364    | OP_GET_LOCAL        5
+0366    | OP_CALL             1
+0368    | OP_POP
+0369    | OP_POP
+0370    | OP_GET_GLOBAL       5 '@print'
+0372    | OP_CONSTANT        17 ')'
+0374    | OP_CALL             1
+0376    | OP_POP
+0377    | OP_POP
+0378    | OP_GET_LOCAL        3
+0380    | OP_CONSTANT        11 '1'
+0382    | OP_ADD
+0383    | OP_SET_LOCAL        3
+0385    | OP_POP
+0386    | OP_LOOP           386 -> 291
+0389    | OP_POP
+0390    | OP_POP
+0391    | OP_GET_GLOBAL       5 '@print'
+0393    | OP_CONSTANT        12 ']'
+0395    | OP_CALL             1
+0397    | OP_POP
+0398    | OP_GET_GLOBAL      13 '@println'
+0400    | OP_CONSTANT        14 ''
+0402    | OP_CALL             1
+0404    | OP_CLOSE_BLOCK_EXPR    1
+0406    | OP_POP
+0407   20 OP_GET_GLOBAL       0 'Tag'
+0409    | OP_CONSTANT         1 'label'
+0411    | OP_CONSTANT        23 'left'
+0413    | OP_STRUCT_INIT      1
+0415    | OP_GET_GLOBAL       0 'Tag'
+0417    | OP_CONSTANT         1 'label'
+0419    | OP_CONSTANT        24 'right'
+0421    | OP_STRUCT_INIT      1
+0423    | OP_LIST             2
+0425   21 OP_GET_LOCAL        2
+0427    | OP_GET_GLOBAL       5 '@print'
+0429    | OP_CONSTANT         6 '['
+0431    | OP_CALL             1
+0433    | OP_POP
+0434    | OP_CONSTANT         7 '0'
+0436    | OP_GET_LOCAL        4
+0438    | OP_GET_GLOBAL       8 '@list_len'
+0440    | OP_GET_LOCAL        3
+0442    | OP_CALL             1
+0444    | OP_LESS
+0445    | OP_JUMP_IF_FALSE  445 -> 496
+0448    | OP_POP
+0449    | OP_GET_LOCAL        4
+0451    | OP_CONSTANT         7 '0'
+0453    | OP_GREATER
+0454    | OP_JUMP_IF_FALSE  454 -> 468
+0457    | OP_POP
+0458    | OP_GET_GLOBAL       5 '@print'
+0460    | OP_CONSTANT         9 ', '
+0462    | OP_CALL             1
+0464    | OP_POP
+0465    | OP_JUMP           465 -> 469
+0468    | OP_POP
+0469    | OP_GET_LOCAL        3
+0471    | OP_GET_LOCAL        4
+0473    | OP_GET_INDEX
+0474    | OP_GET_GLOBAL       5 '@print'
+0476    | OP_GET_LOCAL        5
+0478    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0481    | OP_CALL             1
+0483    | OP_POP
+0484    | OP_POP
+0485    | OP_GET_LOCAL        4
+0487    | OP_CONSTANT        11 '1'
+0489    | OP_ADD
+0490    | OP_SET_LOCAL        4
+0492    | OP_POP
+0493    | OP_LOOP           493 -> 436
+0496    | OP_POP
+0497    | OP_POP
+0498    | OP_GET_GLOBAL       5 '@print'
+0500    | OP_CONSTANT        12 ']'
+0502    | OP_CALL             1
+0504    | OP_POP
+0505    | OP_GET_GLOBAL      13 '@println'
+0507    | OP_CONSTANT        14 ''
+0509    | OP_CALL             1
+0511    | OP_CLOSE_BLOCK_EXPR    1
+0513    | OP_POP
+0514   22 OP_NIL
+0515    | OP_RETURN
+== to_string ==
+0000    7 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 '#'
+0004    | OP_GET_LOCAL        0
+0006    | OP_GET_PROPERTY     2 'label'
+0008    | OP_LIST             2
+0010    | OP_CALL             1
+0012    | OP_RETURN

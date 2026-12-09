@@ -1,0 +1,6 @@
+// An impl Eq written after the enum is too late for it
+struct Pid { pub var id: i64; }
+enum Job { Running(Pid), Stopped }
+impl Eq for Pid { fun equals(self, other: Pid): bool = self.id == other.id; }
+let job = Job::Running(Pid { id: 7 });
+@println(job == Job::Running(Pid { id: 7 }));

@@ -49,6 +49,24 @@ typedef struct {
   uint64_t magnitude;
 } EnumNumber;
 
+// The values one enum variant holds
+typedef struct {
+  int count;
+  // The value names of `Name { a: T }`. NULL for `Name(T)`.
+  InternedName *names;
+  Type **types;
+} VariantValues;
+
+// What the type checker has found out about whether an enum with values gets a
+// generated `equals`
+typedef enum {
+  ENUM_EQ_UNKNOWN,
+  // Being worked out. Counts as comparable until a value rules it out.
+  ENUM_EQ_ASSUMED,
+  ENUM_EQ_YES,
+  ENUM_EQ_NO,
+} EnumEq;
+
 struct Type {
   TypeKind kind;
   union {
@@ -91,6 +109,11 @@ struct Type {
       bool hasNumbers;
       // The variants' numbers in order. NULL if one of them is invalid
       EnumNumber *numbers;
+      // The values each variant holds, in the order of `variants`. NULL until
+      // set, and when no variant holds values.
+      VariantValues *variantValues;
+      // The checker's answer about whether the enum gets an `equals`
+      EnumEq eq;
       // True if any field/method failed to resolve for any reason
       // (missing annotation, unknown type, etc)
       bool hasUnresolvedMembers;
@@ -212,6 +235,14 @@ Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount);
 Type *typeEnum(Token name, const Token *variants, int count);
 bool typeIsEnum(const Type *type);
 bool typeEnumHasVariant(const Type *type, Token name);
+// The position of a variant in the enum's declaration, or -1
+int typeEnumVariantIndex(const Type *type, Token name);
+// Sets the values each variant holds, one entry per variant
+void typeEnumSetVariantValues(Type *type, VariantValues *values);
+// True if any variant of the enum holds values
+bool typeEnumHasValues(const Type *type);
+// The values the variant called `name` holds. NULL for a variant with none.
+const VariantValues *typeEnumVariantValues(const Type *type, Token name);
 
 // Allocates a new function type
 // Returns pointer to the new type in the types arena

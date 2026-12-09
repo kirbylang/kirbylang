@@ -1,0 +1,432 @@
+== <script> ==
+0000   46 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Level'
+0006    | OP_DEFINE_GLOBAL    2 'Level'
+0008    | OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013    4 OP_STRUCT           4 'Id'
+0015    | OP_DEFINE_GLOBAL    4 'Id'
+0017    | OP_GET_GLOBAL       4 'Id'
+0019    5 OP_NIL
+0020    | OP_FIELD            5 'number' public mutable
+0024    6 OP_POP
+0025   13 OP_STRUCT           6 'Item'
+0027    | OP_DEFINE_GLOBAL    6 'Item'
+0029   22 OP_CLOSURE          7 <fn installMethods>
+0031    | OP_CALL             0
+0033    | OP_POP
+0034    8 OP_GET_GLOBAL       4 'Id'
+0036   10 OP_CLOSURE          9 <fn equals>
+0038    | OP_TRAIT_METHOD     8 'equals'   10 'Eq.equals'
+0041   11 OP_POP
+0042   47 OP_NIL
+0043    | OP_RETURN
+== main ==
+0000   25 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'Item'
+0004    | OP_TRUE
+0005    | OP_NEW_VARIANT      0 'Flag' (1 values)
+0010    | OP_GET_GLOBAL       1 'Item'
+0012    | OP_TRUE
+0013    | OP_NEW_VARIANT      0 'Flag' (1 values)
+0018    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0021    | OP_CALL             1
+0023    | OP_POP
+0024   26 OP_GET_GLOBAL       0 '@println'
+0026    | OP_GET_GLOBAL       1 'Item'
+0028    | OP_TRUE
+0029    | OP_NEW_VARIANT      0 'Flag' (1 values)
+0034    | OP_GET_GLOBAL       1 'Item'
+0036    | OP_FALSE
+0037    | OP_NEW_VARIANT      0 'Flag' (1 values)
+0042    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0045    | OP_CALL             1
+0047    | OP_POP
+0048   27 OP_GET_GLOBAL       0 '@println'
+0050    | OP_GET_GLOBAL       1 'Item'
+0052    | OP_CONSTANT         4 '7'
+0054    | OP_NEW_VARIANT      1 'Count' (1 values)
+0059    | OP_GET_GLOBAL       1 'Item'
+0061    | OP_CONSTANT         4 '7'
+0063    | OP_NEW_VARIANT      1 'Count' (1 values)
+0068    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0071    | OP_CALL             1
+0073    | OP_POP
+0074   28 OP_GET_GLOBAL       0 '@println'
+0076    | OP_GET_GLOBAL       1 'Item'
+0078    | OP_CONSTANT         4 '7'
+0080    | OP_NEW_VARIANT      1 'Count' (1 values)
+0085    | OP_GET_GLOBAL       1 'Item'
+0087    | OP_CONSTANT         6 '8'
+0089    | OP_NEW_VARIANT      1 'Count' (1 values)
+0094    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0097    | OP_CALL             1
+0099    | OP_POP
+0100   29 OP_GET_GLOBAL       0 '@println'
+0102    | OP_GET_GLOBAL       1 'Item'
+0104    | OP_CONSTANT         7 '200'
+0106    | OP_NEW_VARIANT      2 'Small' (1 values)
+0111    | OP_GET_GLOBAL       1 'Item'
+0113    | OP_CONSTANT         7 '200'
+0115    | OP_NEW_VARIANT      2 'Small' (1 values)
+0120    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0123    | OP_CALL             1
+0125    | OP_POP
+0126   30 OP_GET_GLOBAL       0 '@println'
+0128    | OP_GET_GLOBAL       1 'Item'
+0130    | OP_CONSTANT         7 '200'
+0132    | OP_NEW_VARIANT      2 'Small' (1 values)
+0137    | OP_GET_GLOBAL       1 'Item'
+0139    | OP_CONSTANT         9 '100'
+0141    | OP_NEW_VARIANT      2 'Small' (1 values)
+0146    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0149    | OP_CALL             1
+0151    | OP_POP
+0152   32 OP_GET_GLOBAL       0 '@println'
+0154    | OP_GET_GLOBAL       1 'Item'
+0156    | OP_CONSTANT        10 '1'
+0158    | OP_CONSTANT        11 'a'
+0160    | OP_TUPLE            2
+0162    | OP_NEW_VARIANT      3 'Pair' (1 values)
+0167    | OP_GET_GLOBAL       1 'Item'
+0169    | OP_CONSTANT        10 '1'
+0171    | OP_CONSTANT        11 'a'
+0173    | OP_TUPLE            2
+0175    | OP_NEW_VARIANT      3 'Pair' (1 values)
+0180    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0183    | OP_CALL             1
+0185    | OP_POP
+0186   33 OP_GET_GLOBAL       0 '@println'
+0188    | OP_GET_GLOBAL       1 'Item'
+0190    | OP_CONSTANT        10 '1'
+0192    | OP_CONSTANT        11 'a'
+0194    | OP_TUPLE            2
+0196    | OP_NEW_VARIANT      3 'Pair' (1 values)
+0201    | OP_GET_GLOBAL       1 'Item'
+0203    | OP_CONSTANT        10 '1'
+0205    | OP_CONSTANT        13 'b'
+0207    | OP_TUPLE            2
+0209    | OP_NEW_VARIANT      3 'Pair' (1 values)
+0214    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0217    | OP_CALL             1
+0219    | OP_POP
+0220   34 OP_GET_GLOBAL       0 '@println'
+0222    | OP_GET_GLOBAL       1 'Item'
+0224    | OP_CONSTANT        10 '1'
+0226    | OP_CONSTANT        11 'a'
+0228    | OP_TUPLE            2
+0230    | OP_NEW_VARIANT      3 'Pair' (1 values)
+0235    | OP_GET_GLOBAL       1 'Item'
+0237    | OP_CONSTANT        14 '2'
+0239    | OP_CONSTANT        11 'a'
+0241    | OP_TUPLE            2
+0243    | OP_NEW_VARIANT      3 'Pair' (1 values)
+0248    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0251    | OP_CALL             1
+0253    | OP_POP
+0254   36 OP_GET_GLOBAL       0 '@println'
+0256    | OP_GET_GLOBAL       1 'Item'
+0258    | OP_CONSTANT        10 '1'
+0260    | OP_TRUE
+0261    | OP_CONSTANT        15 'x'
+0263    | OP_TUPLE            2
+0265    | OP_TUPLE            2
+0267    | OP_NEW_VARIANT      4 'Nested' (1 values)
+0272    | OP_GET_GLOBAL       1 'Item'
+0274    | OP_CONSTANT        10 '1'
+0276    | OP_TRUE
+0277    | OP_CONSTANT        15 'x'
+0279    | OP_TUPLE            2
+0281    | OP_TUPLE            2
+0283    | OP_NEW_VARIANT      4 'Nested' (1 values)
+0288    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0291    | OP_CALL             1
+0293    | OP_POP
+0294   37 OP_GET_GLOBAL       0 '@println'
+0296    | OP_GET_GLOBAL       1 'Item'
+0298    | OP_CONSTANT        10 '1'
+0300    | OP_TRUE
+0301    | OP_CONSTANT        15 'x'
+0303    | OP_TUPLE            2
+0305    | OP_TUPLE            2
+0307    | OP_NEW_VARIANT      4 'Nested' (1 values)
+0312    | OP_GET_GLOBAL       1 'Item'
+0314    | OP_CONSTANT        10 '1'
+0316    | OP_FALSE
+0317    | OP_CONSTANT        15 'x'
+0319    | OP_TUPLE            2
+0321    | OP_TUPLE            2
+0323    | OP_NEW_VARIANT      4 'Nested' (1 values)
+0328    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0331    | OP_CALL             1
+0333    | OP_POP
+0334   39 OP_GET_GLOBAL       0 '@println'
+0336    | OP_GET_GLOBAL       1 'Item'
+0338    | OP_GET_GLOBAL      17 'Level'
+0340    | OP_GET_VARIANT      1 'High'
+0344    | OP_NEW_VARIANT      5 'Graded' (1 values)
+0349    | OP_GET_GLOBAL       1 'Item'
+0351    | OP_GET_GLOBAL      17 'Level'
+0353    | OP_GET_VARIANT      1 'High'
+0357    | OP_NEW_VARIANT      5 'Graded' (1 values)
+0362    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0365    | OP_CALL             1
+0367    | OP_POP
+0368   40 OP_GET_GLOBAL       0 '@println'
+0370    | OP_GET_GLOBAL       1 'Item'
+0372    | OP_GET_GLOBAL      17 'Level'
+0374    | OP_GET_VARIANT      1 'High'
+0378    | OP_NEW_VARIANT      5 'Graded' (1 values)
+0383    | OP_GET_GLOBAL       1 'Item'
+0385    | OP_GET_GLOBAL      17 'Level'
+0387    | OP_GET_VARIANT      0 'Low'
+0391    | OP_NEW_VARIANT      5 'Graded' (1 values)
+0396    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0399    | OP_CALL             1
+0401    | OP_POP
+0402   42 OP_GET_GLOBAL       0 '@println'
+0404    | OP_GET_GLOBAL       1 'Item'
+0406    | OP_GET_GLOBAL      21 'Id'
+0408    | OP_CONSTANT        22 'number'
+0410    | OP_CONSTANT        23 '13'
+0412    | OP_STRUCT_INIT      1
+0414    | OP_NEW_VARIANT      6 'Named' (1 values)
+0419    | OP_GET_GLOBAL       1 'Item'
+0421    | OP_GET_GLOBAL      21 'Id'
+0423    | OP_CONSTANT        22 'number'
+0425    | OP_CONSTANT        25 '23'
+0427    | OP_STRUCT_INIT      1
+0429    | OP_NEW_VARIANT      6 'Named' (1 values)
+0434    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0437    | OP_CALL             1
+0439    | OP_POP
+0440   43 OP_GET_GLOBAL       0 '@println'
+0442    | OP_GET_GLOBAL       1 'Item'
+0444    | OP_GET_GLOBAL      21 'Id'
+0446    | OP_CONSTANT        22 'number'
+0448    | OP_CONSTANT        23 '13'
+0450    | OP_STRUCT_INIT      1
+0452    | OP_NEW_VARIANT      6 'Named' (1 values)
+0457    | OP_GET_GLOBAL       1 'Item'
+0459    | OP_GET_GLOBAL      21 'Id'
+0461    | OP_CONSTANT        22 'number'
+0463    | OP_CONSTANT        26 '14'
+0465    | OP_STRUCT_INIT      1
+0467    | OP_NEW_VARIANT      6 'Named' (1 values)
+0472    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0475    | OP_CALL             1
+0477    | OP_POP
+0478   45 OP_GET_GLOBAL       0 '@println'
+0480    | OP_GET_GLOBAL       1 'Item'
+0482    | OP_NIL
+0483    | OP_NEW_VARIANT      7 'Nothing' (1 values)
+0488    | OP_GET_GLOBAL       1 'Item'
+0490    | OP_NIL
+0491    | OP_NEW_VARIANT      7 'Nothing' (1 values)
+0496    | OP_INVOKE        (1 args)    3 'Eq.equals'
+0499    | OP_CALL             1
+0501    | OP_POP
+0502   46 OP_NIL
+0503    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Level'
+0002    | OP_VARIANT          1 'Low' (0 values)
+0005    | OP_VARIANT          2 'High' (0 values)
+0008    | OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
+== equals ==
+0000    2 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== installMethods ==
+0000   13 OP_GET_GLOBAL       0 'Item'
+0002   14 OP_VARIANT          1 'Flag' (1 values)
+0005   15 OP_VARIANT          2 'Count' (1 values)
+0008   16 OP_VARIANT          3 'Small' (1 values)
+0011   17 OP_VARIANT          4 'Pair' (1 values)
+0014   18 OP_VARIANT          5 'Nested' (1 values)
+0017   19 OP_VARIANT          6 'Graded' (1 values)
+0020   20 OP_VARIANT          7 'Named' (1 values)
+0023   21 OP_VARIANT          8 'Nothing' (1 values)
+0026   22 OP_CLOSURE          9 <fn equals>
+0028    | OP_METHOD          10 'Eq.equals'
+0030    | OP_POP
+0031    | OP_NIL
+0032    | OP_RETURN
+== equals ==
+0000   14 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Flag'
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Flag'
+0016    | OP_JUMP_IF_FALSE   16 -> 322
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031   15 OP_GET_LOCAL        0
+0033    | OP_TEST_VARIANT     1 'Count'
+0037    | OP_JUMP_IF_FALSE   37 -> 61
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_TEST_VARIANT     1 'Count'
+0047    | OP_JUMP_IF_FALSE   47 -> 322
+0050    | OP_POP
+0051    | OP_GET_LOCAL        0
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_GET_LOCAL        1
+0057    | OP_GET_VARIANT_VALUE    0
+0059    | OP_EQUAL
+0060    | OP_RETURN
+0061    | OP_POP
+0062   16 OP_GET_LOCAL        0
+0064    | OP_TEST_VARIANT     2 'Small'
+0068    | OP_JUMP_IF_FALSE   68 -> 92
+0071    | OP_POP
+0072    | OP_GET_LOCAL        1
+0074    | OP_TEST_VARIANT     2 'Small'
+0078    | OP_JUMP_IF_FALSE   78 -> 322
+0081    | OP_POP
+0082    | OP_GET_LOCAL        0
+0084    | OP_GET_VARIANT_VALUE    0
+0086    | OP_GET_LOCAL        1
+0088    | OP_GET_VARIANT_VALUE    0
+0090    | OP_EQUAL
+0091    | OP_RETURN
+0092    | OP_POP
+0093   17 OP_GET_LOCAL        0
+0095    | OP_TEST_VARIANT     3 'Pair'
+0099    | OP_JUMP_IF_FALSE   99 -> 146
+0102    | OP_POP
+0103    | OP_GET_LOCAL        1
+0105    | OP_TEST_VARIANT     3 'Pair'
+0109    | OP_JUMP_IF_FALSE  109 -> 322
+0112    | OP_POP
+0113    | OP_GET_LOCAL        0
+0115    | OP_GET_VARIANT_VALUE    0
+0117    | OP_GET_LOCAL        1
+0119    | OP_GET_VARIANT_VALUE    0
+0121    | OP_GET_LOCAL        2
+0123    | OP_GET_TUPLE_ITEM    0
+0125    | OP_GET_LOCAL        3
+0127    | OP_GET_TUPLE_ITEM    0
+0129    | OP_EQUAL
+0130    | OP_JUMP_IF_FALSE  130 -> 143
+0133    | OP_POP
+0134    | OP_GET_LOCAL        2
+0136    | OP_GET_TUPLE_ITEM    1
+0138    | OP_GET_LOCAL        3
+0140    | OP_GET_TUPLE_ITEM    1
+0142    | OP_EQUAL
+0143    | OP_CLOSE_BLOCK_EXPR    2
+0145    | OP_RETURN
+0146    | OP_POP
+0147   18 OP_GET_LOCAL        0
+0149    | OP_TEST_VARIANT     4 'Nested'
+0153    | OP_JUMP_IF_FALSE  153 -> 221
+0156    | OP_POP
+0157    | OP_GET_LOCAL        1
+0159    | OP_TEST_VARIANT     4 'Nested'
+0163    | OP_JUMP_IF_FALSE  163 -> 322
+0166    | OP_POP
+0167    | OP_GET_LOCAL        0
+0169    | OP_GET_VARIANT_VALUE    0
+0171    | OP_GET_LOCAL        1
+0173    | OP_GET_VARIANT_VALUE    0
+0175    | OP_GET_LOCAL        2
+0177    | OP_GET_TUPLE_ITEM    0
+0179    | OP_GET_LOCAL        3
+0181    | OP_GET_TUPLE_ITEM    0
+0183    | OP_EQUAL
+0184    | OP_JUMP_IF_FALSE  184 -> 218
+0187    | OP_POP
+0188    | OP_GET_LOCAL        2
+0190    | OP_GET_TUPLE_ITEM    1
+0192    | OP_GET_TUPLE_ITEM    0
+0194    | OP_GET_LOCAL        3
+0196    | OP_GET_TUPLE_ITEM    1
+0198    | OP_GET_TUPLE_ITEM    0
+0200    | OP_EQUAL
+0201    | OP_JUMP_IF_FALSE  201 -> 218
+0204    | OP_POP
+0205    | OP_GET_LOCAL        2
+0207    | OP_GET_TUPLE_ITEM    1
+0209    | OP_GET_TUPLE_ITEM    1
+0211    | OP_GET_LOCAL        3
+0213    | OP_GET_TUPLE_ITEM    1
+0215    | OP_GET_TUPLE_ITEM    1
+0217    | OP_EQUAL
+0218    | OP_CLOSE_BLOCK_EXPR    2
+0220    | OP_RETURN
+0221    | OP_POP
+0222   19 OP_GET_LOCAL        0
+0224    | OP_TEST_VARIANT     5 'Graded'
+0228    | OP_JUMP_IF_FALSE  228 -> 252
+0231    | OP_POP
+0232    | OP_GET_LOCAL        1
+0234    | OP_TEST_VARIANT     5 'Graded'
+0238    | OP_JUMP_IF_FALSE  238 -> 322
+0241    | OP_POP
+0242    | OP_GET_LOCAL        0
+0244    | OP_GET_VARIANT_VALUE    0
+0246    | OP_GET_LOCAL        1
+0248    | OP_GET_VARIANT_VALUE    0
+0250    | OP_EQUAL
+0251    | OP_RETURN
+0252    | OP_POP
+0253   20 OP_GET_LOCAL        0
+0255    | OP_TEST_VARIANT     6 'Named'
+0259    | OP_JUMP_IF_FALSE  259 -> 285
+0262    | OP_POP
+0263    | OP_GET_LOCAL        1
+0265    | OP_TEST_VARIANT     6 'Named'
+0269    | OP_JUMP_IF_FALSE  269 -> 322
+0272    | OP_POP
+0273    | OP_GET_LOCAL        0
+0275    | OP_GET_VARIANT_VALUE    0
+0277    | OP_GET_LOCAL        1
+0279    | OP_GET_VARIANT_VALUE    0
+0281    | OP_INVOKE        (1 args)    7 'Eq.equals'
+0284    | OP_RETURN
+0285    | OP_POP
+0286   21 OP_GET_LOCAL        0
+0288    | OP_TEST_VARIANT     7 'Nothing'
+0292    | OP_JUMP_IF_FALSE  292 -> 316
+0295    | OP_POP
+0296    | OP_GET_LOCAL        1
+0298    | OP_TEST_VARIANT     7 'Nothing'
+0302    | OP_JUMP_IF_FALSE  302 -> 322
+0305    | OP_POP
+0306    | OP_GET_LOCAL        0
+0308    | OP_GET_VARIANT_VALUE    0
+0310    | OP_GET_LOCAL        1
+0312    | OP_GET_VARIANT_VALUE    0
+0314    | OP_EQUAL
+0315    | OP_RETURN
+0316    | OP_POP
+0317   22 OP_GET_LOCAL        0
+0319    | OP_GET_LOCAL        1
+0321    | OP_EQUAL
+0322    | OP_RETURN
+== equals ==
+0000   10 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'number'
+0004    | OP_CONSTANT         1 '10'
+0006    | OP_MODULO
+0007    | OP_GET_LOCAL        1
+0009    | OP_GET_PROPERTY     0 'number'
+0011    | OP_CONSTANT         1 '10'
+0013    | OP_MODULO
+0014    | OP_EQUAL
+0015    | OP_RETURN

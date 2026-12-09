@@ -1,0 +1,180 @@
+== <script> ==
+0000   20 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Shape'
+0006    | OP_DEFINE_GLOBAL    2 'Shape'
+0008    6 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013    8 OP_GET_GLOBAL       2 'Shape'
+0015   15 OP_CLOSURE          5 <fn to_string>
+0017    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
+0020   16 OP_POP
+0021   21 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000   19 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_GET_VARIANT      0 'Empty'
+0006    | OP_GET_GLOBAL       0 'Shape'
+0008    | OP_CONSTANT         2 '2.5'
+0010    | OP_NEW_VARIANT      1 'Circle' (1 values)
+0015    | OP_GET_GLOBAL       0 'Shape'
+0017    | OP_CONSTANT         4 '3'
+0019    | OP_CONSTANT         5 '4'
+0021    | OP_NEW_VARIANT      2 'Rect' (2 values)
+0026    | OP_ARRAY            3
+0028    | OP_GET_GLOBAL       7 '@print'
+0030    | OP_CONSTANT         8 '['
+0032    | OP_CALL             1
+0034    | OP_POP
+0035    | OP_CONSTANT         9 '0'
+0037    | OP_GET_LOCAL        2
+0039    | OP_GET_GLOBAL      10 '@arr_len'
+0041    | OP_GET_LOCAL        1
+0043    | OP_CALL             1
+0045    | OP_LESS
+0046    | OP_JUMP_IF_FALSE   46 -> 97
+0049    | OP_POP
+0050    | OP_GET_LOCAL        2
+0052    | OP_CONSTANT         9 '0'
+0054    | OP_GREATER
+0055    | OP_JUMP_IF_FALSE   55 -> 69
+0058    | OP_POP
+0059    | OP_GET_GLOBAL       7 '@print'
+0061    | OP_CONSTANT        11 ', '
+0063    | OP_CALL             1
+0065    | OP_POP
+0066    | OP_JUMP            66 -> 70
+0069    | OP_POP
+0070    | OP_GET_LOCAL        1
+0072    | OP_GET_LOCAL        2
+0074    | OP_GET_INDEX
+0075    | OP_GET_GLOBAL       7 '@print'
+0077    | OP_GET_LOCAL        3
+0079    | OP_INVOKE        (0 args)   12 'Display.to_string'
+0082    | OP_CALL             1
+0084    | OP_POP
+0085    | OP_POP
+0086    | OP_GET_LOCAL        2
+0088    | OP_CONSTANT        13 '1'
+0090    | OP_ADD
+0091    | OP_SET_LOCAL        2
+0093    | OP_POP
+0094    | OP_LOOP            94 -> 37
+0097    | OP_POP
+0098    | OP_POP
+0099    | OP_GET_GLOBAL       7 '@print'
+0101    | OP_CONSTANT        14 ']'
+0103    | OP_CALL             1
+0105    | OP_POP
+0106    | OP_GET_GLOBAL      15 '@println'
+0108    | OP_CONSTANT        16 ''
+0110    | OP_CALL             1
+0112    | OP_CLOSE_BLOCK_EXPR    1
+0114    | OP_POP
+0115   20 OP_NIL
+0116    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Shape'
+0002    3 OP_VARIANT          1 'Empty' (0 values)
+0005    4 OP_VARIANT          2 'Circle' (1 values)
+0008    5 OP_VARIANT          3 'Rect' (2 values)
+0011    6 OP_CLOSURE          4 <fn equals>
+0013    | OP_METHOD           5 'Eq.equals'
+0015    | OP_POP
+0016    | OP_NIL
+0017    | OP_RETURN
+== equals ==
+0000    4 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     1 'Circle'
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     1 'Circle'
+0016    | OP_JUMP_IF_FALSE   16 -> 80
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    5 OP_GET_LOCAL        0
+0033    | OP_TEST_VARIANT     2 'Rect'
+0037    | OP_JUMP_IF_FALSE   37 -> 74
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_TEST_VARIANT     2 'Rect'
+0047    | OP_JUMP_IF_FALSE   47 -> 80
+0050    | OP_POP
+0051    | OP_GET_LOCAL        0
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_GET_LOCAL        1
+0057    | OP_GET_VARIANT_VALUE    0
+0059    | OP_EQUAL
+0060    | OP_JUMP_IF_FALSE   60 -> 80
+0063    | OP_POP
+0064    | OP_GET_LOCAL        0
+0066    | OP_GET_VARIANT_VALUE    1
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    1
+0072    | OP_EQUAL
+0073    | OP_RETURN
+0074    | OP_POP
+0075    6 OP_GET_LOCAL        0
+0077    | OP_GET_LOCAL        1
+0079    | OP_EQUAL
+0080    | OP_RETURN
+== to_string ==
+0000   10 OP_GET_LOCAL        0
+0002   11 OP_GET_LOCAL        1
+0004    | OP_GET_GLOBAL       0 'Shape'
+0006    | OP_GET_VARIANT      0 'Empty'
+0010    | OP_EQUAL
+0011    | OP_JUMP_IF_FALSE   11 -> 20
+0014    | OP_POP
+0015    | OP_CONSTANT         2 'empty'
+0017    | OP_JUMP            17 -> 102
+0020    | OP_POP
+0021   12 OP_GET_LOCAL        1
+0023    | OP_TEST_VARIANT     1 'Circle'
+0027    | OP_JUMP_IF_FALSE   27 -> 54
+0030    | OP_POP
+0031    | OP_GET_LOCAL        1
+0033    | OP_GET_VARIANT_VALUE    0
+0035    | OP_GET_GLOBAL       4 '@str_concat'
+0037    | OP_CONSTANT         5 'circle of radius '
+0039    | OP_GET_GLOBAL       6 '@number_to_string'
+0041    | OP_GET_LOCAL        2
+0043    | OP_CALL             1
+0045    | OP_LIST             2
+0047    | OP_CALL             1
+0049    | OP_CLOSE_BLOCK_EXPR    1
+0051    | OP_JUMP            51 -> 102
+0054    | OP_POP
+0055   13 OP_GET_LOCAL        1
+0057    | OP_TEST_VARIANT     2 'Rect'
+0061    | OP_JUMP_IF_FALSE   61 -> 100
+0064    | OP_POP
+0065    | OP_GET_LOCAL        1
+0067    | OP_GET_VARIANT_VALUE    0
+0069    | OP_GET_LOCAL        1
+0071    | OP_GET_VARIANT_VALUE    1
+0073    | OP_GET_GLOBAL       4 '@str_concat'
+0075    | OP_GET_GLOBAL       6 '@number_to_string'
+0077    | OP_GET_LOCAL        2
+0079    | OP_CALL             1
+0081    | OP_CONSTANT         8 ' by '
+0083    | OP_GET_GLOBAL       6 '@number_to_string'
+0085    | OP_GET_LOCAL        3
+0087    | OP_CALL             1
+0089    | OP_CONSTANT         9 ' rectangle'
+0091    | OP_LIST             4
+0093    | OP_CALL             1
+0095    | OP_CLOSE_BLOCK_EXPR    2
+0097    | OP_JUMP            97 -> 102
+0100    | OP_POP
+0101   10 OP_NO_MATCH
+0102    | OP_CLOSE_BLOCK_EXPR    1
+0104    | OP_RETURN

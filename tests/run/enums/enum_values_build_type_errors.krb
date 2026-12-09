@@ -1,0 +1,10 @@
+// Each value has to fit its declared type
+enum Shape {
+    Circle(f64),
+    Rect { width: f64, height: f64 },
+}
+
+fun main(): unit {
+    Shape::Circle("round");
+    Shape::Rect { width: 1.0, height: true };
+}

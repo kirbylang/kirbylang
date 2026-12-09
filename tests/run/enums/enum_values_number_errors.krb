@@ -1,0 +1,4 @@
+// A variant with values can't also have a number
+enum Level { Debug(string) = 1 }
+
+fun main(): unit { }

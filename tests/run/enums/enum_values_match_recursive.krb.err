@@ -1,0 +1,169 @@
+== <script> ==
+0000   12 OP_CLOSURE          1 <fn total>
+0002    | OP_DEFINE_GLOBAL    0 'total'
+0004   20 OP_CLOSURE          3 <fn second>
+0006    | OP_DEFINE_GLOBAL    2 'second'
+0008   29 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012    2 OP_STRUCT           6 'Chain'
+0014    | OP_DEFINE_GLOBAL    6 'Chain'
+0016    5 OP_CLOSURE          7 <fn installMethods>
+0018    | OP_CALL             0
+0020    | OP_POP
+0021   30 OP_NIL
+0022    | OP_RETURN
+== total ==
+0000    8 OP_GET_LOCAL        1
+0002    9 OP_GET_LOCAL        2
+0004    | OP_TEST_VARIANT     0 'Link'
+0008    | OP_JUMP_IF_FALSE    8 -> 34
+0011    | OP_POP
+0012    | OP_GET_LOCAL        2
+0014    | OP_GET_VARIANT_VALUE    0
+0016    | OP_GET_LOCAL        2
+0018    | OP_GET_VARIANT_VALUE    1
+0020    | OP_GET_LOCAL        3
+0022    | OP_GET_GLOBAL       1 'total'
+0024    | OP_GET_LOCAL        4
+0026    | OP_CALL             1
+0028    | OP_ADD
+0029    | OP_CLOSE_BLOCK_EXPR    2
+0031    | OP_JUMP            31 -> 55
+0034    | OP_POP
+0035   10 OP_GET_LOCAL        2
+0037    | OP_GET_GLOBAL       2 'Chain'
+0039    | OP_GET_VARIANT      1 'End'
+0043    | OP_EQUAL
+0044    | OP_JUMP_IF_FALSE   44 -> 53
+0047    | OP_POP
+0048    | OP_CONSTANT         4 '0'
+0050    | OP_JUMP            50 -> 55
+0053    | OP_POP
+0054    8 OP_NO_MATCH
+0055    | OP_CLOSE_BLOCK_EXPR    1
+0057    | OP_RETURN
+== second ==
+0000   15 OP_GET_LOCAL        1
+0002   16 OP_GET_LOCAL        2
+0004    | OP_TEST_VARIANT     0 'Link'
+0008    | OP_JUMP_IF_FALSE    8 -> 39
+0011    | OP_POP
+0012    | OP_GET_LOCAL        2
+0014    | OP_GET_VARIANT_VALUE    1
+0016    | OP_TEST_VARIANT     0 'Link'
+0020    | OP_JUMP_IF_FALSE   20 -> 39
+0023    | OP_POP
+0024    | OP_GET_LOCAL        2
+0026    | OP_GET_VARIANT_VALUE    1
+0028    | OP_GET_LOCAL        3
+0030    | OP_GET_VARIANT_VALUE    0
+0032    | OP_GET_LOCAL        4
+0034    | OP_CLOSE_BLOCK_EXPR    2
+0036    | OP_JUMP            36 -> 93
+0039    | OP_POP
+0040   17 OP_GET_LOCAL        2
+0042    | OP_TEST_VARIANT     0 'Link'
+0046    | OP_JUMP_IF_FALSE   46 -> 72
+0049    | OP_POP
+0050    | OP_GET_LOCAL        2
+0052    | OP_GET_VARIANT_VALUE    1
+0054    | OP_GET_GLOBAL       1 'Chain'
+0056    | OP_GET_VARIANT      1 'End'
+0060    | OP_EQUAL
+0061    | OP_JUMP_IF_FALSE   61 -> 72
+0064    | OP_POP
+0065    | OP_CONSTANT         3 '-1'
+0067    | OP_CLOSE_BLOCK_EXPR    0
+0069    | OP_JUMP            69 -> 93
+0072    | OP_POP
+0073   18 OP_GET_LOCAL        2
+0075    | OP_GET_GLOBAL       1 'Chain'
+0077    | OP_GET_VARIANT      1 'End'
+0081    | OP_EQUAL
+0082    | OP_JUMP_IF_FALSE   82 -> 91
+0085    | OP_POP
+0086    | OP_CONSTANT         4 '-2'
+0088    | OP_JUMP            88 -> 93
+0091    | OP_POP
+0092   15 OP_NO_MATCH
+0093    | OP_CLOSE_BLOCK_EXPR    1
+0095    | OP_RETURN
+== main ==
+0000   23 OP_GET_GLOBAL       0 'Chain'
+0002    | OP_CONSTANT         1 '1'
+0004    | OP_GET_GLOBAL       0 'Chain'
+0006    | OP_CONSTANT         2 '20'
+0008    | OP_GET_GLOBAL       0 'Chain'
+0010    | OP_CONSTANT         3 '300'
+0012    | OP_GET_GLOBAL       0 'Chain'
+0014    | OP_GET_VARIANT      1 'End'
+0018    | OP_NEW_VARIANT      0 'Link' (2 values)
+0023    | OP_NEW_VARIANT      0 'Link' (2 values)
+0028    | OP_NEW_VARIANT      0 'Link' (2 values)
+0033   25 OP_GET_GLOBAL       6 '@println'
+0035    | OP_GET_GLOBAL       7 'total'
+0037    | OP_GET_LOCAL        1
+0039    | OP_CALL             1
+0041    | OP_CALL             1
+0043    | OP_POP
+0044   26 OP_GET_GLOBAL       6 '@println'
+0046    | OP_GET_GLOBAL       8 'second'
+0048    | OP_GET_LOCAL        1
+0050    | OP_CALL             1
+0052    | OP_CALL             1
+0054    | OP_POP
+0055   27 OP_GET_GLOBAL       6 '@println'
+0057    | OP_GET_GLOBAL       8 'second'
+0059    | OP_GET_GLOBAL       0 'Chain'
+0061    | OP_CONSTANT         9 '5'
+0063    | OP_GET_GLOBAL       0 'Chain'
+0065    | OP_GET_VARIANT      1 'End'
+0069    | OP_NEW_VARIANT      0 'Link' (2 values)
+0074    | OP_CALL             1
+0076    | OP_CALL             1
+0078    | OP_POP
+0079   28 OP_GET_GLOBAL       6 '@println'
+0081    | OP_GET_GLOBAL       8 'second'
+0083    | OP_GET_GLOBAL       0 'Chain'
+0085    | OP_GET_VARIANT      1 'End'
+0089    | OP_CALL             1
+0091    | OP_CALL             1
+0093    | OP_POP
+0094   29 OP_NIL
+0095    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Chain'
+0002    3 OP_VARIANT          1 'Link' (2 values)
+0005    4 OP_VARIANT          2 'End' (0 values)
+0008    5 OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Link'
+0006    | OP_JUMP_IF_FALSE    6 -> 45
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Link'
+0016    | OP_JUMP_IF_FALSE   16 -> 51
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_JUMP_IF_FALSE   29 -> 51
+0032    | OP_POP
+0033    | OP_GET_LOCAL        0
+0035    | OP_GET_VARIANT_VALUE    1
+0037    | OP_GET_LOCAL        1
+0039    | OP_GET_VARIANT_VALUE    1
+0041    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0044    | OP_RETURN
+0045    | OP_POP
+0046    5 OP_GET_LOCAL        0
+0048    | OP_GET_LOCAL        1
+0050    | OP_EQUAL
+0051    | OP_RETURN
