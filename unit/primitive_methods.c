@@ -775,6 +775,53 @@ static void test_an_array_impl_is_checked(void) {
   end();
 }
 
+static void test_a_list_and_an_array_reach_their_own_impl(void) {
+  beginWithStdlib();
+  expectOk(labelTrait, true);
+  expectOk("impl[T] Label for [T] { fun label(self): string = \"list\"; }",
+           true);
+  expectOk("impl[T, const N] Label for [T; N] {\n"
+           "  fun label(self): string = \"array\";\n"
+           "}",
+           true);
+
+  expectOk("fun name[T: Label](x: T): string = x.label();\n"
+           "let scores: [i64] = [90, 85, 70];\n"
+           "let board: [i64; 3] = [90, 85, 70];\n"
+           "let names: [string] = [\"Ada\"];\n"
+           "@assert(name(scores) == \"list\", \"a list\");\n"
+           "@assert(name(board) == \"array\", \"an array\");\n"
+           "@assert(name(names) == \"list\", \"a list of strings\");",
+           false);
+
+  end();
+}
+
+static void test_a_list_or_array_method_gets_its_receiver_and_arguments(void) {
+  beginWithStdlib();
+  expectOk("trait Scale { fun scaled(self, by: i64, offset: i64): i64; }",
+           true);
+  expectOk("impl[T] Scale for [T] {\n"
+           "  fun scaled(self, by: i64, offset: i64): i64 =\n"
+           "      self.len() * by + offset;\n"
+           "}",
+           true);
+  expectOk("impl[T, const N] Scale for [T; N] {\n"
+           "  fun scaled(self, by: i64, offset: i64): i64 =\n"
+           "      self.len() * by + offset;\n"
+           "}",
+           true);
+
+  expectOk("fun scale[T: Scale](x: T): i64 = x.scaled(4, 5);\n"
+           "let scores: [i64] = [90, 85, 70];\n"
+           "let board: [i64; 2] = [90, 85];\n"
+           "@assert(scale(scores) == 17, \"a list of three\");\n"
+           "@assert(scale(board) == 13, \"an array of two\");",
+           false);
+
+  end();
+}
+
 // Checks one standard library unit and expects `message` among its errors
 static void expectStdlibMessage(const char *source, const char *message) {
   begin();
@@ -1051,6 +1098,8 @@ int main(void) {
   test_a_list_impl_needs_its_trait();
   test_arrays_can_have_methods_and_traits();
   test_an_array_impl_is_checked();
+  test_a_list_and_an_array_reach_their_own_impl();
+  test_a_list_or_array_method_gets_its_receiver_and_arguments();
   test_an_array_impl_needs_its_trait();
   test_an_impl_parameter_hides_a_type_name();
   test_an_impl_declares_what_its_target_names();
