@@ -1,0 +1,7 @@
+fun greeting(): string {
+    return "own greeting";
+}
+
+fun main(): unit {
+    @println(greeting());
+}

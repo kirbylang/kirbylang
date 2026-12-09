@@ -52,6 +52,39 @@ krb run
 To pass arguments to that file, put `--` in place of the path:
 `krb run -- one two`.
 
+## Library
+
+Code that several programs share goes in `src/lib.krb`. If the file exists, it is
+loaded after the standard library, so a program can use what it declares without
+importing it.
+
+```kirby
+// src/lib.krb
+fun greeting(): string {
+    return "hello";
+}
+```
+
+```kirby
+// bin/main.krb
+fun main(): unit {
+    @println(greeting());
+}
+```
+
+It is loaded for the `bin` file (`bin/main.krb` when the setting isn't given) and
+for the `.krb` files directly inside the `examples` folder, by `krb run`,
+`krb example`, `krb compile` and `krb build`. It isn't loaded for other files, or
+by `krb exec` or `krb repl`. Run `krb` from the folder that holds
+`kirby.project.toml`.
+
+A built program carries the library with it, so it doesn't need `src/lib.krb` to
+run.
+
+The file holds only declarations and can't declare a name that the program also
+declares. A top-level `let` or `var` in a program can't use a value from the
+library.
+
 ## Examples
 
 `krb example <name>` runs `<name>.krb` from the `examples` folder. The folder is

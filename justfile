@@ -126,8 +126,8 @@ increment-version *args:
     ./scripts/increment-version.sh {{ args }}
 
 # Run one of the example programs
-examples file *args: build
-    ./scripts/run-example.sh {{ file }} {{ args }}
+examples *args: build
+    ./{{ cli }} example {{ args }}
 
 # Run one of the example programs with the release build
 examples-release file *args: build-release
