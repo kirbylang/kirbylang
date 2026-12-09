@@ -73,10 +73,13 @@ fun main(): unit {
 ```
 
 It is loaded for the `bin` file (`bin/main.krb` when the setting isn't given) and
-for the `.krb` files directly inside the `examples` folder, whether they are run
-with `krb run` or `krb example`. It isn't loaded for other files, or by
-`krb build`, `krb compile`, `krb exec` or `krb repl`. Run `krb` from the folder
-that holds `kirby.project.toml`.
+for the `.krb` files directly inside the `examples` folder, by `krb run`,
+`krb example`, `krb compile` and `krb build`. It isn't loaded for other files, or
+by `krb exec` or `krb repl`. Run `krb` from the folder that holds
+`kirby.project.toml`.
+
+A built program carries the library with it, so it doesn't need `src/lib.krb` to
+run.
 
 The file holds only declarations and can't declare a name that the program also
 declares. A top-level `let` or `var` in a program can't use a value from the

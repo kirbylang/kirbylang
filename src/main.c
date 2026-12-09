@@ -245,25 +245,29 @@ static bool isProjectProgram(const char *path) {
   return found;
 }
 
-/* Loads the project's src/lib.krb, if there is one. */
-static void loadProjectLib(void) {
-  const char *path = "src/lib.krb";
-  char *source = readFileNoExit(path);
+/* Compiles the project's src/lib.krb for the program at path, after the
+ * standard library. Returns NULL when there is no library to load, and exits
+ * when the library has errors. */
+static CompiledUnit *compileProjectLib(const char *path) {
+  if (!isProjectProgram(path))
+    return NULL;
+
+  const char *libPath = "src/lib.krb";
+  char *source = readFileNoExit(libPath);
 
   if (source == NULL)
-    return;
+    return NULL;
 
   CompiledUnit *unit =
       compileSource(source, SOURCE_LIBRARY_FILE, /*typecheck=*/true);
   free(source);
 
   if (unit == NULL) {
-    fprintf(stderr, "Could not load \"%s\".\n", path);
+    fprintf(stderr, "Could not load \"%s\".\n", libPath);
     exit(EXIT_CODE_COMPILER_ERR);
   }
 
-  if (interpret(unit, true) == INTERPRET_RUNTIME_ERROR)
-    exit(EXIT_CODE_RUNTIME_ERR);
+  return unit;
 }
 
 /* Runs the file at path with the standard library loaded, and the project's
@@ -275,8 +279,10 @@ static void runProgram(int argc, char *argv[], const char *path) {
 
   sessionBegin(scriptArgc, args);
 
-  if (isProjectProgram(path))
-    loadProjectLib();
+  CompiledUnit *lib = compileProjectLib(path);
+
+  if (lib != NULL && interpret(lib, true) == INTERPRET_RUNTIME_ERROR)
+    exit(EXIT_CODE_RUNTIME_ERR);
 
   runFile(path);
   sessionEnd();
@@ -413,6 +419,14 @@ static int cmdCompile(int argc, char *argv[]) {
 
   typchkSessionBegin();
   compileCode(KIRBY_STDLIB, SOURCE_STDLIB);
+
+  CompiledUnit *lib = compileProjectLib(argv[2]);
+
+  if (lib != NULL) {
+    freeCompiledUnit(lib);
+    free(lib);
+  }
+
   compileFile(argv[2], SOURCE_LIBRARY_FILE);
   compilerSessionEnd();
   typchkSessionEnd();
@@ -448,8 +462,9 @@ static char *defaultRuntimePath(void) {
 }
 
 /* krb build <path> -o <output> [--runtime <path>]
- * Compiles the file and the standard library, and attaches them to a copy of
- * the runtime. Running <output> then does what `krb run <path>` does. */
+ * Compiles the file, the standard library and any project library, and attaches
+ * them to a copy of the runtime. Running <output> then does what `krb run
+ * <path>` does. */
 static int cmdBuild(int argc, char *argv[]) {
   const char *path = NULL;
   const char *output = NULL;
@@ -480,6 +495,7 @@ static int cmdBuild(int argc, char *argv[]) {
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
+  CompiledUnit *lib = compileProjectLib(path);
   CompiledUnit *program =
       compileSource(source, SOURCE_ENTRY_FILE, /*typecheck=*/true);
   free(source);
@@ -490,6 +506,13 @@ static int cmdBuild(int argc, char *argv[]) {
   StrBuf payload;
   sb_init(&payload);
   packagedAddUnit(&payload, stdlib);
+
+  if (lib != NULL) {
+    packagedAddUnit(&payload, lib);
+    freeCompiledUnit(lib);
+    free(lib);
+  }
+
   packagedAddUnit(&payload, program);
 
   freeCompiledUnit(stdlib);
