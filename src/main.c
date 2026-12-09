@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "common.h"
 #include "compiler.h"
@@ -593,7 +594,33 @@ int main(int argc, char *argv[]) {
   return usageError();
 }
 
+// A line from the terminal, with editing and history. When input comes from a
+// pipe or file there is nothing to edit, so the prompt and the line are written
+// as they are, which keeps the output the same wherever it is run.
+static char *readRepl(bool interactive) {
+  if (interactive)
+    return readline("> ");
+
+  char *line = NULL;
+  size_t capacity = 0;
+  ssize_t length = getline(&line, &capacity, stdin);
+
+  if (length < 0) {
+    printf("> ");
+    free(line);
+    return NULL;
+  }
+
+  if (length > 0 && line[length - 1] == '\n')
+    line[--length] = '\0';
+
+  printf("> %s\n", line);
+  return line;
+}
+
 static void repl(void) {
+  bool interactive = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
+
   fprintf(stderr, "============================================================"
                   "====================\n");
   fprintf(stderr, "kirby %74s\n", KIRBY_VERSION);
@@ -602,14 +629,14 @@ static void repl(void) {
   fprintf(stderr,
           "Enter some code or type 'help' for help or 'exit' to quit.\n\n");
   for (;;) {
-    char *line = readline("> ");
+    char *line = readRepl(interactive);
 
     if (line == NULL) {
       printf("\n");
       break;
     }
 
-    if (*line)
+    if (interactive && *line)
       add_history(line);
 
     if (strcmp(line, "exit") == 0)

@@ -1,0 +1,5 @@
+> // A long line is echoed whole, however wide the terminal is
+> let message = "a string that is long enough to run past the right edge of an eighty column terminal";
+> @println(message);
+a string that is long enough to run past the right edge of an eighty column terminal
+> 
