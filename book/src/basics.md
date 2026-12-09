@@ -53,7 +53,7 @@ fun main(): unit {} // A comment after code
 
 ## Trailing Commas
 
-Trailing commas are supported for in most places commas are found: call arguments, array/list/tuple literals, parameters, function and tuple types, type arguments, type parameters and match patterns
+Wherever commas separate items, a comma may also follow the last one. This includes arguments, parameters, literals, types and patterns.
 
 ```kirby
 fun total_price(
