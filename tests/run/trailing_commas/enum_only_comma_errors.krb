@@ -1,0 +1,4 @@
+// An enum can't be a lone comma
+enum OrderStatus { , }
+
+fun main(): unit {}

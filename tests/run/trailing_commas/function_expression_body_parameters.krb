@@ -1,0 +1,9 @@
+// A function with an expression body may end its parameters with a comma
+fun total_price(
+    price: i64,
+    quantity: i64,
+): i64 = price * quantity;
+
+fun main(): unit {
+    @println(total_price(12, 3));
+}

@@ -1,0 +1,4 @@
+type Booking = (
+    string,
+    i64,
+);

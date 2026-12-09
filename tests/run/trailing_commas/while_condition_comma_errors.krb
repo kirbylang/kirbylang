@@ -1,0 +1,6 @@
+// The condition of a `while` is not a list
+fun main(): unit {
+    let door_is_open = false;
+
+    while (door_is_open,) @println("still open");
+}

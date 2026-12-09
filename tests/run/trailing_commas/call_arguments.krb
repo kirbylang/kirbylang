@@ -1,0 +1,12 @@
+// A call written one argument per line may end with a comma
+fun describe_booking(guest_name: string, room_number: i64): string =
+    $"{guest_name} is in room {room_number}";
+
+fun main(): unit {
+    let description = describe_booking(
+        "Ada",
+        204,
+    );
+
+    @println(description);
+}

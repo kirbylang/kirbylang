@@ -1,0 +1,6 @@
+// A call inside an interpolated string may end with a comma
+fun total_price(price: i64, quantity: i64): i64 = price * quantity;
+
+fun main(): unit {
+    @println($"You owe {total_price(12, 3,)} dollars");
+}

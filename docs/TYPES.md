@@ -1036,7 +1036,7 @@ trait method at runtime, which for a number is a built-in method (`add`, `sub`,
   `Unknown trait 'Nope'.` A trait can be declared after the function that uses it.
 - A primitive can't fill a bounded parameter yet, even though `string`, `bool`
   and the number kinds implement traits (`string implements Display, but a
-  primitive can't be used with a bound yet`). Numbers can fill a parameter bounded by an operator trait only.
+primitive can't be used with a bound yet`). Numbers can fill a parameter bounded by an operator trait only.
 - A static trait method can't be called through a bound. `T.default()` is an
   error: `Can't call a static method on type parameter 'T'.` This needs a
   separate copy of the function for each type, which is not implemented.

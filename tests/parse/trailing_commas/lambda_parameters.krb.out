@@ -1,0 +1,1 @@
+(let total_price (lambda (price : i64 quantity : i64) : i64 (block (value (* price quantity)))))

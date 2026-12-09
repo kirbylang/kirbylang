@@ -1,0 +1,10 @@
+// The last comma doesn't add an item to the array's length
+fun main(): unit {
+    let podium: [string; 3] = [
+        "Ada",
+        "Grace",
+        "Alan",
+    ];
+
+    @println(podium.len());
+}

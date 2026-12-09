@@ -1,0 +1,4 @@
+// A lambda with no parameters can't hold a lone comma
+fun main(): unit {
+    let ring_bell = fun (,): unit {};
+}

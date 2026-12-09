@@ -1,0 +1,18 @@
+// The type parameters of an `impl` may end with a comma
+struct Pair[T, U] {
+    pub var first: T;
+    pub var second: U;
+}
+
+impl Pair[
+    T,
+    U,
+] {
+    pub fun left(self): T = self.first;
+}
+
+fun main(): unit {
+    let score = Pair { first: "Ada", second: 97 };
+
+    @println(score.left());
+}

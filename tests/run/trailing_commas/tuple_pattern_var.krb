@@ -1,0 +1,12 @@
+// A tuple pattern after `var` may end with a comma
+fun main(): unit {
+    var (
+        guest_name,
+        room_number,
+    ) = ("Ada", 204);
+
+    room_number = 305;
+
+    @println(guest_name);
+    @println(room_number);
+}

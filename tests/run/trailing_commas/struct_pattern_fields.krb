@@ -1,0 +1,17 @@
+// A struct pattern may end its last field with a comma
+struct Book {
+    pub var title: string;
+    pub var page_count: i64;
+}
+
+fun main(): unit {
+    let favourite = Book { title: "Dune", page_count: 412 };
+
+    let Book {
+        title,
+        page_count,
+    } = favourite;
+
+    @println(title);
+    @println(page_count);
+}

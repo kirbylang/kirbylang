@@ -1,0 +1,11 @@
+// A call to a built-in function may end with a comma
+fun main(): unit {
+    let has_milk = @str_contains(
+        "bread, milk, coffee",
+        "milk",
+    );
+
+    @println(
+        has_milk,
+    );
+}

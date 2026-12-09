@@ -1,0 +1,4 @@
+// A function type with no parameters can't hold a lone comma
+fun run_later(task: fun (,) => unit): unit {}
+
+fun main(): unit {}

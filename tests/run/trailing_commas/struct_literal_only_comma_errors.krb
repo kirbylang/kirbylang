@@ -1,0 +1,6 @@
+// An empty struct literal can't hold a lone comma
+struct Marker {}
+
+fun main(): unit {
+    let finish_line = Marker { , };
+}

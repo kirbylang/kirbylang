@@ -1,0 +1,4 @@
+// An array pattern can't be a lone comma
+fun main(): unit {
+    let [,] = ["Ada"];
+}

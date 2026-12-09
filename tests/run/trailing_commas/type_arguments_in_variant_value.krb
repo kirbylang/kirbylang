@@ -1,0 +1,16 @@
+// Type arguments in a variant's value types may end with a comma
+struct Box[T] {
+    pub var item: T;
+}
+
+enum Delivery {
+    Sent(Box[string,]),
+}
+
+fun main(): unit {
+    let delivery = Delivery::Sent(Box { item: "book" });
+
+    match (delivery) {
+        Delivery::Sent(parcel) => @println(parcel.item),
+    }
+}

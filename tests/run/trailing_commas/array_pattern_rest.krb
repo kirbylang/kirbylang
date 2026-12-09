@@ -1,0 +1,11 @@
+// A comma may follow the `..` of an array pattern
+fun main(): unit {
+    let queue = ["Ada", "Grace", "Alan"];
+
+    let [
+        next_customer,
+        ..,
+    ] = queue;
+
+    @println(next_customer);
+}

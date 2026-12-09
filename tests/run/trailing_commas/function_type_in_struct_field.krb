@@ -1,0 +1,16 @@
+// A function type held in a struct field may end with a comma
+struct Pricing {
+    pub var calculate: fun (
+        i64,
+        i64,
+    ) => i64;
+}
+
+fun multiply(price: i64, quantity: i64): i64 = price * quantity;
+
+fun main(): unit {
+    let pricing = Pricing { calculate: multiply };
+    let calculate = pricing.calculate;
+
+    @println(calculate(12, 3));
+}

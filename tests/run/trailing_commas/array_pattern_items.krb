@@ -1,0 +1,14 @@
+// An array pattern may end its last name with a comma
+fun main(): unit {
+    let podium = ["Ada", "Grace", "Alan"];
+
+    let [
+        winner,
+        runner_up,
+        third_place,
+    ] = podium;
+
+    @println(winner);
+    @println(runner_up);
+    @println(third_place);
+}

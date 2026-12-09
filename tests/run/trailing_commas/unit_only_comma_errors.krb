@@ -1,0 +1,4 @@
+// The unit value `()` can't hold a comma
+fun main(): unit {
+    let nothing = (,);
+}

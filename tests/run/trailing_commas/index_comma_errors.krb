@@ -1,0 +1,6 @@
+// An index is not a list, so it takes no comma
+fun main(): unit {
+    let podium = ["Ada", "Grace"];
+
+    @println(podium[0,]);
+}

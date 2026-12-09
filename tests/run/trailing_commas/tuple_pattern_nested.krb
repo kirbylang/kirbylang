@@ -1,0 +1,18 @@
+// Tuple patterns inside a tuple pattern may each end with a comma
+fun main(): unit {
+    let journey = (("London", 9), ("Paris", 12));
+
+    let (
+        (
+            departure_city,
+            departure_hour,
+        ),
+        (
+            arrival_city,
+            arrival_hour,
+        ),
+    ) = journey;
+
+    @println($"{departure_city} at {departure_hour}");
+    @println($"{arrival_city} at {arrival_hour}");
+}

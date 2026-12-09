@@ -1,0 +1,15 @@
+// Tuples inside a tuple may each end with a comma
+fun main(): unit {
+    let journey = (
+        (
+            "London",
+            9,
+        ),
+        (
+            "Paris",
+            12,
+        ),
+    );
+
+    @println(journey);
+}

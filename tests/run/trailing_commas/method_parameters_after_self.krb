@@ -1,0 +1,21 @@
+// A method's parameters after `self` may end with a comma
+struct Account {
+    pub var balance: i64;
+}
+
+impl Account {
+    pub fun deposit(
+        self,
+        amount: i64,
+        bonus: i64,
+    ): unit {
+        self.balance = self.balance + amount + bonus;
+    }
+}
+
+fun main(): unit {
+    let savings = Account { balance: 100 };
+    savings.deposit(50, 5);
+
+    @println(savings.balance);
+}

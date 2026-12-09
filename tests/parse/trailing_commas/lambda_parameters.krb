@@ -1,0 +1,6 @@
+let total_price = fun (
+    price: i64,
+    quantity: i64,
+): i64 {
+    price * quantity
+};

@@ -1,0 +1,15 @@
+// A struct's type parameters may end with a comma
+struct Pair[
+    T,
+    U,
+] {
+    pub var first: T;
+    pub var second: U;
+}
+
+fun main(): unit {
+    let score = Pair { first: "Ada", second: 97 };
+
+    @println(score.first);
+    @println(score.second);
+}

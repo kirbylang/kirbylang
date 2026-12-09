@@ -1,0 +1,4 @@
+// An enum can't end with two commas
+enum OrderStatus { Pending, Shipped,, }
+
+fun main(): unit {}

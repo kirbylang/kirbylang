@@ -1,0 +1,38 @@
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'HttpStatus'
+0006    | OP_DEFINE_GLOBAL    2 'HttpStatus'
+0008    5 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013   12 OP_NIL
+0014    | OP_RETURN
+== main ==
+0000    8 OP_GET_GLOBAL       0 'HttpStatus'
+0002    | OP_GET_VARIANT      1 'NotFound'
+0006   10 OP_GET_GLOBAL       2 '@println'
+0008    | OP_GET_LOCAL        1
+0010    | OP_CAST          u16
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   11 OP_NIL
+0016    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'HttpStatus'
+0002    3 OP_VARIANT          1 'Success' (0 values)
+0005    | OP_CONSTANT         2 '200'
+0007    | OP_VARIANT_NUMBER    0 'Success'
+0011    4 OP_VARIANT          3 'NotFound' (0 values)
+0014    | OP_CONSTANT         4 '404'
+0016    | OP_VARIANT_NUMBER    1 'NotFound'
+0020    5 OP_CLOSURE          5 <fn equals>
+0022    | OP_METHOD           6 'Eq.equals'
+0024    | OP_POP
+0025    | OP_NIL
+0026    | OP_RETURN
+== equals ==
+0000    5 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN

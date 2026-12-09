@@ -1,0 +1,9 @@
+// A function's type parameters may end with a comma
+fun keep_first[
+    T,
+    U,
+](first: T, second: U): T = first;
+
+fun main(): unit {
+    @println(keep_first("Ada", 97));
+}

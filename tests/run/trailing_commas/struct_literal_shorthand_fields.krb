@@ -1,0 +1,18 @@
+// The last shorthand field of a struct literal may end with a comma
+struct Book {
+    pub var title: string;
+    pub var page_count: i64;
+}
+
+fun main(): unit {
+    let title = "Dune";
+    let page_count = 412;
+
+    let favourite = Book {
+        title,
+        page_count,
+    };
+
+    @println(favourite.title);
+    @println(favourite.page_count);
+}

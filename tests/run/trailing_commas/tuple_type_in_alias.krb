@@ -1,0 +1,11 @@
+// A tuple type given a name with `type` may end with a comma
+type Booking = (
+    string,
+    i64,
+);
+
+fun main(): unit {
+    let booking: Booking = ("Ada", 204);
+
+    @println(booking);
+}

@@ -1,0 +1,4 @@
+// Type parameters can't be a lone comma
+struct Box[,] {}
+
+fun main(): unit {}

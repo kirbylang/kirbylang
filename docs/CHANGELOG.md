@@ -20,6 +20,7 @@
 
 ## Next
 
+- Trailing commas for call arguments, array/list/tuple literals, parameters, function and tuple types, type arguments, type parameters and match patterns.
 - Printing a list, array or tuple writes each item with its `impl Display`, at any depth. `@println([Shape::Circle(2.0)])` printed `[Shape::Circle]` and a list of structs printed `[Player instance]`. It now prints `[circle of radius 2]` and `[Ada (120)]`. Items without a `Display` impl print as before.
 - A type for code that never finishes: `never`. `fun fail(message: string): never { @panic(message); }` can say it always ends the program, and a call to it fits wherever another type is expected: `let label: string = if (ready) { "go" } else { fail("not ready") };`.
   - A function that returns `never` can't use `return`. Every path through it has to end with `@panic`, `@exit` or another `never` function, or it is `'fail' returns never, so every path has to stop the program.`

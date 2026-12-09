@@ -1,0 +1,9 @@
+// A tuple pattern for an array's item may end with a comma
+fun main(): unit {
+    let arrivals = [("Ada", 204)];
+
+    let [(guest_name, room_number,)] = arrivals;
+
+    @println(guest_name);
+    @println(room_number);
+}

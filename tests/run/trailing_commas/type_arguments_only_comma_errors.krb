@@ -1,0 +1,8 @@
+// Type arguments can't be a lone comma
+struct Box[T] {
+    pub var item: T;
+}
+
+fun unpack(parcel: Box[,]): unit {}
+
+fun main(): unit {}

@@ -1,0 +1,10 @@
+// An array written one item per line may end with a comma
+fun main(): unit {
+    let shopping = [
+        "bread",
+        "milk",
+        "coffee",
+    ];
+
+    @println(shopping);
+}

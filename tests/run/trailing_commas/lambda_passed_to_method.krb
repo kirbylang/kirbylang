@@ -1,0 +1,25 @@
+// A lambda passed to a method may end both lists with a comma
+struct Cart {
+    pub var price: i64;
+    pub var quantity: i64;
+}
+
+impl Cart {
+    pub fun total(self, apply_discount: fun (i64, i64) => i64): i64 =
+        apply_discount(self.price, self.quantity);
+}
+
+fun main(): unit {
+    let cart = Cart { price: 12, quantity: 3 };
+
+    let total = cart.total(
+        fun (
+            price: i64,
+            quantity: i64,
+        ): i64 {
+            price * quantity - 5
+        },
+    );
+
+    @println(total);
+}

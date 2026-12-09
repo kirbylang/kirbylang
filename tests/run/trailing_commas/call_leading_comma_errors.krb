@@ -1,0 +1,6 @@
+// A call can't start with a comma
+fun greet(guest_name: string): unit {}
+
+fun main(): unit {
+    greet(, "Ada");
+}

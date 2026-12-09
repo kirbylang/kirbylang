@@ -1,0 +1,43 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn label_of>
+0002    | OP_DEFINE_GLOBAL    0 'label_of'
+0004   18 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Box'
+0010    | OP_DEFINE_GLOBAL    4 'Box'
+0012    | OP_GET_GLOBAL       4 'Box'
+0014    3 OP_NIL
+0015    | OP_FIELD            5 'item' public mutable
+0019    4 OP_POP
+0020    6 OP_STRUCT           6 'Pair'
+0022    | OP_DEFINE_GLOBAL    6 'Pair'
+0024    | OP_GET_GLOBAL       6 'Pair'
+0026    7 OP_NIL
+0027    | OP_FIELD            7 'first' public mutable
+0031    8 OP_NIL
+0032    | OP_FIELD            8 'second' public mutable
+0036    9 OP_POP
+0037   19 OP_NIL
+0038    | OP_RETURN
+== label_of ==
+0000   14 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'first'
+0004    | OP_GET_PROPERTY     1 'item'
+0006    | OP_RETURN
+== main ==
+0000   17 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'label_of'
+0004    | OP_GET_GLOBAL       2 'Pair'
+0006    | OP_CONSTANT         3 'first'
+0008    | OP_GET_GLOBAL       4 'Box'
+0010    | OP_CONSTANT         5 'item'
+0012    | OP_CONSTANT         6 'book'
+0014    | OP_STRUCT_INIT      1
+0016    | OP_CONSTANT         7 'second'
+0018    | OP_CONSTANT         8 '1'
+0020    | OP_STRUCT_INIT      2
+0022    | OP_CALL             1
+0024    | OP_CALL             1
+0026    | OP_POP
+0027   18 OP_NIL
+0028    | OP_RETURN

@@ -1,0 +1,11 @@
+// A tuple pattern in a match arm may end with a comma
+fun main(): unit {
+    let booking = ("Ada", 204);
+
+    match (booking) {
+        (
+            guest_name,
+            room_number,
+        ) => @println($"{guest_name} is in room {room_number}"),
+    }
+}

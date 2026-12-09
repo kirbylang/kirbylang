@@ -1,0 +1,15 @@
+// A method's own type parameters may end with a comma
+struct Printer {}
+
+impl Printer {
+    pub fun keep_first[
+        T,
+        U,
+    ](self, first: T, second: U): T = first;
+}
+
+fun main(): unit {
+    let printer = Printer {};
+
+    @println(printer.keep_first("Ada", 97));
+}

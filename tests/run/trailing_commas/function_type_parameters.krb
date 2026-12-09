@@ -1,0 +1,15 @@
+// The parameter types of a function type may end with a comma
+fun apply_pricing(
+    calculate: fun (
+        i64,
+        i64,
+    ) => i64,
+): i64 {
+    calculate(12, 3)
+}
+
+fun multiply(price: i64, quantity: i64): i64 = price * quantity;
+
+fun main(): unit {
+    @println(apply_pricing(multiply));
+}

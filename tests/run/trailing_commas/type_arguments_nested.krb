@@ -1,0 +1,18 @@
+// Type arguments inside type arguments may each end with a comma
+struct Box[T] {
+    pub var item: T;
+}
+
+struct Pair[T, U] {
+    pub var first: T;
+    pub var second: U;
+}
+
+fun label_of(parcel: Pair[
+    Box[string,],
+    i64,
+]): string = parcel.first.item;
+
+fun main(): unit {
+    @println(label_of(Pair { first: Box { item: "book" }, second: 1 }));
+}

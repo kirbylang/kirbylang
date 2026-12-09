@@ -1,0 +1,4 @@
+// Empty type parameter brackets stay an error
+struct Box[] {}
+
+fun main(): unit {}

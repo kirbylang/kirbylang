@@ -1,0 +1,6 @@
+// A match arm can't end with two commas
+fun main(): unit {
+    match (2) {
+        _ => @println("other"),,
+    }
+}

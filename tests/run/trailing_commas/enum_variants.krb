@@ -1,0 +1,11 @@
+// An enum may end its last variant with a comma
+enum OrderStatus {
+    Pending,
+    Shipped,
+}
+
+fun main(): unit {
+    let status = OrderStatus::Shipped;
+
+    @println(status == OrderStatus::Shipped);
+}

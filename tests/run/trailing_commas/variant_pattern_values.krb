@@ -1,0 +1,15 @@
+// A variant pattern may end its last value with a comma
+enum Shape {
+    Rectangle(f64, f64),
+}
+
+fun main(): unit {
+    let door = Shape::Rectangle(2, 7);
+
+    match (door) {
+        Shape::Rectangle(
+            width,
+            height,
+        ) => @println(width * height),
+    }
+}

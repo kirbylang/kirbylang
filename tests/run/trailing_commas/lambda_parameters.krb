@@ -1,0 +1,11 @@
+// A lambda's parameters may end with a comma
+fun main(): unit {
+    let total_price = fun (
+        price: i64,
+        quantity: i64,
+    ): i64 {
+        price * quantity
+    };
+
+    @println(total_price(12, 3));
+}
