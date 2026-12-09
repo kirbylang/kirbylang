@@ -30,7 +30,7 @@ krb run path/to/file.krb
 ```
 
 Kirby loads the file and then calls its `main` function. A file needs
-`fun main(): unit` to be run. See [Programs](./basics.md#programs).
+`fun main(): unit` to be run. See [Programs](./programs.md).
 
 Anything after the path is passed to the program, which reads it with `@argc` and
 `@argv`.
