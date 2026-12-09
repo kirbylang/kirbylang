@@ -1,0 +1,1 @@
+"libs" in kirby.project.toml must be a list of paths, such as libs = ["src/lib.krb"].

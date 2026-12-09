@@ -1,0 +1,6 @@
+fun main(): unit {
+    let book = Book { title: "Dune", price: Price { cents: 950 } };
+
+    @println(book.title);
+    @println(book.price.cents);
+}

@@ -16,6 +16,7 @@ This creates the project config file: `kirby.project.toml`.
 ```toml
 # bin = "bin/main.krb"
 # examples = "examples"
+# libs = ["src/lib.krb"]
 ```
 
 ## Config
@@ -27,6 +28,7 @@ Remove the `#` in front of a setting to use it.
 ```toml
 bin = "bin/main.krb"
 examples = "examples"
+libs = ["src/lib.krb"]
 ```
 
 `krb config` prints the file, and `krb config <key>` prints one setting.
@@ -39,6 +41,10 @@ krb config bin
 krb config examples
 
 # examples
+
+krb config libs
+
+# src/lib.krb
 ```
 
 ## Run
@@ -78,12 +84,23 @@ for the `.krb` files directly inside the `examples` folder, by `krb run`,
 by `krb exec` or `krb repl`. Run `krb` from the folder that holds
 `kirby.project.toml`.
 
-A built program carries the library with it, so it doesn't need `src/lib.krb` to
+To load other files instead, list them in `libs`:
+
+```toml
+libs = ["src/money.krb", "src/shop.krb"]
+```
+
+They load in the order listed, so a file can use what the files before it declare.
+Paths are relative to the folder that holds `kirby.project.toml`, and each one has
+to be a file that exists. When `libs` is set, `src/lib.krb` only loads if it is in
+the list, and `libs = []` loads nothing.
+
+A built program carries its libraries with it, so it doesn't need the files to
 run.
 
-The file holds only declarations and can't declare a name that the program also
-declares. A top-level `let` or `var` in a program can't use a value from the
-library.
+A library holds only declarations and can't declare a name that the program or
+another library also declares. A top-level `let` or `var` can't use a value from
+another file.
 
 ## Examples
 

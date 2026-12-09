@@ -67,7 +67,7 @@ const char *help_message =
     "                         defaults to \"examples\")\n"
     "  config                 Print config in 'kirby.project.toml'\n"
     "  config [key]           Print config by key\n"
-    "                         Supported: bin, examples\n"
+    "                         Supported: bin, examples, libs\n"
     "  repl                   Start the interactive REPL\n"
     "  exec <source>          Run source code given as a string\n"
     "  compile <path>         Compile a file without running it\n"
@@ -92,6 +92,7 @@ const char *help_message =
     "krb config                        # print kirby.project.toml\n"
     "krb config bin                    # print 'bin' kirby.project.toml\n"
     "krb config examples               # print 'examples' kirby.project.toml\n"
+    "krb config libs                   # print 'libs' kirby.project.toml\n"
     "krb repl\n"
     "krb compile path/to/file.krb\n"
     "krb build path/to/file.krb -o app # builds ./app, which runs the file\n"
@@ -115,6 +116,43 @@ static int usageError(void) {
   fprintf(stderr, "kirby %s\n\n", KIRBY_VERSION);
   fprintf(stderr, "%s", help_message);
   return 64;
+}
+
+/* Reads the "libs" list of a project. */
+static void readLibs(const toml_table_t *table, KirbyProject *project) {
+  toml_array_t *array = toml_table_array(table, "libs");
+
+  if (array == NULL) {
+    project->libsInvalid = toml_table_unparsed(table, "libs") != NULL ||
+                           toml_table_table(table, "libs") != NULL;
+    return;
+  }
+
+  int length = toml_array_len(array);
+  // One extra, so an empty list isn't NULL
+  project->libs = malloc(sizeof(char *) * (size_t)(length + 1));
+
+  if (project->libs == NULL) {
+    fprintf(stderr, "Not enough memory to read \"libs\".\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; i < length; i++) {
+    toml_value_t item = toml_array_string(array, i);
+
+    if (!item.ok) {
+      project->libsInvalid = true;
+      return;
+    }
+
+    project->libs[project->libCount++] = item.u.s;
+  }
+}
+
+static void reportInvalidLibs(void) {
+  fprintf(stderr,
+          "\"libs\" in kirby.project.toml must be a list of paths, such "
+          "as libs = [\"src/lib.krb\"].\n");
 }
 
 /* Reads kirby.project.toml from the current directory, if present. The caller
@@ -142,6 +180,8 @@ static KirbyProject loadProject(void) {
         krb_project.examples = examples_value.u.s;
       }
 
+      readLibs(project, &krb_project);
+
       toml_free(project);
     }
 
@@ -154,6 +194,12 @@ static KirbyProject loadProject(void) {
 static void freeProject(KirbyProject *project) {
   free(project->bin);
   free(project->examples);
+
+  for (int i = 0; i < project->libCount; i++) {
+    free(project->libs[i]);
+  }
+
+  free(project->libs);
   *project = (KirbyProject){0};
 }
 
@@ -229,49 +275,90 @@ static bool isKirbyFileIn(const char *path, const char *folder) {
   return inFolder;
 }
 
-/* True if path is the "bin" file or an example of the project in the current
- * directory. */
-static bool isProjectProgram(const char *path) {
-  if (access("kirby.project.toml", F_OK) != 0)
-    return false;
-
-  KirbyProject project = loadProject();
-  const char *bin = project.bin != NULL ? project.bin : "bin/main.krb";
+/* True if path is the project's "bin" file or one of its examples. */
+static bool isProjectProgram(const KirbyProject *project, const char *path) {
+  const char *bin = project->bin != NULL ? project->bin : "bin/main.krb";
   const char *examples =
-      project.examples != NULL ? project.examples : "examples";
+      project->examples != NULL ? project->examples : "examples";
 
-  bool found = isSameFile(path, bin) || isKirbyFileIn(path, examples);
-  freeProject(&project);
-  return found;
+  return isSameFile(path, bin) || isKirbyFileIn(path, examples);
 }
 
-/* Compiles the project's src/lib.krb for the program at path, after the
- * standard library. Returns NULL when there is no library to load, and exits
- * when the library has errors. */
-static CompiledUnit *compileProjectLib(const char *path) {
-  if (!isProjectProgram(path))
-    return NULL;
+/* The compiled libraries of a project, in the order they load. */
+typedef struct {
+  CompiledUnit **units;
+  int count;
+} ProjectLibs;
 
-  const char *libPath = "src/lib.krb";
-  char *source = readFileNoExit(libPath);
-
-  if (source == NULL)
-    return NULL;
-
+/* Compiles one library file. Exits when it has errors. */
+static CompiledUnit *compileLib(const char *path) {
+  char *source = readFile(path);
   CompiledUnit *unit =
       compileSource(source, SOURCE_LIBRARY_FILE, /*typecheck=*/true);
   free(source);
 
   if (unit == NULL) {
-    fprintf(stderr, "Could not load \"%s\".\n", libPath);
+    fprintf(stderr, "Could not load \"%s\".\n", path);
     exit(EXIT_CODE_COMPILER_ERR);
   }
 
   return unit;
 }
 
+/* Compiles the libraries for the program at path, after the standard library.
+ * They are the files in "libs", or src/lib.krb if there is one when "libs"
+ * isn't set. Exits on any problem. The caller frees the list. */
+static ProjectLibs compileProjectLibs(const char *path) {
+  ProjectLibs libs = {0};
+
+  if (access("kirby.project.toml", F_OK) != 0)
+    return libs;
+
+  KirbyProject project = loadProject();
+
+  if (!isProjectProgram(&project, path)) {
+    freeProject(&project);
+    return libs;
+  }
+
+  if (project.libsInvalid) {
+    reportInvalidLibs();
+    exit(EXIT_CODE_COMPILER_ERR);
+  }
+
+  char *defaultLib = "src/lib.krb";
+  char **paths = project.libs;
+  int count = project.libCount;
+
+  if (paths == NULL && access(defaultLib, F_OK) == 0) {
+    paths = &defaultLib;
+    count = 1;
+  }
+
+  libs.units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
+
+  if (libs.units == NULL) {
+    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; i < count; i++) {
+    struct stat info;
+
+    if (stat(paths[i], &info) != 0 || !S_ISREG(info.st_mode)) {
+      fprintf(stderr, "Could not open \"%s\", listed in \"libs\".\n", paths[i]);
+      exit(EXIT_CODE_OS_ERR);
+    }
+
+    libs.units[libs.count++] = compileLib(paths[i]);
+  }
+
+  freeProject(&project);
+  return libs;
+}
+
 /* Runs the file at path with the standard library loaded, and the project's
- * library if the file is one of the project's programs. The script's own
+ * libraries if the file is one of the project's programs. The script's own
  * arguments are the ones after the path, from argv[3]. */
 static void runProgram(int argc, char *argv[], const char *path) {
   int scriptArgc;
@@ -279,11 +366,14 @@ static void runProgram(int argc, char *argv[], const char *path) {
 
   sessionBegin(scriptArgc, args);
 
-  CompiledUnit *lib = compileProjectLib(path);
+  ProjectLibs libs = compileProjectLibs(path);
 
-  if (lib != NULL && interpret(lib, true) == INTERPRET_RUNTIME_ERROR)
-    exit(EXIT_CODE_RUNTIME_ERR);
+  for (int i = 0; i < libs.count; i++) {
+    if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
+      exit(EXIT_CODE_RUNTIME_ERR);
+  }
 
+  free(libs.units);
   runFile(path);
   sessionEnd();
   free(args);
@@ -301,6 +391,7 @@ static int cmdInit(int argc, char *argv[]) {
   } else {
     fprintf(fp, "# bin = \"bin/main.krb\"\n");
     fprintf(fp, "# examples = \"examples\"\n");
+    fprintf(fp, "# libs = [\"src/lib.krb\"]\n");
     fclose(fp);
 
     fprintf(stderr, "Initialized new Kirby project!\n");
@@ -420,12 +511,14 @@ static int cmdCompile(int argc, char *argv[]) {
   typchkSessionBegin();
   compileCode(KIRBY_STDLIB, SOURCE_STDLIB);
 
-  CompiledUnit *lib = compileProjectLib(argv[2]);
+  ProjectLibs libs = compileProjectLibs(argv[2]);
 
-  if (lib != NULL) {
-    freeCompiledUnit(lib);
-    free(lib);
+  for (int i = 0; i < libs.count; i++) {
+    freeCompiledUnit(libs.units[i]);
+    free(libs.units[i]);
   }
+
+  free(libs.units);
 
   compileFile(argv[2], SOURCE_LIBRARY_FILE);
   compilerSessionEnd();
@@ -462,9 +555,9 @@ static char *defaultRuntimePath(void) {
 }
 
 /* krb build <path> -o <output> [--runtime <path>]
- * Compiles the file, the standard library and any project library, and attaches
- * them to a copy of the runtime. Running <output> then does what `krb run
- * <path>` does. */
+ * Compiles the file, the standard library and any project libraries, and
+ * attaches them to a copy of the runtime. Running <output> then does what `krb
+ * run <path>` does. */
 static int cmdBuild(int argc, char *argv[]) {
   const char *path = NULL;
   const char *output = NULL;
@@ -495,7 +588,7 @@ static int cmdBuild(int argc, char *argv[]) {
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  CompiledUnit *lib = compileProjectLib(path);
+  ProjectLibs libs = compileProjectLibs(path);
   CompiledUnit *program =
       compileSource(source, SOURCE_ENTRY_FILE, /*typecheck=*/true);
   free(source);
@@ -507,11 +600,13 @@ static int cmdBuild(int argc, char *argv[]) {
   sb_init(&payload);
   packagedAddUnit(&payload, stdlib);
 
-  if (lib != NULL) {
-    packagedAddUnit(&payload, lib);
-    freeCompiledUnit(lib);
-    free(lib);
+  for (int i = 0; i < libs.count; i++) {
+    packagedAddUnit(&payload, libs.units[i]);
+    freeCompiledUnit(libs.units[i]);
+    free(libs.units[i]);
   }
+
+  free(libs.units);
 
   packagedAddUnit(&payload, program);
 
@@ -589,6 +684,7 @@ static int cmdParse(int argc, char *argv[]) {
 /* krb config */
 static int cmdConfig(int argc, char *argv[]) {
   FILE *fp = fopen("kirby.project.toml", "r");
+  int exitCode = 0;
 
   if (fp == NULL) {
     fprintf(stderr,
@@ -621,6 +717,21 @@ static int cmdConfig(int argc, char *argv[]) {
         }
       }
 
+      if (strcmp(arg, "libs") == 0) {
+        if (krb_project.libsInvalid) {
+          reportInvalidLibs();
+          exitCode = EXIT_CODE_COMPILER_ERR;
+        } else if (krb_project.libs == NULL) {
+          fprintf(stderr, "The libs list is missing from the config. Update "
+                          "'kirby.project.toml' with "
+                          "'libs=[\"src/lib.krb\"]'.\n");
+        } else {
+          for (int i = 0; i < krb_project.libCount; i++) {
+            printf("%s\n", krb_project.libs[i]);
+          }
+        }
+      }
+
       break;
     }
 
@@ -641,7 +752,7 @@ static int cmdConfig(int argc, char *argv[]) {
     fclose(fp);
   }
 
-  return 0;
+  return exitCode;
 }
 
 static const Command commands[] = {

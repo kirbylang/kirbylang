@@ -20,6 +20,7 @@
 
 ## Next
 
+- `libs` in `kirby.project.toml` lists the files to load instead of `src/lib.krb`, in order: `libs = ["src/money.krb", "src/shop.krb"]`. A listed file that is missing is an error. `krb config libs` prints the list.
 - A project's `src/lib.krb` is loaded after the standard library when `krb run`, `krb example`, `krb compile` or `krb build` is used on the project's `bin` file or a file in its `examples` folder.
 - Trailing commas: Wherever commas separate items, a comma may also follow the last one. This includes arguments, parameters, literals, types and patterns.
 - Printing a list, array or tuple writes each item with its `impl Display`, at any depth. `@println([Shape::Circle(2.0)])` printed `[Shape::Circle]` and a list of structs printed `[Player instance]`. It now prints `[circle of radius 2]` and `[Ada (120)]`. Items without a `Display` impl print as before.
