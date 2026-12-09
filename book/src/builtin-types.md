@@ -1,0 +1,853 @@
+# Builtin Types
+
+| Type     |                          Examples | Notes                                                   |
+| :------- | --------------------------------: | ------------------------------------------------------- |
+| `unit`   |                              `()` |                                                         |
+| `never`  |                              none | Never finishes. See [Never](#never)                     |
+| `bool`   |                   `true`, `false` |                                                         |
+| `nil`    |                             `nil` | This will be deprecated in the future.                  |
+| `string` |                   `"Hello World"` | Strings are immutable                                   |
+| `i64`    |                   `123`, `123i64` | Signed 64-bit integer. The default for whole numbers    |
+| `i32`    |                  `123i32`, `7I32` | Signed 32-bit integer                                   |
+| `i16`    |                          `123i16` | Signed 16-bit integer                                   |
+| `i8`     |                           `123i8` | Signed 8-bit integer                                    |
+| `u64`    |                          `123u64` | Unsigned 64-bit integer                                 |
+| `u32`    |                          `123u32` | Unsigned 32-bit integer                                 |
+| `u16`    |                          `123u16` | Unsigned 16-bit integer                                 |
+| `u8`     |                  `123u8`, `255U8` | Unsigned 8-bit integer                                  |
+| `f64`    |               `123f64`, `123.456` | 64-bit float. The default for decimal literals          |
+| `f32`    |                `123f32`, `1.5f32` | 32-bit float. A decimal literal needs the suffix        |
+| `[T]`    | `[1, 2, 3]`, `["Hello", "World"]` | A list of one type that can grow, such as `[i64]`       |
+| `[T; n]` |                       `[1, 2, 3]` | An array of one type with `n` items, such as `[i64; 3]` |
+
+## Booleans
+
+### Truthiness
+
+Kirby doesn't support coercion to booleans. A condition has to be a `bool`.
+
+```kirby
+fun main(): unit {
+    let values: [bool] = [];
+
+    @println(if (values) $"Has {@list_len(values)} items" else "List is empty!");
+}
+```
+
+This is invalid.
+
+> Error: Expected bool, got [bool].
+
+## Strings
+
+Strings are written using double quotes.
+
+```kirby
+fun main(): unit {
+    @println("Hello World");
+}
+```
+
+### String Methods
+
+`len` gives the length of a string in bytes. Other work on strings is done by the
+`@str` [builtin functions](./reference/builtin-functions.md#strings).
+
+```kirby
+fun main(): unit {
+    @println("Hello".len()); // 5
+    @println("Hello " + "World"); // Hello World
+    @println(@str_to_upper("Hello")); // HELLO
+}
+```
+
+A string can't be indexed, and strings can't be ordered with `<`.
+
+The escapes are `\n`, `\r`, `\t`, `\"` and `\\`.
+
+### Multiline Strings
+
+Multiline strings are supported.
+
+```kirby
+fun main(): unit {
+    @println("Hello
+
+    World");
+}
+```
+
+### String Interpolation
+
+Interpolated strings are prefixed with `$` and use `{expr}` for interpolated values.
+
+```kirby
+fun main(): unit {
+    let name: string = @prompt("Name? ");
+
+    @println($"Hello {name}");
+}
+```
+
+A placeholder can hold a `string`, a number, a `bool`, or a value whose type
+implements [`Display`](#traits). Anything else, such as a list or `()`, is an
+error. Write `{{` and `}}` for a literal brace.
+
+## Numbers
+
+Numbers are either signed/unsigned integers (`i64`, `u32`, `u8`) or floats (`f64`, `f32`).
+
+### Casting Number Types
+
+Number types can be explicitly converted to another number type with the `as` keyword.
+
+```krb
+fun main(): unit {
+    let value: f64 = 42.0;
+    let byte: u8 = value as u8;
+
+    let widened: f64 = byte as f64;
+    let int: i32 = value as i32;
+}
+```
+
+| From          | To         | Result                                                             |
+| ------------- | ---------- | ------------------------------------------------------------------ |
+| a float       | an integer | Must be a whole number in the integer's range. Checked at runtime  |
+| an integer    | an integer | Must fit in the target. Checked at runtime                         |
+| an integer    | a float    | Rounded to the nearest float. Exact when it fits the float         |
+| `f64`         | `f32`      | Rounded to the nearest `f32`. A value out of its range is an error |
+| `f32`         | `f64`      | Unchanged                                                          |
+| the same type | itself     | Unchanged                                                          |
+
+```krb
+fun main(): unit {
+    let too_big: f64 = 300.0;
+    let byte: u8 = too_big as u8; // Error: can't convert f64 300 to u8
+}
+```
+
+Use parentheses to cast just a part of an expression.
+
+```krb
+fun main(): unit {
+    let a: u8 = 1;
+    let b: i64 = 2;
+
+    let sum: u8 = 2 * 3 as u8;      // (2 * 3) as u8
+    let total: u8 = a + (b as u8);  // cast only `b`
+}
+```
+
+### Number Literals
+
+Number literals are digits + an optional decimal point and suffix indicating the number's kind.
+
+- `123`
+- `128u8`
+- `146.48290f32`
+- `105725.278123567f64`
+
+A suffix can be written in upper case, such as `255U8`.
+
+A whole number literal is an `i64`, and a decimal literal is an `f64`. A whole
+number literal without a suffix takes the type that is expected where it's used,
+when the value fits.
+
+```krb
+fun main(): unit {
+    let byte: u8 = 200 + 55;   // u8
+    let half: f64 = 7 / 2;     // 3.5
+    let whole = 7 / 2;         // i64, which is 3
+    let mixed = [1, 2.5];      // [f64; 2]
+}
+```
+
+Both sides of an operator have to be the same number type. Cast one with `as` to
+mix them. Integer math that doesn't fit its type, and dividing any number by
+zero, stop the program with an error.
+
+### Number Methods
+
+Numbers have methods.
+
+| Type                      | Methods                                                               |
+| ------------------------- | --------------------------------------------------------------------- |
+| `f64`, `f32`              | `abs`, `ceil`, `floor`, `max`, `min`, `pow`, `round`, `sqrt`, `trunc` |
+| `i8`, `i16`, `i32`, `i64` | `abs`, `max`, `min`                                                   |
+| `u8`, `u16`, `u32`, `u64` | `max`, `min`                                                          |
+
+The float methods do what the builtin functions of the same name do.
+
+A number literal that a method is called on takes the type of an argument that
+has to be the same type, so `5.max(x)` is a `u8` when `x` is one.
+
+```kirby
+fun main(): unit {
+    let x: f64 = -2.5;
+    @println(x.abs()); // 2.5
+    @println(x.round()); // -3
+    @println((16.0).sqrt()); // 4
+
+    let n: i32 = -7;
+    @println(n.abs()); // 7
+    @println(n.max(3)); // 3
+
+    let byte: u8 = 200;
+    @println(byte.min(100)); // 100
+}
+```
+
+The `abs` of the smallest integer, such as `-128` for an `i8`, is an overflow error, because the result doesn't fit.
+
+Numbers, strings, bools and `()` also have the methods of the standard traits, which can be called like any method:
+
+| Type                          | Methods                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| every number type             | `to_string`, `equals`, `cmp`, `add`, `sub`, `mul`, `div`, `mod` |
+| signed integers, `f64`, `f32` | `neg`                                                           |
+| `string`                      | `to_string`, `equals`, `add`                                    |
+| `bool`                        | `to_string`, `equals`                                           |
+| `unit`                        | `to_string`, `equals`, `cmp`                                    |
+
+`cmp` gives `-1`, `0` or `1`.
+
+```kirby
+fun main(): unit {
+    let a: u8 = 7;
+    @println(a.to_string()); // 7
+    @println(a.cmp(3)); // 1
+    @println(a.add(3)); // 10
+    @println("ab".add("cd")); // abcd
+}
+```
+
+The `Default` trait's static method is called on the type's name.
+
+```kirby
+fun main(): unit {
+    @println(f64.default()); // 0
+    @println(bool.default()); // false
+}
+```
+
+These methods come from the standard library. A plain `impl i64 { ... }` block
+is an error, but you can give a primitive type the methods of a
+[trait you declare](#traits-on-primitive-types).
+
+## Arrays
+
+Arrays, `[T; n]`, are fixed size collections of homogeneous types. The length is
+part of the type, so `[i64; 3]` and `[i64; 4]` are different types.
+
+```kirby
+fun main(): unit {
+    let grid: [[bool; 3]; 3] = [[true, false, false], [true, true, true], [false, true, false]];
+
+    @println(grid[0][1]); // false
+}
+```
+
+A literal such as `[1, 2, 3]` makes an array, unless a [list](#lists) type is
+expected. An empty literal `[]` is only allowed where a list or array type is
+expected. An array's items can be changed, but its length can't.
+
+```krb
+fun main(): unit {
+    let a = [1, 2, 3];           // [i64; 3]
+    let b: [i64] = [1, 2, 3];    // [i64]
+
+    a[0] = 9;
+    @println(a); // [9, 2, 3]
+}
+```
+
+An index written as a number that is past the end, such as `a[3]`, is reported
+before the program runs. Any other bad index stops the program with an error.
+
+### Array Methods
+
+An array has `len`, `contains`, `copy`, `reverse`, `slice`, `concat` and
+`to_list`. `copy` and `reverse` give an array of the same length, and `slice`,
+`concat` and `to_list` give a list.
+
+```kirby
+fun main(): unit {
+    let scores = [100, 53, 77];
+
+    @println(scores.len()); // 3
+    @println(scores.contains(53)); // true
+    @println(scores.reverse()[0]); // 77
+}
+```
+
+### Array Lengths
+
+The standard library's array methods and builtins work for an array of any length.
+They declare the length as a parameter with `const`, in the same way `T` stands
+for any item type:
+
+```
+impl[T, const N] [T; N] {
+    pub fun copy(self): [T; N] = @arr_copy(self);
+    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
+}
+```
+
+So `copy` of a `[i64; 3]` is a `[i64; 3]`, and `concat` accepts an array of any
+other length and gives a list.
+
+Only the standard library can declare `const` parameters, and `const` is a
+reserved word. A function of your own names one length, such as `[i64; 3]`. To
+accept any number of items, take a list and pass `a.to_list()`.
+
+```krb
+fun total(numbers: [i64]): i64 {
+    var sum = 0;
+
+    for (var i = 0; i < numbers.len(); i = i + 1) {
+        sum = sum + numbers[i];
+    }
+
+    return sum;
+}
+
+fun main(): unit {
+    let three = [1, 2, 3];
+
+    @println(total(three.to_list())); // 6
+}
+```
+
+An array can be taken apart with a pattern, such as `let [a, b] = pair;`. See
+[array patterns](#array-patterns).
+
+## Lists
+
+Lists, `[T]`, are growable collections of homogeneous types.
+
+```krb
+fun main(): unit {
+    let scores: [i64] = [100, 53, 77, 41];
+
+    scores.push(87);
+
+    @println(scores); // [100, 53, 77, 41, 87]
+}
+```
+
+### [T].clear
+
+Clear a list of all values. This is done in place.
+
+> fun clear([T]) => unit;
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    list.clear();
+
+    @println(list); // []
+}
+```
+
+### [T].contains
+
+Returns if the list contains a value.
+
+> fun contains([T], T): bool;
+
+```kirby
+fun main(): unit {
+    var list: [i64] = [1, 2, 3];
+
+    @println(list.contains(2)); // true
+    @println(list.contains(99)); // false
+}
+```
+
+### [T].concat
+
+Concatenates two lists into a new list.
+
+> fun concat([T], [T]): [T];
+
+```kirby
+fun main(): unit {
+    var a: [i64] = [1, 2, 3];
+    var b: [i64] = [4, 5, 6];
+    var c = a.concat(b);
+
+    @println(a); // [1, 2, 3]
+    @println(b); // [4, 5, 6]
+    @println(c); // [1, 2, 3, 4, 5, 6]
+}
+```
+
+### [T].copy
+
+Copy the list as a new list.
+
+> fun copy([T]): [T];
+
+```kirby
+fun main(): unit {
+    var a: [i64] = [1, 2, 3];
+    var b = a;
+    var c = c.copy();
+
+    a[0] = 100;
+
+    @println(a); // [100, 2, 3]
+    @println(b); // [100, 2, 3]
+    @println(c); // [1, 2, 3]
+}
+```
+
+### [T].filter
+
+Filter the list using a function. Returns a new list.
+
+> fun filter([T], fun (T) => bool) => [T];
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let filtered = list.filter(fun (n) { n % 2 == 0 });
+
+    @println(filtered); // [2]
+}
+```
+
+### [T].find
+
+Return the first item in a list that meets condition.
+
+> fun find([T], fun (T) => bool): T;
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let found = list.find(fun (n) { n % 2 == 0 });
+
+    @println(found); // 2
+}
+```
+
+### [T].index_of
+
+Return index of a value in the list, if the list contains it. Otherwise it returns `-1`.
+
+> fun index_of([T], T): i64;
+
+```kirby
+fun main(): unit {
+    let values: [string] = ["Hello", "World"];
+
+    @println(values.index_of("World"));
+}
+```
+
+### [T].insert
+
+Insert a value into a list at a specific index.
+
+> fun insert([T], i64, T): unit;
+
+```kirby
+fun main(): unit {
+    var list: [string] = [];
+
+    list.insert(0, "Hello");
+    list.insert(1, "World");
+
+    @println(list); // [Hello, World]
+}
+```
+
+### [T].is_empty
+
+Returns if a list is empty or not.
+
+> fun is_empty([T]): bool;
+
+```kirby
+fun main(): unit {
+    let a: [u8] = [];
+    let b: [u8] = [1, 2, 3];
+
+    @println(a.is_empty()); // true
+    @println(b.is_empty()); // false
+}
+```
+
+### [T].len
+
+Get the number of items in the list.
+
+> fun len([T]): i64;
+
+```kirby
+fun main(): unit {
+    let a: [u8] = [1, 2, 3];
+    let b: [u8] = [];
+
+    @println(a.len()); // 3
+    @println(b.len()); // 0
+}
+```
+
+### [T].map
+
+Apply function to each item in the list. Returns a new list.
+
+> fun map[U]([T], fun (T) => U): [U];
+
+```kirby
+fun main(): unit {
+    let list: [u8] = [1, 2, 3];
+
+    let mapped = list
+        .map(fun (n) { n * n })
+        .map(fun (n) { n * 2 });
+
+    @println(mapped); // 2, 8, 18
+}
+```
+
+### [T].push
+
+Push a value onto the end of a list.
+
+> fun push([T], T): unit;
+
+```kirby
+fun main(): unit {
+    let list: [string] = [];
+
+    list.push("Hello");
+    list.push("World");
+
+    @println(list); // [Hello, World]
+}
+```
+
+### [T].pop
+
+Remove and return the last value in a list. It is an error if the list is empty.
+
+> fun pop([T]): T;
+
+```kirby
+fun main(): unit {
+    let list: [string] = ["Hello", "World"];
+
+    let popped_value = list.pop();
+
+    @println(list); // [Hello]
+    @println(popped_value); // World
+}
+```
+
+### [T].reduce
+
+Run a reduce function on each item in a list to return a reduced value.
+
+> type ReducerFn[T, Acc] = fun (Acc, T, i64, [T]) => Acc;
+> fun reduce[Acc]([T], ReducerFn[T, Acc], Acc): Acc;
+
+```kirby
+fun main(): unit {
+    let values: [i64] = [1, 2, 3, 4, 5];
+
+    let reduced = values
+        .reduce(fun (acc, item, _, _) { acc + item }, 0);
+
+    @println(reduced);
+}
+```
+
+### [T].remove
+
+Remove and return the value at a specific index. It is an error if the index is outside the list.
+
+> fun remove([T], i64): T;
+
+```kirby
+fun main(): unit {
+    let list: [i64] = [1, 2, 3];
+    var removed = list.remove(0);
+
+    @println(list); // [2, 3]
+    @println(removed); // 1
+}
+```
+
+### [T].reverse
+
+Reverse the order of the list. Returns a new list.
+
+> fun reverse([T]): [T];
+
+```kirby
+fun main(): unit {
+    let list: [i64] = [1, 2, 3];
+
+    let reversed = list.reverse();
+
+    @println(reversed); // [3, 2, 1]
+    @println(list); // [1, 2, 3]
+}
+```
+
+### [T].slice
+
+Copy the items from start up to, but not including, end into a new list. start can't be after end. When they are equal, the result is empty.
+
+> fun slice([T], start: i64, end: i64): [T];
+
+```kirby
+fun main(): unit {
+    var list: [i64] = [10, 20, 30, 40, 50];
+
+    var slice = list.slice(1, 4);
+
+    @println(slice); // [20, 30, 40]
+}
+```
+
+---
+
+A list has `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`,
+`contains`, `copy`, `reverse`, `slice` and `concat`.
+
+```kirby
+fun main(): unit {
+    let scores: [i64] = [100, 53, 77, 41];
+
+    scores.push(87);
+    @println(scores.len()); // 5
+    @println(scores.pop()); // 87
+    @println(scores.contains(77)); // true
+}
+```
+
+`==` on two lists, or two arrays, is only `true` when both sides are the same
+object. To compare the items use `@list_equal` or `@arr_equal`.
+
+A list can be taken apart with a pattern, such as `let [a, b] = names;`. See
+[list patterns](#list-patterns).
+
+## Tuples
+
+Tuples, `(A, B)`, are fixed size groups of values where each value can have its
+own type. A tuple of one item is written with a trailing comma, `(1,)`.
+
+An item is read by its position, starting at 0.
+
+```kirby
+fun min_max(a: i64, b: i64): (i64, i64) =
+    if (a < b) { (a, b) } else { (b, a) };
+
+fun main(): unit {
+    let range = min_max(9, 2);
+
+    @println(range.0); // 2
+    @println(range.1); // 9
+    @println(range); // (2, 9)
+
+    let nested = (range, "scores");
+    @println(nested.0.1); // 9
+}
+```
+
+`==` and `!=` compare two tuples item by item. Every item's type has to
+implement [`Eq`](#builtin-traits), so a tuple holding a list or an array can't
+be compared.
+
+Numbers in a tuple literal take the other side's types, so with
+`let p: (u8, i64) = (1, 2);` the comparison `p == (1, 2)` needs no suffix.
+
+```kirby
+fun main(): unit {
+    @println((1, "a") == (1, "a")); // true
+    @println((1, "a") != (2, "a")); // true
+}
+```
+
+A tuple's items can't be assigned, and `[]` doesn't work on a tuple. Reading a
+position the tuple doesn't have is reported before the program runs.
+
+A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See
+[tuple patterns](#tuple-patterns).
+
+## Unit
+
+Kirby has a unit type `unit` using the literal `()`, which only has a single value that represents a function that doesn't return a value. Printing it writes `nil`.
+
+### nil
+
+`nil` is a holdover from Kirby's origins from the language [clox](./getting-started.md#special-thanks). It will be replaced by `Result[T, E]` when that's implemented.
+
+## Never
+
+Some functions never come back. A function that ends the program, such as one
+that calls `@panic`, has the return type `never`. No value has this type, so the
+compiler knows that nothing is left to do after the call.
+
+```krb
+fun fail(message: string): never {
+    @panic(message);
+}
+
+fun main(): unit {
+    let ready = true;
+    let label: string = if (ready) { "go" } else { fail("not ready") };
+
+    @println(label);
+}
+```
+
+A `never` expression fits wherever a value of another type is expected. The
+`else` branch above never gives back a value, so it doesn't stop `label` from
+being a `string`. `@panic` and `@exit` both return `never`.
+
+### Where `never` can be written
+
+`never` can be written as a return type, or as a type argument such as
+`[never]`. It can't be written as the type of a variable, parameter, struct
+field, tuple item or type alias:
+
+```text
+'never' can only be a return type or a type argument.
+```
+
+A variable whose type isn't written can still get the type `never`, as in
+`let v = fail("x");`. Nothing can be stored in such a variable, because no value
+has its type.
+
+`never` is only a type name, so `var never = 3;` is allowed. A struct, enum,
+trait or type alias can't be called `never`.
+
+### Writing a function that returns `never`
+
+A function that returns `never` can't use `return`. Every path through it has to
+end by calling a function that returns `never`, such as `@panic`, `@exit` or
+another function like `fail`. Otherwise the function doesn't compile:
+
+```text
+'fail' returns never, so every path has to stop the program.
+```
+
+`fun main(): never` is not allowed, because `main` has to return `unit`.
+
+### A call that ends a path
+
+A call to a function or method that returns `never` ends the path it is on, so
+no value is needed after it:
+
+```krb
+fun describe(n: i64): string {
+    if (n == 0) {
+        return "zero";
+    } else {
+        fail("not zero");
+    }
+}
+```
+
+Both branches of the `if` end, one with `return` and one with a call to `fail`,
+so `describe` returns a `string` on every path.
+
+### Using a `never` value
+
+A `never` value can be used as an operand, a cast, an index, a `{}` placeholder
+in an interpolated string, a condition, and the value of a `match` with number,
+string, bool or enum variant patterns. The program stops before the value is
+used, so each of these compiles.
+
+An operator still checks its other operand. Arithmetic and `-` give `never`, and
+a comparison gives a `bool`:
+
+```krb
+let total: string = 1 + fail("no total"); // 1 + never is never
+let small: bool = fail("no total") < 2;
+let ratio: f64 = fail("no total") as f64;
+let wrong = true + fail("no total");      // error
+```
+
+```text
+'+' needs two numbers of the same type or two strings, got bool and never.
+```
+
+A `never` value has nothing to take apart, so these are errors: a field, a
+method, a call, an index into it, `.0` on it, and a tuple, list or struct
+pattern.
+
+```text
+Can't access '.len' on a never.
+never isn't callable.
+Can't index into a never.
+```
+
+### Lists, arrays and structs
+
+The rule that `never` fits anywhere stops at the item type of a list, array or
+generic struct. A `[never]` list can't be used where a `[i64]` list is expected,
+because the second name could add a number to it:
+
+```text
+Expected [i64], got [never].
+```
+
+A `[never]` list does fit a `[never]` parameter, and a parameter such as
+`items: [T]` in a function with a type parameter `T`.
+
+A literal that can't be made, because a value in it is `never`, is `never` too,
+so it fits wherever another type is expected. This holds for an array literal
+whose values are all `never`, a tuple literal with a `never` item, a generic
+struct literal such as `Box { item: fail("x") }` and a generic call such as
+`wrap(fail("x"))`:
+
+```krb
+let nested = [[fail("x")], [1]];                           // an array of [i64; 1] items
+let items: [i64; 1] = if (ready) { [fail("x")] } else { [1] };
+```
+
+### `never` and functions that take types
+
+A `never` value doesn't decide a type that a later value can decide. With
+`fun pick[T](first: T, second: T): T`, the call `pick(fail("x"), 7)` is an
+`i64`, and `[fail("x"), 1]` is an array of `i64`. When every value is `never`,
+the type is `never`.
+
+A `never` argument meets any trait bound, so `show(fail("x"))` compiles for
+`fun show[T: Display](value: T)`.
+
+A function that returns `never` fits where a function with the same parameters
+returns another type, such as in the two branches of an `if`.
+
+### `never` and traits
+
+A method that returns `never` can implement a trait method that returns another
+type, because a call to it never gives back a value:
+
+```krb
+trait Source {
+    fun next(self): i64;
+}
+
+struct Exhausted {}
+
+impl Source for Exhausted {
+    fun next(self): never {
+        @panic("no more numbers");
+    }
+}
+```
+
+The parameters still have to match. The other way round is an error: a method
+that returns `i64` can't implement a trait method that returns `never`.

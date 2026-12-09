@@ -1,9 +1,16 @@
 # Summary
 
 - [Getting Started](./getting-started.md)
-- [CLI](./cli.md)
 - [Basics](./basics.md)
+- [Builtin Types](./builtin-types.md)
+- [Functions](./functions.md)
+- [Structs](./structs.md)
+- [Enums](./enums.md)
+- [Traits](./traits.md)
+- [Destructuring](./destructuring.md)
+- [Programs](./programs.md)
 - [Projects](./projects.md)
+- [CLI](./cli.md)
 - [Reference](./reference.md)
   - [Builtin Functions](./reference/builtin-functions.md)
   - [Standard Library](./reference/standard-library.md)
