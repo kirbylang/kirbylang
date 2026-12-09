@@ -29,6 +29,11 @@ This is an interpreted language (bytecode VM) heavily inspired by my favorite pa
 - [Writing A Test](./tests/README.md#writing-a-test)
 - [Create A Native Function](./docs/DEVELOPMENT.md#create-a-native-function)
 
+## Code Examples
+
+- [Examples](./examples/README.md)
+- [kirby-json](https://github.com/kirbylang/json) An example JSON parser written in Kirby
+
 ## Learning Project
 
 This is a learning project for me. It started as my introduction to C. I've used many other languages (Rust, JavaScript/TypeScript, C#, Java, Python, Ruby, PHP) but never had to deal with manual memory management.
