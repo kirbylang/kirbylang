@@ -1,0 +1,70 @@
+== <script> ==
+0000   15 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Shape'
+0006    | OP_DEFINE_GLOBAL    2 'Shape'
+0008    4 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013   16 OP_NIL
+0014    | OP_RETURN
+== main ==
+0000    7 OP_GET_GLOBAL       0 'Shape'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '7'
+0006    | OP_NEW_VARIANT      0 'Rectangle' (2 values)
+0011    9 OP_GET_LOCAL        1
+0013   10 OP_GET_LOCAL        2
+0015    | OP_TEST_VARIANT     0 'Rectangle'
+0019    | OP_JUMP_IF_FALSE   19 -> 45
+0022    | OP_POP
+0023   11 OP_GET_LOCAL        2
+0025    | OP_GET_VARIANT_VALUE    0
+0027   12 OP_GET_LOCAL        2
+0029    | OP_GET_VARIANT_VALUE    1
+0031   13 OP_GET_GLOBAL       4 '@println'
+0033    | OP_GET_LOCAL        3
+0035    | OP_GET_LOCAL        4
+0037    | OP_MULTIPLY
+0038    | OP_CALL             1
+0040    | OP_CLOSE_BLOCK_EXPR    2
+0042    | OP_JUMP            42 -> 47
+0045    | OP_POP
+0046    9 OP_NO_MATCH
+0047    | OP_CLOSE_BLOCK_EXPR    1
+0049    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Shape'
+0002    3 OP_VARIANT          1 'Rectangle' (2 values)
+0005    4 OP_CLOSURE          2 <fn equals>
+0007    | OP_METHOD           3 'Eq.equals'
+0009    | OP_POP
+0010    | OP_NIL
+0011    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Rectangle'
+0006    | OP_JUMP_IF_FALSE    6 -> 43
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Rectangle'
+0016    | OP_JUMP_IF_FALSE   16 -> 49
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_JUMP_IF_FALSE   29 -> 49
+0032    | OP_POP
+0033    | OP_GET_LOCAL        0
+0035    | OP_GET_VARIANT_VALUE    1
+0037    | OP_GET_LOCAL        1
+0039    | OP_GET_VARIANT_VALUE    1
+0041    | OP_EQUAL
+0042    | OP_RETURN
+0043    | OP_POP
+0044    4 OP_GET_LOCAL        0
+0046    | OP_GET_LOCAL        1
+0048    | OP_EQUAL
+0049    | OP_RETURN

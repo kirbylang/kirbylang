@@ -1,0 +1,16 @@
+// A struct field's type arguments may end with a comma
+struct Box[T] {
+    pub var item: T;
+}
+
+struct Shipment {
+    pub var parcel: Box[
+        string,
+    ];
+}
+
+fun main(): unit {
+    let shipment = Shipment { parcel: Box { item: "book" } };
+
+    @println(shipment.parcel.item);
+}

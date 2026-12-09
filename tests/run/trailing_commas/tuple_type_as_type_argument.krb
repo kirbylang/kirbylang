@@ -1,0 +1,10 @@
+// A tuple type used as a type argument may end both lists with a comma
+struct Box[T] {
+    pub var item: T;
+}
+
+fun guest_name(parcel: Box[(string, i64,),]): string = parcel.item.0;
+
+fun main(): unit {
+    @println(guest_name(Box { item: ("Ada", 204) }));
+}

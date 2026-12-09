@@ -1,0 +1,8 @@
+// A comma after the only parameter type doesn't make it a tuple
+fun double_price(price: i64): i64 = price * 2;
+
+fun main(): unit {
+    let calculate: fun (i64,) => i64 = double_price;
+
+    @println(calculate(40));
+}

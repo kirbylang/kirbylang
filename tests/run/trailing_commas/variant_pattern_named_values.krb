@@ -1,0 +1,15 @@
+// A variant pattern with named values may end with a comma
+enum Shape {
+    Rectangle { width: f64, height: f64 },
+}
+
+fun main(): unit {
+    let door = Shape::Rectangle { width: 2, height: 7 };
+
+    match (door) {
+        Shape::Rectangle {
+            width,
+            height,
+        } => @println(width * height),
+    }
+}

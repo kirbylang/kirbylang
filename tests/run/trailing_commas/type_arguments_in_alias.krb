@@ -1,0 +1,16 @@
+// Type arguments in a `type` alias may end with a comma
+struct Pair[T, U] {
+    pub var first: T;
+    pub var second: U;
+}
+
+type Score = Pair[
+    string,
+    i64,
+];
+
+fun main(): unit {
+    let score: Score = Pair { first: "Ada", second: 97 };
+
+    @println(score.second);
+}

@@ -1,0 +1,10 @@
+// A call whose only argument is a one item tuple keeps both commas
+fun first_seat(seats: (string,)): string = seats.0;
+
+fun main(): unit {
+    let seat = first_seat(
+        ("C12",),
+    );
+
+    @println(seat);
+}

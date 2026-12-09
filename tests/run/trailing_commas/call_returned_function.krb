@@ -1,0 +1,13 @@
+// A call on the result of another call may end with a comma
+fun greeter(greeting: string): fun (string) => string =
+    fun (guest_name: string): string { $"{greeting}, {guest_name}" };
+
+fun main(): unit {
+    let message = greeter(
+        "Welcome",
+    )(
+        "Ada",
+    );
+
+    @println(message);
+}

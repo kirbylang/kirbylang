@@ -1,0 +1,4 @@
+let score: Pair[
+    string,
+    i64,
+] = best_score;

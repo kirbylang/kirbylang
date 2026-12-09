@@ -1,0 +1,4 @@
+// A tuple can't end with two commas
+fun main(): unit {
+    let seat = ("C", 12,,);
+}

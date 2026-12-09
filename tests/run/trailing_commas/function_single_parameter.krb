@@ -1,0 +1,10 @@
+// The only parameter of a function may end with a comma
+fun double_price(
+    price: i64,
+): i64 {
+    price * 2
+}
+
+fun main(): unit {
+    @println(double_price(40));
+}

@@ -1,0 +1,11 @@
+// An enum with numbered variants may end the last one with a comma
+enum(u16) HttpStatus {
+    Success = 200,
+    NotFound = 404,
+}
+
+fun main(): unit {
+    let status = HttpStatus::NotFound;
+
+    @println(status as u16);
+}

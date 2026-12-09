@@ -1,0 +1,16 @@
+// A `type` alias's type parameters may end with a comma
+struct Pair[T, U] {
+    pub var first: T;
+    pub var second: U;
+}
+
+type Reversed[
+    T,
+    U,
+] = Pair[U, T];
+
+fun main(): unit {
+    let score: Reversed[i64, string] = Pair { first: "Ada", second: 97 };
+
+    @println(score.first);
+}

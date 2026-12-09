@@ -1,0 +1,12 @@
+// A comment may sit between the last comma and the closing bracket
+fun book_table(guest_name: string, seats: i64): string =
+    $"{guest_name}, table for {seats}";
+
+fun main(): unit {
+    let booking = book_table(
+        "Ada",
+        4, // includes the high chair
+    );
+
+    @println(booking);
+}

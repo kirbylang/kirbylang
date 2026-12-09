@@ -1,0 +1,12 @@
+// A tuple pattern of several names may end with a comma
+fun main(): unit {
+    let booking = ("Ada", 204);
+
+    let (
+        guest_name,
+        room_number,
+    ) = booking;
+
+    @println(guest_name);
+    @println(room_number);
+}

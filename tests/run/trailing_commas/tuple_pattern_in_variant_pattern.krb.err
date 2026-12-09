@@ -1,0 +1,83 @@
+== <script> ==
+0000   13 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Reservation'
+0006    | OP_DEFINE_GLOBAL    2 'Reservation'
+0008    4 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013   14 OP_NIL
+0014    | OP_RETURN
+== main ==
+0000    7 OP_GET_GLOBAL       0 'Reservation'
+0002    | OP_CONSTANT         1 'Ada'
+0004    | OP_CONSTANT         2 '204'
+0006    | OP_TUPLE            2
+0008    | OP_NEW_VARIANT      0 'Confirmed' (1 values)
+0013    9 OP_GET_LOCAL        1
+0015   10 OP_GET_LOCAL        2
+0017    | OP_TEST_VARIANT     0 'Confirmed'
+0021    | OP_JUMP_IF_FALSE   21 -> 62
+0024    | OP_POP
+0025    | OP_GET_LOCAL        2
+0027    | OP_GET_VARIANT_VALUE    0
+0029    | OP_GET_LOCAL        3
+0031    | OP_GET_TUPLE_ITEM    0
+0033    | OP_GET_LOCAL        3
+0035    | OP_GET_TUPLE_ITEM    1
+0037   11 OP_GET_GLOBAL       4 '@println'
+0039    | OP_GET_GLOBAL       5 '@str_concat'
+0041    | OP_GET_LOCAL        4
+0043    | OP_CONSTANT         6 ' is in room '
+0045    | OP_GET_GLOBAL       7 '@number_to_string'
+0047    | OP_GET_LOCAL        5
+0049    | OP_CALL             1
+0051    | OP_LIST             3
+0053    | OP_CALL             1
+0055    | OP_CALL             1
+0057    | OP_CLOSE_BLOCK_EXPR    3
+0059    | OP_JUMP            59 -> 64
+0062    | OP_POP
+0063    9 OP_NO_MATCH
+0064    | OP_CLOSE_BLOCK_EXPR    1
+0066    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Reservation'
+0002    3 OP_VARIANT          1 'Confirmed' (1 values)
+0005    4 OP_CLOSURE          2 <fn equals>
+0007    | OP_METHOD           3 'Eq.equals'
+0009    | OP_POP
+0010    | OP_NIL
+0011    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Confirmed'
+0006    | OP_JUMP_IF_FALSE    6 -> 53
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Confirmed'
+0016    | OP_JUMP_IF_FALSE   16 -> 59
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_GET_LOCAL        2
+0030    | OP_GET_TUPLE_ITEM    0
+0032    | OP_GET_LOCAL        3
+0034    | OP_GET_TUPLE_ITEM    0
+0036    | OP_EQUAL
+0037    | OP_JUMP_IF_FALSE   37 -> 50
+0040    | OP_POP
+0041    | OP_GET_LOCAL        2
+0043    | OP_GET_TUPLE_ITEM    1
+0045    | OP_GET_LOCAL        3
+0047    | OP_GET_TUPLE_ITEM    1
+0049    | OP_EQUAL
+0050    | OP_CLOSE_BLOCK_EXPR    2
+0052    | OP_RETURN
+0053    | OP_POP
+0054    4 OP_GET_LOCAL        0
+0056    | OP_GET_LOCAL        1
+0058    | OP_EQUAL
+0059    | OP_RETURN

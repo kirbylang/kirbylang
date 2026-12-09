@@ -1,0 +1,6 @@
+// An enum's number type is not a list
+enum(u16,) HttpStatus {
+    Success = 200,
+}
+
+fun main(): unit {}

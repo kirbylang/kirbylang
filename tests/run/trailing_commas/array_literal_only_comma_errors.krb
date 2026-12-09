@@ -1,0 +1,4 @@
+// An empty array literal can't hold a lone comma
+fun main(): unit {
+    let waiting_list = [,];
+}

@@ -128,6 +128,12 @@ static bool match(Parser *parser, TokenType type) {
   return true;
 }
 
+// Matches a `,` and says whether another list item follows it, rather than the
+// closing bracket of a trailing comma
+static bool match_next_item(Parser *parser, TokenType close) {
+  return match(parser, TOKEN_COMMA) && !check(parser, close);
+}
+
 /**
  * Consumes the current token by type
  *
@@ -536,11 +542,11 @@ static AstNode *tuple(Parser *p, AstNode *first, int line) {
   arrayNodeDataInit(&and);
   arrayNodeDataWrite(&and, first);
 
-  // A `,` may only end a tuple that has one item
+  // A tuple of one item has nothing after its `,`
   if (!check(p, TOKEN_RIGHT_PAREN)) {
     do {
       arrayNodeDataWrite(&and, expression(p));
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_PAREN));
   }
 
   if (and.count > MAX_TUPLE_ITEMS)
@@ -688,7 +694,7 @@ static AstNode *arrayLiteral(Parser *p, bool canAssign) {
       AstNode *expr_node = expression(p);
       arrayNodeDataWrite(&and, expr_node);
 
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
   }
 
   consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after array elements.");
@@ -802,7 +808,7 @@ static AstNode *call(Parser *p, AstNode *left, bool canAssign) {
 
       if (argCount < 255)
         argBuf[argCount++] = arg;
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_PAREN));
   }
 
   Token paren = p->current;
@@ -1264,11 +1270,11 @@ static AstNode *parseTupleType(Parser *p) {
 
   consume(p, TOKEN_COMMA, "Expect ',' after the first type of a tuple type.");
 
-  // A `,` may only end a tuple type that has one item
+  // A tuple type of one item has nothing after its `,`
   if (!check(p, TOKEN_RIGHT_PAREN)) {
     do {
       arrayNodeDataWrite(&and, parseType(p));
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_PAREN));
   }
 
   if (and.count > MAX_TUPLE_ITEMS)
@@ -1301,7 +1307,7 @@ static AstNode *parseType(Parser *p) {
     if (!check(p, TOKEN_RIGHT_PAREN)) {
       do {
         arrayNodeDataWrite(&paramTypes, parseType(p));
-      } while (match(p, TOKEN_COMMA));
+      } while (match_next_item(p, TOKEN_RIGHT_PAREN));
     }
 
     consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after function type parameters.");
@@ -1364,7 +1370,7 @@ static AstNode *parseType(Parser *p) {
 
     do {
       arrayNodeDataWrite(&and, parseType(p));
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
 
     consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after generic arguments.");
 
@@ -1462,10 +1468,9 @@ static AstNode *tuplePattern(Parser *p, int line) {
       error_at_current(p,
                        "Expect ',' after the first item of a tuple pattern.");
     } else if (!check(p, TOKEN_RIGHT_PAREN)) {
-      // A `,` may only end a tuple pattern that has one item
       do {
         arrayNodeDataWrite(&and, pattern(p));
-      } while (match(p, TOKEN_COMMA));
+      } while (match_next_item(p, TOKEN_RIGHT_PAREN));
     }
   }
 
@@ -1849,7 +1854,8 @@ static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
     hasSelf = true;
   }
 
-  if (!check(p, TOKEN_RIGHT_PAREN) && (!hasSelf || match(p, TOKEN_COMMA))) {
+  if (!check(p, TOKEN_RIGHT_PAREN) &&
+      (!hasSelf || match_next_item(p, TOKEN_RIGHT_PAREN))) {
     do {
       if (arity >= 255) {
         error_at_current(p, "Can't have more than 255 parameters.");
@@ -1871,7 +1877,7 @@ static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
         typeBuf[arity] = paramType;
         arity++;
       }
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_PAREN));
   }
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after parameters.");
 
@@ -2012,7 +2018,7 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
           boundBuf[count] = bounds;
         count++;
       }
-    } while (match(p, TOKEN_COMMA));
+    } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
     if (p->inImplParams && check(p, TOKEN_SEMICOLON)) {
       error_at_current(p, "Declare the parameters after 'impl', as in "
                           "'impl[T, const N] [T; N]'.");

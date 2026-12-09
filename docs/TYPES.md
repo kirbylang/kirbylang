@@ -1281,6 +1281,11 @@ A function has at most 255 locals. A pattern uses one hidden local for the value
 it takes apart, and each nested pattern uses one more. A pattern has at most 255
 items.
 
+## Trailing Commas
+
+Wherever commas separate items, a comma may also follow the last one. This
+includes arguments, parameters, literals, types and patterns.
+
 ## Operators
 
 | Operator            | Operands                                                                   | Result              |

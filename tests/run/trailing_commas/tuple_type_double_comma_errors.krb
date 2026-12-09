@@ -1,0 +1,4 @@
+// A tuple type can't end with two commas
+type Seat = (string, i64,,);
+
+fun main(): unit {}

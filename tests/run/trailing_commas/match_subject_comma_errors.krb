@@ -1,0 +1,8 @@
+// The value a `match` looks at is not a list
+fun main(): unit {
+    let guest_count = 2;
+
+    match (guest_count,) {
+        _ => @println("welcome"),
+    }
+}

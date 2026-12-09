@@ -1,0 +1,21 @@
+// A method without `self` may end its parameters with a comma
+struct Account {
+    pub var owner: string;
+    pub var balance: i64;
+}
+
+impl Account {
+    pub fun open(
+        owner: string,
+        opening_balance: i64,
+    ): Self {
+        Self { owner: owner, balance: opening_balance }
+    }
+}
+
+fun main(): unit {
+    let savings = Account.open("Ada", 100);
+
+    @println(savings.owner);
+    @println(savings.balance);
+}

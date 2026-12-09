@@ -1,0 +1,10 @@
+// A return type's type arguments may end with a comma
+struct Box[T] {
+    pub var item: T;
+}
+
+fun pack(item: string): Box[string,] = Box { item: item };
+
+fun main(): unit {
+    @println(pack("book").item);
+}

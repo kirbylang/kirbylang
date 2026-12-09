@@ -1,0 +1,4 @@
+let (
+    guest_name,
+    room_number,
+) = booking;

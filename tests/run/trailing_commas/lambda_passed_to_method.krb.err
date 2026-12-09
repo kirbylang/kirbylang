@@ -1,0 +1,48 @@
+== <script> ==
+0000   25 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Cart'
+0006    | OP_DEFINE_GLOBAL    2 'Cart'
+0008    | OP_GET_GLOBAL       2 'Cart'
+0010    3 OP_NIL
+0011    | OP_FIELD            3 'price' public mutable
+0015    4 OP_NIL
+0016    | OP_FIELD            4 'quantity' public mutable
+0020    5 OP_POP
+0021    7 OP_GET_GLOBAL       2 'Cart'
+0023    9 OP_CLOSURE          6 <fn total>
+0025    | OP_METHOD           5 'total'
+0027   10 OP_POP
+0028   26 OP_NIL
+0029    | OP_RETURN
+== main ==
+0000   13 OP_GET_GLOBAL       0 'Cart'
+0002    | OP_CONSTANT         1 'price'
+0004    | OP_CONSTANT         2 '12'
+0006    | OP_CONSTANT         3 'quantity'
+0008    | OP_CONSTANT         4 '3'
+0010    | OP_STRUCT_INIT      2
+0012   15 OP_GET_LOCAL        1
+0014   21 OP_CLOSURE          6 <fn lambda0x1>
+0016    | OP_INVOKE        (1 args)    5 'total'
+0019   24 OP_GET_GLOBAL       7 '@println'
+0021    | OP_GET_LOCAL        2
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   25 OP_NIL
+0027    | OP_RETURN
+== lambda0x1 ==
+0000   20 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_MULTIPLY
+0005    | OP_CONSTANT         0 '5'
+0007    | OP_SUBTRACT
+0008    | OP_RETURN
+== total ==
+0000    9 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        0
+0004    | OP_GET_PROPERTY     0 'price'
+0006    | OP_GET_LOCAL        0
+0008    | OP_GET_PROPERTY     1 'quantity'
+0010    | OP_CALL             2
+0012    | OP_RETURN

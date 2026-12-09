@@ -1,0 +1,13 @@
+// A tuple pattern held by a variant may end with a comma
+enum Reservation {
+    Confirmed((string, i64)),
+}
+
+fun main(): unit {
+    let reservation = Reservation::Confirmed(("Ada", 204));
+
+    match (reservation) {
+        Reservation::Confirmed((guest_name, room_number,)) =>
+            @println($"{guest_name} is in room {room_number}"),
+    }
+}

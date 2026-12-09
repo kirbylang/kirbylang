@@ -1,0 +1,6 @@
+// A call with no arguments can't hold a lone comma
+fun ring_bell(): unit {}
+
+fun main(): unit {
+    ring_bell(,);
+}

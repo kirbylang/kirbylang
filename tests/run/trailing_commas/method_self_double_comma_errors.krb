@@ -1,0 +1,8 @@
+// `self` can't be followed by two commas
+struct Door {}
+
+impl Door {
+    pub fun open(self,,): unit {}
+}
+
+fun main(): unit {}

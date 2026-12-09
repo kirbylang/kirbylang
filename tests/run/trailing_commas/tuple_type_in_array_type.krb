@@ -1,0 +1,6 @@
+// The tuple type of a list's items may end with a comma
+fun first_guest(bookings: [(string, i64,)]): string = bookings[0].0;
+
+fun main(): unit {
+    @println(first_guest([("Ada", 204)]));
+}

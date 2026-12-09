@@ -1,0 +1,18 @@
+// A trait signature with only `self` may end it with a comma
+trait Describe {
+    fun describe(
+        self,
+    ): string;
+}
+
+struct Hotel {}
+
+impl Describe for Hotel {
+    fun describe(self): string = "a quiet hotel";
+}
+
+fun main(): unit {
+    let hotel = Hotel {};
+
+    @println(hotel.describe());
+}

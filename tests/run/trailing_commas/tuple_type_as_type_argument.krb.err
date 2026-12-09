@@ -1,0 +1,32 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn guest_name>
+0002    | OP_DEFINE_GLOBAL    0 'guest_name'
+0004   10 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Box'
+0010    | OP_DEFINE_GLOBAL    4 'Box'
+0012    | OP_GET_GLOBAL       4 'Box'
+0014    3 OP_NIL
+0015    | OP_FIELD            5 'item' public mutable
+0019    4 OP_POP
+0020   11 OP_NIL
+0021    | OP_RETURN
+== guest_name ==
+0000    6 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'item'
+0004    | OP_GET_TUPLE_ITEM    0
+0006    | OP_RETURN
+== main ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'guest_name'
+0004    | OP_GET_GLOBAL       2 'Box'
+0006    | OP_CONSTANT         3 'item'
+0008    | OP_CONSTANT         4 'Ada'
+0010    | OP_CONSTANT         5 '204'
+0012    | OP_TUPLE            2
+0014    | OP_STRUCT_INIT      1
+0016    | OP_CALL             1
+0018    | OP_CALL             1
+0020    | OP_POP
+0021   10 OP_NIL
+0022    | OP_RETURN

@@ -1,0 +1,21 @@
+// A method that implements a trait may end its parameters with a comma
+trait Greeting {
+    fun greet(self, guest_name: string): string;
+}
+
+struct Hotel {}
+
+impl Greeting for Hotel {
+    fun greet(
+        self,
+        guest_name: string,
+    ): string {
+        $"Welcome, {guest_name}"
+    }
+}
+
+fun main(): unit {
+    let hotel = Hotel {};
+
+    @println(hotel.greet("Ada"));
+}

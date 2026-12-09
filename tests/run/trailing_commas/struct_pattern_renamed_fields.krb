@@ -1,0 +1,17 @@
+// A struct pattern that renames its fields may end with a comma
+struct Book {
+    pub var title: string;
+    pub var page_count: i64;
+}
+
+fun main(): unit {
+    let favourite = Book { title: "Dune", page_count: 412 };
+
+    let Book {
+        title: favourite_title,
+        page_count: favourite_length,
+    } = favourite;
+
+    @println(favourite_title);
+    @println(favourite_length);
+}

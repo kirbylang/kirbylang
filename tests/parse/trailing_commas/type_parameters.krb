@@ -1,0 +1,7 @@
+struct Pair[
+    T,
+    U,
+] {
+    pub var first: T;
+    pub var second: U;
+}

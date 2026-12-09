@@ -1,0 +1,15 @@
+// A struct literal written one field per line ends its last field with a comma
+struct Book {
+    pub var title: string;
+    pub var page_count: i64;
+}
+
+fun main(): unit {
+    let favourite = Book {
+        title: "Dune",
+        page_count: 412,
+    };
+
+    @println(favourite.title);
+    @println(favourite.page_count);
+}

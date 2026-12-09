@@ -1,0 +1,10 @@
+// A comma after the only argument passes the value itself, not a tuple
+fun double_price(price: i64): i64 = price * 2;
+
+fun main(): unit {
+    let total = double_price(
+        40,
+    );
+
+    @println(total);
+}

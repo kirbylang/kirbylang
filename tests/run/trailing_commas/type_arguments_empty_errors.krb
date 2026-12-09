@@ -1,0 +1,8 @@
+// Empty type argument brackets stay an error
+struct Box[T] {
+    pub var item: T;
+}
+
+fun unpack(parcel: Box[]): unit {}
+
+fun main(): unit {}

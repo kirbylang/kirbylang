@@ -1,0 +1,20 @@
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn keep_first>
+0002    | OP_DEFINE_GLOBAL    0 'keep_first'
+0004    9 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   10 OP_NIL
+0009    | OP_RETURN
+== keep_first ==
+0000    5 OP_GET_LOCAL        1
+0002    | OP_RETURN
+== main ==
+0000    8 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'keep_first'
+0004    | OP_CONSTANT         2 'Ada'
+0006    | OP_CONSTANT         3 '97'
+0008    | OP_CALL             2
+0010    | OP_CALL             1
+0012    | OP_POP
+0013    9 OP_NIL
+0014    | OP_RETURN

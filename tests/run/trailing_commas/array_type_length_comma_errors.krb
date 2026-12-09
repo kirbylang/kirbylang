@@ -1,0 +1,4 @@
+// The length of an array type takes no comma
+fun announce(podium: [string; 3,]): unit {}
+
+fun main(): unit {}

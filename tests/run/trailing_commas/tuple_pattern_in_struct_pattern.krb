@@ -1,0 +1,13 @@
+// A tuple pattern for a struct's field may end with a comma
+struct Reservation {
+    pub var guest: (string, i64);
+}
+
+fun main(): unit {
+    let reservation = Reservation { guest: ("Ada", 204) };
+
+    let Reservation { guest: (guest_name, room_number,) } = reservation;
+
+    @println(guest_name);
+    @println(room_number);
+}

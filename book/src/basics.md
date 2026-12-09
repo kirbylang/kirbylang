@@ -51,6 +51,26 @@ comments.
 fun main(): unit {} // A comment after code
 ```
 
+## Trailing Commas
+
+Wherever commas separate items, a comma may also follow the last one. This includes arguments, parameters, literals, types and patterns.
+
+```kirby
+fun total_price(
+    price: i64,
+    quantity: i64,
+): i64 = price * quantity;
+
+fun main(): unit {
+    let total = total_price(
+        12,
+        3,
+    );
+
+    @println(total); // 36
+}
+```
+
 ## Variables
 
 A variable is either a mutable binding, using the `var` keyword, or an immutable binding, using the `let` keyword.

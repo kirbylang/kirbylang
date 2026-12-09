@@ -1,0 +1,4 @@
+// An array literal can't end with two commas
+fun main(): unit {
+    let waiting_list = ["Ada", "Grace",,];
+}

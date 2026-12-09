@@ -1,0 +1,9 @@
+// A tuple type of several items may end with a comma
+fun main(): unit {
+    let booking: (
+        string,
+        i64,
+    ) = ("Ada", 204);
+
+    @println(booking);
+}

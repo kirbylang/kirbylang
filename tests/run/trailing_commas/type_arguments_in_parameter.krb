@@ -1,0 +1,10 @@
+// A parameter's type arguments may end with a comma
+struct Box[T] {
+    pub var item: T;
+}
+
+fun unpack(parcel: Box[string,]): string = parcel.item;
+
+fun main(): unit {
+    @println(unpack(Box { item: "book" }));
+}

@@ -1,0 +1,4 @@
+// A tuple pattern can't end with two commas
+fun main(): unit {
+    let (row, number,,) = ("C", 12);
+}

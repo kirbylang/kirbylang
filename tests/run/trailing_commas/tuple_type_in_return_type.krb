@@ -1,0 +1,9 @@
+// A returned tuple type may end with a comma
+fun price_range(): (
+    i64,
+    i64,
+) = (10, 90);
+
+fun main(): unit {
+    @println(price_range());
+}

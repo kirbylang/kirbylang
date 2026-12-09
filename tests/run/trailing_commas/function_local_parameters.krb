@@ -1,0 +1,11 @@
+// A function declared inside another may end its parameters with a comma
+fun main(): unit {
+    fun total_price(
+        price: i64,
+        quantity: i64,
+    ): i64 {
+        price * quantity
+    }
+
+    @println(total_price(12, 3));
+}

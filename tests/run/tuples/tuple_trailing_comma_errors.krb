@@ -1,6 +1,0 @@
-// Only a tuple with one item ends with a `,`
-type Pair = (i64, i64,);
-
-fun main(): unit {
-    let pair = (1, 2,);
-}

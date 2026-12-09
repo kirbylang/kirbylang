@@ -1,0 +1,15 @@
+// A grid of arrays may end every row, and the grid, with a comma
+fun main(): unit {
+    let seating = [
+        [
+            "Ada",
+            "Grace",
+        ],
+        [
+            "Alan",
+            "Edsger",
+        ],
+    ];
+
+    @println(seating);
+}

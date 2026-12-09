@@ -1,0 +1,1 @@
+(type Booking (type-tuple string i64))

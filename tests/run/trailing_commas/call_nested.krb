@@ -1,0 +1,16 @@
+// Calls inside calls may each end with a comma
+fun add_tax(price: i64, tax: i64): i64 = price + tax;
+
+fun add_shipping(price: i64, shipping: i64): i64 = price + shipping;
+
+fun main(): unit {
+    let total = add_shipping(
+        add_tax(
+            100,
+            8,
+        ),
+        12,
+    );
+
+    @println(total);
+}

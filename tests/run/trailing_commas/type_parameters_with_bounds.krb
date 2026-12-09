@@ -1,0 +1,18 @@
+// A type parameter with bounds may end with a comma
+struct Player {
+    pub var name: string;
+}
+
+impl Display for Player {
+    fun to_string(self): string = self.name;
+}
+
+fun announce_winner[
+    T: Display,
+](winner: T): string {
+    $"The winner is {winner}"
+}
+
+fun main(): unit {
+    @println(announce_winner(Player { name: "Ada" }));
+}
