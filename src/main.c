@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "common.h"
@@ -193,13 +194,90 @@ static void sessionEnd(void) {
   freeVM();
 }
 
-/* Runs the file at path with the standard library loaded. The script's own
+/* True if both paths name the same existing file or folder. */
+static bool isSameFile(const char *a, const char *b) {
+  struct stat first;
+  struct stat second;
+
+  return stat(a, &first) == 0 && stat(b, &second) == 0 &&
+         first.st_dev == second.st_dev && first.st_ino == second.st_ino;
+}
+
+/* True if path is a .krb file directly inside folder. */
+static bool isKirbyFileIn(const char *path, const char *folder) {
+  size_t length = strlen(path);
+
+  if (length < 4 || strcmp(path + length - 4, ".krb") != 0)
+    return false;
+
+  // The folder part of path, or "." when it has none
+  const char *slash = strrchr(path, '/');
+  const char *start = slash == NULL ? "." : path;
+  size_t parentLength = slash == NULL ? 1 : (size_t)(slash - path) + 1;
+  char *parent = malloc(parentLength + 1);
+
+  if (parent == NULL) {
+    fprintf(stderr, "Not enough memory to run \"%s\".\n", path);
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  memcpy(parent, start, parentLength);
+  parent[parentLength] = '\0';
+
+  bool inFolder = isSameFile(parent, folder);
+  free(parent);
+  return inFolder;
+}
+
+/* True if path is the "bin" file or an example of the project in the current
+ * directory. */
+static bool isProjectProgram(const char *path) {
+  if (access("kirby.project.toml", F_OK) != 0)
+    return false;
+
+  KirbyProject project = loadProject();
+  const char *bin = project.bin != NULL ? project.bin : "bin/main.krb";
+  const char *examples =
+      project.examples != NULL ? project.examples : "examples";
+
+  bool found = isSameFile(path, bin) || isKirbyFileIn(path, examples);
+  freeProject(&project);
+  return found;
+}
+
+/* Loads the project's src/lib.krb, if there is one. */
+static void loadProjectLib(void) {
+  const char *path = "src/lib.krb";
+  char *source = readFileNoExit(path);
+
+  if (source == NULL)
+    return;
+
+  CompiledUnit *unit =
+      compileSource(source, SOURCE_LIBRARY_FILE, /*typecheck=*/true);
+  free(source);
+
+  if (unit == NULL) {
+    fprintf(stderr, "Could not load \"%s\".\n", path);
+    exit(EXIT_CODE_COMPILER_ERR);
+  }
+
+  if (interpret(unit, true) == INTERPRET_RUNTIME_ERROR)
+    exit(EXIT_CODE_RUNTIME_ERR);
+}
+
+/* Runs the file at path with the standard library loaded, and the project's
+ * library if the file is one of the project's programs. The script's own
  * arguments are the ones after the path, from argv[3]. */
 static void runProgram(int argc, char *argv[], const char *path) {
   int scriptArgc;
   char **args = scriptArgv((char *)path, argc, argv, 3, &scriptArgc);
 
   sessionBegin(scriptArgc, args);
+
+  if (isProjectProgram(path))
+    loadProjectLib();
+
   runFile(path);
   sessionEnd();
   free(args);

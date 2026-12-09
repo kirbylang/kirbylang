@@ -1,0 +1,11 @@
+let SHOP_NAME = "Corner Books";
+
+struct Book {
+    pub let title: string;
+}
+
+impl Book {
+    pub fun label(self): string {
+        return $"{SHOP_NAME}: {self.title}";
+    }
+}

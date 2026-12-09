@@ -1,0 +1,7 @@
+struct Book {
+    pub let pages: i64;
+}
+
+fun main(): unit {
+    @println(Book { pages: 412 }.pages);
+}

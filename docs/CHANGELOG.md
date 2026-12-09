@@ -20,6 +20,7 @@
 
 ## Next
 
+- A project's `src/lib.krb` is loaded after the standard library when `krb run` or `krb example` runs the project's `bin` file or a file in its `examples` folder.
 - Trailing commas: Wherever commas separate items, a comma may also follow the last one. This includes arguments, parameters, literals, types and patterns.
 - Printing a list, array or tuple writes each item with its `impl Display`, at any depth. `@println([Shape::Circle(2.0)])` printed `[Shape::Circle]` and a list of structs printed `[Player instance]`. It now prints `[circle of radius 2]` and `[Ada (120)]`. Items without a `Display` impl print as before.
 - A type for code that never finishes: `never`. `fun fail(message: string): never { @panic(message); }` can say it always ends the program, and a call to it fits wherever another type is expected: `let label: string = if (ready) { "go" } else { fail("not ready") };`.
