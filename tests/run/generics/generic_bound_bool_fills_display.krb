@@ -1,0 +1,7 @@
+// A bool can be passed where a type parameter needs Display
+fun describe_setting[T: Display](name: string, enabled: T): string =
+    name + ": " + enabled.to_string();
+
+fun main(): unit {
+    @println(describe_setting("dark_mode", true));
+}

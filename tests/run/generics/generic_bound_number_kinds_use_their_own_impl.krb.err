@@ -1,0 +1,46 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn introduce>
+0002    | OP_DEFINE_GLOBAL    0 'introduce'
+0004   22 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   11 OP_CLOSURE          4 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013   23 OP_NIL
+0014    | OP_RETURN
+== introduce ==
+0000   14 OP_CONSTANT         0 'This is '
+0002    | OP_GET_LOCAL        1
+0004    | OP_INVOKE        (0 args)    1 'Describe.describe'
+0007    | OP_ADD
+0008    | OP_RETURN
+== main ==
+0000   17 OP_CONSTANT         0 '200'
+0002   18 OP_CONSTANT         1 '1500'
+0004   20 OP_GET_GLOBAL       2 '@println'
+0006    | OP_GET_GLOBAL       3 'introduce'
+0008    | OP_GET_LOCAL        1
+0010    | OP_CALL             1
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   21 OP_GET_GLOBAL       2 '@println'
+0017    | OP_GET_GLOBAL       3 'introduce'
+0019    | OP_GET_LOCAL        2
+0021    | OP_CALL             1
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   22 OP_NIL
+0027    | OP_RETURN
+== installMethods ==
+0000    7 OP_CLOSURE          0 <fn describe>
+0002    | OP_DEFINE_GLOBAL    1 'u8.Describe.describe'
+0004   11 OP_CLOSURE          2 <fn describe>
+0006    | OP_DEFINE_GLOBAL    3 'i64.Describe.describe'
+0008    | OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000    7 OP_CONSTANT         0 'a byte'
+0002    | OP_RETURN
+== describe ==
+0000   11 OP_CONSTANT         0 'a whole number'
+0002    | OP_RETURN

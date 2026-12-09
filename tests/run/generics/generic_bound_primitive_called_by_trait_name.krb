@@ -1,0 +1,14 @@
+// Trait.method(value) works on a primitive in a generic function
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for string {
+    fun describe(self): string = "some text";
+}
+
+fun introduce[T: Describe](value: T): string = Describe.describe(value);
+
+fun main(): unit {
+    @println(introduce("hello"));
+}

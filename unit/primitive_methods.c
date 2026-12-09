@@ -488,7 +488,7 @@ static void test_only_the_stdlib_implements_builtin_traits(void) {
   end();
 }
 
-static void test_a_primitive_can_not_fill_a_bound_yet(void) {
+static void test_a_primitive_with_an_impl_can_fill_a_bound(void) {
   begin();
   expectOk(tagTrait, true);
   expectOk("impl Tag for string {\n"
@@ -497,15 +497,12 @@ static void test_a_primitive_can_not_fill_a_bound_yet(void) {
            "}",
            true);
 
-  char *errors = errorsOf("fun show[T: Tag](x: T): string = x.tag();\n"
-                          "@println(show(\"a\"));",
-                          false);
-  assert(strstr(errors, "string implements Tag, but a primitive can't be used "
-                        "with a bound yet, required by T.") != NULL);
-  free(errors);
+  expectOk("fun show[T: Tag](x: T): string = x.tag();\n"
+           "@println(show(\"a\"));",
+           false);
 
-  // A string without the impl keeps the usual message
-  errors = errorsOf("trait Other { fun other(self): string; }\n"
+  // A string without the impl is refused
+  char *errors = errorsOf("trait Other { fun other(self): string; }\n"
                     "fun show[T: Other](x: T): string = x.other();\n"
                     "@println(show(\"a\"));",
                     false);
@@ -651,14 +648,11 @@ static void test_a_list_impl_is_checked(void) {
               " fun make(): Self = []; }",
               false);
 
-  // A list fills a bounded parameter no better than a string does
-  errors = errorsOf("fun show[T: Tag](x: T): string = x.tag();\n"
-                    "let xs: [i64] = [1];\n"
-                    "@println(show(xs));",
-                    false);
-  assert(strstr(errors, "[i64] implements Tag, but a primitive can't be used "
-                        "with a bound yet, required by T.") != NULL);
-  free(errors);
+  // A list with the impl fills a bounded parameter
+  expectOk("fun show[T: Tag](x: T): string = x.tag();\n"
+           "let xs: [i64] = [1];\n"
+           "@println(show(xs));",
+           false);
 
   end();
 }
@@ -774,12 +768,9 @@ static void test_an_array_impl_is_checked(void) {
   expectError("impl[T, const N] [T; N] { pub fun other(self): T = self[0]; }",
               false);
 
-  errors = errorsOf("fun show[T: Label](x: T): string = x.label();\n"
-                    "@println(show([1, 2]));",
-                    false);
-  assert(strstr(errors, "[i64; 2] implements Label, but a primitive can't be "
-                        "used with a bound yet, required by T.") != NULL);
-  free(errors);
+  expectOk("fun show[T: Label](x: T): string = x.label();\n"
+           "@println(show([1, 2]));",
+           false);
 
   end();
 }
@@ -1054,7 +1045,7 @@ int main(void) {
   test_a_trait_method_belongs_to_its_kind();
   test_user_code_implements_its_own_traits_for_primitives();
   test_only_the_stdlib_implements_builtin_traits();
-  test_a_primitive_can_not_fill_a_bound_yet();
+  test_a_primitive_with_an_impl_can_fill_a_bound();
   test_lists_can_have_methods_and_traits();
   test_a_list_impl_is_checked();
   test_a_list_impl_needs_its_trait();

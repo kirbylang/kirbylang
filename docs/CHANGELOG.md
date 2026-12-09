@@ -20,6 +20,7 @@
 
 ## Next
 
+- A number, string, bool, unit, list or array can fill a type parameter bounded by a trait it implements. `fun announce[T: Display](value: T): string = value.to_string();` accepts `announce(42)` and `announce("Ada")`, and a trait you declare and implement for `i64` or `string` works the same way. It was the error `i64 implements Display, but a primitive can't be used with a bound yet, required by T.`
 - Trailing commas: Wherever commas separate items, a comma may also follow the last one. This includes arguments, parameters, literals, types and patterns.
 - Printing a list, array or tuple writes each item with its `impl Display`, at any depth. `@println([Shape::Circle(2.0)])` printed `[Shape::Circle]` and a list of structs printed `[Player instance]`. It now prints `[circle of radius 2]` and `[Ada (120)]`. Items without a `Display` impl print as before.
 - A type for code that never finishes: `never`. `fun fail(message: string): never { @panic(message); }` can say it always ends the program, and a call to it fits wherever another type is expected: `let label: string = if (ready) { "go" } else { fail("not ready") };`.

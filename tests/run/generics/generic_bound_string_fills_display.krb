@@ -1,0 +1,6 @@
+// A string can be passed where a type parameter needs Display
+fun greet[T: Display](name: T): string = "Hello, " + name.to_string() + "!";
+
+fun main(): unit {
+    @println(greet("Ada"));
+}

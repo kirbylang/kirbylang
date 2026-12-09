@@ -1,0 +1,14 @@
+// A trait the program declares and implements for a bool can bound a type parameter
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for bool {
+    fun describe(self): string = "a yes or no answer";
+}
+
+fun introduce[T: Describe](value: T): string = "This is " + value.describe();
+
+fun main(): unit {
+    @println(introduce(false));
+}

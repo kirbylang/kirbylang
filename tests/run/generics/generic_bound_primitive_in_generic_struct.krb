@@ -1,0 +1,15 @@
+// A generic struct whose parameter needs Display can hold a number
+struct Reading[T: Display] {
+    pub var sensor: string;
+    pub var value: T;
+}
+
+impl Reading[T] {
+    pub fun render(self): string = self.sensor + ": " + self.value.to_string();
+}
+
+fun main(): unit {
+    let reading = Reading { sensor: "Temperature", value: 21.5 };
+
+    @println(reading.render());
+}

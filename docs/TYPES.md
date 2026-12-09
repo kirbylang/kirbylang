@@ -587,7 +587,7 @@ fun main(): unit {
 An impl for a built-in type has no type parameters.
 
 `string` has no `Ord` because there is no `<` on strings yet, and `bool` has no `Ord`. `cmp` returns `-1`, `0` or `1`. On a float, `cmp` sorts `NaN` below every number and level with `NaN`. `<`, `<=`, `>` and `>=` written between two floats are `false` with `NaN`, but in a generic function they go through `cmp` and follow its order.
-Trait impls on a primitive can't be used with a bounded type parameter yet.
+A primitive with an impl of a trait can fill a type parameter bounded by it, as in `fun show[T: Display](value: T)` called with `5` or `"a"`.
 
 #### Methods On Lists And Arrays
 
@@ -631,8 +631,7 @@ Only the standard library can write these blocks, even for a trait you declare,
 and a user file gets `You can't write an impl for a list or array in user
 code.`. The item has to be a type parameter, so `impl[T] [string]` is an error,
 while the `string` of `impl[string] [string]` is a parameter. There are no
-static methods, and a list or array can't fill a bounded type parameter yet. A
-trait impl, such as
+static methods. A trait impl, such as
 `impl[T] Display for [T]`, gives every list the trait with no condition on `T`,
 because these parameters can't have bounds.
 
@@ -905,7 +904,6 @@ has the supertrait `Eq`.
 #### Limitations
 
 - Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
-- A primitive can't yet be used where a type parameter has a trait bound, except a number with an operator trait
 - A generic struct can't implement a trait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
 - Two traits can give one type instance methods of the same name. A call such as `value.label()` is then the error `Method 'label' is in both Named and Titled. Call it as 'Named.label(value)'.`, unless the type has its own method of that name. Two traits can't give one type static methods of the same name, and a name can't be both an instance method and a static method on one type. Both are compile errors.
@@ -1034,9 +1032,10 @@ trait method at runtime, which for a number is a built-in method (`add`, `sub`,
 
 - The trait has to exist, and a struct name isn't a trait:
   `Unknown trait 'Nope'.` A trait can be declared after the function that uses it.
-- A primitive can't fill a bounded parameter yet, even though `string`, `bool`
-  and the number kinds implement traits (`string implements Display, but a
-  primitive can't be used with a bound yet`). Numbers can fill a parameter bounded by an operator trait only.
+- A primitive fills a bounded parameter when it implements the trait
+  (`string doesn't implement Ord, required by T.` when it doesn't). The call
+  finds the method by name each time it runs, which is slower than a call whose
+  type is known.
 - A static trait method can't be called through a bound. `T.default()` is an
   error: `Can't call a static method on type parameter 'T'.` This needs a
   separate copy of the function for each type, which is not implemented.

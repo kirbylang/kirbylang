@@ -1,0 +1,22 @@
+// Each number kind runs the impl written for that kind
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for u8 {
+    fun describe(self): string = "a byte";
+}
+
+impl Describe for i64 {
+    fun describe(self): string = "a whole number";
+}
+
+fun introduce[T: Describe](value: T): string = "This is " + value.describe();
+
+fun main(): unit {
+    let channel_level: u8 = 200;
+    let visitor_count = 1500;
+
+    @println(introduce(channel_level));
+    @println(introduce(visitor_count));
+}

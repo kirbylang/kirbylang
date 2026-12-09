@@ -2294,6 +2294,7 @@ fun main(): unit {
 
 Calling a static trait method through a bound, like `T.default()`, isn't supported yet.
 
-A primitive type implements its traits, but can't fill a bounded parameter yet:
-passing `"hi"` where `T: Display` is expected is an error. The exception is a
-number with an operator trait bound (`Add`, `Eq`, `Ord` and the others above).
+A primitive type can fill a bounded parameter when it implements the trait:
+`"hi"` can be passed where `T: Display` is expected, and a number where
+`T: Add` is. A primitive without the impl is an error, such as a string where
+`T: Ord` is expected.

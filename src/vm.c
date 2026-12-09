@@ -345,6 +345,32 @@ static bool bindNumberMethod(ObjString *name) {
   return true;
 }
 
+// Calls a method that the standard library or the program wrote for a
+// primitive type, such as `i64.Display.to_string`. The receiver is the first
+// argument. Generic code reaches such a method by its name, since a primitive
+// has no method table.
+static bool invokePrimitiveMethod(const char *owner, ObjString *name,
+                                  int argCount) {
+  char global[256];
+  int length = snprintf(global, sizeof(global), "%s.%s", owner, name->chars);
+
+  Value method;
+
+  if (length >= (int)sizeof(global) ||
+      !tableGet(&vm.globals, copyString(vm.gc, global, length), &method)) {
+    runtimeError(&vm, "Only instances have methods.");
+    return false;
+  }
+
+  // Make room below the receiver for the function, as a call expects
+  pushOnStack(NIL_VAL);
+  Value *receiver = vm.stackTop - argCount - 2;
+  memmove(receiver + 1, receiver, sizeof(Value) * (size_t)(argCount + 1));
+  *receiver = method;
+
+  return call(AS_CLOSURE(method), argCount + 1);
+}
+
 #define NUMBERS_OF_SAME_TYPE "Operands must be two numbers of the same type."
 
 static bool numberBinary(NumberOp op, const char *mismatchMessage);
@@ -383,8 +409,8 @@ static bool invokeNumber(ObjString *name, int argCount) {
   if (strcmp(name->chars, "Ord.cmp") == 0 && argCount == 1)
     return numberThreeWayCompare();
 
-  runtimeError(&vm, "Only instances have methods.");
-  return false;
+  return invokePrimitiveMethod(
+      numberKindInfo(peekStack(argCount).as.number.kind)->name, name, argCount);
 }
 
 static bool invoke(ObjString *name, int argCount) {
@@ -399,6 +425,21 @@ static bool invoke(ObjString *name, int argCount) {
 
   if (IS_VARIANT(caller))
     return invokeFromStruct(AS_VARIANT(caller)->enum_, name, argCount);
+
+  if (IS_BOOL(caller))
+    return invokePrimitiveMethod("bool", name, argCount);
+
+  if (IS_NIL(caller))
+    return invokePrimitiveMethod("unit", name, argCount);
+
+  if (IS_STRING(caller))
+    return invokePrimitiveMethod("string", name, argCount);
+
+  if (IS_LIST(caller))
+    return invokePrimitiveMethod("list", name, argCount);
+
+  if (IS_ARRAY(caller))
+    return invokePrimitiveMethod("array", name, argCount);
 
   if (!IS_INSTANCE(caller)) {
     runtimeError(&vm, "Only instances have methods.");
