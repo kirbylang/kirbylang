@@ -1,0 +1,41 @@
+// Bare names refer to what the "logger" prefix declares
+enum Level {
+    Info,
+    Warning,
+}
+
+trait Sink {
+    fun write(self, line: string): unit;
+}
+
+struct Logger {
+    pub let level: Level;
+}
+
+let DEFAULT_LEVEL = Level::Info;
+
+fun label(level: Level): string {
+    return match (level) {
+        Level::Info => "info",
+        Level::Warning => "warning",
+    };
+}
+
+impl Logger {
+    pub fun default(): Self {
+        return Logger { level: DEFAULT_LEVEL };
+    }
+
+    pub fun format(self, line: string): string {
+        return $"{label(self.level)}: {line}";
+    }
+}
+
+// The parameter is used, not the function of the same name
+fun quote(label: string): string {
+    return $"<{label}>";
+}
+
+fun send[T: Sink](sink: T, line: string): unit {
+    sink.write(Logger.default().format(quote(line)));
+}

@@ -17,6 +17,9 @@ void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...);
 // it is on ends there. Only right once the call has been typed.
 bool typchkIsNeverCall(AstNode *node);
 
+// True for the names a struct, enum, trait or type alias can't take
+bool typchkIsBuiltinTypeName(const Token *name);
+
 void typchkSessionBegin(void);
 void typchkSessionEnd(void);
 

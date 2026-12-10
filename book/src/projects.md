@@ -95,11 +95,53 @@ Paths are relative to the folder that holds `kirby.project.toml`, and each one h
 to be a file that exists. When `libs` is set, `src/lib.krb` only loads if it is in
 the list, and `libs = []` loads nothing.
 
+### Prefixes
+
+An entry can also be a `[prefix, path]` pair. The names that file declares are
+then written with the prefix everywhere else.
+
+```toml
+libs = [["logger", "src/logger.krb"]]
+```
+
+```kirby
+// src/logger.krb
+struct Logger {}
+
+impl Logger {
+    pub fun default(): Self {
+        return Logger {};
+    }
+
+    pub fun log(self, line: string): unit {
+        @println(line);
+    }
+}
+```
+
+```kirby
+// bin/main.krb
+fun main(): unit {
+    let log: logger::Logger = logger::Logger.default();
+
+    log.log("started");
+}
+```
+
+- Inside the file, names are written without the prefix. A local, parameter or
+  generic parameter with the same name wins.
+- Files can share a prefix. A file sees the names of the files listed before it.
+- A prefix can have several parts, such as `app::logger`. Write it without
+  spaces around `::`.
+- Only declared names get the prefix. Fields and methods belong to their type.
+- A struct, enum, trait or type alias can't have the same name as a prefix, and
+  a declared name can't start with one.
+
 A built program carries its libraries with it, so it doesn't need the files to
 run.
 
 A library holds only declarations and can't declare a name that the program or
-another library also declares. A top-level `let` or `var` can't use a value from
+another library also declares under the same prefix, or without one. A top-level `let` or `var` can't use a value from
 another file.
 
 ## Examples

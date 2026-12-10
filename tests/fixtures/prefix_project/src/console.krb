@@ -1,0 +1,8 @@
+// Sharing a prefix, so it sees the names of the files listed before it
+struct Console {}
+
+impl Sink for Console {
+    fun write(self, line: string): unit {
+        @println(line);
+    }
+}

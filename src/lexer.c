@@ -1,4 +1,5 @@
 #include "common.h"
+#include "namespaces.h"
 #include "scanner.h"
 #include "token_stream.h"
 #include <stdio.h>
@@ -17,5 +18,6 @@ TokenStream lex(const char *source) {
       break;
   }
 
+  namespacesJoinPaths(&ts);
   return ts;
 }

@@ -8664,7 +8664,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
 
 // Reports a declaration that takes a built-in type's name. The caller doesn't
 // register it, so the name keeps meaning the built-in type.
-static bool typchkIsBuiltinTypeName(const Token *name) {
+bool typchkIsBuiltinTypeName(const Token *name) {
   return typchkPrimitiveTypeNamed(name) != NULL ||
          tokenTextEquals(name, "never");
 }

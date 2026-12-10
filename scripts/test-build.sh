@@ -173,6 +173,13 @@ capture bash -c 'cd library && "$1" build bin/main.krb -o ../library-app' _ "$BI
 capture ./library-app
 check "carries every file in libs" "Emma by Austen" "$out"
 
+printf 'libs = [["books::classic", "shelves/author.krb"]]\n' >library/kirby.project.toml
+printf 'fun main(): unit {\n    @println(books::classic::author());\n}\n' >library/bin/main.krb
+
+capture bash -c 'cd library && "$1" build bin/main.krb -o ../prefix-app' _ "$BIN"
+capture ./prefix-app
+check "carries a prefixed library" "Austen" "$out"
+
 echo
 echo "The runtime on its own"
 

@@ -1,0 +1,5 @@
+fun logger::shout(): unit {}
+
+fun main(): unit {
+    let logger::count = 1;
+}
