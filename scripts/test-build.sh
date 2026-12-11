@@ -163,6 +163,23 @@ capture bash -c 'cd shop && "$1" build tools/standalone.krb -o ../standalone-app
 capture ./standalone-app
 check "leaves the library out for other files" "own name" "$out"
 
+mkdir -p library/bin library/shelves
+printf 'libs = ["shelves/author.krb", "shelves/title.krb"]\n' >library/kirby.project.toml
+printf 'fun author(): string {\n    return "Austen";\n}\n' >library/shelves/author.krb
+printf 'fun title(): string {\n    return $"Emma by {author()}";\n}\n' >library/shelves/title.krb
+printf 'fun main(): unit {\n    @println(title());\n}\n' >library/bin/main.krb
+
+capture bash -c 'cd library && "$1" build bin/main.krb -o ../library-app' _ "$BIN"
+capture ./library-app
+check "carries every file in libs" "Emma by Austen" "$out"
+
+printf 'libs = [["books::classic", "shelves/author.krb"]]\n' >library/kirby.project.toml
+printf 'fun main(): unit {\n    @println(books::classic::author());\n}\n' >library/bin/main.krb
+
+capture bash -c 'cd library && "$1" build bin/main.krb -o ../prefix-app' _ "$BIN"
+capture ./prefix-app
+check "carries a prefixed library" "Austen" "$out"
+
 echo
 echo "The runtime on its own"
 

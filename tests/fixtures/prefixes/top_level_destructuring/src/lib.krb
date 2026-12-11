@@ -1,0 +1,13 @@
+// Every name a top-level pattern binds gets the prefix
+struct Hours {
+    pub let open: i64;
+    pub let close: i64;
+}
+
+let (NAME, _) = ("Corner Books", 0);
+let [FIRST, SECOND] = ["Dune", "Emma"];
+let Hours { open, close: LAST_ORDERS } = Hours { open: 9, close: 17 };
+
+fun summary(): string {
+    return $"{NAME} {FIRST} {SECOND} {open} {LAST_ORDERS}";
+}

@@ -1,0 +1,4 @@
+struct Book {
+    pub let title: string;
+    pub let price: Price;
+}

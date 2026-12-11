@@ -1,0 +1,5 @@
+fun total(): i64 {
+    let tax = 3;
+
+    return tax;
+}

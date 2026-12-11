@@ -16,6 +16,7 @@ This creates the project config file: `kirby.project.toml`.
 ```toml
 # bin = "bin/main.krb"
 # examples = "examples"
+# libs = ["src/lib.krb"]
 ```
 
 ## Config
@@ -27,9 +28,11 @@ Remove the `#` in front of a setting to use it.
 ```toml
 bin = "bin/main.krb"
 examples = "examples"
+libs = ["src/lib.krb"]
 ```
 
-`krb config` prints the file, and `krb config <key>` prints one setting.
+`krb config` prints the file, and `krb config <key>` prints one setting. A file
+that isn't valid TOML is an error for every other command that reads it.
 
 ```shell
 krb config bin
@@ -39,6 +42,10 @@ krb config bin
 krb config examples
 
 # examples
+
+krb config libs
+
+# src/lib.krb
 ```
 
 ## Run
@@ -78,12 +85,71 @@ for the `.krb` files directly inside the `examples` folder, by `krb run`,
 by `krb exec` or `krb repl`. Run `krb` from the folder that holds
 `kirby.project.toml`.
 
-A built program carries the library with it, so it doesn't need `src/lib.krb` to
+A library file is not one of those programs, so `krb compile` on it checks it
+alone, and fails if it uses another library. Compile the `bin` file to check
+every library.
+
+To load other files instead, list them in `libs`:
+
+```toml
+libs = ["src/money.krb", "src/shop.krb"]
+```
+
+They load in the order listed, so a file can use what the files before it declare.
+Using a name from a later file is an error, so files that need each other's names
+go in one file. Paths are relative to the folder that holds `kirby.project.toml`, and each one has
+to be a file that exists. When `libs` is set, `src/lib.krb` only loads if it is in
+the list, and `libs = []` loads nothing.
+
+### Prefixes
+
+An entry can also be a `[prefix, path]` pair. The names that file declares are
+then written with the prefix everywhere else.
+
+```toml
+libs = [["logger", "src/logger.krb"]]
+```
+
+```kirby
+// src/logger.krb
+struct Logger {}
+
+impl Logger {
+    pub fun default(): Self {
+        return Logger {};
+    }
+
+    pub fun log(self, line: string): unit {
+        @println(line);
+    }
+}
+```
+
+```kirby
+// bin/main.krb
+fun main(): unit {
+    let log: logger::Logger = logger::Logger.default();
+
+    log.log("started");
+}
+```
+
+- Inside the file, names are written without the prefix. A local, parameter or
+  generic parameter with the same name wins.
+- Files can share a prefix. As with any files, each sees the names of the ones
+  listed before it.
+- A prefix can have several parts, such as `app::logger`. Write it without
+  spaces around `::`.
+- Only declared names get the prefix. Fields and methods belong to their type.
+- A struct, enum, trait or type alias can't have the same name as a prefix, and
+  a declared name can't start with one.
+
+A built program carries its libraries with it, so it doesn't need the files to
 run.
 
-The file holds only declarations and can't declare a name that the program also
-declares. A top-level `let` or `var` in a program can't use a value from the
-library.
+A library holds only declarations and can't declare a name that the program or
+another library also declares under the same prefix, or without one. A top-level `let` or `var` can't use a value from
+another file.
 
 ## Examples
 

@@ -12,6 +12,7 @@
 #include "compiler.h"
 #include "debug.h"
 #include "lexer.h"
+#include "namespaces.h"
 #include "packaged_program.h"
 #include "parser.h"
 #include "project.h"
@@ -39,7 +40,7 @@ typedef enum {
 static void repl(void);
 static char *readFile(const char *path);
 static CompiledUnit *compileSource(const char *source, SourceKind kind,
-                                   bool typecheck);
+                                   const char *prefix, bool typecheck);
 static void runFile(const char *path);
 static void loadFile(const char *source);
 static char *readFileNoExit(const char *path);
@@ -67,7 +68,7 @@ const char *help_message =
     "                         defaults to \"examples\")\n"
     "  config                 Print config in 'kirby.project.toml'\n"
     "  config [key]           Print config by key\n"
-    "                         Supported: bin, examples\n"
+    "                         Supported: bin, examples, libs\n"
     "  repl                   Start the interactive REPL\n"
     "  exec <source>          Run source code given as a string\n"
     "  compile <path>         Compile a file without running it\n"
@@ -92,6 +93,7 @@ const char *help_message =
     "krb config                        # print kirby.project.toml\n"
     "krb config bin                    # print 'bin' kirby.project.toml\n"
     "krb config examples               # print 'examples' kirby.project.toml\n"
+    "krb config libs                   # print 'libs' kirby.project.toml\n"
     "krb repl\n"
     "krb compile path/to/file.krb\n"
     "krb build path/to/file.krb -o app # builds ./app, which runs the file\n"
@@ -117,8 +119,89 @@ static int usageError(void) {
   return 64;
 }
 
-/* Reads kirby.project.toml from the current directory, if present. The caller
- * frees the result with freeProject(). */
+/* Reads one entry of "libs": a path, or a [prefix, path] pair. */
+static bool readLib(const toml_array_t *array, int i, KirbyProject *project) {
+  ProjectLib lib = {0};
+  toml_array_t *pair = toml_array_array(array, i);
+
+  if (pair == NULL) {
+    toml_value_t path = toml_array_string(array, i);
+
+    if (!path.ok)
+      return false;
+
+    lib.path = path.u.s;
+  } else {
+    if (toml_array_len(pair) != 2)
+      return false;
+
+    toml_value_t prefix = toml_array_string(pair, 0);
+    toml_value_t path = toml_array_string(pair, 1);
+    lib.prefix = prefix.ok ? prefix.u.s : NULL;
+    lib.path = path.ok ? path.u.s : NULL;
+  }
+
+  // Added even when incomplete, so freeProject() frees its strings
+  project->libs[project->libCount++] = lib;
+  return lib.path != NULL && (pair == NULL || lib.prefix != NULL);
+}
+
+/* Reads the "libs" list of a project. */
+static void readLibs(const toml_table_t *table, KirbyProject *project) {
+  toml_array_t *array = toml_table_array(table, "libs");
+
+  if (array == NULL) {
+    project->libsInvalid = toml_table_unparsed(table, "libs") != NULL ||
+                           toml_table_table(table, "libs") != NULL;
+    return;
+  }
+
+  int length = toml_array_len(array);
+  // One extra, so an empty list isn't NULL
+  project->libs = malloc(sizeof(ProjectLib) * (size_t)(length + 1));
+
+  if (project->libs == NULL) {
+    fprintf(stderr, "Not enough memory to read \"libs\".\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; i < length; i++) {
+    if (!readLib(array, i, project)) {
+      project->libsInvalid = true;
+      return;
+    }
+
+    char *prefix = project->libs[i].prefix;
+
+    if (prefix != NULL && !namespacesIsValidPrefix(prefix)) {
+      project->badPrefix = prefix;
+      return;
+    }
+  }
+}
+
+/* Reports what is wrong with "libs", if anything. */
+static bool checkLibs(const KirbyProject *project) {
+  if (project->libsInvalid) {
+    fprintf(stderr, "\"libs\" in kirby.project.toml must be a list of paths or "
+                    "[prefix, path] pairs, such as libs = [\"src/lib.krb\", "
+                    "[\"logger\", \"src/logger.krb\"]].\n");
+    return false;
+  }
+
+  if (project->badPrefix != NULL) {
+    fprintf(stderr,
+            "\"%s\" in \"libs\" isn't a valid prefix. A prefix is a name, or "
+            "names joined by \"::\", such as \"app::logger\".\n",
+            project->badPrefix);
+    return false;
+  }
+
+  return true;
+}
+
+/* Reads kirby.project.toml from the current directory, if present, and exits if
+ * it isn't valid TOML. The caller frees the result with freeProject(). */
 static KirbyProject loadProject(void) {
   KirbyProject krb_project = {0};
 
@@ -129,23 +212,34 @@ static KirbyProject loadProject(void) {
   if (tomlsource != NULL) {
     toml_table_t *project = toml_parse(tomlsource, errbuf, sizeof(errbuf));
 
-    if (project) {
-      toml_value_t bin_value = toml_table_string(project, "bin");
+    free(tomlsource);
 
-      if (bin_value.ok) {
-        krb_project.bin = bin_value.u.s;
-      }
+    if (project == NULL) {
+      // The parser says "internal error" for a missing ',' or ']', and adds the
+      // path of its own source
+      const char *reason = strncmp(errbuf, "internal error", 14) == 0
+                               ? "syntax error, such as a missing ',' or ']'"
+                               : errbuf;
 
-      toml_value_t examples_value = toml_table_string(project, "examples");
-
-      if (examples_value.ok) {
-        krb_project.examples = examples_value.u.s;
-      }
-
-      toml_free(project);
+      fprintf(stderr, "Could not read kirby.project.toml: %s\n", reason);
+      exit(EXIT_CODE_COMPILER_ERR);
     }
 
-    free(tomlsource);
+    toml_value_t bin_value = toml_table_string(project, "bin");
+
+    if (bin_value.ok) {
+      krb_project.bin = bin_value.u.s;
+    }
+
+    toml_value_t examples_value = toml_table_string(project, "examples");
+
+    if (examples_value.ok) {
+      krb_project.examples = examples_value.u.s;
+    }
+
+    readLibs(project, &krb_project);
+
+    toml_free(project);
   }
 
   return krb_project;
@@ -154,6 +248,13 @@ static KirbyProject loadProject(void) {
 static void freeProject(KirbyProject *project) {
   free(project->bin);
   free(project->examples);
+
+  for (int i = 0; i < project->libCount; i++) {
+    free(project->libs[i].path);
+    free(project->libs[i].prefix);
+  }
+
+  free(project->libs);
   *project = (KirbyProject){0};
 }
 
@@ -229,49 +330,131 @@ static bool isKirbyFileIn(const char *path, const char *folder) {
   return inFolder;
 }
 
-/* True if path is the "bin" file or an example of the project in the current
- * directory. */
-static bool isProjectProgram(const char *path) {
-  if (access("kirby.project.toml", F_OK) != 0)
-    return false;
-
-  KirbyProject project = loadProject();
-  const char *bin = project.bin != NULL ? project.bin : "bin/main.krb";
+/* True if path is the project's "bin" file or one of its examples. */
+static bool isProjectProgram(const KirbyProject *project, const char *path) {
+  const char *bin = project->bin != NULL ? project->bin : "bin/main.krb";
   const char *examples =
-      project.examples != NULL ? project.examples : "examples";
+      project->examples != NULL ? project->examples : "examples";
 
-  bool found = isSameFile(path, bin) || isKirbyFileIn(path, examples);
-  freeProject(&project);
-  return found;
+  return isSameFile(path, bin) || isKirbyFileIn(path, examples);
 }
 
-/* Compiles the project's src/lib.krb for the program at path, after the
- * standard library. Returns NULL when there is no library to load, and exits
- * when the library has errors. */
-static CompiledUnit *compileProjectLib(const char *path) {
-  if (!isProjectProgram(path))
-    return NULL;
+/* The compiled libraries of a project, in the order they load. */
+typedef struct {
+  CompiledUnit **units;
+  int count;
+  KirbyProject project; // the registered prefixes point into it
+} ProjectLibs;
 
-  const char *libPath = "src/lib.krb";
-  char *source = readFileNoExit(libPath);
-
-  if (source == NULL)
-    return NULL;
-
-  CompiledUnit *unit =
-      compileSource(source, SOURCE_LIBRARY_FILE, /*typecheck=*/true);
+/* Compiles one library file. Exits when it has errors. */
+static CompiledUnit *compileLib(const char *path, const char *prefix) {
+  char *source = readFile(path);
+  CompiledUnit *unit = compileSource(source, SOURCE_LIBRARY_FILE, prefix,
+                                     /*typecheck=*/true);
   free(source);
 
   if (unit == NULL) {
-    fprintf(stderr, "Could not load \"%s\".\n", libPath);
+    fprintf(stderr, "Could not load \"%s\".\n", path);
     exit(EXIT_CODE_COMPILER_ERR);
   }
 
   return unit;
 }
 
+/* Records what a library declares. Exits when it can't be parsed. */
+static void expectLib(const char *path, const char *prefix) {
+  char *source = readFile(path);
+  int count = 0;
+  bool hadError = false;
+  int endLine = 0;
+  AstNode **ast = parse(source, &count, &hadError, &endLine);
+
+  if (hadError) {
+    fprintf(stderr, "Could not load \"%s\".\n", path);
+    exit(EXIT_CODE_COMPILER_ERR);
+  }
+
+  namespacesExpect(ast, count, prefix);
+  astFreeAll();
+  free(ast);
+  free(source);
+}
+
+/* Compiles the libraries for the program at path, after the standard library,
+ * and registers their prefixes for the program. They are the files in "libs",
+ * or src/lib.krb if there is one when "libs" isn't set. Exits on any problem.
+ * The caller frees the list, and calls namespacesEnd() after the program. */
+static ProjectLibs compileProjectLibs(const char *path) {
+  ProjectLibs libs = {0};
+
+  if (access("kirby.project.toml", F_OK) != 0)
+    return libs;
+
+  KirbyProject project = loadProject();
+
+  if (!isProjectProgram(&project, path)) {
+    freeProject(&project);
+    return libs;
+  }
+
+  if (!checkLibs(&project))
+    exit(EXIT_CODE_COMPILER_ERR);
+
+  ProjectLib defaultLib = {.path = "src/lib.krb"};
+  ProjectLib *entries = project.libs;
+  int count = project.libCount;
+
+  if (entries == NULL && access(defaultLib.path, F_OK) == 0) {
+    entries = &defaultLib;
+    count = 1;
+  }
+
+  // All of them first, so any file can name any prefix
+  for (int i = 0; i < count; i++) {
+    if (entries[i].prefix != NULL)
+      namespacesAdd(entries[i].prefix);
+  }
+
+  for (int i = 0; i < count; i++) {
+    struct stat info;
+
+    if (stat(entries[i].path, &info) != 0 || !S_ISREG(info.st_mode)) {
+      fprintf(stderr, "Could not open \"%s\", listed in \"libs\".\n",
+              entries[i].path);
+      exit(EXIT_CODE_OS_ERR);
+    }
+
+    // A lone library without a prefix has no later file to check against
+    if (entries[i].prefix != NULL || count > 1)
+      expectLib(entries[i].path, entries[i].prefix);
+  }
+
+  libs.units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
+
+  if (libs.units == NULL) {
+    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; i < count; i++) {
+    libs.units[libs.count++] = compileLib(entries[i].path, entries[i].prefix);
+  }
+
+  libs.project = project;
+  return libs;
+}
+
+/* Frees what compileProjectLibs() keeps while the program is compiled. */
+static void endProjectLibs(ProjectLibs *libs) {
+  namespacesEnd();
+
+  freeProject(&libs->project);
+  free(libs->units);
+  *libs = (ProjectLibs){0};
+}
+
 /* Runs the file at path with the standard library loaded, and the project's
- * library if the file is one of the project's programs. The script's own
+ * libraries if the file is one of the project's programs. The script's own
  * arguments are the ones after the path, from argv[3]. */
 static void runProgram(int argc, char *argv[], const char *path) {
   int scriptArgc;
@@ -279,12 +462,15 @@ static void runProgram(int argc, char *argv[], const char *path) {
 
   sessionBegin(scriptArgc, args);
 
-  CompiledUnit *lib = compileProjectLib(path);
+  ProjectLibs libs = compileProjectLibs(path);
 
-  if (lib != NULL && interpret(lib, true) == INTERPRET_RUNTIME_ERROR)
-    exit(EXIT_CODE_RUNTIME_ERR);
+  for (int i = 0; i < libs.count; i++) {
+    if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
+      exit(EXIT_CODE_RUNTIME_ERR);
+  }
 
   runFile(path);
+  endProjectLibs(&libs);
   sessionEnd();
   free(args);
 }
@@ -301,6 +487,7 @@ static int cmdInit(int argc, char *argv[]) {
   } else {
     fprintf(fp, "# bin = \"bin/main.krb\"\n");
     fprintf(fp, "# examples = \"examples\"\n");
+    fprintf(fp, "# libs = [\"src/lib.krb\"]\n");
     fclose(fp);
 
     fprintf(stderr, "Initialized new Kirby project!\n");
@@ -420,14 +607,15 @@ static int cmdCompile(int argc, char *argv[]) {
   typchkSessionBegin();
   compileCode(KIRBY_STDLIB, SOURCE_STDLIB);
 
-  CompiledUnit *lib = compileProjectLib(argv[2]);
+  ProjectLibs libs = compileProjectLibs(argv[2]);
 
-  if (lib != NULL) {
-    freeCompiledUnit(lib);
-    free(lib);
+  for (int i = 0; i < libs.count; i++) {
+    freeCompiledUnit(libs.units[i]);
+    free(libs.units[i]);
   }
 
   compileFile(argv[2], SOURCE_LIBRARY_FILE);
+  endProjectLibs(&libs);
   compilerSessionEnd();
   typchkSessionEnd();
   fprintf(stderr, "Compiled!\n");
@@ -462,9 +650,9 @@ static char *defaultRuntimePath(void) {
 }
 
 /* krb build <path> -o <output> [--runtime <path>]
- * Compiles the file, the standard library and any project library, and attaches
- * them to a copy of the runtime. Running <output> then does what `krb run
- * <path>` does. */
+ * Compiles the file, the standard library and any project libraries, and
+ * attaches them to a copy of the runtime. Running <output> then does what `krb
+ * run <path>` does. */
 static int cmdBuild(int argc, char *argv[]) {
   const char *path = NULL;
   const char *output = NULL;
@@ -490,14 +678,14 @@ static int cmdBuild(int argc, char *argv[]) {
   typchkSessionBegin();
 
   CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, SOURCE_STDLIB, /*typecheck=*/true);
+      compileSource(KIRBY_STDLIB, SOURCE_STDLIB, NULL, /*typecheck=*/true);
 
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  CompiledUnit *lib = compileProjectLib(path);
+  ProjectLibs libs = compileProjectLibs(path);
   CompiledUnit *program =
-      compileSource(source, SOURCE_ENTRY_FILE, /*typecheck=*/true);
+      compileSource(source, SOURCE_ENTRY_FILE, NULL, /*typecheck=*/true);
   free(source);
 
   if (program == NULL)
@@ -507,12 +695,13 @@ static int cmdBuild(int argc, char *argv[]) {
   sb_init(&payload);
   packagedAddUnit(&payload, stdlib);
 
-  if (lib != NULL) {
-    packagedAddUnit(&payload, lib);
-    freeCompiledUnit(lib);
-    free(lib);
+  for (int i = 0; i < libs.count; i++) {
+    packagedAddUnit(&payload, libs.units[i]);
+    freeCompiledUnit(libs.units[i]);
+    free(libs.units[i]);
   }
 
+  endProjectLibs(&libs);
   packagedAddUnit(&payload, program);
 
   freeCompiledUnit(stdlib);
@@ -589,16 +778,16 @@ static int cmdParse(int argc, char *argv[]) {
 /* krb config */
 static int cmdConfig(int argc, char *argv[]) {
   FILE *fp = fopen("kirby.project.toml", "r");
+  int exitCode = 0;
 
   if (fp == NULL) {
     fprintf(stderr,
             "Error: kirby.project.toml not found. Try running `krb init`.\n");
   } else {
-    KirbyProject krb_project = loadProject();
-
     switch (argc) {
     case 3: {
       char *arg = argv[2];
+      KirbyProject krb_project = loadProject();
 
       if (strcmp(arg, "bin") == 0) {
         if (krb_project.bin == NULL) {
@@ -621,6 +810,26 @@ static int cmdConfig(int argc, char *argv[]) {
         }
       }
 
+      if (strcmp(arg, "libs") == 0) {
+        if (!checkLibs(&krb_project)) {
+          exitCode = EXIT_CODE_COMPILER_ERR;
+        } else if (krb_project.libs == NULL) {
+          fprintf(stderr, "The libs list is missing from the config. Update "
+                          "'kirby.project.toml' with "
+                          "'libs=[\"src/lib.krb\"]'.\n");
+        } else {
+          for (int i = 0; i < krb_project.libCount; i++) {
+            const ProjectLib *lib = &krb_project.libs[i];
+
+            if (lib->prefix != NULL)
+              printf("%s ", lib->prefix);
+
+            printf("%s\n", lib->path);
+          }
+        }
+      }
+
+      freeProject(&krb_project);
       break;
     }
 
@@ -637,11 +846,10 @@ static int cmdConfig(int argc, char *argv[]) {
     }
     }
 
-    freeProject(&krb_project);
     fclose(fp);
   }
 
-  return 0;
+  return exitCode;
 }
 
 static const Command commands[] = {
@@ -749,7 +957,7 @@ static void repl(void) {
     }
 
     CompiledUnit *unit =
-        compileSource(line, SOURCE_SNIPPET, /*typecheck=*/true);
+        compileSource(line, SOURCE_SNIPPET, NULL, /*typecheck=*/true);
 
     if (unit == NULL) {
       fprintf(stderr, "Compiler Error!\n");
@@ -827,7 +1035,7 @@ static char *readFileNoExit(const char *path) {
 }
 
 static CompiledUnit *compileSource(const char *source, SourceKind kind,
-                                   bool typecheck) {
+                                   const char *prefix, bool typecheck) {
   // Entries recorded here are keyed by AstNode* identity, valid only for
   // the AST this one call parses and (if it gets that far) compiles --
   // see resolved_impl_targets.h.
@@ -839,6 +1047,11 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
   AstNode **ast = kind == SOURCE_STDLIB
                       ? parseStdlib(source, &count, &hadError, &endLine)
                       : parse(source, &count, &hadError, &endLine);
+
+  if (!hadError && kind != SOURCE_STDLIB &&
+      !namespacesApply(ast, count, prefix)) {
+    hadError = true;
+  }
 
   // Only files are held to declarations. The type checker still runs after
   // a top-level error, so one run shows both kinds.
@@ -874,7 +1087,7 @@ static void compileFile(const char *path, SourceKind kind) {
 }
 
 static void compileCode(const char *source, SourceKind kind) {
-  CompiledUnit *unit = compileSource(source, kind, /*typecheck=*/true);
+  CompiledUnit *unit = compileSource(source, kind, NULL, /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);
@@ -887,7 +1100,7 @@ static void compileCode(const char *source, SourceKind kind) {
 static void runFile(const char *path) {
   char *source = readFile(path);
   CompiledUnit *unit =
-      compileSource(source, SOURCE_ENTRY_FILE, /*typecheck=*/true);
+      compileSource(source, SOURCE_ENTRY_FILE, NULL, /*typecheck=*/true);
   free(source);
 
   if (unit == NULL) {
@@ -905,7 +1118,8 @@ static void runFile(const char *path) {
 
 /* Compiles and runs the standard library without printing its bytecode. */
 static void loadFile(const char *source) {
-  CompiledUnit *unit = compileSource(source, SOURCE_STDLIB, /*typecheck=*/true);
+  CompiledUnit *unit =
+      compileSource(source, SOURCE_STDLIB, NULL, /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);
@@ -919,7 +1133,7 @@ static void loadFile(const char *source) {
 
 static void runCode(const char *source, bool disassembleCode) {
   CompiledUnit *unit =
-      compileSource(source, SOURCE_SNIPPET, /*typecheck=*/true);
+      compileSource(source, SOURCE_SNIPPET, NULL, /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);

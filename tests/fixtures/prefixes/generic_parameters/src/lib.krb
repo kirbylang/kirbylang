@@ -1,0 +1,26 @@
+// A generic parameter hides a type of the same name
+struct Item {
+    pub let id: i64;
+}
+
+struct Box[Item] {
+    pub let item: Item;
+}
+
+impl Box[Item] {
+    pub fun get(self): Item {
+        return self.item;
+    }
+}
+
+type Pair[Item] = (Item, Item);
+
+fun twice[Item](item: Item): Pair[Item] {
+    return (item, item);
+}
+
+fun run(): unit {
+    @println(Box { item: "text" }.get());
+    @println(twice(true).1);
+    @println(Item { id: 5 }.id);
+}

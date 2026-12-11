@@ -1,0 +1,27 @@
+// Patterns name the file's own structs and enums
+struct Book {
+    pub let pages: i64;
+}
+
+enum Order {
+    Single(Book),
+    Pair((Book, Book)),
+    Many([Book]),
+    Gift { book: Book, note: string },
+    Number(i64),
+    Empty,
+}
+
+impl Order {
+    pub fun pages(self): i64 {
+        return match (self) {
+            Self::Single(Book { pages }) => pages,
+            Order::Pair((Book { pages }, _)) => pages,
+            Order::Many([Book { pages }, ..]) => pages,
+            Order::Gift { book: Book { pages }, note: _ } => pages,
+            Order::Number(-1) => 0,
+            Order::Number(_) => 1,
+            _ => 2,
+        };
+    }
+}

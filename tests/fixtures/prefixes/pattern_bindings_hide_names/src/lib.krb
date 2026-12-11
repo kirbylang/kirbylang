@@ -1,0 +1,24 @@
+// A name bound by a pattern hides the file's own name, in its arm only
+struct Book {
+    pub let title: string;
+}
+
+enum Order {
+    One(string),
+    Nothing,
+}
+
+let title = "file";
+
+fun from_struct(book: Book): string {
+    return match (book) {
+        Book { title } => title,
+    };
+}
+
+fun from_arm(order: Order): string {
+    return match (order) {
+        Order::One(title) => title,
+        Order::Nothing => title,
+    };
+}

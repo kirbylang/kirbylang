@@ -1,0 +1,81 @@
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn shop::step>
+0002    | OP_DEFINE_GLOBAL    0 'shop::step'
+0004   26 OP_CLOSURE          3 <fn shop::total>
+0006    | OP_DEFINE_GLOBAL    2 'shop::total'
+0008    2 OP_CONSTANT         5 '1'
+0010    | OP_DEFINE_GLOBAL    4 'shop::FIRST'
+0012    3 OP_CONSTANT         7 '3'
+0014    | OP_DEFINE_GLOBAL    6 'shop::LAST'
+0016   27 OP_NIL
+0017    | OP_RETURN
+== shop::step ==
+0000    6 OP_CONSTANT         0 '1'
+0002    | OP_RETURN
+== shop::total ==
+0000   10 OP_CONSTANT         0 '0'
+0002   12 OP_GET_GLOBAL       1 'shop::FIRST'
+0004    | OP_GET_LOCAL        2
+0006    | OP_GET_GLOBAL       2 'shop::LAST'
+0008    | OP_LESS_EQUAL
+0009    | OP_JUMP_IF_FALSE    9 -> 40
+0012    | OP_POP
+0013    | OP_JUMP            13 -> 29
+0016    | OP_GET_LOCAL        2
+0018    | OP_GET_GLOBAL       3 'shop::step'
+0020    | OP_CALL             0
+0022    | OP_ADD
+0023    | OP_SET_LOCAL        2
+0025    | OP_POP
+0026    | OP_LOOP            26 -> 4
+0029   13 OP_GET_LOCAL        1
+0031    | OP_GET_LOCAL        2
+0033    | OP_ADD
+0034    | OP_SET_LOCAL        1
+0036    | OP_POP
+0037   14 OP_LOOP            37 -> 16
+0040    | OP_POP
+0041    | OP_POP
+0042   16 OP_GET_LOCAL        1
+0044    | OP_GET_GLOBAL       2 'shop::LAST'
+0046    | OP_CONSTANT         4 '3'
+0048    | OP_MULTIPLY
+0049    | OP_LESS
+0050    | OP_JUMP_IF_FALSE   50 -> 67
+0053    | OP_POP
+0054   17 OP_GET_LOCAL        1
+0056    | OP_GET_GLOBAL       3 'shop::step'
+0058    | OP_CALL             0
+0060    | OP_ADD
+0061    | OP_SET_LOCAL        1
+0063    | OP_POP
+0064   18 OP_LOOP            64 -> 42
+0067    | OP_POP
+0068   20 OP_GET_LOCAL        1
+0070    | OP_GET_GLOBAL       2 'shop::LAST'
+0072    | OP_GREATER
+0073    | OP_JUMP_IF_FALSE   73 -> 89
+0076    | OP_POP
+0077   21 OP_GET_GLOBAL       1 'shop::FIRST'
+0079   22 OP_GET_LOCAL        1
+0081    | OP_GET_LOCAL        2
+0083    | OP_ADD
+0084   23 OP_CLOSE_BLOCK_EXPR    1
+0086    | OP_JUMP            86 -> 94
+0089    | OP_POP
+0090   24 OP_GET_GLOBAL       1 'shop::FIRST'
+0092   25 OP_CLOSE_BLOCK_EXPR    0
+0094    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::total'
+0004    | OP_CALL             0
+0006    | OP_CALL             1
+0008    | OP_POP
+0009    3 OP_NIL
+0010    | OP_RETURN

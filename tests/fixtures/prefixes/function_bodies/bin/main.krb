@@ -1,0 +1,5 @@
+fun main(): unit {
+    @println(shop::short());
+    @println(shop::trailing());
+    @println(shop::after_echo());
+}

@@ -1,0 +1,11 @@
+// Names used as operands inside a prefixed file
+let PRICE = 40;
+let OPEN = true;
+
+fun discounted(): i64 {
+    return -(PRICE) + 2 * PRICE;
+}
+
+fun can_sell(stock: i64): bool {
+    return OPEN and stock > 0 or !OPEN;
+}

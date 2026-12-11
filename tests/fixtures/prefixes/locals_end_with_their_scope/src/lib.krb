@@ -1,0 +1,27 @@
+// Once a local's scope ends, the name means the file's own again
+let title = "file";
+
+fun after_block(): string {
+    {
+        let title = "block";
+    }
+
+    return title;
+}
+
+fun after_loop(): string {
+    for (var title = 0; title < 1; title = title + 1) {}
+
+    return title;
+}
+
+fun after_match_arm(copies: i64): string {
+    return match (copies) {
+        0 => "none",
+        1 => {
+            let title = "arm";
+            title
+        },
+        other => title,
+    };
+}

@@ -1,0 +1,1 @@
+"my logger" in "libs" isn't a valid prefix. A prefix is a name, or names joined by "::", such as "app::logger".

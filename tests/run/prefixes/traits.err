@@ -1,0 +1,74 @@
+== <script> ==
+0000   30 OP_CLOSURE          1 <fn shop::label>
+0002    | OP_DEFINE_GLOBAL    0 'shop::label'
+0004   35 OP_CLOSURE          3 <fn shop::run>
+0006    | OP_DEFINE_GLOBAL    2 'shop::run'
+0008   10 OP_STRUCT           4 'shop::Book'
+0010    | OP_DEFINE_GLOBAL    4 'shop::Book'
+0012    | OP_GET_GLOBAL       4 'shop::Book'
+0014    | OP_POP
+0015   24 OP_STRUCT           5 'shop::Tag'
+0017    | OP_DEFINE_GLOBAL    5 'shop::Tag'
+0019    | OP_GET_GLOBAL       5 'shop::Tag'
+0021   25 OP_NIL
+0022    | OP_FIELD            6 'item' public immutable
+0026   26 OP_POP
+0027   12 OP_GET_GLOBAL       4 'shop::Book'
+0029   15 OP_CLOSURE          8 <fn name>
+0031    | OP_TRAIT_METHOD     7 'name'    9 'shop::Named.name'
+0034   16 OP_POP
+0035   18 OP_GET_GLOBAL       4 'shop::Book'
+0037   21 OP_CLOSURE         11 <fn price>
+0039    | OP_TRAIT_METHOD    10 'price'   12 'shop::Priced.price'
+0042   22 OP_POP
+0043   36 OP_NIL
+0044    | OP_RETURN
+== shop::label ==
+0000   29 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_GET_LOCAL        1
+0004    | OP_INVOKE        (0 args)    1 'shop::Named.name'
+0007    | OP_CONSTANT         2 ' '
+0009    | OP_GET_GLOBAL       3 '@number_to_string'
+0011    | OP_GET_LOCAL        1
+0013    | OP_INVOKE        (0 args)    4 'shop::Priced.price'
+0016    | OP_CALL             1
+0018    | OP_LIST             3
+0020    | OP_CALL             1
+0022    | OP_RETURN
+== shop::run ==
+0000   33 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::label'
+0004    | OP_GET_GLOBAL       2 'shop::Book'
+0006    | OP_STRUCT_INIT      0
+0008    | OP_CALL             1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013   34 OP_GET_GLOBAL       0 '@println'
+0015    | OP_GET_GLOBAL       3 'shop::Tag'
+0017    | OP_CONSTANT         4 'item'
+0019    | OP_GET_GLOBAL       2 'shop::Book'
+0021    | OP_STRUCT_INIT      0
+0023    | OP_STRUCT_INIT      1
+0025    | OP_GET_PROPERTY     4 'item'
+0027    | OP_INVOKE        (0 args)    5 'name'
+0030    | OP_CALL             1
+0032    | OP_POP
+0033   35 OP_NIL
+0034    | OP_RETURN
+== name ==
+0000   14 OP_CONSTANT         0 'Dune'
+0002    | OP_RETURN
+== price ==
+0000   20 OP_CONSTANT         0 '9'
+0002    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 'shop::run'
+0002    | OP_CALL             0
+0004    | OP_POP
+0005    3 OP_NIL
+0006    | OP_RETURN

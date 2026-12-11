@@ -1,0 +1,20 @@
+struct File {}
+
+impl logger::Sink for File {
+    fun write(self, line: string): unit {
+        @println($"to file, {line}");
+    }
+}
+
+fun main(): unit {
+    let log: logger::Logger = logger::Logger.default();
+
+    @println(log.format("opened"));
+    @println(logger::label(logger::Level::Warning));
+    logger::send(logger::Console {}, "sold");
+    logger::send(File {}, "sold");
+
+    let book: app::shop::Book = app::shop::cheapest();
+
+    @println($"{book.title} {book.price.cents}");
+}

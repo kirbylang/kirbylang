@@ -36,7 +36,7 @@ Commands:
                          defaults to "examples")
   config                 Print config in 'kirby.project.toml'
   config [key]           Print config by key
-                         Supported: bin, examples
+                         Supported: bin, examples, libs
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
   compile <path>         Compile a file without running it
@@ -61,6 +61,7 @@ krb docs                          # Open the Kirby docs
 krb config                        # print kirby.project.toml
 krb config bin                    # print 'bin' kirby.project.toml
 krb config examples               # print 'examples' kirby.project.toml
+krb config libs                   # print 'libs' kirby.project.toml
 krb repl
 krb compile path/to/file.krb
 krb build path/to/file.krb -o app # builds ./app, which runs the file

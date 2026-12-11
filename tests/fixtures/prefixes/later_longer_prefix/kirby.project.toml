@@ -1,0 +1,1 @@
+libs = [["app", "src/lib.krb"], ["app::shop", "src/shop.krb"]]

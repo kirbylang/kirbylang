@@ -1,0 +1,38 @@
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn tax>
+0002    | OP_DEFINE_GLOBAL    0 'tax'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== tax ==
+0000    2 OP_CONSTANT         0 '99'
+0002    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn shop::total>
+0002    | OP_DEFINE_GLOBAL    0 'shop::total'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== shop::total ==
+0000    2 OP_GET_GLOBAL       0 'tax'
+0002    | OP_CALL             0
+0004    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn bank::tax>
+0002    | OP_DEFINE_GLOBAL    0 'bank::tax'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== bank::tax ==
+0000    2 OP_CONSTANT         0 '2'
+0002    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::total'
+0004    | OP_CALL             0
+0006    | OP_CALL             1
+0008    | OP_POP
+0009    3 OP_NIL
+0010    | OP_RETURN

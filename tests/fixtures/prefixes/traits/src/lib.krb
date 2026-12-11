@@ -1,0 +1,35 @@
+// A prefixed trait as a supertrait, a bound and the owner of a call
+trait Named {
+    fun name(self): string;
+}
+
+trait Priced: Named {
+    fun price(self): i64;
+}
+
+struct Book {}
+
+impl Named for Book {
+    fun name(self): string {
+        return "Dune";
+    }
+}
+
+impl Priced for Book {
+    fun price(self): i64 {
+        return 9;
+    }
+}
+
+struct Tag[T: Named] {
+    pub let item: T;
+}
+
+fun label[T: Priced](item: T): string {
+    return $"{Named.name(item)} {item.price()}";
+}
+
+fun run(): unit {
+    @println(label(Book {}));
+    @println(Tag { item: Book {} }.item.name());
+}

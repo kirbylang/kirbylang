@@ -1,0 +1,91 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn shop::listed>
+0002    | OP_DEFINE_GLOBAL    0 'shop::listed'
+0004   18 OP_CLOSURE          3 <fn shop::paired>
+0006    | OP_DEFINE_GLOBAL    2 'shop::paired'
+0008   22 OP_CLOSURE          5 <fn shop::priced>
+0010    | OP_DEFINE_GLOBAL    4 'shop::priced'
+0012   30 OP_CLOSURE          7 <fn shop::run>
+0014    | OP_DEFINE_GLOBAL    6 'shop::run'
+0016    4 OP_STRUCT           8 'shop::Book'
+0018    | OP_DEFINE_GLOBAL    8 'shop::Book'
+0020    | OP_GET_GLOBAL       8 'shop::Book'
+0022    5 OP_NIL
+0023    | OP_FIELD            9 'price' public immutable
+0027    6 OP_POP
+0028    8 OP_STRUCT          10 'shop::Box'
+0030    | OP_DEFINE_GLOBAL   10 'shop::Box'
+0032    | OP_GET_GLOBAL      10 'shop::Box'
+0034    9 OP_NIL
+0035    | OP_FIELD           11 'item' public immutable
+0039   10 OP_POP
+0040   31 OP_NIL
+0041    | OP_RETURN
+== shop::listed ==
+0000   13 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '0'
+0004    | OP_GET_INDEX
+0005    | OP_ARRAY            1
+0007    | OP_RETURN
+== shop::paired ==
+0000   17 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_PROPERTY     0 'price'
+0006    | OP_TUPLE            2
+0008    | OP_RETURN
+== shop::priced ==
+0000   21 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_GET_PROPERTY     0 'item'
+0006    | OP_CALL             1
+0008    | OP_CAST          i64
+0010    | OP_RETURN
+== shop::run ==
+0000   25 OP_GET_GLOBAL       0 'shop::Book'
+0002    | OP_CONSTANT         1 'price'
+0004    | OP_CONSTANT         2 '9'
+0006    | OP_STRUCT_INIT      1
+0008   27 OP_GET_GLOBAL       3 '@println'
+0010    | OP_GET_GLOBAL       4 'shop::listed'
+0012    | OP_GET_LOCAL        1
+0014    | OP_LIST             1
+0016    | OP_CALL             1
+0018    | OP_CONSTANT         5 '0'
+0020    | OP_GET_INDEX
+0021    | OP_GET_PROPERTY     1 'price'
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   28 OP_GET_GLOBAL       3 '@println'
+0028    | OP_GET_GLOBAL       6 'shop::paired'
+0030    | OP_GET_LOCAL        1
+0032    | OP_CALL             1
+0034    | OP_GET_TUPLE_ITEM    1
+0036    | OP_CALL             1
+0038    | OP_POP
+0039   29 OP_GET_GLOBAL       3 '@println'
+0041    | OP_GET_GLOBAL       7 'shop::priced'
+0043    | OP_CLOSURE          8 <fn lambda0x1>
+0045    | OP_GET_GLOBAL       9 'shop::Box'
+0047    | OP_CONSTANT        10 'item'
+0049    | OP_GET_LOCAL        1
+0051    | OP_STRUCT_INIT      1
+0053    | OP_CALL             2
+0055    | OP_CALL             1
+0057    | OP_POP
+0058   30 OP_NIL
+0059    | OP_RETURN
+== lambda0x1 ==
+0000   29 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'price'
+0004    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 'shop::run'
+0002    | OP_CALL             0
+0004    | OP_POP
+0005    3 OP_NIL
+0006    | OP_RETURN

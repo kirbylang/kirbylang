@@ -1,0 +1,162 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'Price'
+0002    | OP_DEFINE_GLOBAL    0 'Price'
+0004    | OP_GET_GLOBAL       0 'Price'
+0006    2 OP_NIL
+0007    | OP_FIELD            1 'cents' public immutable
+0011    3 OP_POP
+0012    4 OP_NIL
+0013    | OP_RETURN
+== <script> ==
+0000   22 OP_CLOSURE          1 <fn logger::label>
+0002    | OP_DEFINE_GLOBAL    0 'logger::label'
+0004   37 OP_CLOSURE          3 <fn logger::quote>
+0006    | OP_DEFINE_GLOBAL    2 'logger::quote'
+0008   41 OP_CLOSURE          5 <fn logger::send>
+0010    | OP_DEFINE_GLOBAL    4 'logger::send'
+0012    2 OP_STRUCT           6 'logger::Level'
+0014    | OP_DEFINE_GLOBAL    6 'logger::Level'
+0016    5 OP_CLOSURE          7 <fn installMethods>
+0018    | OP_CALL             0
+0020    | OP_POP
+0021   11 OP_STRUCT           8 'logger::Logger'
+0023    | OP_DEFINE_GLOBAL    8 'logger::Logger'
+0025    | OP_GET_GLOBAL       8 'logger::Logger'
+0027   12 OP_NIL
+0028    | OP_FIELD            9 'level' public immutable
+0032   13 OP_POP
+0033   15 OP_GET_GLOBAL       6 'logger::Level'
+0035    | OP_GET_VARIANT      0 'Info'
+0039    | OP_DEFINE_GLOBAL   10 'logger::DEFAULT_LEVEL'
+0041   24 OP_GET_GLOBAL       8 'logger::Logger'
+0043   27 OP_CLOSURE         13 <fn default>
+0045    | OP_METHOD          12 'default'
+0047   31 OP_CLOSURE         15 <fn format>
+0049    | OP_METHOD          14 'format'
+0051   32 OP_POP
+0052   42 OP_NIL
+0053    | OP_RETURN
+== logger::label ==
+0000   18 OP_GET_LOCAL        1
+0002   19 OP_GET_LOCAL        2
+0004    | OP_GET_GLOBAL       0 'logger::Level'
+0006    | OP_GET_VARIANT      0 'Info'
+0010    | OP_EQUAL
+0011    | OP_JUMP_IF_FALSE   11 -> 20
+0014    | OP_POP
+0015    | OP_CONSTANT         2 'info'
+0017    | OP_JUMP            17 -> 41
+0020    | OP_POP
+0021   20 OP_GET_LOCAL        2
+0023    | OP_GET_GLOBAL       0 'logger::Level'
+0025    | OP_GET_VARIANT      1 'Warning'
+0029    | OP_EQUAL
+0030    | OP_JUMP_IF_FALSE   30 -> 39
+0033    | OP_POP
+0034    | OP_CONSTANT         4 'warning'
+0036    | OP_JUMP            36 -> 41
+0039    | OP_POP
+0040   18 OP_NO_MATCH
+0041    | OP_CLOSE_BLOCK_EXPR    1
+0043    | OP_RETURN
+== logger::quote ==
+0000   36 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 '<'
+0004    | OP_GET_LOCAL        1
+0006    | OP_CONSTANT         2 '>'
+0008    | OP_LIST             3
+0010    | OP_CALL             1
+0012    | OP_RETURN
+== logger::send ==
+0000   40 OP_GET_LOCAL        1
+0002    | OP_GET_GLOBAL       1 'logger::Logger'
+0004    | OP_INVOKE        (0 args)    2 'default'
+0007    | OP_GET_GLOBAL       4 'logger::quote'
+0009    | OP_GET_LOCAL        2
+0011    | OP_CALL             1
+0013    | OP_INVOKE        (1 args)    3 'format'
+0016    | OP_INVOKE        (1 args)    0 'logger::Sink.write'
+0019    | OP_POP
+0020   41 OP_NIL
+0021    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'logger::Level'
+0002    3 OP_VARIANT          1 'Info' (0 values)
+0005    4 OP_VARIANT          2 'Warning' (0 values)
+0008    5 OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_RETURN
+== equals ==
+0000    5 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== default ==
+0000   26 OP_GET_GLOBAL       0 'logger::Logger'
+0002    | OP_CONSTANT         1 'level'
+0004    | OP_GET_GLOBAL       2 'logger::DEFAULT_LEVEL'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== format ==
+0000   30 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_GET_GLOBAL       1 'logger::label'
+0004    | OP_GET_LOCAL        0
+0006    | OP_GET_PROPERTY     2 'level'
+0008    | OP_CALL             1
+0010    | OP_CONSTANT         3 ': '
+0012    | OP_GET_LOCAL        1
+0014    | OP_LIST             3
+0016    | OP_CALL             1
+0018    | OP_RETURN
+== <script> ==
+0000    2 OP_STRUCT           0 'logger::Console'
+0002    | OP_DEFINE_GLOBAL    0 'logger::Console'
+0004    | OP_GET_GLOBAL       0 'logger::Console'
+0006    | OP_POP
+0007    4 OP_GET_GLOBAL       0 'logger::Console'
+0009    7 OP_CLOSURE          2 <fn write>
+0011    | OP_TRAIT_METHOD     1 'write'    3 'logger::Sink.write'
+0014    8 OP_POP
+0015    9 OP_NIL
+0016    | OP_RETURN
+== write ==
+0000    6 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    7 OP_NIL
+0008    | OP_RETURN
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn app::shop::cheapest>
+0002    | OP_DEFINE_GLOBAL    0 'app::shop::cheapest'
+0004    1 OP_STRUCT           2 'app::shop::Book'
+0006    | OP_DEFINE_GLOBAL    2 'app::shop::Book'
+0008    | OP_GET_GLOBAL       2 'app::shop::Book'
+0010    2 OP_NIL
+0011    | OP_FIELD            3 'title' public immutable
+0015    3 OP_NIL
+0016    | OP_FIELD            4 'price' public immutable
+0020    4 OP_POP
+0021   11 OP_NIL
+0022    | OP_RETURN
+== app::shop::cheapest ==
+0000    7 OP_CONSTANT         0 'Emma'
+0002    | OP_CONSTANT         1 '450'
+0004    | OP_TUPLE            2
+0006    | OP_GET_LOCAL        1
+0008    | OP_GET_TUPLE_ITEM    0
+0010    | OP_GET_LOCAL        1
+0012    | OP_GET_TUPLE_ITEM    1
+0014    9 OP_GET_GLOBAL       2 'app::shop::Book'
+0016    | OP_CONSTANT         3 'title'
+0018    | OP_GET_LOCAL        2
+0020    | OP_CONSTANT         4 'price'
+0022    | OP_GET_GLOBAL       5 'Price'
+0024    | OP_CONSTANT         6 'cents'
+0026    | OP_GET_LOCAL        3
+0028    | OP_STRUCT_INIT      1
+0030    | OP_STRUCT_INIT      2
+0032    | OP_RETURN
+[line 1] Error at 'logger': A type can't have the same name as a prefix.

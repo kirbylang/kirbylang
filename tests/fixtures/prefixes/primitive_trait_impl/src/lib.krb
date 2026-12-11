@@ -1,0 +1,10 @@
+// A prefixed trait implemented for a built-in type
+trait Shout {
+    fun shout(self): string;
+}
+
+impl Shout for string {
+    fun shout(self): string {
+        return $"{self}!";
+    }
+}

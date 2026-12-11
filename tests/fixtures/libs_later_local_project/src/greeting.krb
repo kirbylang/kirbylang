@@ -1,0 +1,6 @@
+// A parameter or local can share a name with a later file's declaration
+fun greeting(name: string): string {
+    let title = "Dr.";
+
+    return $"Hello, {title} {name}";
+}
