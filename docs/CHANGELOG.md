@@ -20,7 +20,7 @@
 
 ## Next
 
-- An entry in `libs` can be a `[prefix, path]` pair, such as `["logger", "src/logger.krb"]`. What the file declares is then written with the prefix: `logger::Logger.default()`. The file itself uses its names without it. Files can share a prefix, and a prefix can have several parts, such as `app::logger`.
+- An entry in `libs` can be a `[prefix, path]` pair, such as `["logger", "src/logger.krb"]`. What the file declares is then written with the prefix: `logger::Logger.default()`. The file itself uses its names without it. Files can share a prefix, listed so that each comes after the ones it uses, and a prefix can have several parts, such as `app::logger`.
 - `libs` in `kirby.project.toml` lists the files to load instead of `src/lib.krb`, in order: `libs = ["src/money.krb", "src/shop.krb"]`. A listed file that is missing is an error. `krb config libs` prints the list.
 - A project's `src/lib.krb` is loaded after the standard library when `krb run`, `krb example`, `krb compile` or `krb build` is used on the project's `bin` file or a file in its `examples` folder.
 - Trailing commas: Wherever commas separate items, a comma may also follow the last one. This includes arguments, parameters, literals, types and patterns.

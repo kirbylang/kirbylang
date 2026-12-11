@@ -1,0 +1,170 @@
+== <script> ==
+0000    2 OP_STRUCT           0 'shop::Book'
+0002    | OP_DEFINE_GLOBAL    0 'shop::Book'
+0004    | OP_GET_GLOBAL       0 'shop::Book'
+0006    3 OP_NIL
+0007    | OP_FIELD            1 'pages' public immutable
+0011    4 OP_POP
+0012    6 OP_STRUCT           2 'shop::Order'
+0014    | OP_DEFINE_GLOBAL    2 'shop::Order'
+0016   13 OP_CLOSURE          3 <fn installMethods>
+0018    | OP_CALL             0
+0020    | OP_POP
+0021   15 OP_GET_GLOBAL       2 'shop::Order'
+0023   26 OP_CLOSURE          4 <fn pages>
+0025    | OP_METHOD           1 'pages'
+0027   27 OP_POP
+0028   28 OP_NIL
+0029    | OP_RETURN
+== installMethods ==
+0000    6 OP_GET_GLOBAL       0 'shop::Order'
+0002    7 OP_VARIANT          1 'Single' (1 values)
+0005    8 OP_VARIANT          2 'Pair' (1 values)
+0008    9 OP_VARIANT          3 'Many' (1 values)
+0011   10 OP_VARIANT          4 'Gift' (2 values)
+0014   11 OP_VARIANT          5 'Number' (1 values)
+0017   12 OP_VARIANT          6 'Empty' (0 values)
+0020   13 OP_POP
+0021    | OP_NIL
+0022    | OP_RETURN
+== pages ==
+0000   17 OP_GET_LOCAL        0
+0002   18 OP_GET_LOCAL        1
+0004    | OP_TEST_VARIANT     0 'Single'
+0008    | OP_JUMP_IF_FALSE    8 -> 27
+0011    | OP_POP
+0012    | OP_GET_LOCAL        1
+0014    | OP_GET_VARIANT_VALUE    0
+0016    | OP_GET_LOCAL        2
+0018    | OP_GET_PROPERTY     1 'pages'
+0020    | OP_GET_LOCAL        3
+0022    | OP_CLOSE_BLOCK_EXPR    2
+0024    | OP_JUMP            24 -> 173
+0027    | OP_POP
+0028   19 OP_GET_LOCAL        1
+0030    | OP_TEST_VARIANT     1 'Pair'
+0034    | OP_JUMP_IF_FALSE   34 -> 57
+0037    | OP_POP
+0038    | OP_GET_LOCAL        1
+0040    | OP_GET_VARIANT_VALUE    0
+0042    | OP_GET_LOCAL        2
+0044    | OP_GET_TUPLE_ITEM    0
+0046    | OP_GET_LOCAL        3
+0048    | OP_GET_PROPERTY     1 'pages'
+0050    | OP_GET_LOCAL        4
+0052    | OP_CLOSE_BLOCK_EXPR    3
+0054    | OP_JUMP            54 -> 173
+0057    | OP_POP
+0058   20 OP_GET_LOCAL        1
+0060    | OP_TEST_VARIANT     2 'Many'
+0064    | OP_JUMP_IF_FALSE   64 -> 97
+0067    | OP_POP
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    0
+0072    | OP_TEST_MIN_LENGTH    1
+0074    | OP_JUMP_IF_FALSE   74 -> 97
+0077    | OP_POP
+0078    | OP_GET_LOCAL        1
+0080    | OP_GET_VARIANT_VALUE    0
+0082    | OP_GET_LOCAL        2
+0084    | OP_GET_FIXED_INDEX    0
+0086    | OP_GET_LOCAL        3
+0088    | OP_GET_PROPERTY     1 'pages'
+0090    | OP_GET_LOCAL        4
+0092    | OP_CLOSE_BLOCK_EXPR    3
+0094    | OP_JUMP            94 -> 173
+0097    | OP_POP
+0098   21 OP_GET_LOCAL        1
+0100    | OP_TEST_VARIANT     3 'Gift'
+0104    | OP_JUMP_IF_FALSE  104 -> 123
+0107    | OP_POP
+0108    | OP_GET_LOCAL        1
+0110    | OP_GET_VARIANT_VALUE    0
+0112    | OP_GET_LOCAL        2
+0114    | OP_GET_PROPERTY     1 'pages'
+0116    | OP_GET_LOCAL        3
+0118    | OP_CLOSE_BLOCK_EXPR    2
+0120    | OP_JUMP           120 -> 173
+0123    | OP_POP
+0124   22 OP_GET_LOCAL        1
+0126    | OP_TEST_VARIANT     4 'Number'
+0130    | OP_JUMP_IF_FALSE  130 -> 152
+0133    | OP_POP
+0134    | OP_GET_LOCAL        1
+0136    | OP_GET_VARIANT_VALUE    0
+0138    | OP_CONSTANT         6 '-1'
+0140    | OP_EQUAL
+0141    | OP_JUMP_IF_FALSE  141 -> 152
+0144    | OP_POP
+0145    | OP_CONSTANT         7 '0'
+0147    | OP_CLOSE_BLOCK_EXPR    0
+0149    | OP_JUMP           149 -> 173
+0152    | OP_POP
+0153   23 OP_GET_LOCAL        1
+0155    | OP_TEST_VARIANT     4 'Number'
+0159    | OP_JUMP_IF_FALSE  159 -> 170
+0162    | OP_POP
+0163    | OP_CONSTANT         8 '1'
+0165    | OP_CLOSE_BLOCK_EXPR    0
+0167    | OP_JUMP           167 -> 173
+0170    | OP_POP
+0171   24 OP_CONSTANT         9 '2'
+0173    | OP_CLOSE_BLOCK_EXPR    1
+0175    | OP_RETURN
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   11 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 'shop::Book'
+0002    | OP_CONSTANT         1 'pages'
+0004    | OP_CONSTANT         2 '300'
+0006    | OP_STRUCT_INIT      1
+0008    4 OP_GET_GLOBAL       3 '@println'
+0010    | OP_GET_GLOBAL       4 'shop::Order'
+0012    | OP_GET_LOCAL        1
+0014    | OP_NEW_VARIANT      0 'Single' (1 values)
+0019    | OP_INVOKE        (0 args)    1 'pages'
+0022    | OP_CALL             1
+0024    | OP_POP
+0025    5 OP_GET_GLOBAL       3 '@println'
+0027    | OP_GET_GLOBAL       4 'shop::Order'
+0029    | OP_GET_LOCAL        1
+0031    | OP_GET_LOCAL        1
+0033    | OP_TUPLE            2
+0035    | OP_NEW_VARIANT      1 'Pair' (1 values)
+0040    | OP_INVOKE        (0 args)    1 'pages'
+0043    | OP_CALL             1
+0045    | OP_POP
+0046    6 OP_GET_GLOBAL       3 '@println'
+0048    | OP_GET_GLOBAL       4 'shop::Order'
+0050    | OP_GET_LOCAL        1
+0052    | OP_LIST             1
+0054    | OP_NEW_VARIANT      2 'Many' (1 values)
+0059    | OP_INVOKE        (0 args)    1 'pages'
+0062    | OP_CALL             1
+0064    | OP_POP
+0065    7 OP_GET_GLOBAL       3 '@println'
+0067    | OP_GET_GLOBAL       4 'shop::Order'
+0069    | OP_GET_LOCAL        1
+0071    | OP_CONSTANT         8 'hi'
+0073    | OP_NEW_VARIANT      3 'Gift' (2 values)
+0078    | OP_INVOKE        (0 args)    1 'pages'
+0081    | OP_CALL             1
+0083    | OP_POP
+0084    8 OP_GET_GLOBAL       3 '@println'
+0086    | OP_GET_GLOBAL       4 'shop::Order'
+0088    | OP_CONSTANT        10 '-1'
+0090    | OP_NEW_VARIANT      4 'Number' (1 values)
+0095    | OP_INVOKE        (0 args)    1 'pages'
+0098    | OP_CALL             1
+0100    | OP_POP
+0101    9 OP_GET_GLOBAL       3 '@println'
+0103    | OP_GET_GLOBAL       4 'shop::Order'
+0105    | OP_GET_VARIANT      5 'Empty'
+0109    | OP_INVOKE        (0 args)    1 'pages'
+0112    | OP_CALL             1
+0114    | OP_POP
+0115   10 OP_NIL
+0116    | OP_RETURN

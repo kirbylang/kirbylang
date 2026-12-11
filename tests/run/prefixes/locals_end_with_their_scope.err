@@ -1,0 +1,84 @@
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn shop::after_block>
+0002    | OP_DEFINE_GLOBAL    0 'shop::after_block'
+0004   16 OP_CLOSURE          3 <fn shop::after_loop>
+0006    | OP_DEFINE_GLOBAL    2 'shop::after_loop'
+0008   27 OP_CLOSURE          5 <fn shop::after_match_arm>
+0010    | OP_DEFINE_GLOBAL    4 'shop::after_match_arm'
+0012    2 OP_CONSTANT         7 'file'
+0014    | OP_DEFINE_GLOBAL    6 'shop::title'
+0016   28 OP_NIL
+0017    | OP_RETURN
+== shop::after_block ==
+0000    6 OP_CONSTANT         0 'block'
+0002    7 OP_POP
+0003    9 OP_GET_GLOBAL       1 'shop::title'
+0005    | OP_RETURN
+== shop::after_loop ==
+0000   13 OP_CONSTANT         0 '0'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CONSTANT         1 '1'
+0006    | OP_LESS
+0007    | OP_JUMP_IF_FALSE    7 -> 28
+0010    | OP_POP
+0011    | OP_JUMP            11 -> 25
+0014    | OP_GET_LOCAL        1
+0016    | OP_CONSTANT         1 '1'
+0018    | OP_ADD
+0019    | OP_SET_LOCAL        1
+0021    | OP_POP
+0022    | OP_LOOP            22 -> 2
+0025    | OP_LOOP            25 -> 14
+0028    | OP_POP
+0029    | OP_POP
+0030   15 OP_GET_GLOBAL       2 'shop::title'
+0032    | OP_RETURN
+== shop::after_match_arm ==
+0000   19 OP_GET_LOCAL        1
+0002   20 OP_GET_LOCAL        2
+0004    | OP_CONSTANT         0 '0'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 16
+0010    | OP_POP
+0011    | OP_CONSTANT         1 'none'
+0013    | OP_JUMP            13 -> 42
+0016    | OP_POP
+0017   21 OP_GET_LOCAL        2
+0019    | OP_CONSTANT         2 '1'
+0021    | OP_EQUAL
+0022    | OP_JUMP_IF_FALSE   22 -> 35
+0025    | OP_POP
+0026   22 OP_CONSTANT         3 'arm'
+0028   23 OP_GET_LOCAL        3
+0030   24 OP_CLOSE_BLOCK_EXPR    1
+0032    | OP_JUMP            32 -> 42
+0035    | OP_POP
+0036   25 OP_GET_LOCAL        2
+0038    | OP_GET_GLOBAL       4 'shop::title'
+0040    | OP_CLOSE_BLOCK_EXPR    1
+0042    | OP_CLOSE_BLOCK_EXPR    1
+0044    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::after_block'
+0004    | OP_CALL             0
+0006    | OP_CALL             1
+0008    | OP_POP
+0009    3 OP_GET_GLOBAL       0 '@println'
+0011    | OP_GET_GLOBAL       2 'shop::after_loop'
+0013    | OP_CALL             0
+0015    | OP_CALL             1
+0017    | OP_POP
+0018    4 OP_GET_GLOBAL       0 '@println'
+0020    | OP_GET_GLOBAL       3 'shop::after_match_arm'
+0022    | OP_CONSTANT         4 '2'
+0024    | OP_CALL             1
+0026    | OP_CALL             1
+0028    | OP_POP
+0029    5 OP_NIL
+0030    | OP_RETURN

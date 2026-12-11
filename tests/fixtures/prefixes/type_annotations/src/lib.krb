@@ -1,0 +1,30 @@
+// A prefixed type named inside lists, arrays, tuples, functions and casts
+type Cents = i64;
+
+struct Book {
+    pub let price: Cents;
+}
+
+struct Box[T] {
+    pub let item: T;
+}
+
+fun listed(books: [Book]): [Book; 1] {
+    return [books[0]];
+}
+
+fun paired(book: Book): (Book, Cents) {
+    return (book, book.price);
+}
+
+fun priced(price: fun (Book) => Cents, boxed: Box[Book]): Cents {
+    return price(boxed.item) as Cents;
+}
+
+fun run(): unit {
+    let book = Book { price: 9 };
+
+    @println(listed([book])[0].price);
+    @println(paired(book).1);
+    @println(priced(fun (b: Book): Cents { return b.price; }, Box { item: book }));
+}

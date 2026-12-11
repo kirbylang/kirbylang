@@ -25,6 +25,8 @@ static Strings fullNames;
 // The full names declared under a prefix
 static StringSet declaredTypes;
 static StringSet declaredValues;
+// The full names that the files with a prefix declare, loaded or not
+static StringSet expectedNames;
 
 typedef struct {
   const char *prefix;
@@ -35,16 +37,18 @@ typedef struct {
   bool ok;
 } Walker;
 
-static void *grow(void *items, int *capacity, size_t itemSize) {
-  *capacity = *capacity == 0 ? 8 : *capacity * 2;
-  void *grown = realloc(items, itemSize * (size_t)*capacity);
-
-  if (grown == NULL) {
+static void *checkAllocated(void *allocated) {
+  if (allocated == NULL) {
     fprintf(stderr, "Not enough memory to read the project's prefixes.\n");
     exit(EXIT_CODE_OS_ERR);
   }
 
-  return grown;
+  return allocated;
+}
+
+static void *grow(void *items, int *capacity, size_t itemSize) {
+  *capacity = *capacity == 0 ? 8 : *capacity * 2;
+  return checkAllocated(realloc(items, itemSize * (size_t)*capacity));
 }
 
 static void addString(Strings *strings, const char *string) {
@@ -166,12 +170,7 @@ static bool isQualified(const Token *name) {
 // "prefix::name". The caller owns the string.
 static char *fullName(const char *prefix, const Token *name) {
   size_t length = strlen(prefix) + 2 + (size_t)name->length;
-  char *full = malloc(length + 1);
-
-  if (full == NULL) {
-    fprintf(stderr, "Not enough memory to read the project's prefixes.\n");
-    exit(EXIT_CODE_OS_ERR);
-  }
+  char *full = checkAllocated(malloc(length + 1));
 
   snprintf(full, length + 1, "%s::%.*s", prefix, name->length, name->start);
   return full;
@@ -199,9 +198,53 @@ static bool resolveIn(Walker *w, StringSet *set, Token *name) {
   return true;
 }
 
+static bool isDeclared(const char *full) {
+  int length = (int)strlen(full);
+
+  return stringSetContains(&declaredTypes, full, length) ||
+         stringSetContains(&declaredValues, full, length);
+}
+
+// Reports a name that a later file with the same prefix declares. `name` is
+// written with or without the prefix.
+static void checkNotLater(Walker *w, const Token *name) {
+  if (w->prefix == NULL)
+    return;
+
+  int prefixLength = (int)strlen(w->prefix);
+  Token bare = *name;
+
+  if (isQualified(name)) {
+    if (name->length <= prefixLength + 2 ||
+        memcmp(name->start, w->prefix, (size_t)prefixLength) != 0)
+      return;
+
+    bare.start += prefixLength + 2;
+    bare.length -= prefixLength + 2;
+
+    // The name belongs to a longer prefix
+    if (isQualified(&bare))
+      return;
+  }
+
+  char *full = fullName(w->prefix, &bare);
+
+  if (stringSetContains(&expectedNames, full, (int)strlen(full)) &&
+      !isDeclared(full)) {
+    typchkErrorAtTokenFmt((Token *)name,
+                          "'%.*s' is declared by a later file under \"%s\". "
+                          "List that file first.",
+                          bare.length, bare.start, w->prefix);
+    w->ok = false;
+  }
+
+  free(full);
+}
+
 static void useType(Walker *w, Token *name) {
-  if (!containsToken(&w->typeLocals, name))
-    resolveIn(w, &declaredTypes, name);
+  if (!containsToken(&w->typeLocals, name) &&
+      !resolveIn(w, &declaredTypes, name))
+    checkNotLater(w, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -210,8 +253,9 @@ static void useValue(Walker *w, Token *name) {
       containsToken(&w->typeLocals, name))
     return;
 
-  if (!resolveIn(w, &declaredValues, name))
-    resolveIn(w, &declaredTypes, name);
+  if (!resolveIn(w, &declaredValues, name) &&
+      !resolveIn(w, &declaredTypes, name))
+    checkNotLater(w, name);
 }
 
 // Only a file's prefix can put a name under a prefix
@@ -260,30 +304,9 @@ static void declareType(Walker *w, Token *name) {
   }
 }
 
-static void declarePatternNames(Walker *w, AstNode *node) {
-  switch (node->kind) {
-  case NODE_PATTERN_NAME:
-    declareTopLevel(w, &declaredValues, &node->as.patternName.name);
-    break;
-  case NODE_PATTERN_STRUCT:
-    for (int i = 0; i < node->as.patternStruct.fieldCount; i++)
-      declarePatternNames(w, node->as.patternStruct.fields[i].pattern);
-    break;
-  case NODE_PATTERN_TUPLE:
-    for (int i = 0; i < node->as.patternTuple.count; i++)
-      declarePatternNames(w, node->as.patternTuple.items[i]);
-    break;
-  case NODE_PATTERN_ARRAY:
-    for (int i = 0; i < node->as.patternArray.count; i++)
-      declarePatternNames(w, node->as.patternArray.items[i]);
-    break;
-  case NODE_PATTERN_VARIANT:
-    for (int i = 0; i < node->as.patternVariant.itemCount; i++)
-      declarePatternNames(w, node->as.patternVariant.items[i]);
-    break;
-  default:
-    break;
-  }
+static bool isBuiltinTrait(const Token *name) {
+  Type *trait = typchkTypeEnvLookupTrait(typchkSessionEnv(), *name);
+  return trait != NULL && typeTraitIsBuiltin(trait);
 }
 
 static void walk(Walker *w, AstNode *node);
@@ -329,7 +352,7 @@ static void walkPattern(Walker *w, AstNode *node, bool isTopLevel) {
       walkPattern(w, node->as.patternVariant.items[i], isTopLevel);
     break;
   default:
-    walk(w, node);
+    // A wildcard or a literal, which names nothing
     break;
   }
 }
@@ -370,6 +393,13 @@ static void walk(Walker *w, AstNode *node) {
   case NODE_SELF:
   case NODE_BREAK:
   case NODE_CONTINUE:
+  // Patterns are walked by walkPattern()
+  case NODE_PATTERN_NAME:
+  case NODE_PATTERN_STRUCT:
+  case NODE_PATTERN_TUPLE:
+  case NODE_PATTERN_ARRAY:
+  case NODE_PATTERN_VARIANT:
+  case NODE_PATTERN_LITERAL:
   case NODE_PATTERN_WILDCARD:
   case NODE_COUNT:
     return;
@@ -463,8 +493,10 @@ static void walk(Walker *w, AstNode *node) {
     declareTypeLocals(w, struct_->genericParams, struct_->genericParamCount);
     walkBounds(w, struct_->genericBounds, struct_->genericParamCount);
 
-    for (int i = 0; i < struct_->fieldCount; i++)
+    for (int i = 0; i < struct_->fieldCount; i++) {
+      checkDeclaredName(w, &struct_->fields[i].name);
       walk(w, struct_->fields[i].declaredType);
+    }
     break;
   }
   case NODE_STRUCT_INIT:
@@ -526,7 +558,6 @@ static void walk(Walker *w, AstNode *node) {
     return;
   case NODE_TYPE_ARRAY:
     walk(w, node->as.typeArray.elementType);
-    walk(w, node->as.typeArray.length);
     return;
   case NODE_INTERP_STRING:
     for (int i = 0; i < node->as.interpString.count; i++)
@@ -541,6 +572,11 @@ static void walk(Walker *w, AstNode *node) {
 
     for (int i = 0; i < node->as.enum_.variantCount; i++) {
       EnumVariantNode *variant = &node->as.enum_.variants[i];
+      checkDeclaredName(w, &variant->name);
+
+      for (int j = 0; variant->isNamed && j < variant->valueCount; j++)
+        checkDeclaredName(w, &variant->valueNames[j]);
+
       walkAll(w, variant->valueTypes, variant->valueCount);
     }
     return;
@@ -562,21 +598,86 @@ static void walk(Walker *w, AstNode *node) {
       w->valueLocals.count = values;
     }
     return;
-  case NODE_PATTERN_LITERAL:
-    walk(w, node->as.patternLiteral.value);
-    return;
-  case NODE_PATTERN_NAME:
-  case NODE_PATTERN_STRUCT:
-  case NODE_PATTERN_TUPLE:
-  case NODE_PATTERN_ARRAY:
-  case NODE_PATTERN_VARIANT:
-    walkPattern(w, node, /*isTopLevel=*/false);
-    return;
   }
 
   // The cases that break out of the switch end a scope
   w->typeLocals.count = types;
   w->valueLocals.count = values;
+}
+
+typedef void (*DeclareFn)(Walker *w, Token *name, bool isType);
+
+typedef struct {
+  Walker *walker;
+  DeclareFn declare;
+} PatternNames;
+
+static void visitPatternName(const Token *name, void *context) {
+  PatternNames *names = context;
+  // The pattern's own token, so it can be renamed in place
+  names->declare(names->walker, (Token *)name, false);
+}
+
+// Calls `declare` with each name a file declares at the top level
+static void forEachDeclaration(Walker *w, AstNode **ast, int count,
+                               DeclareFn declare) {
+  PatternNames patternNames = {w, declare};
+
+  for (int i = 0; i < count; i++) {
+    AstNode *node = ast[i];
+
+    switch (node->kind) {
+    case NODE_FUNCTION:
+      declare(w, &node->as.function.name, false);
+      break;
+    case NODE_VAR_DECL:
+      declare(w, &node->as.varDecl.name, false);
+      break;
+    case NODE_PATTERN_DECL:
+      astPatternForEachName(node->as.patternDecl.pattern, visitPatternName,
+                            &patternNames);
+      break;
+    case NODE_STRUCT:
+      declare(w, &node->as.struct_.name, true);
+      break;
+    case NODE_ENUM:
+      declare(w, &node->as.enum_.name, true);
+      break;
+    case NODE_TRAIT:
+      // Left alone, so the type checker rejects redeclaring a built-in trait
+      if (!isBuiltinTrait(&node->as.trait_.name))
+        declare(w, &node->as.trait_.name, true);
+      break;
+    case NODE_TYPE_ALIAS:
+      declare(w, &node->as.typeAlias.name, true);
+      break;
+    default:
+      break;
+    }
+  }
+}
+
+static void expectName(Walker *w, Token *name, bool isType) {
+  (void)isType;
+
+  if (isQualified(name))
+    return;
+
+  char *full = fullName(w->prefix, name);
+  stringSetAdd(&expectedNames, full, (int)strlen(full));
+  free(full);
+}
+
+static void declareName(Walker *w, Token *name, bool isType) {
+  if (isType)
+    declareType(w, name);
+  else
+    declareTopLevel(w, &declaredValues, name);
+}
+
+void namespacesExpect(AstNode **ast, int count, const char *prefix) {
+  Walker w = {.prefix = prefix, .ok = true};
+  forEachDeclaration(&w, ast, count, expectName);
 }
 
 bool namespacesApply(AstNode **ast, int count, const char *prefix) {
@@ -586,35 +687,7 @@ bool namespacesApply(AstNode **ast, int count, const char *prefix) {
   Walker w = {.prefix = prefix, .ok = true};
 
   // Every declaration first, so a file can use a name before declaring it
-  for (int i = 0; i < count; i++) {
-    AstNode *node = ast[i];
-
-    switch (node->kind) {
-    case NODE_FUNCTION:
-      declareTopLevel(&w, &declaredValues, &node->as.function.name);
-      break;
-    case NODE_VAR_DECL:
-      declareTopLevel(&w, &declaredValues, &node->as.varDecl.name);
-      break;
-    case NODE_PATTERN_DECL:
-      declarePatternNames(&w, node->as.patternDecl.pattern);
-      break;
-    case NODE_STRUCT:
-      declareType(&w, &node->as.struct_.name);
-      break;
-    case NODE_ENUM:
-      declareType(&w, &node->as.enum_.name);
-      break;
-    case NODE_TRAIT:
-      declareType(&w, &node->as.trait_.name);
-      break;
-    case NODE_TYPE_ALIAS:
-      declareType(&w, &node->as.typeAlias.name);
-      break;
-    default:
-      break;
-    }
-  }
+  forEachDeclaration(&w, ast, count, declareName);
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
@@ -648,4 +721,5 @@ void namespacesEnd(void) {
   prefixes = (Strings){0};
   stringSetFree(&declaredTypes);
   stringSetFree(&declaredValues);
+  stringSetFree(&expectedNames);
 }

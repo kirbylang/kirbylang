@@ -1,0 +1,2 @@
+[line 2] Error at 'tax': 'tax' is declared by a later file under "shop". List that file first.
+Could not load "src/lib.krb".

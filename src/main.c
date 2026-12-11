@@ -352,6 +352,25 @@ static CompiledUnit *compileLib(const char *path, const char *prefix) {
   return unit;
 }
 
+/* Records what a prefixed library declares. Exits when it can't be parsed. */
+static void expectLib(const char *path, const char *prefix) {
+  char *source = readFile(path);
+  int count = 0;
+  bool hadError = false;
+  int endLine = 0;
+  AstNode **ast = parse(source, &count, &hadError, &endLine);
+
+  if (hadError) {
+    fprintf(stderr, "Could not load \"%s\".\n", path);
+    exit(EXIT_CODE_COMPILER_ERR);
+  }
+
+  namespacesExpect(ast, count, prefix);
+  astFreeAll();
+  free(ast);
+  free(source);
+}
+
 /* Compiles the libraries for the program at path, after the standard library,
  * and registers their prefixes for the program. They are the files in "libs",
  * or src/lib.krb if there is one when "libs" isn't set. Exits on any problem.
@@ -387,13 +406,6 @@ static ProjectLibs compileProjectLibs(const char *path) {
       namespacesAdd(entries[i].prefix);
   }
 
-  libs.units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
-
-  if (libs.units == NULL) {
-    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
-    exit(EXIT_CODE_OS_ERR);
-  }
-
   for (int i = 0; i < count; i++) {
     struct stat info;
 
@@ -403,6 +415,18 @@ static ProjectLibs compileProjectLibs(const char *path) {
       exit(EXIT_CODE_OS_ERR);
     }
 
+    if (entries[i].prefix != NULL)
+      expectLib(entries[i].path, entries[i].prefix);
+  }
+
+  libs.units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
+
+  if (libs.units == NULL) {
+    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; i < count; i++) {
     libs.units[libs.count++] = compileLib(entries[i].path, entries[i].prefix);
   }
 

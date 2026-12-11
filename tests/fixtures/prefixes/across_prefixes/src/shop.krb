@@ -1,0 +1,3 @@
+fun price(): i64 {
+    return 100 + bank::rate();
+}

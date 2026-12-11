@@ -1,0 +1,17 @@
+// An alias gets the prefix, and so does the type it stands for
+struct Book {
+    pub let title: string;
+}
+
+impl Book {
+    pub fun untitled(): Self {
+        return Book { title: "untitled" };
+    }
+}
+
+type Novel = Book;
+type Shelf[T] = [T];
+
+fun shelf(): Shelf[Novel] {
+    return [Novel.untitled()];
+}

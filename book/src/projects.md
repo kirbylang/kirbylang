@@ -130,7 +130,9 @@ fun main(): unit {
 
 - Inside the file, names are written without the prefix. A local, parameter or
   generic parameter with the same name wins.
-- Files can share a prefix. A file sees the names of the files listed before it.
+- Files can share a prefix. A file sees the names of the files listed before it,
+  and using a name from a later one is an error. Files that need each other's
+  names go in one file.
 - A prefix can have several parts, such as `app::logger`. Write it without
   spaces around `::`.
 - Only declared names get the prefix. Fields and methods belong to their type.

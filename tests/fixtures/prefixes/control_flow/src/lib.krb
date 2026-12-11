@@ -1,0 +1,26 @@
+// Names used in conditions, loop headers and block values
+let FIRST = 1;
+let LAST = 3;
+
+fun step(): i64 {
+    return 1;
+}
+
+fun total(): i64 {
+    var sum = 0;
+
+    for (var day = FIRST; day <= LAST; day = day + step()) {
+        sum = sum + day;
+    }
+
+    while (sum < LAST * 3) {
+        sum = sum + step();
+    }
+
+    return if (sum > LAST) {
+        let bonus = FIRST;
+        sum + bonus
+    } else {
+        FIRST
+    };
+}

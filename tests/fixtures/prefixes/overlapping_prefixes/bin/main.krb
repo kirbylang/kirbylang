@@ -1,0 +1,5 @@
+fun main(): unit {
+    @println(app::name());
+    @println(app::shop::name());
+    @println(app::Mode::Live == app::Mode::Live);
+}

@@ -1,0 +1,59 @@
+== <script> ==
+0000   36 OP_CLOSURE          1 <fn shop::run>
+0002    | OP_DEFINE_GLOBAL    0 'shop::run'
+0004    6 OP_STRUCT           2 'shop::Book'
+0006    | OP_DEFINE_GLOBAL    2 'shop::Book'
+0008    | OP_GET_GLOBAL       2 'shop::Book'
+0010    | OP_POP
+0011   18 OP_STRUCT           3 'shop::City'
+0013    | OP_DEFINE_GLOBAL    3 'shop::City'
+0015    | OP_GET_GLOBAL       3 'shop::City'
+0017    | OP_POP
+0018    8 OP_GET_GLOBAL       2 'shop::Book'
+0020   11 OP_CLOSURE          5 <fn name>
+0022    | OP_TRAIT_METHOD     4 'name'    6 'shop::Named.name'
+0025   12 OP_POP
+0026   20 OP_GET_GLOBAL       3 'shop::City'
+0028   23 OP_CLOSURE          8 <fn lend>
+0030    | OP_TRAIT_METHOD     7 'lend'    9 'shop::Library.lend'
+0033   24 OP_POP
+0034   28 OP_GET_GLOBAL       2 'shop::Book'
+0036    | OP_STRUCT_INIT      0
+0038    | OP_DEFINE_GLOBAL   10 'shop::featured'
+0040   37 OP_NIL
+0041    | OP_RETURN
+== shop::run ==
+0000   31 OP_GET_GLOBAL       0 'shop::City'
+0002    | OP_STRUCT_INIT      0
+0004    | OP_INVOKE        (0 args)    1 'lend'
+0007   32 OP_GET_GLOBAL       2 'shop::featured'
+0009   34 OP_GET_GLOBAL       3 '@println'
+0011    | OP_GET_LOCAL        1
+0013    | OP_INVOKE        (0 args)    4 'name'
+0016    | OP_CALL             1
+0018    | OP_POP
+0019   35 OP_GET_GLOBAL       3 '@println'
+0021    | OP_GET_LOCAL        2
+0023    | OP_INVOKE        (0 args)    4 'name'
+0026    | OP_CALL             1
+0028    | OP_POP
+0029   36 OP_NIL
+0030    | OP_RETURN
+== name ==
+0000   10 OP_CONSTANT         0 'Dune'
+0002    | OP_RETURN
+== lend ==
+0000   22 OP_GET_GLOBAL       0 'shop::Book'
+0002    | OP_STRUCT_INIT      0
+0004    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 'shop::run'
+0002    | OP_CALL             0
+0004    | OP_POP
+0005    3 OP_NIL
+0006    | OP_RETURN

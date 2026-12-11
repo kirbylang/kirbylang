@@ -1,0 +1,38 @@
+== <script> ==
+0000    9 OP_CLOSURE          0 <fn installMethods>
+0002    | OP_CALL             0
+0004    | OP_POP
+0005   11 OP_NIL
+0006    | OP_RETURN
+== installMethods ==
+0000    9 OP_CLOSURE          0 <fn shout>
+0002    | OP_DEFINE_GLOBAL    1 'string.shop::Shout.shout'
+0004    | OP_NIL
+0005    | OP_RETURN
+== shout ==
+0000    8 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CONSTANT         1 '!'
+0006    | OP_LIST             2
+0008    | OP_CALL             1
+0010    | OP_RETURN
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    5 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'string.shop::Shout.shout'
+0004    | OP_CONSTANT         2 'sale'
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011    3 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'string.shop::Shout.shout'
+0015    | OP_CONSTANT         3 'open'
+0017    | OP_CALL             1
+0019    | OP_CALL             1
+0021    | OP_POP
+0022    4 OP_NIL
+0023    | OP_RETURN

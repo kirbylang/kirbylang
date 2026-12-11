@@ -1,0 +1,2 @@
+[line 1] Error at 'Display': 'Display' is a builtin trait and can't be redeclared.
+Could not load "src/lib.krb".

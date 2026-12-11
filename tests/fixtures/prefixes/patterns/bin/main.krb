@@ -1,0 +1,10 @@
+fun main(): unit {
+    let book = shop::Book { pages: 300 };
+
+    @println(shop::Order::Single(book).pages());
+    @println(shop::Order::Pair((book, book)).pages());
+    @println(shop::Order::Many([book]).pages());
+    @println(shop::Order::Gift { book: book, note: "hi" }.pages());
+    @println(shop::Order::Number(-1).pages());
+    @println(shop::Order::Empty.pages());
+}

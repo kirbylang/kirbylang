@@ -1,0 +1,22 @@
+// The file's own names as indexes, items, cast and matched values
+let LAST = 1;
+let SOLD = "sold";
+var shelf = ["Dune", "Emma"];
+
+fun run(): unit {
+    @println(shelf[LAST]);
+    shelf[LAST] = SOLD;
+    @println(shelf[1]);
+
+    let (first, second) = (SOLD, LAST);
+    @println(first);
+    @println(LAST as u8);
+    @println(match (SOLD) {
+        "sold" => "gone",
+        _ => "here",
+    });
+
+    for (var i = 0; i < 1; i = i + 1) {
+        @println(SOLD);
+    }
+}

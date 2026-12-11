@@ -1,0 +1,5 @@
+[line 2] Error at 'Book': 'Book' is declared by a later file under "shop". List that file first.
+[line 3] Error at 'Level': 'Level' is declared by a later file under "shop". List that file first.
+[line 4] Error at 'shop::PRICE': 'PRICE' is declared by a later file under "shop". List that file first.
+[line 5] Error at 'OPEN': 'OPEN' is declared by a later file under "shop". List that file first.
+Could not load "src/lib.krb".
