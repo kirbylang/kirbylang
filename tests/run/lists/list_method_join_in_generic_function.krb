@@ -1,0 +1,10 @@
+// A generic function can join its list when the item type is bounded by Display
+fun line[T: Display](items: [T]): string = items.join(" | ");
+
+fun main(): unit {
+    let scores: [i64] = [90, 85];
+    let guests: [string] = ["Ada", "Grace"];
+
+    @println(line(scores));
+    @println(line(guests));
+}

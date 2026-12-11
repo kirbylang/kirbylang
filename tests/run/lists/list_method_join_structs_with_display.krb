@@ -1,0 +1,18 @@
+// A list of structs joins with each struct's own Display text
+struct Player {
+    pub var name: string;
+    pub var score: i64;
+}
+
+impl Display for Player {
+    fun to_string(self): string = self.name + " (" + self.score.to_string() + ")";
+}
+
+fun main(): unit {
+    let players: [Player] = [
+        Player { name: "Ada", score: 120 },
+        Player { name: "Grace", score: 95 },
+    ];
+
+    @println(players.join(", "));
+}

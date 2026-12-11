@@ -1,0 +1,8 @@
+// An array fills a Display bound when its items implement Display
+fun announce[T: Display](value: T): string = "Scores: " + value.to_string();
+
+fun main(): unit {
+    let scores = [90, 85, 70];
+
+    @println(announce(scores));
+}

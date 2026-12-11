@@ -1,0 +1,19 @@
+// Every kind of primitive item compares by value
+fun main(): unit {
+    let floats: [f64] = [1.5, 2.5];
+    let floatsAgain: [f64] = [1.5, 2.5];
+    let bools: [bool] = [true, false];
+    let boolsAgain: [bool] = [true, false];
+    let words: [string] = ["a", "b"];
+    let wordsAgain: [string] = ["a", "b"];
+    let bytes: [u8] = [1, 2];
+    let bytesAgain: [u8] = [1, 2];
+    let units: [unit] = [(), ()];
+    let unitsAgain: [unit] = [(), ()];
+
+    @println(floats == floatsAgain);
+    @println(bools == boolsAgain);
+    @println(words == wordsAgain);
+    @println(bytes == bytesAgain);
+    @println(units == unitsAgain);
+}

@@ -874,8 +874,6 @@ impl[T] [T] {
 
     pub fun clear(self): unit = @list_clear(self);
 
-    pub fun contains(self, item: T): bool = @list_contains(self, item);
-
     // A new list with the same items
     pub fun copy(self): [T] = @list_copy(self);
 
@@ -935,8 +933,75 @@ impl[T] [T] {
 
         acc
     }
+}
 
-    pub fun index_of(self, item: T): i64 = @list_index_of(self, item);
+impl[T: Display] [T] {
+    // The items as text, with `separator` between them
+    pub fun join(self, separator: string): string {
+        var text = "";
+
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (i > 0) {
+                text = text + separator;
+            }
+
+            text = text + self[i].to_string();
+        }
+
+        return text;
+    }
+}
+
+impl[T: Display] Display for [T] {
+    fun to_string(self): string = "[" + self.join(", ") + "]";
+}
+
+impl[T: Eq] [T] {
+    // Whether an item equals `item`
+    pub fun contains(self, item: T): bool = self.index_of(item) >= 0;
+
+    // The index of the first item equal to `item`, or -1
+    pub fun index_of(self, item: T): i64 {
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (self[i] == item) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+}
+
+impl[T: Eq] Eq for [T] {
+    fun equals(self, other: Self): bool {
+        if (self.len() != other.len()) {
+            return false;
+        }
+
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (self[i] != other[i]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+// Items are compared in order. When one list is a start of the other, the
+// shorter one is less.
+impl[T: Ord] Ord for [T] {
+    fun cmp(self, other: Self): i64 {
+        for (var i = 0; i < self.len() && i < other.len(); i = i + 1) {
+            let order = self[i].cmp(other[i]);
+
+            if (order != 0) {
+                return order;
+            }
+        }
+
+        return self.len().cmp(other.len());
+    }
 }
 
 type ReducerFn[T, U] = fun (U, T, i64, [T]) => U;
@@ -944,8 +1009,6 @@ type ReducerFn[T, U] = fun (U, T, i64, [T]) => U;
 impl[T, const N] [T; N] {
     // Number of items
     pub fun len(self): i64 = @arr_len(self);
-
-    pub fun contains(self, item: T): bool = @arr_contains(self, item);
 
     // A new array with the same items
     pub fun copy(self): [T; N] = @arr_copy(self);
@@ -961,6 +1024,66 @@ impl[T, const N] [T; N] {
 
     // A list with the same items
     pub fun to_list(self): [T] = @arr_to_list(self);
+}
+
+impl[T: Display, const N] [T; N] {
+    // The items as text, with `separator` between them
+    pub fun join(self, separator: string): string {
+        var text = "";
+
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (i > 0) {
+                text = text + separator;
+            }
+
+            text = text + self[i].to_string();
+        }
+
+        return text;
+    }
+}
+
+impl[T: Display, const N] Display for [T; N] {
+    fun to_string(self): string = "[" + self.join(", ") + "]";
+}
+
+impl[T: Eq, const N] [T; N] {
+    // Whether an item equals `item`
+    pub fun contains(self, item: T): bool {
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (self[i] == item) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+impl[T: Eq, const N] Eq for [T; N] {
+    fun equals(self, other: Self): bool {
+        for (var i = 0; i < self.len(); i = i + 1) {
+            if (self[i] != other[i]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+impl[T: Ord, const N] Ord for [T; N] {
+    fun cmp(self, other: Self): i64 {
+        for (var i = 0; i < self.len(); i = i + 1) {
+            let order = self[i].cmp(other[i]);
+
+            if (order != 0) {
+                return order;
+            }
+        }
+
+        return 0;
+    }
 }
 
 // Natives, which are written in C. `number` accepts any number kind, and

@@ -1,0 +1,6 @@
+// An empty list joins to an empty string
+fun main(): unit {
+    let guests: [string] = [];
+
+    @println("[" + guests.join(", ") + "]");
+}

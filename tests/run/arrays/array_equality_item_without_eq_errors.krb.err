@@ -1,0 +1,1 @@
+[line 9] Error at '==': Can't use '==' on [Cell; 1]: Cell doesn't implement Eq.

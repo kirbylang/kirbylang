@@ -1,0 +1,22 @@
+// `contains` and `index_of` compare items with their Eq
+struct Point {
+    pub var x: i64;
+}
+
+impl Eq for Point {
+    fun equals(self, other: Self): bool = self.x == other.x;
+}
+
+fun main(): unit {
+    let points: [Point] = [Point { x: 1 }, Point { x: 2 }];
+    let rows: [[i64]] = [[1, 2], [3]];
+    let words: [string] = ["a", "b"];
+
+    @println(points.contains(Point { x: 2 }));
+    @println(points.contains(Point { x: 3 }));
+    @println(points.index_of(Point { x: 2 }));
+    @println(rows.contains([3]));
+    @println(rows.index_of([1, 2]));
+    @println(rows.index_of([9]));
+    @println(words.contains("b"));
+}

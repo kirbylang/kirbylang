@@ -1,0 +1,22 @@
+// A list has Display text, written as `[a, b]`
+struct Player {
+    pub var name: string;
+}
+
+impl Display for Player {
+    fun to_string(self): string = self.name;
+}
+
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+    let names: [string] = ["Ada", "Grace"];
+    let players: [Player] = [Player { name: "Edsger" }, Player { name: "Barbara" }];
+    let empty: [i64] = [];
+    let nested: [[i64]] = [[1, 2], [3]];
+
+    @println(scores.to_string());
+    @println(names.to_string());
+    @println(players.to_string());
+    @println(empty.to_string());
+    @println(nested.to_string());
+}

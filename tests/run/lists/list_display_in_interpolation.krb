@@ -1,0 +1,6 @@
+// A list can be written into an interpolated string
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println($"Scores: {scores}");
+}

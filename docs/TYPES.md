@@ -208,13 +208,14 @@ fun main(): unit {
 
 `==` and `!=` compare two tuples of one type item by item. Every item's type has
 to implement `Eq`, including the items of a nested tuple, so a tuple holding a
-list, an array or a function can't be compared. Each item is compared the way
+function can't be compared. Each item is compared the way
 `==` compares its type, which calls `equals` for a struct or a generic
 parameter. Items are compared from the first, and stop at the first unequal pair.
 Each side is evaluated once.
 
 A tuple implements no traits, so it can't be interpolated into a string or fill a
-parameter with a bound such as `T: Eq`, and has no `equals` method.
+parameter with a bound such as `T: Eq`, and has no `equals` method. A list or
+array item is compared with the item's `Eq`.
 
 A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See [Destructuring](#destructuring).
 
@@ -631,15 +632,28 @@ Only the standard library can write these blocks, even for a trait you declare,
 and a user file gets `You can't write an impl for a list or array in user
 code.`. The item has to be a type parameter, so `impl[T] [string]` is an error,
 while the `string` of `impl[string] [string]` is a parameter. There are no
-static methods. A trait impl, such as
-`impl[T] Display for [T]`, gives every list the trait with no condition on `T`,
-because these parameters can't have bounds.
+static methods. The parameters can have bounds, as in `impl[T: Display] [T]`,
+and the methods of that block can be called only when the item type meets them.
+Calling one on a list that doesn't is `Can't call 'join' on [Cell]: Cell doesn't
+implement Display, required by T.`. A method name is declared once, so a bound
+belongs to a block and a list can have several blocks. A trait impl can have
+bounds too, as in `impl[T: Eq] Eq for [T]`. Its supertrait impl has to cover
+every list the impl does, so `impl[T: Ord] Ord for [T]` is met by
+`impl[T: Eq] Eq for [T]`, because `T: Ord` gives `Eq`.
 
-A list or array can fill a type parameter bounded by a trait only when such an
-impl exists. The standard library has none yet, so `[i64]` where `T: Display` is
-expected is the error `[i64] doesn't implement Display, required by T.`, even
-though `@println` prints it. To use the items, bound the item type instead, as in
-`fun show_all[T: Display](items: [T])`.
+A list or array can fill a type parameter bounded by a trait when an impl exists
+and its item type meets that impl's bounds, however deeply the lists are nested.
+The standard library has `Display` (written `[a, b]`, as `@println` writes it),
+`Eq` and `Ord` for lists and arrays, each needing the same of the items. `[Cell]`
+where `T: Display` is expected is `[Cell] doesn't implement Display, required by
+T.` when Cell has no `Display`, and `[[Cell]]` is refused too.
+
+`==` and `!=` on two lists, or two arrays of one length, compare the items in
+order with their `Eq`, and `<`, `>`, `<=`, `>=` and `cmp` compare the first
+items that differ, with the shorter list first when one starts the other. An
+item without the trait is `Can't use '==' on [Cell]: Cell doesn't implement
+Eq.`. `contains` and `index_of` use `Eq` too. A list and an array are never
+compared with each other. The print functions still write a list themselves.
 
 ### Traits
 

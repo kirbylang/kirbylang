@@ -2305,6 +2305,7 @@ static AstNode *implDeclaration(Parser *p) {
   Token name;
   Token genericParamBuf[256];
   bool genericConstBuf[256];
+  GenericBounds genericBoundBuf[256];
   int genericParamCount = 0;
   ImplTargetKind targetKind = IMPL_TARGET_NAME;
   Token itemName = {0};
@@ -2337,10 +2338,9 @@ static AstNode *implDeclaration(Parser *p) {
     }
 
     p->inImplParams = true;
-    genericParamCount = parseGenericParamList(
-        p, genericParamBuf, /*boundBuf=*/NULL,
-        "A list or array impl's parameters can't have bounds.",
-        genericConstBuf);
+    genericParamCount =
+        parseGenericParamList(p, genericParamBuf, genericBoundBuf,
+                              /*noBoundsMessage=*/NULL, genericConstBuf);
     p->inImplParams = false;
 
     if (p->panicMode)
@@ -2475,6 +2475,10 @@ static AstNode *implDeclaration(Parser *p) {
       targetKind == IMPL_TARGET_NAME
           ? NULL
           : copyGenericIsConst(genericConstBuf, genericParamCount);
+  node->as.impl.genericBounds =
+      targetKind == IMPL_TARGET_NAME
+          ? NULL
+          : copyGenericBounds(genericBoundBuf, genericParamCount);
   node->as.impl.itemName = itemName;
   node->as.impl.lengthName = lengthName;
 

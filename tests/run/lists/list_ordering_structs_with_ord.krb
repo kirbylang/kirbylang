@@ -1,0 +1,21 @@
+// A list of structs is ordered with their own Ord
+struct Version {
+    pub var major: i64;
+}
+
+impl Eq for Version {
+    fun equals(self, other: Self): bool = self.major == other.major;
+}
+
+impl Ord for Version {
+    fun cmp(self, other: Self): i64 = self.major.cmp(other.major);
+}
+
+fun main(): unit {
+    let a: [Version] = [Version { major: 1 }, Version { major: 2 }];
+    let b: [Version] = [Version { major: 1 }, Version { major: 3 }];
+
+    @println(a < b);
+    @println(b < a);
+    @println(a == b);
+}

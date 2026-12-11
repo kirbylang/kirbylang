@@ -1,0 +1,10 @@
+// An array needs its items to implement Display for its own Display text
+struct Cell {
+    pub var row: i64;
+}
+
+fun main(): unit {
+    let cells = [Cell { row: 1 }];
+
+    @println(cells.to_string());
+}

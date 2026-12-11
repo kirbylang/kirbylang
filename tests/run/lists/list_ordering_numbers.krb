@@ -1,0 +1,16 @@
+// Lists are ordered by their first difference, and a shorter list comes first
+fun main(): unit {
+    let a: [i64] = [1, 2, 3];
+    let b: [i64] = [1, 3];
+    let prefix: [i64] = [1, 2];
+
+    @println(a < b);
+    @println(a > b);
+    @println(prefix < a);
+    @println(a <= a);
+    @println(a >= b);
+    @println(a.cmp(b));
+    @println(b.cmp(a));
+    @println(a.cmp(a));
+    @println(prefix.cmp(a));
+}

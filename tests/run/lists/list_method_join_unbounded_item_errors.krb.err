@@ -1,0 +1,1 @@
+[line 2] Error at 'join': Can't call 'join' on [T]: T doesn't implement Display, required by T.

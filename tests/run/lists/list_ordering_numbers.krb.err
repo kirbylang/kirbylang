@@ -1,0 +1,88 @@
+== <script> ==
+0000   16 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   17 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_LIST             3
+0008    4 OP_CONSTANT         0 '1'
+0010    | OP_CONSTANT         2 '3'
+0012    | OP_LIST             2
+0014    5 OP_CONSTANT         0 '1'
+0016    | OP_CONSTANT         1 '2'
+0018    | OP_LIST             2
+0020    7 OP_GET_GLOBAL       3 '@println'
+0022    | OP_GET_LOCAL        1
+0024    | OP_GET_LOCAL        2
+0026    | OP_INVOKE        (1 args)    4 'Ord.cmp'
+0029    | OP_CONSTANT         5 '0'
+0031    | OP_LESS
+0032    | OP_CALL             1
+0034    | OP_POP
+0035    8 OP_GET_GLOBAL       3 '@println'
+0037    | OP_GET_LOCAL        1
+0039    | OP_GET_LOCAL        2
+0041    | OP_INVOKE        (1 args)    4 'Ord.cmp'
+0044    | OP_CONSTANT         5 '0'
+0046    | OP_GREATER
+0047    | OP_CALL             1
+0049    | OP_POP
+0050    9 OP_GET_GLOBAL       3 '@println'
+0052    | OP_GET_LOCAL        3
+0054    | OP_GET_LOCAL        1
+0056    | OP_INVOKE        (1 args)    4 'Ord.cmp'
+0059    | OP_CONSTANT         5 '0'
+0061    | OP_LESS
+0062    | OP_CALL             1
+0064    | OP_POP
+0065   10 OP_GET_GLOBAL       3 '@println'
+0067    | OP_GET_LOCAL        1
+0069    | OP_GET_LOCAL        1
+0071    | OP_INVOKE        (1 args)    4 'Ord.cmp'
+0074    | OP_CONSTANT         5 '0'
+0076    | OP_GREATER
+0077    | OP_NOT
+0078    | OP_CALL             1
+0080    | OP_POP
+0081   11 OP_GET_GLOBAL       3 '@println'
+0083    | OP_GET_LOCAL        1
+0085    | OP_GET_LOCAL        2
+0087    | OP_INVOKE        (1 args)    4 'Ord.cmp'
+0090    | OP_CONSTANT         5 '0'
+0092    | OP_LESS
+0093    | OP_NOT
+0094    | OP_CALL             1
+0096    | OP_POP
+0097   12 OP_GET_GLOBAL       3 '@println'
+0099    | OP_GET_GLOBAL       6 'list.Ord.cmp'
+0101    | OP_GET_LOCAL        1
+0103    | OP_GET_LOCAL        2
+0105    | OP_CALL             2
+0107    | OP_CALL             1
+0109    | OP_POP
+0110   13 OP_GET_GLOBAL       3 '@println'
+0112    | OP_GET_GLOBAL       6 'list.Ord.cmp'
+0114    | OP_GET_LOCAL        2
+0116    | OP_GET_LOCAL        1
+0118    | OP_CALL             2
+0120    | OP_CALL             1
+0122    | OP_POP
+0123   14 OP_GET_GLOBAL       3 '@println'
+0125    | OP_GET_GLOBAL       6 'list.Ord.cmp'
+0127    | OP_GET_LOCAL        1
+0129    | OP_GET_LOCAL        1
+0131    | OP_CALL             2
+0133    | OP_CALL             1
+0135    | OP_POP
+0136   15 OP_GET_GLOBAL       3 '@println'
+0138    | OP_GET_GLOBAL       6 'list.Ord.cmp'
+0140    | OP_GET_LOCAL        3
+0142    | OP_GET_LOCAL        1
+0144    | OP_CALL             2
+0146    | OP_CALL             1
+0148    | OP_POP
+0149   16 OP_NIL
+0150    | OP_RETURN

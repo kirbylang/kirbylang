@@ -1,0 +1,6 @@
+// The separator is a string, not a number
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println(scores.join(1));
+}

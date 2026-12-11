@@ -1,0 +1,6 @@
+// A list with one item joins to that item, with no separator
+fun main(): unit {
+    let winner: [string] = ["Ada"];
+
+    @println(winner.join(", "));
+}

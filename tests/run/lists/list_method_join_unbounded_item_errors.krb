@@ -1,0 +1,8 @@
+// A generic function can't join a list whose item type has no Display bound
+fun line[T](items: [T]): string = items.join(", ");
+
+fun main(): unit {
+    let scores: [i64] = [90, 85];
+
+    @println(line(scores));
+}

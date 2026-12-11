@@ -1,0 +1,12 @@
+// A list inside a list is checked all the way down
+struct Cell {
+    pub var row: i64;
+}
+
+fun announce[T: Display](value: T): string = "Grid: " + value.to_string();
+
+fun main(): unit {
+    let grid: [[Cell]] = [[Cell { row: 1 }]];
+
+    @println(announce(grid));
+}

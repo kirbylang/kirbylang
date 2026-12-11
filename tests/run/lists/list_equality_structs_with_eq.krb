@@ -1,0 +1,19 @@
+// A list of structs compares them with their own Eq
+struct Point {
+    pub var x: i64;
+    pub var y: i64;
+}
+
+impl Eq for Point {
+    fun equals(self, other: Self): bool = self.x == other.x && self.y == other.y;
+}
+
+fun main(): unit {
+    let a: [Point] = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
+    let b: [Point] = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
+    let c: [Point] = [Point { x: 1, y: 2 }, Point { x: 3, y: 5 }];
+
+    @println(a == b);
+    @println(a == c);
+    @println(a != c);
+}

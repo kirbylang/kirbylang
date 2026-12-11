@@ -1,0 +1,7 @@
+// A list of items without Ord can't be ordered
+fun main(): unit {
+    let a: [string] = ["a"];
+    let b: [string] = ["b"];
+
+    @println(a < b);
+}

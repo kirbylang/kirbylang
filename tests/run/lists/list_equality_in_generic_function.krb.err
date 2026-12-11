@@ -1,0 +1,39 @@
+== <script> ==
+0000    2 OP_CLOSURE          1 <fn same>
+0002    | OP_DEFINE_GLOBAL    0 'same'
+0004   12 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   13 OP_NIL
+0009    | OP_RETURN
+== same ==
+0000    2 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_INVOKE        (1 args)    0 'Eq.equals'
+0007    | OP_RETURN
+== main ==
+0000    5 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_LIST             2
+0006    6 OP_CONSTANT         0 '1'
+0008    | OP_CONSTANT         1 '2'
+0010    | OP_LIST             2
+0012    7 OP_CONSTANT         2 'x'
+0014    | OP_LIST             1
+0016    8 OP_CONSTANT         3 'y'
+0018    | OP_LIST             1
+0020   10 OP_GET_GLOBAL       4 '@println'
+0022    | OP_GET_GLOBAL       5 'same'
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_LOCAL        2
+0028    | OP_CALL             2
+0030    | OP_CALL             1
+0032    | OP_POP
+0033   11 OP_GET_GLOBAL       4 '@println'
+0035    | OP_GET_GLOBAL       5 'same'
+0037    | OP_GET_LOCAL        3
+0039    | OP_GET_LOCAL        4
+0041    | OP_CALL             2
+0043    | OP_CALL             1
+0045    | OP_POP
+0046   12 OP_NIL
+0047    | OP_RETURN

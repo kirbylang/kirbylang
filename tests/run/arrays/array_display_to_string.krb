@@ -1,0 +1,11 @@
+// An array has Display text too
+fun main(): unit {
+    let scores = [90, 85, 70];
+    let names = ["Ada", "Grace"];
+    let nested = [[1, 2], [3, 4]];
+
+    @println(scores.to_string());
+    @println(names.to_string());
+    @println(nested.to_string());
+    @println($"Scores: {scores}");
+}

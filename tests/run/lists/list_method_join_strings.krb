@@ -1,0 +1,7 @@
+// A list of strings joins with any separator
+fun main(): unit {
+    let guests: [string] = ["Ada", "Grace", "Edsger"];
+
+    @println(guests.join(" and "));
+    @println(guests.join(""));
+}

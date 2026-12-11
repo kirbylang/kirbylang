@@ -127,8 +127,9 @@ fun main(): unit {
 
 Printing a list, an array or a tuple writes each item with its own `Display`,
 however deeply they are nested. An item without a `Display` impl is printed as
-it always was. Interpolation (`$"{x}"`) still doesn't accept a list, an array
-or a tuple.
+it always was. A list or array has its own `Display` when its items do, so
+`$"{scores}"` and `scores.to_string()` write `[90, 85, 70]`. Interpolation still
+doesn't accept a tuple.
 
 ```krb
 fun main(): unit {
