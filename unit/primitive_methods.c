@@ -1049,17 +1049,45 @@ static void test_a_list_impl_needs_its_supertrait_for_the_same_items(void) {
                       "also needs 'impl Base for [T]'");
 }
 
-static void test_a_program_cannot_write_a_bounded_list_impl(void) {
+static void test_a_program_can_implement_its_trait_for_a_list(void) {
   begin();
   expectOk(labelTrait, true);
+  expectOk(labeledString, true);
+
+  expectOk("trait Shout { fun shout(self): string; }\n"
+           "impl[T: Label] Shout for [T] {\n"
+           "  fun shout(self): string = self[0].label() + \"!\";\n"
+           "}\n"
+           "impl[T: Label, const N] Shout for [T; N] {\n"
+           "  fun shout(self): string = self[0].label() + \"?\";\n"
+           "}\n"
+           "let names: [string] = [\"Ada\"];\n"
+           "@assert(names.shout() == \"Ada!\", \"a list\");\n"
+           "@assert([\"Edsger\"].shout() == \"Edsger?\", \"an array\");",
+           false);
+  end();
+}
+
+static void test_a_program_cannot_add_to_a_list_what_the_stdlib_owns(void) {
+  begin();
+  expectOk(labelTrait, true);
+  expectOk("trait Display { fun to_string(self): string; }", true);
 
   char *errors = errorsOf("impl[T: Label] [T] {\n"
                           "  pub fun first_label(self): string = "
                           "self[0].label();\n"
                           "}",
                           false);
-  assert(strstr(errors, "You can't write an impl for a list or array in user "
-                        "code.") != NULL);
+  assert(strstr(errors,
+                "Only the standard library can add methods to '[T]'.") != NULL);
+  free(errors);
+
+  errors = errorsOf("impl[T: Display] Display for [T] {\n"
+                    "  fun to_string(self): string = \"list\";\n"
+                    "}",
+                    false);
+  assert(strstr(errors, "Only the standard library can implement 'Display' for "
+                        "'[T]'.") != NULL);
   free(errors);
 
   end();
@@ -1339,7 +1367,8 @@ int main(void) {
   test_a_trait_impl_for_a_list_or_array_can_have_bounds();
   test_a_list_fills_a_bound_only_when_its_items_do();
   test_a_list_impl_needs_its_supertrait_for_the_same_items();
-  test_a_program_cannot_write_a_bounded_list_impl();
+  test_a_program_can_implement_its_trait_for_a_list();
+  test_a_program_cannot_add_to_a_list_what_the_stdlib_owns();
   test_an_impl_parameter_hides_a_type_name();
   test_an_impl_declares_what_its_target_names();
   test_a_length_has_to_be_declared();

@@ -1,0 +1,14 @@
+// The item of the list is named with a type parameter, not a type
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T] Describe for [string] {
+    fun describe(self): string = "strings";
+}
+
+impl[T, const N] Describe for [i64; N] {
+    fun describe(self): string = "numbers";
+}
+
+fun main(): unit {}

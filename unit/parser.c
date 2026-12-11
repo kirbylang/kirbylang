@@ -147,19 +147,28 @@ static void expectStdlibError(const char *source, const char *message) {
   freeResult(&result);
 }
 
-static const char *listImplMessage =
-    "You can't write an impl for a list or array in user code.";
+static void expectUserAst(const char *source, const char *expected) {
+  ParseResult result = parseText(source, false);
+  assert(!result.hadError);
 
-// The only error a user gets for a list or array impl, however the rest of the
-// block reads
-static void expectUserListError(const char *source) {
+  if (strcmp(result.ast, expected) != 0)
+    fprintf(stderr, "Expected:\n%s\nActual:\n%s\n", expected, result.ast);
+
+  assert(strcmp(result.ast, expected) == 0);
+  freeResult(&result);
+}
+
+// The one error a user gets for a list or array impl written without its
+// parameters, however the rest of the block reads
+static void expectUserParamsError(const char *source, const char *message) {
   ParseResult result = parseText(source, false);
   assert(result.hadError);
 
-  if (strstr(result.errors, listImplMessage) == NULL)
-    fprintf(stderr, "Wanted the list impl error in:\n%s\n", result.errors);
+  if (strstr(result.errors, message) == NULL)
+    fprintf(stderr, "Wanted '%s' in:\n%s\n", message, result.errors);
 
-  assert(strstr(result.errors, listImplMessage) != NULL);
+  assert(strstr(result.errors, message) != NULL);
+  assert(strstr(result.errors, "Expect") == NULL);
   freeResult(&result);
 }
 
@@ -301,32 +310,35 @@ static void test_user_code_can_impl_a_primitive(void) {
   }
 }
 
-static void test_user_code_can_not_impl_a_list_or_array(void) {
-  const char *others[] = {
+static void test_user_code_can_impl_a_list_or_array(void) {
+  expectUserAst("impl[T] Describe for [T] { fun describe(self): string = \"\"; "
+                "}",
+                "(impl[T] Describe for [T] (pub-method describe))\n");
+  expectUserAst("impl[T: Display, const N] Describe for [T; N] { fun "
+                "describe(self): string = \"\"; }",
+                "(impl[T:Display const N] Describe for [T; N] (pub-method "
+                "describe))\n");
+
+  // The parameters come first
+  const char *listsWithoutParams[] = {
       "impl [T] { }",
-      "impl [T; N] { }",
-      "impl [T; _] { }",
       "impl Display for [T] { }",
-      "impl Display for [T; N] { }",
-      "impl[T] [T] { }",
-      "impl[T, const N] [T; N] { }",
-      "impl[T] Display for [T] { }",
-      // However the target is spelled, the user sees this error alone
-      "impl [T; 3] { }",
       "impl [T, U] { }",
-      "impl [] { }",
-      "impl [T; ] { }",
-      "impl [T {\n}",
   };
 
-  for (size_t i = 0; i < sizeof(others) / sizeof(others[0]); i++) {
-    expectUserListError(others[i]);
-
-    ParseResult result = parseText(others[i], false);
-    assert(strstr(result.errors, "Expect") == NULL);
-    assert(strstr(result.errors, "array impl") == NULL);
+  for (size_t i = 0; i < sizeof(listsWithoutParams) / sizeof(char *); i++) {
+    ParseResult result = parseText(listsWithoutParams[i], false);
+    assert(result.hadError);
+    assert(strstr(result.errors, "Declare the") != NULL);
     freeResult(&result);
   }
+
+  // A length is a `const` parameter of an impl, and of nothing else in a
+  // program
+  expectUserParamsError("fun first[const N](value: i64): i64 = value;",
+                        "declare 'const' parameters only on an impl");
+  expectUserParamsError("struct Box[const N] { }",
+                        "declare 'const' parameters only on an impl");
 
   // Parameters declared after `impl` for a struct are a different mistake
   const char *structs[] = {
@@ -362,7 +374,7 @@ int main(void) {
   test_self_can_not_name_a_type_parameter();
   test_functions_can_declare_const_parameters();
   test_user_code_can_impl_a_primitive();
-  test_user_code_can_not_impl_a_list_or_array();
+  test_user_code_can_impl_a_list_or_array();
   test_user_code_can_impl_structs();
 
   assert_ast("../tests/run/empty.krb", "(fun main () : unit (block))\n");

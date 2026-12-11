@@ -1,0 +1,14 @@
+// A list implements a trait once
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T] Describe for [T] {
+    fun describe(self): string = "one";
+}
+
+impl[T: Display] Describe for [T] {
+    fun describe(self): string = "two";
+}
+
+fun main(): unit {}

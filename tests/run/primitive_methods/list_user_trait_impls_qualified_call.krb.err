@@ -1,0 +1,38 @@
+== <script> ==
+0000   23 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   15 OP_CLOSURE          2 <fn installMethods>
+0006    | OP_CALL             0
+0008    | OP_POP
+0009   24 OP_NIL
+0010    | OP_RETURN
+== main ==
+0000   19 OP_CONSTANT         0 '1'
+0002    | OP_LIST             1
+0004   21 OP_GET_GLOBAL       1 '@println'
+0006    | OP_GET_GLOBAL       2 'list.First.go'
+0008    | OP_GET_LOCAL        1
+0010    | OP_CALL             1
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   22 OP_GET_GLOBAL       1 '@println'
+0017    | OP_GET_GLOBAL       3 'list.Second.go'
+0019    | OP_GET_LOCAL        1
+0021    | OP_CALL             1
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   23 OP_NIL
+0027    | OP_RETURN
+== installMethods ==
+0000   11 OP_CLOSURE          0 <fn go>
+0002    | OP_DEFINE_GLOBAL    1 'list.First.go'
+0004   15 OP_CLOSURE          2 <fn go>
+0006    | OP_DEFINE_GLOBAL    3 'list.Second.go'
+0008    | OP_NIL
+0009    | OP_RETURN
+== go ==
+0000   11 OP_CONSTANT         0 'first'
+0002    | OP_RETURN
+== go ==
+0000   15 OP_CONSTANT         0 'second'
+0002    | OP_RETURN

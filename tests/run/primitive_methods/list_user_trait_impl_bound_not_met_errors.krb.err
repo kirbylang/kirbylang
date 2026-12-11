@@ -1,0 +1,1 @@
+[line 17] Error at 'describe': Can't call 'describe' on [Cell]: Cell doesn't implement Display, required by T.

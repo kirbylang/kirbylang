@@ -91,8 +91,39 @@ fun main(): unit {
 ```
 
 The builtin traits below are already implemented for these types by the standard
-library, and you can't implement them yourself. Lists and arrays can't implement
-traits.
+library, and you can't implement them yourself.
+
+### Traits On Lists And Arrays
+
+A trait you declare can be implemented for every list, and for every array. The
+item type is a type parameter, which can have bounds. An array's length is a
+`const` parameter.
+
+```kirby
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T: Display] Describe for [T] {
+    fun describe(self): string = "items: " + self.join(", ");
+}
+
+impl[T: Display, const N] Describe for [T; N] {
+    fun describe(self): string = $"{self.len()} items: " + self.join(", ");
+}
+
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println(scores.describe()); // items: 90, 85, 70
+    @println(["Ada", "Grace"].describe()); // 2 items: Ada, Grace
+}
+```
+
+The method can be called only when the items meet the bounds. A list also fills
+a bound such as `T: Describe` when its items do. An impl can't name the item
+type, so `impl Describe for [string]` is an error, and you can't add methods of
+your own to a list or implement a builtin trait for one.
 
 ## Builtin Traits
 

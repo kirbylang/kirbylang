@@ -297,8 +297,9 @@ impl[T, const N] [T; N] {
 So `copy` of a `[i64; 3]` is a `[i64; 3]`, and `concat` accepts an array of any
 other length and gives a list.
 
-Only the standard library can declare `const` parameters, and `const` is a
-reserved word. A function of your own names one length, such as `[i64; 3]`. To
+Only the standard library declares `const` parameters of a function, and
+`const` is a reserved word. An impl for an array can declare one, as in
+`impl[T, const N] Describe for [T; N]`. A function of your own names one length, such as `[i64; 3]`. To
 accept any number of items, take a list and pass `a.to_list()`.
 
 ```krb

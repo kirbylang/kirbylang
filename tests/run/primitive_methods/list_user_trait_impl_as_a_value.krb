@@ -1,0 +1,15 @@
+// The method of a list impl can be kept and called later
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T] Describe for [T] {
+    fun describe(self): string = $"a list of {self.len()}";
+}
+
+fun main(): unit {
+    let xs: [i64] = [1, 2];
+    let describe = xs.describe;
+
+    @println(describe());
+}

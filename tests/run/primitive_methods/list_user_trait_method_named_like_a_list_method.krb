@@ -1,0 +1,17 @@
+// A method of the list itself wins over a trait method with the same name
+trait Count {
+    fun len(self): i64;
+}
+
+impl[T] Count for [T] {
+    fun len(self): i64 = 99;
+}
+
+fun total[T: Count](value: T): i64 = value.len();
+
+fun main(): unit {
+    let xs: [i64] = [1, 2];
+
+    @println(xs.len());
+    @println(total(xs));
+}

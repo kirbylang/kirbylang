@@ -1,0 +1,38 @@
+// A list impl can build on the item's impl of the same trait
+trait Describe {
+    fun describe(self): string;
+}
+
+struct Point {
+    pub var x: i64;
+}
+
+impl Describe for Point {
+    fun describe(self): string = $"Point({self.x})";
+}
+
+impl Describe for i64 {
+    fun describe(self): string = $"number {self}";
+}
+
+impl[T: Describe] Describe for [T] {
+    fun describe(self): string {
+        var text = "";
+
+        for (var i = 0; i < self.len(); i = i + 1) {
+            text = text + self[i].describe() + ";";
+        }
+
+        return text;
+    }
+}
+
+fun main(): unit {
+    let points: [Point] = [Point { x: 1 }, Point { x: 2 }];
+    let grid: [[Point]] = [[Point { x: 3 }], []];
+    let numbers: [i64] = [7, 8];
+
+    @println(points.describe());
+    @println(grid.describe());
+    @println(numbers.describe());
+}

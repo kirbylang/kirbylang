@@ -1,0 +1,10 @@
+// A program can't add methods of its own to a list or array
+impl[T] [T] {
+    pub fun second(self): T = self[1];
+}
+
+impl[T, const N] [T; N] {
+    pub fun second(self): T = self[1];
+}
+
+fun main(): unit {}

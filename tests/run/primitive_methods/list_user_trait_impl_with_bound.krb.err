@@ -1,0 +1,43 @@
+== <script> ==
+0000   16 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    7 OP_CLOSURE          2 <fn installMethods>
+0006    | OP_CALL             0
+0008    | OP_POP
+0009   17 OP_NIL
+0010    | OP_RETURN
+== main ==
+0000   11 OP_CONSTANT         0 '90'
+0002    | OP_CONSTANT         1 '85'
+0004    | OP_CONSTANT         2 '70'
+0006    | OP_LIST             3
+0008   12 OP_CONSTANT         3 'Ada'
+0010    | OP_CONSTANT         4 'Grace'
+0012    | OP_LIST             2
+0014   14 OP_GET_GLOBAL       5 '@println'
+0016    | OP_GET_GLOBAL       6 'list.Describe.describe'
+0018    | OP_GET_LOCAL        1
+0020    | OP_CALL             1
+0022    | OP_CALL             1
+0024    | OP_POP
+0025   15 OP_GET_GLOBAL       5 '@println'
+0027    | OP_GET_GLOBAL       6 'list.Describe.describe'
+0029    | OP_GET_LOCAL        2
+0031    | OP_CALL             1
+0033    | OP_CALL             1
+0035    | OP_POP
+0036   16 OP_NIL
+0037    | OP_RETURN
+== installMethods ==
+0000    7 OP_CLOSURE          0 <fn describe>
+0002    | OP_DEFINE_GLOBAL    1 'list.Describe.describe'
+0004    | OP_NIL
+0005    | OP_RETURN
+== describe ==
+0000    7 OP_CONSTANT         0 'items: '
+0002    | OP_GET_GLOBAL       1 'list.join'
+0004    | OP_GET_LOCAL        1
+0006    | OP_CONSTANT         2 ' and '
+0008    | OP_CALL             2
+0010    | OP_ADD
+0011    | OP_RETURN

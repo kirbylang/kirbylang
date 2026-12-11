@@ -1,0 +1,1 @@
+[line 21] Error at 'go': Method 'go' is in both First and Second. Call it as 'First.go(value)'.
