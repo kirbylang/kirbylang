@@ -1,5 +1,0 @@
-fun show[T: Display](x: T): string = x.to_string();
-
-fun main(): unit {
-  @println(show("a"));
-}

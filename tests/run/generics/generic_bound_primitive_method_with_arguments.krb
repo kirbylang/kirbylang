@@ -1,0 +1,14 @@
+// A primitive's trait method receives the arguments written at the call
+trait Scale {
+    fun scale(self, factor: i64): i64;
+}
+
+impl Scale for i64 {
+    fun scale(self, factor: i64): i64 = self * factor;
+}
+
+fun double_it[T: Scale](value: T): i64 = value.scale(2);
+
+fun main(): unit {
+    @println(double_it(21));
+}

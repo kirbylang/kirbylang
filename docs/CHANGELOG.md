@@ -20,6 +20,7 @@
 
 ## Next
 
+- A number, string, bool or unit can fill a type parameter bounded by a trait it implements. `fun announce[T: Display](value: T): string = value.to_string();` accepts `announce(42)` and `announce("Ada")`, and a trait you declare and implement for `i64` or `string` works the same way. It was the error `i64 implements Display, but a primitive can't be used with a bound yet, required by T.` A list or array can fill a bound once an impl exists for it, but the standard library has none yet, so `announce([1, 2])` is still `[i64; 2] doesn't implement Display, required by T.`. Bound the item type instead, as in `fun show_all[T: Display](items: [T])`.
 - A `kirby.project.toml` that isn't valid TOML is now an error that says what is wrong. It was ignored, as if the project had no settings.
 - An entry in `libs` can be a `[prefix, path]` pair, such as `["logger", "src/logger.krb"]`. What the file declares is then written with the prefix: `logger::Logger.default()`. The file itself uses its names without it. Files can share a prefix, listed so that each comes after the ones it uses, and a prefix can have several parts, such as `app::logger`.
 - `libs` in `kirby.project.toml` lists the files to load instead of `src/lib.krb`, in order: `libs = ["src/money.krb", "src/shop.krb"]`. A listed file that is missing is an error, and so is using a name that a later file declares. `krb config libs` prints the list.

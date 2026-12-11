@@ -1,0 +1,6 @@
+// A unit value can be passed where a type parameter needs Display
+fun log_result[T: Display](result: T): string = "result = " + result.to_string();
+
+fun main(): unit {
+    @println(log_result(()));
+}

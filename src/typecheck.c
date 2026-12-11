@@ -836,8 +836,9 @@ static bool typchkTraitChainHas(TypeEnv *env, InternedName trait,
   return false;
 }
 
-// Numbers have the operator traits built in, until primitives can implement
-// traits themselves. Only a signed number can be negated.
+// Numbers have the operator traits built in. They are the fast path, tried
+// before the impls the standard library wrote for a number. Only a signed
+// number can be negated.
 static bool typchkNumberImplementsTrait(Type *number, InternedName traitName) {
   int count = getOperatorTraitCount();
 
@@ -2914,6 +2915,9 @@ static bool typchkIsGenericNonNative(Type *type) {
   return false;
 }
 
+static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
+                                      InternedName trait);
+
 // Whether `arg` fails to implement one of the bounds of `param`. The first
 // bound it fails is written to `unmetTrait`. A type that isn't fully known yet
 // can't be judged.
@@ -2928,7 +2932,14 @@ static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
   for (int i = 0; i < param->as.genericParam.boundCount; i++) {
     InternedName bound = param->as.genericParam.boundTraits[i];
 
-    if (!typchkTypeImplementsTrait(env, arg, bound)) {
+    // A primitive has the methods of the traits the standard library or the
+    // program implemented for it
+    const char *owner = typchkPrimitiveOwner(arg);
+    bool meetsBound =
+        typchkTypeImplementsTrait(env, arg, bound) ||
+        (owner != NULL && typchkPrimitiveImplements(env, owner, bound));
+
+    if (!meetsBound) {
       *unmetTrait = bound;
       return true;
     }
@@ -2937,26 +2948,9 @@ static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
   return false;
 }
 
-static const char *typchkPrimitiveOwner(const Type *type);
-static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
-                                      InternedName trait);
-
-// Writes the start of an unmet-bound message into `out`. A primitive whose
-// standard library impl exists is told apart, because the impl isn't the
-// problem: bounds can't be filled by a primitive yet.
-static void typchkUnmetBoundText(TypeEnv *env, Type *arg, InternedName bound,
-                                 char *out, size_t size) {
-  const char *owner = typchkPrimitiveOwner(arg);
-
-  if (owner != NULL && typchkPrimitiveImplements(env, owner, bound)) {
-    snprintf(out, size,
-             "%s implements %.*s, but a primitive can't be used with a bound "
-             "yet",
-             typeToStringUnboundLengths(arg), bound.length,
-             internedNameChars(bound));
-    return;
-  }
-
+// Writes the start of an unmet-bound message into `out`
+static void typchkUnmetBoundText(Type *arg, InternedName bound, char *out,
+                                 size_t size) {
   snprintf(out, size, "%s doesn't implement %.*s",
            typeToStringUnboundLengths(arg), bound.length,
            internedNameChars(bound));
@@ -2978,7 +2972,7 @@ static bool typchkTypeArgsMeetBounds(TypeEnv *env, InternedName owner,
       continue;
 
     char text[256];
-    typchkUnmetBoundText(env, args[i], bound, text, sizeof(text));
+    typchkUnmetBoundText(args[i], bound, text, sizeof(text));
 
     const char *format = "%s, required by %.*s.";
 
@@ -3012,14 +3006,14 @@ static int typchkUnmetBoundIndex(TypeEnv *env, Type *genericType,
   return -1;
 }
 
-static void typchkErrorUnmetBound(TypeEnv *env, AstNode *node,
-                                  Type *genericType, Type **bindings, int index,
+static void typchkErrorUnmetBound(AstNode *node, Type *genericType,
+                                  Type **bindings, int index,
                                   InternedName bound) {
   Type *param = typeFindGenericParam(genericType, index);
   InternedName name = param->as.genericParam.name;
 
   char text[256];
-  typchkUnmetBoundText(env, bindings[index], bound, text, sizeof(text));
+  typchkUnmetBoundText(bindings[index], bound, text, sizeof(text));
 
   typchkErrorAtNodeFmt(node, "%s, required by %.*s.", text, name.length,
                        internedNameChars(name));
@@ -3051,7 +3045,7 @@ static Type *typchkFillGenericFunctionValue(TypeEnv *env, AstNode *node,
       typchkUnmetBoundIndex(env, genericType, bindings, count, &unmetTrait);
 
   if (unmet >= 0) {
-    typchkErrorUnmetBound(env, node, genericType, bindings, unmet, unmetTrait);
+    typchkErrorUnmetBound(node, genericType, bindings, unmet, unmetTrait);
     return NULL;
   }
 
@@ -3706,7 +3700,7 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
 
   if (unmet >= 0) {
     typchkErrorUnmetBound(
-        env, typchkArgumentOfParam(node, args, argCount, calleeType, unmet),
+        typchkArgumentOfParam(node, args, argCount, calleeType, unmet),
         calleeType, bindings, unmet, unmetTrait);
     return NULL;
   }

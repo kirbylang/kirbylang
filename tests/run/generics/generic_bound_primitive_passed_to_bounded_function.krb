@@ -1,0 +1,8 @@
+// A bounded parameter holding a number can hand it to another bounded function
+fun label[T: Display](value: T): string = "<" + value.to_string() + ">";
+
+fun announce[T: Display](value: T): string = "Now playing " + label(value);
+
+fun main(): unit {
+    @println(announce(3));
+}

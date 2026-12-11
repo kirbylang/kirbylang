@@ -1,0 +1,6 @@
+// A string is refused where Ord is needed, because string has no Ord impl
+fun larger[T: Ord](first: T, second: T): T = if (first > second) first else second;
+
+fun main(): unit {
+    @println(larger("apple", "pear"));
+}

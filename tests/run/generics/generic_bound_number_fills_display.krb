@@ -1,0 +1,6 @@
+// A number can be passed where a type parameter needs Display
+fun announce[T: Display](value: T): string = "Score: " + value.to_string();
+
+fun main(): unit {
+    @println(announce(42));
+}

@@ -275,6 +275,29 @@ fun main(): unit {
 
 Calling a static trait method through a bound, like `T.default()`, isn't supported yet.
 
-A primitive type implements its traits, but can't fill a bounded parameter yet:
-passing `"hi"` where `T: Display` is expected is an error. The exception is a
-number with an operator trait bound (`Add`, `Eq`, `Ord` and the others above).
+A primitive type can fill a bounded parameter when it implements the trait:
+`"hi"` can be passed where `T: Display` is expected, and a number where
+`T: Add` is. A primitive without the impl is an error, such as a string where
+`T: Ord` is expected.
+
+A list, array or tuple can't fill a bounded parameter yet, because none of them
+has trait impls. `announce([90, 85, 70])` is the error `[i64; 3] doesn't
+implement Display, required by T.`, even though `@println` can print it. Put the
+bound on the items instead:
+
+```
+fun show_all[T: Display](items: [T]): string {
+    var text = "";
+
+    for (var i = 0; i < items.len(); i = i + 1) {
+        text = text + items[i].to_string() + " ";
+    }
+
+    return text;
+}
+
+fun main(): unit {
+    @println(show_all([90, 85, 70]));     // 90 85 70
+    @println(show_all(["Ada", "Grace"])); // Ada Grace
+}
+```

@@ -1,0 +1,14 @@
+// A trait the program declares and implements for a string can bound a type parameter
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for string {
+    fun describe(self): string = "some text";
+}
+
+fun introduce[T: Describe](value: T): string = "This is " + value.describe();
+
+fun main(): unit {
+    @println(introduce("hello"));
+}

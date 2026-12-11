@@ -1,0 +1,14 @@
+// A primitive is refused when the trait is implemented for another primitive only
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for i64 {
+    fun describe(self): string = "a whole number";
+}
+
+fun introduce[T: Describe](value: T): string = value.describe();
+
+fun main(): unit {
+    @println(introduce("hello"));
+}
