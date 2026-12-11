@@ -486,6 +486,9 @@ static void printNode(StrBuf *sb, AstNode *node) {
         if (node->as.impl.genericIsConst[i])
           sb_append(sb, "const ");
         sb_append_token(sb, node->as.impl.genericParams[i]);
+
+        if (node->as.impl.genericBounds != NULL)
+          appendGenericBounds(sb, &node->as.impl.genericBounds[i]);
       }
       sb_append(sb, "]");
     }

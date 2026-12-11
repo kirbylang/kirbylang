@@ -1,0 +1,8 @@
+// A tuple that holds a list compares the list by its items
+fun main(): unit {
+    let a: [i64] = [1, 2];
+    let b: [i64] = [1, 2];
+
+    @println((a, 1) == (b, 1));
+    @println((a, 1) == (b, 2));
+}

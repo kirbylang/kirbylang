@@ -1,0 +1,79 @@
+== <script> ==
+0000   16 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   17 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_ARRAY            3
+0008    4 OP_CONSTANT         0 '1'
+0010    | OP_CONSTANT         1 '2'
+0012    | OP_CONSTANT         2 '3'
+0014    | OP_ARRAY            3
+0016    5 OP_CONSTANT         0 '1'
+0018    | OP_CONSTANT         1 '2'
+0020    | OP_CONSTANT         3 '4'
+0022    | OP_ARRAY            3
+0024    6 OP_CONSTANT         4 'a'
+0026    | OP_CONSTANT         5 'b'
+0028    | OP_ARRAY            2
+0030    8 OP_GET_GLOBAL       6 '@println'
+0032    | OP_GET_LOCAL        1
+0034    | OP_GET_LOCAL        2
+0036    | OP_INVOKE        (1 args)    7 'Eq.equals'
+0039    | OP_CALL             1
+0041    | OP_POP
+0042    9 OP_GET_GLOBAL       6 '@println'
+0044    | OP_GET_LOCAL        1
+0046    | OP_GET_LOCAL        3
+0048    | OP_INVOKE        (1 args)    7 'Eq.equals'
+0051    | OP_CALL             1
+0053    | OP_POP
+0054   10 OP_GET_GLOBAL       6 '@println'
+0056    | OP_GET_LOCAL        1
+0058    | OP_GET_LOCAL        3
+0060    | OP_INVOKE        (1 args)    7 'Eq.equals'
+0063    | OP_NOT
+0064    | OP_CALL             1
+0066    | OP_POP
+0067   11 OP_GET_GLOBAL       6 '@println'
+0069    | OP_GET_LOCAL        1
+0071    | OP_GET_LOCAL        3
+0073    | OP_INVOKE        (1 args)    8 'Ord.cmp'
+0076    | OP_CONSTANT         9 '0'
+0078    | OP_LESS
+0079    | OP_CALL             1
+0081    | OP_POP
+0082   12 OP_GET_GLOBAL       6 '@println'
+0084    | OP_GET_GLOBAL      10 'array.Ord.cmp'
+0086    | OP_GET_LOCAL        1
+0088    | OP_GET_LOCAL        3
+0090    | OP_CALL             2
+0092    | OP_CALL             1
+0094    | OP_POP
+0095   13 OP_GET_GLOBAL       6 '@println'
+0097    | OP_GET_LOCAL        4
+0099    | OP_CONSTANT         4 'a'
+0101    | OP_CONSTANT         5 'b'
+0103    | OP_ARRAY            2
+0105    | OP_INVOKE        (1 args)    7 'Eq.equals'
+0108    | OP_CALL             1
+0110    | OP_POP
+0111   14 OP_GET_GLOBAL       6 '@println'
+0113    | OP_GET_GLOBAL      11 'array.contains'
+0115    | OP_GET_LOCAL        1
+0117    | OP_CONSTANT         1 '2'
+0119    | OP_CALL             2
+0121    | OP_CALL             1
+0123    | OP_POP
+0124   15 OP_GET_GLOBAL       6 '@println'
+0126    | OP_GET_GLOBAL      11 'array.contains'
+0128    | OP_GET_LOCAL        4
+0130    | OP_CONSTANT        12 'z'
+0132    | OP_CALL             2
+0134    | OP_CALL             1
+0136    | OP_POP
+0137   16 OP_NIL
+0138    | OP_RETURN

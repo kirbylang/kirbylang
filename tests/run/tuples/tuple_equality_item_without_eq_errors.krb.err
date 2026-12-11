@@ -1,5 +1,5 @@
-[line 8] Error at '==': Can't use '==' on ([i64; 1], i64): [i64; 1] doesn't implement Eq.
-[line 9] Error at '!=': Can't use '!=' on (i64, (i64, [i64; 1])): [i64; 1] doesn't implement Eq.
+[line 8] Error at '==': Can't use '==' on ([fun (i64) => i64; 1], i64): fun (i64) => i64 doesn't implement Eq.
+[line 9] Error at '!=': Can't use '!=' on (i64, (i64, [fun (i64) => i64; 1])): fun (i64) => i64 doesn't implement Eq.
 [line 10] Error at '==': Can't use '==' on (Point, i64): Point doesn't implement Eq.
 [line 11] Error at '==': Can't use '==' on (fun (i64) => i64,): fun (i64) => i64 doesn't implement Eq.
 [line 15] Error at '==': Can't use '==' on (<unknown>, i64): the type of an item isn't known.

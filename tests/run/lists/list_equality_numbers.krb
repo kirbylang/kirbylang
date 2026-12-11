@@ -1,0 +1,17 @@
+// Two lists are equal when they hold equal items in the same order
+fun main(): unit {
+    let a: [i64] = [1, 2, 3];
+    let b: [i64] = [1, 2, 3];
+    let c: [i64] = [1, 2, 4];
+    let short: [i64] = [1, 2];
+    let empty: [i64] = [];
+    let alsoEmpty: [i64] = [];
+
+    @println(a == b);
+    @println(a == c);
+    @println(a == short);
+    @println(a != b);
+    @println(a != c);
+    @println(empty == alsoEmpty);
+    @println(a == a);
+}

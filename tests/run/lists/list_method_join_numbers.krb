@@ -1,0 +1,6 @@
+// A list of numbers joins into one string with the separator between the items
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println(scores.join(", "));
+}

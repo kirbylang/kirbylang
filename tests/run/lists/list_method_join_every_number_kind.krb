@@ -1,0 +1,24 @@
+// Every number kind joins, each with its own text
+fun main(): unit {
+    let a: [i64] = [1, 2];
+    let b: [i32] = [3, 4];
+    let c: [i16] = [5, 6];
+    let d: [i8] = [7, 8];
+    let e: [u64] = [9, 10];
+    let f: [u32] = [11, 12];
+    let g: [u16] = [13, 14];
+    let h: [u8] = [15, 16];
+    let i: [f64] = [1.5, 2.5];
+    let j: [f32] = [3.5f32, 4.5f32];
+
+    @println(a.join(" "));
+    @println(b.join(" "));
+    @println(c.join(" "));
+    @println(d.join(" "));
+    @println(e.join(" "));
+    @println(f.join(" "));
+    @println(g.join(" "));
+    @println(h.join(" "));
+    @println(i.join(" "));
+    @println(j.join(" "));
+}

@@ -184,6 +184,25 @@ static void test_the_stdlib_can_impl_lists_and_arrays(void) {
                   "(impl[T] [T; 3] (pub-method first))\n");
 }
 
+static void test_a_list_or_array_impl_parameter_can_have_bounds(void) {
+  expectStdlibAst("impl[T: Display] [T] { pub fun first(self): T = self[0]; }",
+                  "(impl[T:Display] [T] (pub-method first))\n");
+  expectStdlibAst(
+      "impl[T: Display + Eq, const N] [T; N] { pub fun first(self): T = "
+      "self[0]; }",
+      "(impl[T:Display+Eq const N] [T; N] (pub-method first))\n");
+  expectStdlibAst(
+      "impl[T: Display] Eq for [T] { fun equals(self, other: Self): "
+      "bool = true; }",
+      "(impl[T:Display] Eq for [T] (pub-method equals))\n");
+
+  expectStdlibError("impl[T, const N: Display] [T; N] { }",
+                    "A const parameter can't have bounds.");
+  expectStdlibError("impl[T: ] [T] { }", "Expect trait name after ':'.");
+  expectStdlibError("impl[T: Display +] [T] { }",
+                    "Expect trait name after '+'.");
+}
+
 static void test_a_list_or_array_impl_has_to_be_well_formed(void) {
   expectStdlibError("impl [T] { }", "Declare the type parameter after 'impl', "
                                     "as in 'impl[T] [T]'.");
@@ -198,8 +217,6 @@ static void test_a_list_or_array_impl_has_to_be_well_formed(void) {
   expectStdlibError("impl[T] [T, U] { }", "Expect ']' after the type.");
   expectStdlibError("impl[T] [T; ] { }",
                     "Expect a name or '_' for the array's length.");
-  expectStdlibError("impl[T: Display] [T] { }",
-                    "A list or array impl's parameters can't have bounds.");
   expectStdlibError("impl[T] Box[T] { }",
                     "A struct's impl takes its type parameters from the "
                     "struct, as in 'impl Box[T]'.");
@@ -340,6 +357,7 @@ int main(void) {
   test_the_stdlib_can_declare_natives();
   test_a_native_declaration_has_to_be_well_formed();
   test_the_stdlib_can_impl_lists_and_arrays();
+  test_a_list_or_array_impl_parameter_can_have_bounds();
   test_a_list_or_array_impl_has_to_be_well_formed();
   test_self_can_not_name_a_type_parameter();
   test_functions_can_declare_const_parameters();

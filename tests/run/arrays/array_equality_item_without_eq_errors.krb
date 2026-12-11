@@ -1,0 +1,10 @@
+// An array of items without Eq can't be compared
+struct Cell {
+    pub var row: i64;
+}
+
+fun main(): unit {
+    let a = [Cell { row: 1 }];
+
+    @println(a == a);
+}

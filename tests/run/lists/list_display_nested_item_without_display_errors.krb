@@ -1,0 +1,10 @@
+// The item of an item has to implement Display too
+struct Cell {
+    pub var row: i64;
+}
+
+fun main(): unit {
+    let grid: [[Cell]] = [[Cell { row: 1 }]];
+
+    @println(grid.to_string());
+}

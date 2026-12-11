@@ -1,0 +1,9 @@
+// Lists inside lists are compared by their items
+fun main(): unit {
+    let a: [[string]] = [["a", "b"], ["c"]];
+    let b: [[string]] = [["a", "b"], ["c"]];
+    let c: [[string]] = [["a", "b"], ["d"]];
+
+    @println(a == b);
+    @println(a == c);
+}

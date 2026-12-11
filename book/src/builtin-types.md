@@ -352,9 +352,10 @@ fun main(): unit {
 }
 ```
 
-### [T].contains
+### [T: Eq].contains
 
-Returns if the list contains a value.
+Returns if the list contains a value, compared with the item's `Eq`. The item
+type has to implement `Eq`.
 
 > fun contains([T], T): bool;
 
@@ -437,9 +438,10 @@ fun main(): unit {
 }
 ```
 
-### [T].index_of
+### [T: Eq].index_of
 
-Return index of a value in the list, if the list contains it. Otherwise it returns `-1`.
+Return index of a value in the list, if the list contains it, compared with the
+item's `Eq`. Otherwise it returns `-1`.
 
 > fun index_of([T], T): i64;
 
@@ -483,6 +485,24 @@ fun main(): unit {
     @println(b.is_empty()); // false
 }
 ```
+
+### [T: Display].join
+
+Return the items as text with a separator between them. The item type has to
+implement `Display`, and `join` on a list of a type that doesn't is an error:
+`Can't call 'join' on [Cell]: Cell doesn't implement Display, required by T.`
+
+> fun join([T], string): string;
+
+```kirby
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println(scores.join(", ")); // 90, 85, 70
+}
+```
+
+An array has `join` too.
 
 ### [T].len
 

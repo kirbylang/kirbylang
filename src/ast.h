@@ -600,6 +600,10 @@ typedef struct {
   /** Which parameters are lengths, declared as `const N`. NULL for a struct
    * impl. */
   bool *genericIsConst;
+  /** The bounds of a list or array impl's parameters, as in
+   * `impl[T: Display] [T]`. NULL for a struct impl, which takes its bounds from
+   * the struct. */
+  GenericBounds *genericBounds;
   /** The names in a list or array target: the item type's, and for an array
    * the length's, which can be `_`. */
   Token itemName;

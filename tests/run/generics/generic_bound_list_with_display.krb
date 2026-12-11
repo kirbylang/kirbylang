@@ -1,0 +1,11 @@
+// A list fills a Display bound when its items implement Display
+fun announce[T: Display](value: T): string = "Scores: " + value.to_string();
+
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+    let nested: [[string]] = [["a"], ["b"]];
+
+    @println(announce(scores));
+    @println(announce(nested));
+    @println(announce([1, 2]));
+}

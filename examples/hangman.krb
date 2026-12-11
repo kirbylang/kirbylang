@@ -144,7 +144,7 @@ fun render_word(word: string, guesses: [string]): string {
         );
     }
 
-    $"Word: {@list_join(chars, "")}"
+    $"Word: {chars.join("")}"
 }
 
 let MAX_GUESSES = 6;

@@ -1,0 +1,16 @@
+// An array is equal to an array of the same size with equal items
+fun main(): unit {
+    let a = [1, 2, 3];
+    let b = [1, 2, 3];
+    let c = [1, 2, 4];
+    let words = ["a", "b"];
+
+    @println(a == b);
+    @println(a == c);
+    @println(a != c);
+    @println(a < c);
+    @println(a.cmp(c));
+    @println(words == ["a", "b"]);
+    @println(a.contains(2));
+    @println(words.contains("z"));
+}

@@ -835,6 +835,236 @@ static void expectStdlibMessage(const char *source, const char *message) {
   end();
 }
 
+static const char *labeledString =
+    "impl Label for string { fun label(self): string = self; }";
+
+static void test_a_list_or_array_impl_can_have_bounds(void) {
+  begin();
+  expectOk(labelTrait, true);
+  expectOk(labeledString, true);
+  expectOk("impl[T: Label] [T] {\n"
+           "  pub fun first_label(self): string = self[0].label();\n"
+           "}",
+           true);
+  expectOk("impl[T: Label, const N] [T; N] {\n"
+           "  pub fun first_label(self): string = self[0].label();\n"
+           "}",
+           true);
+
+  expectOk("let names: [string] = [\"Ada\", \"Grace\"];\n"
+           "let pair: [string; 2] = [\"Edsger\", \"Alan\"];\n"
+           "@assert(names.first_label() == \"Ada\", \"a list\");\n"
+           "@assert(pair.first_label() == \"Edsger\", \"an array\");",
+           false);
+  end();
+}
+
+static void test_a_list_or_array_impl_bound_must_be_met(void) {
+  begin();
+  expectOk(labelTrait, true);
+  expectOk(labeledString, true);
+  expectOk("impl[T: Label] [T] {\n"
+           "  pub fun first_label(self): string = self[0].label();\n"
+           "}",
+           true);
+  expectOk("impl[T: Label, const N] [T; N] {\n"
+           "  pub fun first_label(self): string = self[0].label();\n"
+           "}",
+           true);
+
+  char *errors = errorsOf("let numbers: [i64] = [1];\n"
+                          "@println(numbers.first_label());",
+                          false);
+  assert(strstr(errors, "Can't call 'first_label' on [i64]: i64 doesn't "
+                        "implement Label, required by T.") != NULL);
+  free(errors);
+
+  errors = errorsOf("let numbers: [i64; 1] = [1];\n"
+                    "@println(numbers.first_label());",
+                    false);
+  assert(strstr(errors, "Can't call 'first_label' on [i64; 1]: i64 doesn't "
+                        "implement Label, required by T.") != NULL);
+  free(errors);
+
+  // A list of lists needs the item list to implement the trait
+  errors = errorsOf("let rows: [[string]] = [[\"a\"]];\n"
+                    "@println(rows.first_label());",
+                    false);
+  assert(strstr(errors, "Can't call 'first_label' on [[string]]: [string] "
+                        "doesn't implement Label, required by T.") != NULL);
+  free(errors);
+
+  end();
+}
+
+static void test_a_bound_belongs_to_its_impl_block(void) {
+  beginWithStdlib();
+  expectOk("struct Cell { pub var row: i64; }", false);
+
+  // `len` has no bound, so a list of cells still has it
+  expectOk("let cells: [Cell] = [Cell { row: 1 }];\n"
+           "@assert(cells.len() == 1, \"len\");",
+           false);
+
+  char *errors = errorsOf("let cells: [Cell] = [Cell { row: 1 }];\n"
+                          "@println(cells.join(\", \"));",
+                          false);
+  assert(strstr(errors, "Can't call 'join' on [Cell]: Cell doesn't implement "
+                        "Display, required by T.") != NULL);
+  free(errors);
+
+  end();
+}
+
+static void test_a_list_or_array_impl_can_have_two_bounds(void) {
+  begin();
+  expectOk(labelTrait, true);
+  expectOk("trait Size { fun size(self): string; }", true);
+  expectOk(labeledString, true);
+  expectOk("impl Size for string { fun size(self): string = \"3\"; }", true);
+  expectOk("impl Label for i64 { fun label(self): string = \"n\"; }", true);
+  expectOk("impl[T: Label + Size] [T] {\n"
+           "  pub fun both(self): string =\n"
+           "      self[0].label() + self[0].size();\n"
+           "}",
+           true);
+
+  expectOk("let names: [string] = [\"Ada\"];\n"
+           "@assert(names.both() == \"Ada3\", \"both\");",
+           false);
+
+  // i64 has Label but not Size
+  char *errors = errorsOf("let numbers: [i64] = [1];\n"
+                          "@println(numbers.both());",
+                          false);
+  assert(strstr(errors, "i64 doesn't implement Size, required by T.") != NULL);
+  free(errors);
+
+  end();
+}
+
+static void test_a_list_or_array_impl_bound_is_checked(void) {
+  expectStdlibMessage("impl[T: Nope] [T] { pub fun a(self): i64 = 1; }",
+                      "Unknown trait 'Nope'.");
+
+  // The body only has what the bound gives it
+  expectStdlibMessage("trait Label { fun label(self): string; }\n"
+                      "impl[T: Label] [T] {\n"
+                      "  pub fun bad(self): i64 = self[0].len();\n"
+                      "}",
+                      "has no method 'len'");
+  expectStdlibMessage("trait Label { fun label(self): string; }\n"
+                      "impl[T] [T] { pub fun bad(self): string = "
+                      "self[0].label(); }",
+                      "Can't access '.label' on a T.");
+
+  // A length is a number, not a type
+  expectStdlibMessage("trait Label { fun label(self): string; }\n"
+                      "impl[T, const N: Label] [T; N] {\n"
+                      "  pub fun a(self): i64 = 1;\n"
+                      "}",
+                      "A const parameter can't have bounds.");
+
+  // A name is declared once, whatever the bounds of its block
+  expectStdlibMessage(
+      "trait Label { fun label(self): string; }\n"
+      "impl[T] [T] { pub fun first(self): T = self[0]; }\n"
+      "impl[T: Label] [T] { pub fun first(self): T = self[0]; }",
+      "'first' is already declared on 'list'.");
+}
+
+static void test_a_trait_impl_for_a_list_or_array_can_have_bounds(void) {
+  begin();
+  expectOk(labelTrait, true);
+  expectOk(labeledString, true);
+  expectOk("impl[T: Label] Label for [T] {\n"
+           "  fun label(self): string = self[0].label();\n"
+           "}",
+           true);
+  expectOk("impl[T: Label, const N] Label for [T; N] {\n"
+           "  fun label(self): string = self[0].label();\n"
+           "}",
+           true);
+
+  expectOk("fun first_label[T: Label](value: T): string = value.label();\n"
+           "let names: [string] = [\"Ada\", \"Grace\"];\n"
+           "let pair: [string; 2] = [\"Edsger\", \"Alan\"];\n"
+           "let grid: [[string]] = [[\"Barbara\"]];\n"
+           "@assert(names.label() == \"Ada\", \"a list\");\n"
+           "@assert(first_label(pair) == \"Edsger\", \"an array\");\n"
+           "@assert(first_label(grid) == \"Barbara\", \"a list of lists\");",
+           false);
+  end();
+}
+
+static void test_a_list_fills_a_bound_only_when_its_items_do(void) {
+  begin();
+  expectOk(labelTrait, true);
+  expectOk(labeledString, true);
+  expectOk("impl[T: Label] Label for [T] {\n"
+           "  fun label(self): string = self[0].label();\n"
+           "}",
+           true);
+
+  char *errors = errorsOf("struct Cell { pub var n: i64; }\n"
+                          "fun need[T: Label](value: T): unit {}\n"
+                          "let cells: [Cell] = [];\n"
+                          "let grid: [[Cell]] = [];\n"
+                          "need(cells);\n"
+                          "need(grid);",
+                          false);
+  assert(strstr(errors, "[Cell] doesn't implement Label, required by T.") !=
+         NULL);
+  assert(strstr(errors, "[[Cell]] doesn't implement Label, required by T.") !=
+         NULL);
+  free(errors);
+  end();
+}
+
+static void test_a_list_impl_needs_its_supertrait_for_the_same_items(void) {
+  const char *traits = "trait Base { fun base(self): string; }\n"
+                       "trait Derived: Base { fun derived(self): string; }\n";
+
+  begin();
+  expectOk(traits, true);
+  expectOk("impl[T: Base] Base for [T] {\n"
+           "  fun base(self): string = self[0].base();\n"
+           "}\n"
+           "impl[T: Derived] Derived for [T] {\n"
+           "  fun derived(self): string = self[0].derived();\n"
+           "}",
+           true);
+  end();
+
+  // Derived needs Base for every list whose items are Derived, and this Base
+  // impl covers only lists whose items are themselves Derived
+  expectStdlibMessage("trait Base { fun base(self): string; }\n"
+                      "trait Derived: Base { fun derived(self): string; }\n"
+                      "impl[T: Derived] Base for [T] {\n"
+                      "  fun base(self): string = self[0].derived();\n"
+                      "}\n"
+                      "impl[T: Base] Derived for [T] {\n"
+                      "  fun derived(self): string = self[0].base();\n"
+                      "}",
+                      "also needs 'impl Base for [T]'");
+}
+
+static void test_a_program_cannot_write_a_bounded_list_impl(void) {
+  begin();
+  expectOk(labelTrait, true);
+
+  char *errors = errorsOf("impl[T: Label] [T] {\n"
+                          "  pub fun first_label(self): string = "
+                          "self[0].label();\n"
+                          "}",
+                          false);
+  assert(strstr(errors, "You can't write an impl for a list or array in user "
+                        "code.") != NULL);
+  free(errors);
+
+  end();
+}
+
 static void test_an_impl_parameter_hides_a_type_name(void) {
   begin();
   expectOk("impl[string] [string] { pub fun first(self): string = self[0]; }",
@@ -1101,6 +1331,15 @@ int main(void) {
   test_a_list_and_an_array_reach_their_own_impl();
   test_a_list_or_array_method_gets_its_receiver_and_arguments();
   test_an_array_impl_needs_its_trait();
+  test_a_list_or_array_impl_can_have_bounds();
+  test_a_list_or_array_impl_bound_must_be_met();
+  test_a_bound_belongs_to_its_impl_block();
+  test_a_list_or_array_impl_can_have_two_bounds();
+  test_a_list_or_array_impl_bound_is_checked();
+  test_a_trait_impl_for_a_list_or_array_can_have_bounds();
+  test_a_list_fills_a_bound_only_when_its_items_do();
+  test_a_list_impl_needs_its_supertrait_for_the_same_items();
+  test_a_program_cannot_write_a_bounded_list_impl();
   test_an_impl_parameter_hides_a_type_name();
   test_an_impl_declares_what_its_target_names();
   test_a_length_has_to_be_declared();

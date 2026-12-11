@@ -1,8 +1,0 @@
-// An array is refused where Display is needed, because the standard library has no Display impl for arrays
-fun announce[T: Display](value: T): string = "Podium: " + value.to_string();
-
-fun main(): unit {
-    let podium: [string; 3] = ["Ada", "Grace", "Edsger"];
-
-    @println(announce(podium));
-}

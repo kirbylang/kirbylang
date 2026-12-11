@@ -512,6 +512,9 @@ typedef struct {
 typedef struct {
   const char *owner;
   InternedName trait;
+  // The list or array type the impl is written for, with its bounded
+  // parameters. NULL for the other primitives.
+  Type *receiver;
 } PrimitiveTraitImpl;
 
 struct TypeEnv {
@@ -1066,8 +1069,13 @@ static bool typchkEnumComparesByIdentity(Type *type) {
 // Whether values of `type` have the methods of a trait. A struct needs an
 // impl. A generic parameter has them through a bound, or through a supertrait
 // of a bound, so `T: Ord` also gives `Eq`.
+static bool typchkListFillsTrait(TypeEnv *env, Type *type, InternedName trait);
+
 static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
                                       InternedName traitName) {
+  if (type != NULL && (type->kind == TYPE_LIST || type->kind == TYPE_ARRAY))
+    return typchkListFillsTrait(env, type, traitName);
+
   if (type != NULL && typeIsNumber(type))
     return typchkNumberImplementsTrait(type, traitName);
 
@@ -1498,6 +1506,8 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
                                                 AstNode **args, int argCount);
 static Type *typchkInferGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariant(TypeEnv *env, AstNode *node);
+static bool typchkTypeMeetsBound(TypeEnv *env, Type *arg, InternedName bound);
+static bool typchkIsListOrArray(const Type *type);
 static Type *typchkInferBareVariant(TypeEnv *env, AstNode *node);
 static bool typchkIsTypeParameter(TypeEnv *env, Token name);
 static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
@@ -2539,6 +2549,42 @@ static bool typchkComparesByValue(const Type *type) {
          type->kind == TYPE_STRING || type->kind == TYPE_UNIT;
 }
 
+static bool typchkIsListOrArray(const Type *type) {
+  return type->kind == TYPE_LIST || type->kind == TYPE_ARRAY;
+}
+
+// The innermost item type of a list or array that doesn't implement `trait`,
+// or NULL when every item does
+static Type *typchkListUnmetItem(TypeEnv *env, Type *list, InternedName trait) {
+  Type *item = list->kind == TYPE_LIST ? list->as.list.elementType
+                                       : list->as.array.elementType;
+
+  if (item == NULL || !typeIsFullyKnown(item))
+    return NULL;
+
+  if (typchkIsListOrArray(item))
+    return typchkListUnmetItem(env, item, trait);
+
+  return typchkTypeMeetsBound(env, item, trait) ? NULL : item;
+}
+
+// Checks that a list or array can be used with the operator `op`, which calls
+// a method of the trait. Reports the item that doesn't implement it, naming
+// `compared`, which is `list` or a tuple that holds it.
+static bool typchkRequireListTrait(TypeEnv *env, Token *op, Type *compared,
+                                   Type *list, const char *traitName) {
+  InternedName trait = internTokenName(tokenFromCString(traitName));
+  Type *unmet = typchkListUnmetItem(env, list, trait);
+
+  if (unmet == NULL)
+    return true;
+
+  typchkErrorAtTokenFmt(op, "Can't use '%.*s' on %s: %s doesn't implement %s.",
+                        op->length, op->start, typeToStringUnbound(compared),
+                        typeToStringUnbound(unmet), traitName);
+  return false;
+}
+
 // How to compare two values of the tuple type `tuple`, an item of `compared`
 // or `compared` itself. Every item has to implement Eq. Returns NULL after
 // reporting one that doesn't.
@@ -2570,6 +2616,11 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple) {
 
       if (item->tuple == NULL)
         return NULL;
+    } else if (typchkIsListOrArray(type)) {
+      if (!typchkRequireListTrait(env, op, compared, type, "Eq"))
+        return NULL;
+
+      item->traitDispatch = operatorTraitFor(op->type, /*isUnary=*/false);
     } else if (typchkIsTraitOperand(type) &&
                typchkTypeImplementsTrait(env, type, eq)) {
       // An enum with no values and no `impl Eq` is equal only to the same
@@ -2660,6 +2711,14 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
       return b->tupleComparison == NULL ? NULL : typeBool();
     }
 
+    if (typchkIsListOrArray(leftType)) {
+      if (!typchkRequireListTrait(env, &b->op, leftType, leftType, "Eq"))
+        return NULL;
+
+      b->traitDispatch = operatorTraitFor(b->op.type, /*isUnary=*/false);
+      return typeBool();
+    }
+
     // An enum with no values and no `impl Eq` is equal only to the same
     // variant
     if (typchkEnumComparesByIdentity(leftType))
@@ -2694,6 +2753,14 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
       return typchkRequireOperatorTrait(env, leftType, b->traitDispatch, &b->op)
                  ? typeBool()
                  : NULL;
+    }
+
+    if (typchkIsListOrArray(leftType) && typesEqual(leftType, rightType)) {
+      if (!typchkRequireListTrait(env, &b->op, leftType, leftType, "Ord"))
+        return NULL;
+
+      b->traitDispatch = operatorTraitFor(b->op.type, /*isUnary=*/false);
+      return typeBool();
     }
 
     typchkErrorAtTokenFmt(
@@ -2921,6 +2988,8 @@ static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
 // Whether `arg` fails to implement one of the bounds of `param`. The first
 // bound it fails is written to `unmetTrait`. A type that isn't fully known yet
 // can't be judged.
+static bool typchkTypeMeetsBound(TypeEnv *env, Type *arg, InternedName bound);
+
 static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
                                   InternedName *unmetTrait) {
   // A never argument meets every bound, because the call stops before the
@@ -2932,20 +3001,26 @@ static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
   for (int i = 0; i < param->as.genericParam.boundCount; i++) {
     InternedName bound = param->as.genericParam.boundTraits[i];
 
-    // A primitive has the methods of the traits the standard library or the
-    // program implemented for it
-    const char *owner = typchkPrimitiveOwner(arg);
-    bool meetsBound =
-        typchkTypeImplementsTrait(env, arg, bound) ||
-        (owner != NULL && typchkPrimitiveImplements(env, owner, bound));
-
-    if (!meetsBound) {
+    if (!typchkTypeMeetsBound(env, arg, bound)) {
       *unmetTrait = bound;
       return true;
     }
   }
 
   return false;
+}
+
+// Whether `arg` has the methods of the trait `bound`. A primitive has the ones
+// the standard library or the program implemented for it. A list or array has
+// them when an impl exists and its item type meets that impl's bounds.
+static bool typchkTypeMeetsBound(TypeEnv *env, Type *arg, InternedName bound) {
+  if (typchkTypeImplementsTrait(env, arg, bound))
+    return true;
+
+  const char *owner = typchkPrimitiveOwner(arg);
+
+  return owner != NULL && arg->kind != TYPE_LIST && arg->kind != TYPE_ARRAY &&
+         typchkPrimitiveImplements(env, owner, bound);
 }
 
 // Writes the start of an unmet-bound message into `out`
@@ -3004,6 +3079,45 @@ static int typchkUnmetBoundIndex(TypeEnv *env, Type *genericType,
   }
 
   return -1;
+}
+
+static PrimitiveTraitImpl *typchkFindPrimitiveTraitImpl(TypeEnv *env,
+                                                        const char *owner,
+                                                        InternedName trait) {
+  for (int i = 0; i < env->primitiveTraitImplCount; i++) {
+    PrimitiveTraitImpl *impl = &env->primitiveTraitImpls[i];
+
+    if (strcmp(impl->owner, owner) == 0 &&
+        internedNamesEqual(impl->trait, trait))
+      return impl;
+  }
+
+  return NULL;
+}
+
+// Whether a list or array has the methods of a trait. Its impl has to exist,
+// and the item type has to meet the impl's bounds, as `[Cell]` doesn't for
+// `impl[T: Display] Display for [T]` when Cell has no Display.
+static bool typchkListFillsTrait(TypeEnv *env, Type *type, InternedName trait) {
+  PrimitiveTraitImpl *impl =
+      typchkFindPrimitiveTraitImpl(env, typchkPrimitiveOwner(type), trait);
+
+  if (impl == NULL)
+    return false;
+
+  int count =
+      impl->receiver == NULL ? 0 : typeGenericParamCount(impl->receiver);
+
+  if (count == 0)
+    return true;
+
+  Type **bindings = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
+  memset(bindings, 0, (size_t)count * sizeof(Type *));
+  typeBindGenericParams(impl->receiver, type, bindings, count);
+
+  InternedName unmetTrait;
+  return typchkUnmetBoundIndex(env, impl->receiver, bindings, count,
+                               &unmetTrait) < 0;
 }
 
 static void typchkErrorUnmetBound(AstNode *node, Type *genericType,
@@ -3364,7 +3478,10 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
         if (i != 0 || !isPrintNative(name))
           continue;
 
-        if (typeImplementsDisplay(env, argType)) {
+        // A list or array is written by the print function itself, with its
+        // items' Display text where they have one
+        if (argType != NULL && !typchkIsListOrArray(argType) &&
+            typeImplementsDisplay(env, argType)) {
           c->argUsesDisplay = true;
         } else if (argType != NULL && (c->argDisplayPlan = typchkDisplayPlan(
                                            env, argType)) != NULL) {
@@ -3915,15 +4032,7 @@ static void typchkPrimitiveTraitMethodAdd(TypeEnv *env, const char *owner,
 
 static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
                                       InternedName trait) {
-  for (int i = 0; i < env->primitiveTraitImplCount; i++) {
-    PrimitiveTraitImpl *impl = &env->primitiveTraitImpls[i];
-
-    if (strcmp(impl->owner, owner) == 0 &&
-        internedNamesEqual(impl->trait, trait))
-      return true;
-  }
-
-  return false;
+  return typchkFindPrimitiveTraitImpl(env, owner, trait) != NULL;
 }
 
 static void typchkPrimitiveImplementsAdd(TypeEnv *env, const char *owner,
@@ -3942,7 +4051,7 @@ static void typchkPrimitiveImplementsAdd(TypeEnv *env, const char *owner,
   }
 
   env->primitiveTraitImpls[env->primitiveTraitImplCount++] =
-      (PrimitiveTraitImpl){owner, trait};
+      (PrimitiveTraitImpl){owner, trait, env->_currentImplReceiver};
 }
 
 // The type of `method` called on a value of type `receiver`. For a list or
@@ -4041,11 +4150,50 @@ static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                  .ownerParamCount = objectType->as.struct_.typeArgCount};
 }
 
+// Whether `receiver` meets the bounds of the list or array impl that `method`
+// is from, as `[Cell]` does not for `impl[T: Display] [T]`. A receiver that
+// doesn't is reported at `name`.
+static bool typchkReceiverMeetsBounds(TypeEnv *env,
+                                      const PrimitiveMethod *method,
+                                      Type *receiver, Token *name) {
+  int count =
+      method->receiver == NULL ? 0 : typeGenericParamCount(method->receiver);
+
+  if (count == 0)
+    return true;
+
+  Type **bindings = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
+  memset(bindings, 0, (size_t)count * sizeof(Type *));
+  typeBindGenericParams(method->receiver, receiver, bindings, count);
+
+  InternedName unmetTrait;
+  int unmet = typchkUnmetBoundIndex(env, method->receiver, bindings, count,
+                                    &unmetTrait);
+
+  if (unmet < 0)
+    return true;
+
+  InternedName param =
+      typeFindGenericParam(method->receiver, unmet)->as.genericParam.name;
+  char text[256];
+  typchkUnmetBoundText(bindings[unmet], unmetTrait, text, sizeof(text));
+
+  typchkErrorAtTokenFmt(name, "Can't call '%.*s' on %s: %s, required by %.*s.",
+                        name->length, name->start,
+                        typeToStringUnboundLengths(receiver), text,
+                        param.length, internedNameChars(param));
+  return false;
+}
+
 // The type of `method` called on `receiver`, recording what a list or array
-// filled in
+// filled in. Returns NULL after reporting a receiver that doesn't meet the
+// impl's bounds.
 static Type *typchkUsePrimitiveMethod(TypeEnv *env,
                                       const PrimitiveMethod *method,
-                                      Type *receiver) {
+                                      Type *receiver, Token *name) {
+  if (!typchkReceiverMeetsBounds(env, method, receiver, name))
+    return NULL;
+
   Type *type = typchkPrimitiveMethodType(method, receiver);
 
   if (method->receiver != NULL)
@@ -4100,7 +4248,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
     }
 
     typchkMarkPrimitiveTraitCall(get, owner, method);
-    return typchkUsePrimitiveMethod(env, method, objectType);
+    return typchkUsePrimitiveMethod(env, method, objectType, &get->name);
   }
 
   if (objectType->kind == TYPE_STRUCT &&
@@ -4630,7 +4778,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       get->primitiveOwner = primitiveOwner;
-      return typchkUsePrimitiveMethod(env, method, objectType);
+      return typchkUsePrimitiveMethod(env, method, objectType, &get->name);
     }
 
     PrimitiveMethod *traitMethod =
@@ -4655,7 +4803,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       typchkMarkPrimitiveTraitCall(get, primitiveOwner, traitMethod);
-      return typchkUsePrimitiveMethod(env, traitMethod, objectType);
+      return typchkUsePrimitiveMethod(env, traitMethod, objectType, &get->name);
     }
   }
 
@@ -8162,8 +8310,15 @@ static void typchkCheckTraitSupertraitSatisfied(TypeEnv *env, AstNode *node) {
     if (owner == NULL || !typchkPrimitiveImplements(env, owner, traitName))
       return;
 
+    PrimitiveTraitImpl *registered =
+        typchkFindPrimitiveTraitImpl(env, owner, traitName);
+
+    // A list or array impl is judged with its own parameters, so
+    // `impl[T: Ord] Ord for [T]` is met by `impl[T: Eq] Eq for [T]`
     implementsSupertrait =
-        typchkPrimitiveImplements(env, owner, supertraitName);
+        registered->receiver != NULL
+            ? typchkListFillsTrait(env, registered->receiver, supertraitName)
+            : typchkPrimitiveImplements(env, owner, supertraitName);
   } else {
     if (!typeStructImplementsTrait(targetType, traitName))
       return;
@@ -8357,7 +8512,7 @@ static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
   int count = declared + (unnamedLength ? 1 : 0);
 
   Type **params = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
-  typchkEnterGenericParams(env, impl->genericParams, /*bounds=*/NULL,
+  typchkEnterGenericParams(env, impl->genericParams, impl->genericBounds,
                            impl->genericIsConst, declared, 0, isOpaque, params);
 
   if (unnamedLength) {
@@ -8393,6 +8548,7 @@ static void typchkLeaveListOrArrayImpl(TypeEnv *env, int previousCount) {
 static void typchkRegisterListOrArrayImpl(TypeEnv *env, AstNode *node,
                                           Type *traitType) {
   ImplNode *impl = &node->as.impl;
+
   int previousCount;
   Type *receiver = typchkEnterListOrArrayImpl(env, impl, false, &previousCount);
 

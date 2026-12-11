@@ -1,0 +1,30 @@
+// The Display text of a list is what the print functions write
+struct Player {
+    pub var name: string;
+}
+
+impl Display for Player {
+    fun to_string(self): string = "<" + self.name + ">";
+}
+
+fun main(): unit {
+    let ints: [i64] = [1, 2, 3];
+    let floats: [f64] = [1.5, 2.0];
+    let bools: [bool] = [true, false];
+    let words: [string] = ["a", "b"];
+    let players: [Player] = [Player { name: "Ada" }];
+    let nested: [[string]] = [["a"], ["b", "c"]];
+
+    @println(ints);
+    @println(ints.to_string());
+    @println(floats);
+    @println(floats.to_string());
+    @println(bools);
+    @println(bools.to_string());
+    @println(words);
+    @println(words.to_string());
+    @println(players);
+    @println(players.to_string());
+    @println(nested);
+    @println(nested.to_string());
+}

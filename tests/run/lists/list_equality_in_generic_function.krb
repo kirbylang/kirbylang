@@ -1,0 +1,12 @@
+// A list fills an Eq bound when its items implement Eq
+fun same[T: Eq](a: T, b: T): bool = a == b;
+
+fun main(): unit {
+    let a: [i64] = [1, 2];
+    let b: [i64] = [1, 2];
+    let c: [string] = ["x"];
+    let d: [string] = ["y"];
+
+    @println(same(a, b));
+    @println(same(c, d));
+}

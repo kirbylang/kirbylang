@@ -1,0 +1,69 @@
+== <script> ==
+0000   17 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   18 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_LIST             3
+0008    4 OP_CONSTANT         0 '1'
+0010    | OP_CONSTANT         1 '2'
+0012    | OP_CONSTANT         2 '3'
+0014    | OP_LIST             3
+0016    5 OP_CONSTANT         0 '1'
+0018    | OP_CONSTANT         1 '2'
+0020    | OP_CONSTANT         3 '4'
+0022    | OP_LIST             3
+0024    6 OP_CONSTANT         0 '1'
+0026    | OP_CONSTANT         1 '2'
+0028    | OP_LIST             2
+0030    7 OP_LIST             0
+0032    8 OP_LIST             0
+0034   10 OP_GET_GLOBAL       4 '@println'
+0036    | OP_GET_LOCAL        1
+0038    | OP_GET_LOCAL        2
+0040    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0043    | OP_CALL             1
+0045    | OP_POP
+0046   11 OP_GET_GLOBAL       4 '@println'
+0048    | OP_GET_LOCAL        1
+0050    | OP_GET_LOCAL        3
+0052    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0055    | OP_CALL             1
+0057    | OP_POP
+0058   12 OP_GET_GLOBAL       4 '@println'
+0060    | OP_GET_LOCAL        1
+0062    | OP_GET_LOCAL        4
+0064    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0067    | OP_CALL             1
+0069    | OP_POP
+0070   13 OP_GET_GLOBAL       4 '@println'
+0072    | OP_GET_LOCAL        1
+0074    | OP_GET_LOCAL        2
+0076    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0079    | OP_NOT
+0080    | OP_CALL             1
+0082    | OP_POP
+0083   14 OP_GET_GLOBAL       4 '@println'
+0085    | OP_GET_LOCAL        1
+0087    | OP_GET_LOCAL        3
+0089    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0092    | OP_NOT
+0093    | OP_CALL             1
+0095    | OP_POP
+0096   15 OP_GET_GLOBAL       4 '@println'
+0098    | OP_GET_LOCAL        5
+0100    | OP_GET_LOCAL        6
+0102    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0105    | OP_CALL             1
+0107    | OP_POP
+0108   16 OP_GET_GLOBAL       4 '@println'
+0110    | OP_GET_LOCAL        1
+0112    | OP_GET_LOCAL        1
+0114    | OP_INVOKE        (1 args)    5 'Eq.equals'
+0117    | OP_CALL             1
+0119    | OP_POP
+0120   17 OP_NIL
+0121    | OP_RETURN

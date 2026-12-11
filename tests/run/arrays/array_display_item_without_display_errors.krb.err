@@ -1,0 +1,1 @@
+[line 9] Error at 'to_string': Can't call 'to_string' on [Cell; 1]: Cell doesn't implement Display, required by T.

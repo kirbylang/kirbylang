@@ -1,0 +1,8 @@
+// A list of bools and a list of units join with their Display text
+fun main(): unit {
+    let flags: [bool] = [true, false, true];
+    let nothing: [unit] = [(), ()];
+
+    @println(flags.join(", "));
+    @println(nothing.join(", "));
+}
