@@ -31,7 +31,8 @@ examples = "examples"
 libs = ["src/lib.krb"]
 ```
 
-`krb config` prints the file, and `krb config <key>` prints one setting.
+`krb config` prints the file, and `krb config <key>` prints one setting. A file
+that isn't valid TOML is an error for every other command that reads it.
 
 ```shell
 krb config bin

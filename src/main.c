@@ -200,8 +200,8 @@ static bool checkLibs(const KirbyProject *project) {
   return true;
 }
 
-/* Reads kirby.project.toml from the current directory, if present. The caller
- * frees the result with freeProject(). */
+/* Reads kirby.project.toml from the current directory, if present, and exits if
+ * it isn't valid TOML. The caller frees the result with freeProject(). */
 static KirbyProject loadProject(void) {
   KirbyProject krb_project = {0};
 
@@ -212,25 +212,34 @@ static KirbyProject loadProject(void) {
   if (tomlsource != NULL) {
     toml_table_t *project = toml_parse(tomlsource, errbuf, sizeof(errbuf));
 
-    if (project) {
-      toml_value_t bin_value = toml_table_string(project, "bin");
+    free(tomlsource);
 
-      if (bin_value.ok) {
-        krb_project.bin = bin_value.u.s;
-      }
+    if (project == NULL) {
+      // The parser says "internal error" for a missing ',' or ']', and adds the
+      // path of its own source
+      const char *reason = strncmp(errbuf, "internal error", 14) == 0
+                               ? "syntax error, such as a missing ',' or ']'"
+                               : errbuf;
 
-      toml_value_t examples_value = toml_table_string(project, "examples");
-
-      if (examples_value.ok) {
-        krb_project.examples = examples_value.u.s;
-      }
-
-      readLibs(project, &krb_project);
-
-      toml_free(project);
+      fprintf(stderr, "Could not read kirby.project.toml: %s\n", reason);
+      exit(EXIT_CODE_COMPILER_ERR);
     }
 
-    free(tomlsource);
+    toml_value_t bin_value = toml_table_string(project, "bin");
+
+    if (bin_value.ok) {
+      krb_project.bin = bin_value.u.s;
+    }
+
+    toml_value_t examples_value = toml_table_string(project, "examples");
+
+    if (examples_value.ok) {
+      krb_project.examples = examples_value.u.s;
+    }
+
+    readLibs(project, &krb_project);
+
+    toml_free(project);
   }
 
   return krb_project;
@@ -775,11 +784,10 @@ static int cmdConfig(int argc, char *argv[]) {
     fprintf(stderr,
             "Error: kirby.project.toml not found. Try running `krb init`.\n");
   } else {
-    KirbyProject krb_project = loadProject();
-
     switch (argc) {
     case 3: {
       char *arg = argv[2];
+      KirbyProject krb_project = loadProject();
 
       if (strcmp(arg, "bin") == 0) {
         if (krb_project.bin == NULL) {
@@ -821,6 +829,7 @@ static int cmdConfig(int argc, char *argv[]) {
         }
       }
 
+      freeProject(&krb_project);
       break;
     }
 
@@ -837,7 +846,6 @@ static int cmdConfig(int argc, char *argv[]) {
     }
     }
 
-    freeProject(&krb_project);
     fclose(fp);
   }
 
