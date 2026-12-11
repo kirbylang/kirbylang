@@ -33,6 +33,7 @@ This is an interpreted language (bytecode VM) heavily inspired by my favorite pa
 
 - [Examples](./examples/README.md)
 - [kirby-json](https://github.com/kirbylang/json) An example JSON parser written in Kirby
+- [kirby-toml](https://github.com/kirbylang/json) An WIP TOML parser written in Kirby
 
 ## Learning Project
 
