@@ -7,7 +7,7 @@ written in C are listed under [builtin functions](./builtin-functions.md).
 ## Traits
 
 `Display`, `Eq`, `Ord`, `Default`, `Add`, `Sub`, `Mul`, `Div`, `Mod` and `Neg`.
-See [builtin traits](../basics.md#builtin-traits).
+See [builtin traits](../traits.md#builtin-traits).
 
 ## Methods On Primitive Types
 
@@ -37,7 +37,7 @@ bounded by `Ord`, `a < b` uses `cmp`.
 Lists and arrays implement no traits.
 
 You can implement
-[traits you declare](../basics.md#traits-on-primitive-types) for every type in
+[traits you declare](../traits.md#traits-on-primitive-types) for every type in
 this table, but not these builtin ones.
 
 ## Date

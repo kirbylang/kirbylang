@@ -1,0 +1,5 @@
+fun main(): unit {
+    @println(shop::after_block());
+    @println(shop::after_loop());
+    @println(shop::after_match_arm(2));
+}

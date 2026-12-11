@@ -42,4 +42,4 @@ A variant can hold values, by position or by name. A `match` reads them. An enum
 
 ## Reference
 
-https://kirbylang.github.io/kirbylang/basics.html#enums
+https://kirbylang.github.io/kirbylang/enums.html

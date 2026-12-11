@@ -1,0 +1,8 @@
+struct Book {}
+
+enum Level {
+    Low,
+}
+
+let PRICE = 40;
+let (OPEN, CLOSE) = (9, 17);

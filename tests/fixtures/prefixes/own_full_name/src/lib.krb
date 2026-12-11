@@ -1,0 +1,6 @@
+// A prefixed file can also write its own names in full
+struct Book {}
+
+fun first(): shop::Book {
+    return shop::Book {};
+}

@@ -1,0 +1,9 @@
+enum logger {
+    Quiet,
+}
+
+fun main(): unit {
+    @println(match (logger::Quiet) {
+        logger::Quiet => "quiet",
+    });
+}

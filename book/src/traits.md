@@ -1,0 +1,303 @@
+# Traits
+
+Traits are a way to define an interface for shared behavior.
+
+```krb
+trait Area {
+    fun get_area(self): f64;
+}
+
+struct Square {
+    pub let size: f64;
+}
+
+struct Rect {
+    pub let width: f64;
+    pub let height: f64;
+}
+
+impl Area for Rect {
+    fun get_area(self): f64 =
+        self.width * self.height;
+}
+
+impl Area for Square {
+    fun get_area(self): f64 =
+        self.size * self.size;
+}
+
+fun main(): unit {
+    let square = Square { size: 10 };
+    let rect = Rect { width: 5, height: 10 };
+
+    @println($"Square: {square.get_area()}");  // Square: 100
+    @println($"Rect: {rect.get_area()}");  // Rect: 50
+}
+```
+
+### Calling A Trait's Method By Name
+
+A type's own method wins over a trait's method with the same name.
+`Trait.method(value)` calls the trait's version.
+
+Two traits can have a method with the same name. When a type implements both and
+has no method of its own by that name, `value.label()` is an error that asks for
+`Named.label(value)`. Static methods can't share a name this way.
+
+```kirby
+struct Point {
+    pub var x: f64;
+    pub var y: f64;
+}
+
+impl Point {
+    pub fun to_string(self): string = "own";
+}
+
+impl Display for Point {
+    fun to_string(self): string = "trait";
+}
+
+fun main(): unit {
+    let p = Point { x: 1, y: 2 };
+
+    @println(p.to_string()); // own
+    @println(Display.to_string(p)); // trait
+}
+```
+
+### Traits On Primitive Types
+
+A trait you declare can be implemented for `string`, `bool`, `unit` and every
+number type.
+
+```kirby
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for i64 {
+    fun describe(self): string = $"number {self}";
+}
+
+impl Describe for string {
+    fun describe(self): string = "text " + self;
+}
+
+fun main(): unit {
+    @println(7.describe()); // number 7
+    @println("hi".describe()); // text hi
+}
+```
+
+The builtin traits below are already implemented for these types by the standard
+library, and you can't implement them yourself. Lists and arrays can't implement
+traits.
+
+## Builtin Traits
+
+These traits are always in scope:
+
+| Trait     | Method                                | Used by               |
+| --------- | ------------------------------------- | --------------------- |
+| `Display` | `fun to_string(self): string`         | printing and `$"{x}"` |
+| `Eq`      | `fun equals(self, other: Self): bool` | `==` `!=`             |
+| `Ord`     | `fun cmp(self, other: Self): i64`     | `<` `>` `<=` `>=`     |
+| `Default` | `fun default(): Self`                 | `Type.default()`      |
+| `Add`     | `fun add(self, other: Self): Self`    | `+`                   |
+| `Sub`     | `fun sub(self, other: Self): Self`    | `-`                   |
+| `Mul`     | `fun mul(self, other: Self): Self`    | `*`                   |
+| `Div`     | `fun div(self, other: Self): Self`    | `/`                   |
+| `Mod`     | `fun mod(self, other: Self): Self`    | `%`                   |
+| `Neg`     | `fun neg(self): Self`                 | `-` (negate)          |
+
+```krb
+struct Point {
+    pub x: i64;
+}
+
+impl Display for Point {
+    fun to_string(self): string = $"Point({self.x})";
+}
+
+fun main(): unit {
+    @println(Point { x: 1 }); // Point(1)
+}
+```
+
+Printing a list, an array or a tuple writes each item with its own `Display`,
+however deeply they are nested. An item without a `Display` impl is printed as
+it always was. Interpolation (`$"{x}"`) still doesn't accept a list, an array
+or a tuple.
+
+```krb
+fun main(): unit {
+    let points: [Point] = [Point { x: 1 }, Point { x: 2 }];
+
+    @println(points); // [Point(1), Point(2)]
+    @println((1, Point { x: 3 })); // (1, Point(3))
+}
+```
+
+A generic struct can't implement a trait yet.
+
+## Super Traits
+
+Super traits are a way to declare that if you implement one trait, you must implement another.
+
+```krb
+trait Super {
+    fun super(self): string;
+}
+
+trait Regular: Super {
+    fun regular(self): string;
+}
+
+struct Value {}
+
+impl Super for Value {
+    fun super(self): string = "Super!";
+}
+
+impl Regular for Value {
+    fun regular(self): string = "Regular!";
+}
+
+fun test[T: Regular](value: T): unit {
+    @eprintln(value.super());
+    @eprintln(value.regular());
+}
+
+fun main(): unit {
+    let value = Value {};
+
+    test(value);
+}
+```
+
+`Ord` has a super trait of `Eq`.
+
+```krb
+struct Money {
+  pub var cents: i64;
+}
+
+impl Eq for Money {
+  fun equals(self, other: Self): bool = self.cents == other.cents;
+}
+
+impl Ord for Money {
+  fun cmp(self, other: Self): i64 = self.cents - other.cents;
+}
+
+fun largest[T: Ord](a: T, b: T): T {
+  if (a.cmp(b) >= 0) {
+    return a;
+  }
+
+  return b;
+}
+
+fun same[T: Ord](a: T, b: T): bool = a.equals(b);
+
+fun main(): unit {
+  let m = largest(Money { cents: 5 }, Money { cents: 9 });
+  @println(m.cents);
+  @println(same(Money { cents: 1 }, Money { cents: 1 }));
+  @println(same(Money { cents: 1 }, Money { cents: 2 }));
+}
+```
+
+## Trait Bounds
+
+A [generic function](#generic-functions) can say that its type has to implement a trait. Write the trait after a colon. The function can then call the trait's methods on that type.
+
+```
+// `Area` and `Rect` are declared above, under Traits
+fun double_area[T: Area](shape: T): f64 = shape.get_area() * 2;
+
+fun main(): unit {
+    @println(double_area(Rect { width: 5, height: 10 }));  // 100
+}
+```
+
+A call with a type that doesn't implement the trait is an error: `Rock doesn't implement Area, required by T.`
+
+Use `+` to ask for more than one trait.
+
+```
+fun describe[T: Display + Eq](a: T, b: T): string {
+    if (a.equals(b)) {
+        return $"{a} is the same as {b}";
+    }
+
+    return $"{a} differs from {b}";
+}
+```
+
+Structs and type aliases can have bounds too. An `impl` takes the bounds of its struct, so you don't write them again.
+
+```
+struct Labeled[T: Display] {
+    pub var value: T;
+}
+
+impl Labeled[T] {
+    pub fun label(self): string = $"<{self.value}>";
+}
+```
+
+### Operators
+
+An operator on a struct calls a method of a trait: `a + b` calls `a.add(b)` from the `Add` trait. The traits are `Add`, `Sub`, `Mul`, `Div`, `Mod` (`+ - * / %`), `Neg` (unary `-`), `Eq` (`==` and `!=`) and `Ord` (`<`, `>`, `<=` and `>=`). A bound lets generic code use them, and numbers can be used with any of these bounds.
+
+```
+struct Vec2 {
+    pub var x: f64;
+    pub var y: f64;
+}
+
+impl Add for Vec2 {
+    fun add(self, other: Self): Self =
+        Vec2 { x: self.x + other.x, y: self.y + other.y };
+}
+
+fun sum[T: Add](a: T, b: T): T = a + b;
+
+fun main(): unit {
+    @println(sum(1, 2));                                   // 3
+    let v = sum(Vec2 { x: 1, y: 2 }, Vec2 { x: 3, y: 4 }); // Vec2 { x: 4, y: 6 }
+}
+```
+
+`==` on two structs calls their `equals`, so it follows the struct's `Eq` impl.
+
+Calling a static trait method through a bound, like `T.default()`, isn't supported yet.
+
+A primitive type can fill a bounded parameter when it implements the trait:
+`"hi"` can be passed where `T: Display` is expected, and a number where
+`T: Add` is. A primitive without the impl is an error, such as a string where
+`T: Ord` is expected.
+
+A list, array or tuple can't fill a bounded parameter yet, because none of them
+has trait impls. `announce([90, 85, 70])` is the error `[i64; 3] doesn't
+implement Display, required by T.`, even though `@println` can print it. Put the
+bound on the items instead:
+
+```
+fun show_all[T: Display](items: [T]): string {
+    var text = "";
+
+    for (var i = 0; i < items.len(); i = i + 1) {
+        text = text + items[i].to_string() + " ";
+    }
+
+    return text;
+}
+
+fun main(): unit {
+    @println(show_all([90, 85, 70]));     // 90 85 70
+    @println(show_all(["Ada", "Grace"])); // Ada Grace
+}
+```

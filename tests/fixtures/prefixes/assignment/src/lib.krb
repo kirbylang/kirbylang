@@ -1,0 +1,15 @@
+// Writing to a prefixed file's own top-level variables
+struct Till {
+    pub var cash: i64;
+}
+
+var sales = 0;
+var till = Till { cash: 0 };
+var shelf = ["Dune", "Emma"];
+
+fun sell(price: i64): unit {
+    sales = sales + 1;
+    till.cash = till.cash + price;
+    shelf[0] = "sold";
+    @println($"{sales} {till.cash} {shelf[0]} {shelf[1]}");
+}

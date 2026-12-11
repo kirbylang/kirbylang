@@ -1,0 +1,11 @@
+struct Book {}
+
+impl Book {
+    fun shop::open(self): unit {}
+}
+
+trait Sold {
+    fun shop::sell(self): unit;
+}
+
+fun price[shop::T](shop::amount: i64): unit {}

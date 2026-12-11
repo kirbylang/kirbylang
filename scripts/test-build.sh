@@ -147,6 +147,40 @@ capture "$BIN" build nope.krb -o nope
 check "leaves no output" "no" "$([[ -e nope ]] && echo yes || echo no)"
 
 echo
+echo "Building a project with a library"
+
+mkdir -p shop/bin shop/src shop/tools
+touch shop/kirby.project.toml
+printf 'fun shop_name(): string {\n    return "Corner Books";\n}\n' >shop/src/lib.krb
+printf 'fun main(): unit {\n    @println(shop_name());\n}\n' >shop/bin/main.krb
+printf 'fun shop_name(): string {\n    return "own name";\n}\n\nfun main(): unit {\n    @println(shop_name());\n}\n' >shop/tools/standalone.krb
+
+capture bash -c 'cd shop && "$1" build bin/main.krb -o ../shop-app' _ "$BIN"
+capture ./shop-app
+check "carries the library with it" "Corner Books" "$out"
+
+capture bash -c 'cd shop && "$1" build tools/standalone.krb -o ../standalone-app' _ "$BIN"
+capture ./standalone-app
+check "leaves the library out for other files" "own name" "$out"
+
+mkdir -p library/bin library/shelves
+printf 'libs = ["shelves/author.krb", "shelves/title.krb"]\n' >library/kirby.project.toml
+printf 'fun author(): string {\n    return "Austen";\n}\n' >library/shelves/author.krb
+printf 'fun title(): string {\n    return $"Emma by {author()}";\n}\n' >library/shelves/title.krb
+printf 'fun main(): unit {\n    @println(title());\n}\n' >library/bin/main.krb
+
+capture bash -c 'cd library && "$1" build bin/main.krb -o ../library-app' _ "$BIN"
+capture ./library-app
+check "carries every file in libs" "Emma by Austen" "$out"
+
+printf 'libs = [["books::classic", "shelves/author.krb"]]\n' >library/kirby.project.toml
+printf 'fun main(): unit {\n    @println(books::classic::author());\n}\n' >library/bin/main.krb
+
+capture bash -c 'cd library && "$1" build bin/main.krb -o ../prefix-app' _ "$BIN"
+capture ./prefix-app
+check "carries a prefixed library" "Austen" "$out"
+
+echo
 echo "The runtime on its own"
 
 capture "$RUNTIME_BIN"

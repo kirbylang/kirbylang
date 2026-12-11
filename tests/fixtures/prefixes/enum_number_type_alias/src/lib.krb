@@ -1,0 +1,6 @@
+// The number type of an enum can be the file's own alias
+type Id = u8;
+
+enum(Id) Shelf {
+    Front = 7,
+}

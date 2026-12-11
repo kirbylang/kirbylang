@@ -1,0 +1,13 @@
+// Without a prefix, a program's own names don't clash with a prefixed library's
+struct Logger {}
+
+fun label(): string {
+    return "mine";
+}
+
+fun main(): unit {
+    let ignored = Logger {};
+
+    @println(label());
+    @println(logger::label(logger::Level::Info));
+}

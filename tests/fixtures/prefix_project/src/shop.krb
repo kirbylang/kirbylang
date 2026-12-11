@@ -1,0 +1,10 @@
+struct Book {
+    pub let title: string;
+    pub let price: Price;
+}
+
+fun cheapest(): Book {
+    let (title, cents) = ("Emma", 450);
+
+    return Book { title: title, price: Price { cents: cents } };
+}

@@ -1,0 +1,5 @@
+enum logger {
+    Quiet,
+}
+
+fun main(): unit {}

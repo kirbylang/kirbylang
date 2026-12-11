@@ -1,0 +1,5 @@
+fun main(): unit {
+    @println(shop::from_struct(shop::Book { title: "Dune" }));
+    @println(shop::from_arm(shop::Order::One("Emma")));
+    @println(shop::from_arm(shop::Order::Nothing));
+}

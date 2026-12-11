@@ -1,0 +1,7 @@
+bin = "bin/main.krb"
+libs = [
+    "src/money.krb",
+    ["logger", "src/logger.krb"],
+    ["logger", "src/console.krb"],
+    ["app::shop", "src/shop.krb"],
+]

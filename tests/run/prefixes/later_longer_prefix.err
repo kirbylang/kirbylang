@@ -1,0 +1,2 @@
+[line 2] Error at 'app::shop::name': 'app::shop::name' is declared by a later file. List that file first.
+Could not load "src/lib.krb".

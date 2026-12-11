@@ -1,0 +1,36 @@
+// The file's own types written on variables, trait signatures and bounds
+trait Named {
+    fun name(self): string;
+}
+
+struct Book {}
+
+impl Named for Book {
+    fun name(self): string {
+        return "Dune";
+    }
+}
+
+trait Library {
+    fun lend(self): Book;
+}
+
+struct City {}
+
+impl Library for City {
+    fun lend(self): Book {
+        return Book {};
+    }
+}
+
+type Tag[T: Named] = T;
+
+let featured: Book = Book {};
+
+fun run(): unit {
+    let borrowed: Book = City {}.lend();
+    let tagged: Tag[Book] = featured;
+
+    @println(borrowed.name());
+    @println(tagged.name());
+}

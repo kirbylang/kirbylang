@@ -1,0 +1,3 @@
+fun main(): unit {
+    @println(shop::Shelf::Front as u8);
+}

@@ -1,0 +1,6 @@
+fun main(): unit {
+    let books: shop::Shelf[shop::Novel] = shop::shelf();
+
+    @println(books[0].title);
+    @println(shop::Novel.untitled().title);
+}

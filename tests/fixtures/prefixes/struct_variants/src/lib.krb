@@ -1,0 +1,8 @@
+// A prefixed file builds its own variants that have named values
+enum Order {
+    Gift { note: string },
+}
+
+fun gift(): Order {
+    return Order::Gift { note: "enjoy" };
+}

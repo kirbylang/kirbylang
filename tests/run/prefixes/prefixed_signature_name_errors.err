@@ -1,0 +1,5 @@
+[line 4] Error at 'shop::open': A declared name can't start with a prefix.
+[line 8] Error at 'shop::sell': A declared name can't start with a prefix.
+[line 11] Error at 'shop::T': A declared name can't start with a prefix.
+[line 11] Error at 'shop::amount': A declared name can't start with a prefix.
+Could not load "src/lib.krb".

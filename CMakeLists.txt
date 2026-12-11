@@ -71,6 +71,7 @@ set(KIRBY_SOURCES
     src/debug.c
     src/hashtable.c
     src/lexer.c
+    src/namespaces.c
     src/compiled_unit.c
     src/definite_assignment.c
     src/gc.c
@@ -699,6 +700,23 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-stringset-unit-test
         COMMAND kirby-stringset-unit-test
+    )
+
+    add_executable(kirby-namespaces-unit-test
+        unit/namespaces.c
+    )
+
+    target_link_libraries(kirby-namespaces-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-namespaces-unit-test)
+    enable_coverage(kirby-namespaces-unit-test)
+
+    add_test(
+        NAME kirby-namespaces-unit-test
+        COMMAND kirby-namespaces-unit-test
     )
 
     add_executable(kirby-value-unit-test

@@ -1,0 +1,5 @@
+fun main(): unit {
+    @println(match (shop::gift()) {
+        shop::Order::Gift { note } => note,
+    });
+}

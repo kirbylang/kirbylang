@@ -1,0 +1,16 @@
+// Built-in traits keep their meaning in a prefixed file
+struct Book {
+    pub let id: i64;
+}
+
+impl Eq for Book {
+    fun equals(self, other: Self): bool {
+        return self.id == other.id;
+    }
+}
+
+impl Display for Book {
+    fun to_string(self): string {
+        return $"book {self.id}";
+    }
+}

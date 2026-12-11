@@ -1,0 +1,7 @@
+enum Mode {
+    Live,
+}
+
+fun name(): string {
+    return "app";
+}

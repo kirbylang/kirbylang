@@ -1,0 +1,2 @@
+[line 1] Error at 'shop::Book': Already declared in this scope.
+Could not load "src/more.krb".
