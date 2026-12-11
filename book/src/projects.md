@@ -91,7 +91,8 @@ libs = ["src/money.krb", "src/shop.krb"]
 ```
 
 They load in the order listed, so a file can use what the files before it declare.
-Paths are relative to the folder that holds `kirby.project.toml`, and each one has
+Using a name from a later file is an error, so files that need each other's names
+go in one file. Paths are relative to the folder that holds `kirby.project.toml`, and each one has
 to be a file that exists. When `libs` is set, `src/lib.krb` only loads if it is in
 the list, and `libs = []` loads nothing.
 
@@ -130,9 +131,8 @@ fun main(): unit {
 
 - Inside the file, names are written without the prefix. A local, parameter or
   generic parameter with the same name wins.
-- Files can share a prefix. A file sees the names of the files listed before it,
-  and using a name from a later one is an error. Files that need each other's
-  names go in one file.
+- Files can share a prefix. As with any files, each sees the names of the ones
+  listed before it.
 - A prefix can have several parts, such as `app::logger`. Write it without
   spaces around `::`.
 - Only declared names get the prefix. Fields and methods belong to their type.

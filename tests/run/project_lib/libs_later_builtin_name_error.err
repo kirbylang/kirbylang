@@ -1,0 +1,2 @@
+[line 2] Error at 'i64': 'i64' is a built-in type and can't be the name of a struct.
+Could not load "src/numbers.krb".

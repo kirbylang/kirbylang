@@ -22,10 +22,10 @@ typedef struct {
 static Strings prefixes;
 // Full names, which the tokens of renamed declarations point into
 static Strings fullNames;
-// The full names declared under a prefix
+// The full names that the loaded files declare
 static StringSet declaredTypes;
 static StringSet declaredValues;
-// The full names that the files with a prefix declare, loaded or not
+// The full names that the library files declare, loaded or not
 static StringSet expectedNames;
 
 typedef struct {
@@ -167,12 +167,18 @@ static bool isQualified(const Token *name) {
   return false;
 }
 
-// "prefix::name". The caller owns the string.
+// "prefix::name", or "name" when `prefix` is NULL. The caller owns the string.
 static char *fullName(const char *prefix, const Token *name) {
-  size_t length = strlen(prefix) + 2 + (size_t)name->length;
+  const char *separator = prefix != NULL ? "::" : "";
+
+  if (prefix == NULL)
+    prefix = "";
+
+  size_t length = strlen(prefix) + strlen(separator) + (size_t)name->length;
   char *full = checkAllocated(malloc(length + 1));
 
-  snprintf(full, length + 1, "%s::%.*s", prefix, name->length, name->start);
+  snprintf(full, length + 1, "%s%s%.*s", prefix, separator, name->length,
+           name->start);
   return full;
 }
 
@@ -198,18 +204,18 @@ static bool resolveIn(Walker *w, StringSet *set, Token *name) {
   return true;
 }
 
-static bool isDeclared(const char *full) {
-  int length = (int)strlen(full);
-
-  return stringSetContains(&declaredTypes, full, length) ||
-         stringSetContains(&declaredValues, full, length);
+// True if a library file declares `full` and none loaded so far does
+static bool isFromLaterFile(const char *full, int length) {
+  return stringSetContains(&expectedNames, full, length) &&
+         !stringSetContains(&declaredTypes, full, length) &&
+         !stringSetContains(&declaredValues, full, length);
 }
 
-// Reports a name that a later file with the same prefix declares. `name` is
+// Reports `name` if a later file with the same prefix declares it. `name` is
 // written with or without the prefix.
-static void checkNotLater(Walker *w, const Token *name) {
+static bool checkNotLaterInPrefix(Walker *w, const Token *name) {
   if (w->prefix == NULL)
-    return;
+    return true;
 
   int prefixLength = (int)strlen(w->prefix);
   Token bare = *name;
@@ -217,20 +223,21 @@ static void checkNotLater(Walker *w, const Token *name) {
   if (isQualified(name)) {
     if (name->length <= prefixLength + 2 ||
         memcmp(name->start, w->prefix, (size_t)prefixLength) != 0)
-      return;
+      return true;
 
     bare.start += prefixLength + 2;
     bare.length -= prefixLength + 2;
 
     // The name belongs to a longer prefix
     if (isQualified(&bare))
-      return;
+      return true;
   }
 
   char *full = fullName(w->prefix, &bare);
+  bool later = isFromLaterFile(full, (int)strlen(full));
+  free(full);
 
-  if (stringSetContains(&expectedNames, full, (int)strlen(full)) &&
-      !isDeclared(full)) {
+  if (later) {
     typchkErrorAtTokenFmt((Token *)name,
                           "'%.*s' is declared by a later file under \"%s\". "
                           "List that file first.",
@@ -238,7 +245,20 @@ static void checkNotLater(Walker *w, const Token *name) {
     w->ok = false;
   }
 
-  free(full);
+  return !later;
+}
+
+// Reports the use of a name that a later file declares
+static void checkNotLater(Walker *w, const Token *name) {
+  if (!checkNotLaterInPrefix(w, name) ||
+      !isFromLaterFile(name->start, name->length))
+    return;
+
+  typchkErrorAtTokenFmt((Token *)name,
+                        "'%.*s' is declared by a later file. List that file "
+                        "first.",
+                        name->length, name->start);
+  w->ok = false;
 }
 
 static void useType(Walker *w, Token *name) {
@@ -280,10 +300,15 @@ static void declareTypeLocals(Walker *w, Token *names, int count) {
   }
 }
 
-// Renames a top-level declaration and records it in `set`
+// Records a top-level declaration in `set`, renaming it if it has a prefix
 static void declareTopLevel(Walker *w, StringSet *set, Token *name) {
-  if (!checkDeclaredName(w, name) || w->prefix == NULL)
+  if (!checkDeclaredName(w, name))
     return;
+
+  if (w->prefix == NULL) {
+    stringSetAdd(set, name->start, name->length);
+    return;
+  }
 
   char *full = fullName(w->prefix, name);
   stringSetAdd(set, full, (int)strlen(full));
@@ -658,9 +683,8 @@ static void forEachDeclaration(Walker *w, AstNode **ast, int count,
 }
 
 static void expectName(Walker *w, Token *name, bool isType) {
-  (void)isType;
-
-  if (isQualified(name))
+  // A name that can't be declared is reported at its declaration
+  if (isQualified(name) || (isType && typchkIsBuiltinTypeName(name)))
     return;
 
   char *full = fullName(w->prefix, name);
@@ -681,7 +705,8 @@ void namespacesExpect(AstNode **ast, int count, const char *prefix) {
 }
 
 bool namespacesApply(AstNode **ast, int count, const char *prefix) {
-  if (prefixes.count == 0)
+  // Nothing to rename or check
+  if (prefixes.count == 0 && expectedNames.count == 0)
     return true;
 
   Walker w = {.prefix = prefix, .ok = true};

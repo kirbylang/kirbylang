@@ -1,0 +1,2 @@
+bin = "bin/main.krb"
+libs = [["shop", "src/checkout.krb"], "src/currency.krb", ["menu", "src/menu.krb"]]

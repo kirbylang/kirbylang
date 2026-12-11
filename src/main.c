@@ -352,7 +352,7 @@ static CompiledUnit *compileLib(const char *path, const char *prefix) {
   return unit;
 }
 
-/* Records what a prefixed library declares. Exits when it can't be parsed. */
+/* Records what a library declares. Exits when it can't be parsed. */
 static void expectLib(const char *path, const char *prefix) {
   char *source = readFile(path);
   int count = 0;
@@ -415,7 +415,8 @@ static ProjectLibs compileProjectLibs(const char *path) {
       exit(EXIT_CODE_OS_ERR);
     }
 
-    if (entries[i].prefix != NULL)
+    // A lone library without a prefix has no later file to check against
+    if (entries[i].prefix != NULL || count > 1)
       expectLib(entries[i].path, entries[i].prefix);
   }
 
