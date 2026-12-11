@@ -836,8 +836,9 @@ static bool typchkTraitChainHas(TypeEnv *env, InternedName trait,
   return false;
 }
 
-// Numbers have the operator traits built in, until primitives can implement
-// traits themselves. Only a signed number can be negated.
+// Numbers have the operator traits built in. They are the fast path, tried
+// before the impls the standard library wrote for a number. Only a signed
+// number can be negated.
 static bool typchkNumberImplementsTrait(Type *number, InternedName traitName) {
   int count = getOperatorTraitCount();
 

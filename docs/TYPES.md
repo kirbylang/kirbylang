@@ -635,6 +635,12 @@ static methods. A trait impl, such as
 `impl[T] Display for [T]`, gives every list the trait with no condition on `T`,
 because these parameters can't have bounds.
 
+A list or array can fill a type parameter bounded by a trait only when such an
+impl exists. The standard library has none yet, so `[i64]` where `T: Display` is
+expected is the error `[i64] doesn't implement Display, required by T.`, even
+though `@println` prints it. To use the items, bound the item type instead, as in
+`fun show_all[T: Display](items: [T])`.
+
 ### Traits
 
 A trait declares required methods for a type to implement.
@@ -904,6 +910,7 @@ has the supertrait `Eq`.
 #### Limitations
 
 - Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
+- A list or array can't fill a type parameter that has a trait bound yet, because the standard library has no trait impls for them. Bound the item type instead
 - A generic struct can't implement a trait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
 - Two traits can give one type instance methods of the same name. A call such as `value.label()` is then the error `Method 'label' is in both Named and Titled. Call it as 'Named.label(value)'.`, unless the type has its own method of that name. Two traits can't give one type static methods of the same name, and a name can't be both an instance method and a static method on one type. Both are compile errors.
