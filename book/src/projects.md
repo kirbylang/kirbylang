@@ -85,6 +85,10 @@ for the `.krb` files directly inside the `examples` folder, by `krb run`,
 by `krb exec` or `krb repl`. Run `krb` from the folder that holds
 `kirby.project.toml`.
 
+A library file is not one of those programs, so `krb compile` on it checks it
+alone, and fails if it uses another library. Compile the `bin` file to check
+every library.
+
 To load other files instead, list them in `libs`:
 
 ```toml
