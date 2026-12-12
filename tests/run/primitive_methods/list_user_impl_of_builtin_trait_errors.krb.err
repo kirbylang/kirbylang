@@ -1,0 +1,2 @@
+[line 2] Error at 'Display': Only the standard library can implement 'Display' for '[T]'.
+[line 6] Error at 'Eq': Only the standard library can implement 'Eq' for '[T; N]'.

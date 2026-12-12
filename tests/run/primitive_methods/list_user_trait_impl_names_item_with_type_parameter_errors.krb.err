@@ -1,0 +1,2 @@
+[line 6] Error at 'string': 'string' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.
+[line 10] Error at 'i64': 'i64' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.

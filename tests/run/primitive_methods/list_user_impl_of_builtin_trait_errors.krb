@@ -1,0 +1,10 @@
+// Only the standard library implements the built-in traits for a list
+impl[T] Display for [T] {
+    fun to_string(self): string = "list";
+}
+
+impl[T, const N] Eq for [T; N] {
+    fun equals(self, other: Self): bool = true;
+}
+
+fun main(): unit {}

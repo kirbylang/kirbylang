@@ -1,0 +1,1 @@
+[line 1] Error at '[': Declare the type parameter after 'impl', as in 'impl[T] Display for [T]'.

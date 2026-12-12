@@ -1,0 +1,118 @@
+== <script> ==
+0000   38 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_STRUCT           2 'Point'
+0006    | OP_DEFINE_GLOBAL    2 'Point'
+0008    | OP_GET_GLOBAL       2 'Point'
+0010    7 OP_NIL
+0011    | OP_FIELD            3 'x' public mutable
+0015    8 OP_POP
+0016   27 OP_CLOSURE          4 <fn installMethods>
+0018    | OP_CALL             0
+0020    | OP_POP
+0021   10 OP_GET_GLOBAL       2 'Point'
+0023   11 OP_CLOSURE          6 <fn describe>
+0025    | OP_TRAIT_METHOD     5 'describe'    7 'Describe.describe'
+0028   12 OP_POP
+0029   39 OP_NIL
+0030    | OP_RETURN
+== main ==
+0000   31 OP_GET_GLOBAL       0 'Point'
+0002    | OP_CONSTANT         1 'x'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_GET_GLOBAL       0 'Point'
+0010    | OP_CONSTANT         1 'x'
+0012    | OP_CONSTANT         3 '2'
+0014    | OP_STRUCT_INIT      1
+0016    | OP_LIST             2
+0018   32 OP_GET_GLOBAL       0 'Point'
+0020    | OP_CONSTANT         1 'x'
+0022    | OP_CONSTANT         4 '3'
+0024    | OP_STRUCT_INIT      1
+0026    | OP_LIST             1
+0028    | OP_LIST             0
+0030    | OP_LIST             2
+0032   33 OP_CONSTANT         5 '7'
+0034    | OP_CONSTANT         6 '8'
+0036    | OP_LIST             2
+0038   35 OP_GET_GLOBAL       7 '@println'
+0040    | OP_GET_GLOBAL       8 'list.Describe.describe'
+0042    | OP_GET_LOCAL        1
+0044    | OP_CALL             1
+0046    | OP_CALL             1
+0048    | OP_POP
+0049   36 OP_GET_GLOBAL       7 '@println'
+0051    | OP_GET_GLOBAL       8 'list.Describe.describe'
+0053    | OP_GET_LOCAL        2
+0055    | OP_CALL             1
+0057    | OP_CALL             1
+0059    | OP_POP
+0060   37 OP_GET_GLOBAL       7 '@println'
+0062    | OP_GET_GLOBAL       8 'list.Describe.describe'
+0064    | OP_GET_LOCAL        3
+0066    | OP_CALL             1
+0068    | OP_CALL             1
+0070    | OP_POP
+0071   38 OP_NIL
+0072    | OP_RETURN
+== installMethods ==
+0000   15 OP_CLOSURE          0 <fn describe>
+0002    | OP_DEFINE_GLOBAL    1 'i64.Describe.describe'
+0004   27 OP_CLOSURE          2 <fn describe>
+0006    | OP_DEFINE_GLOBAL    3 'list.Describe.describe'
+0008    | OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000   15 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 'number '
+0004    | OP_GET_GLOBAL       2 '@number_to_string'
+0006    | OP_GET_LOCAL        1
+0008    | OP_CALL             1
+0010    | OP_LIST             2
+0012    | OP_CALL             1
+0014    | OP_RETURN
+== describe ==
+0000   20 OP_CONSTANT         0 ''
+0002   22 OP_CONSTANT         1 '0'
+0004    | OP_GET_LOCAL        3
+0006    | OP_GET_GLOBAL       2 'list.len'
+0008    | OP_GET_LOCAL        1
+0010    | OP_CALL             1
+0012    | OP_LESS
+0013    | OP_JUMP_IF_FALSE   13 -> 55
+0016    | OP_POP
+0017    | OP_JUMP            17 -> 31
+0020    | OP_GET_LOCAL        3
+0022    | OP_CONSTANT         3 '1'
+0024    | OP_ADD
+0025    | OP_SET_LOCAL        3
+0027    | OP_POP
+0028    | OP_LOOP            28 -> 4
+0031   23 OP_GET_GLOBAL       4 '@str_concat'
+0033    | OP_GET_LOCAL        2
+0035    | OP_GET_LOCAL        1
+0037    | OP_GET_LOCAL        3
+0039    | OP_GET_INDEX
+0040    | OP_INVOKE        (0 args)    5 'Describe.describe'
+0043    | OP_CONSTANT         6 ';'
+0045    | OP_LIST             3
+0047    | OP_CALL             1
+0049    | OP_SET_LOCAL        2
+0051    | OP_POP
+0052   24 OP_LOOP            52 -> 20
+0055    | OP_POP
+0056    | OP_POP
+0057   26 OP_GET_LOCAL        2
+0059    | OP_RETURN
+== describe ==
+0000   11 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 'Point('
+0004    | OP_GET_GLOBAL       2 '@number_to_string'
+0006    | OP_GET_LOCAL        0
+0008    | OP_GET_PROPERTY     3 'x'
+0010    | OP_CALL             1
+0012    | OP_CONSTANT         4 ')'
+0014    | OP_LIST             3
+0016    | OP_CALL             1
+0018    | OP_RETURN

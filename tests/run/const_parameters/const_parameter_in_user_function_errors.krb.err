@@ -1,1 +1,1 @@
-[line 1] Error at 'const': 'const' parameters are only allowed in the standard library.
+[line 1] Error at 'const': A program can declare 'const' parameters only on an impl for a list or array.

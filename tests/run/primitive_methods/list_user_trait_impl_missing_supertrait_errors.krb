@@ -1,0 +1,14 @@
+// A trait with a supertrait needs the supertrait's impl
+trait Named {
+    fun name(self): string;
+}
+
+trait Greeter: Named {
+    fun greet(self): string;
+}
+
+impl[T] Greeter for [T] {
+    fun greet(self): string = "hello";
+}
+
+fun main(): unit {}

@@ -1,0 +1,22 @@
+// Two traits with one method name can't both be called on the same list
+trait First {
+    fun go(self): string;
+}
+
+trait Second {
+    fun go(self): string;
+}
+
+impl[T] First for [T] {
+    fun go(self): string = "first";
+}
+
+impl[T] Second for [T] {
+    fun go(self): string = "second";
+}
+
+fun main(): unit {
+    let xs: [i64] = [1];
+
+    @println(xs.go());
+}

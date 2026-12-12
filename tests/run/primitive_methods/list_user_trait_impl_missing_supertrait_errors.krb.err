@@ -1,0 +1,1 @@
+[line 10] Error at 'Greeter': '[T]' also needs 'impl Named for [T]' -- 'Greeter' requires it.

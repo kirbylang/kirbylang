@@ -20,6 +20,7 @@
 
 ## Next
 
+- User traits can be implemented on lists and arrays, as in `impl[T: Display] Describe for [T]` and `impl[T, const N] Describe for [T; N]`
 - Trait bounds on lists and arrays, as in `impl[T: Display] [T]` and `impl[T: Eq] Eq for [T]`
   - An impl block's parameters can have bounds, and its methods are callable only when the items meet them.
   - `join`: `[90, 85, 70].join(", ")` is `90, 85, 70` when the items implement `Display`.

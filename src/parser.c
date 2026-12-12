@@ -1966,9 +1966,9 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
         error_at_current(p, "Can't have more than 255 generic parameters.");
       }
       bool isConst = match(p, TOKEN_CONST);
-      if (isConst && !p->isStdlib)
-        parse_error(p, "'const' parameters are only allowed in the standard "
-                       "library.");
+      if (isConst && !p->isStdlib && !p->inImplParams)
+        parse_error(p, "A program can declare 'const' parameters only on an "
+                       "impl for a list or array.");
       else if (isConst && constBuf == NULL)
         parse_error(p, "Only functions and list or array impls can declare "
                        "const parameters.");
@@ -2221,18 +2221,6 @@ static bool isPrimitiveImplTarget(const Token *token) {
          numberKindFromName(token->start, token->length, &kind);
 }
 
-// Only the standard library writes impls for lists and arrays. Reported before
-// the rest of the target is read. Returns true after reporting it, and then the
-// caller returns the result of skipRejectedImpl().
-static bool rejectListImplInUserCode(Parser *p, Token *target) {
-  if (p->isStdlib)
-    return false;
-
-  parse_error_at(p, target,
-                 "You can't write an impl for a list or array in user code.");
-  return true;
-}
-
 // Skips what is left of an impl that was rejected, up to its closing brace, so
 // the user sees no other error about it. Its node has no methods.
 static AstNode *skipRejectedImpl(Parser *p, Token target) {
@@ -2267,6 +2255,13 @@ static void parseImplListOrArrayTarget(Parser *p, Token *target, Token *item,
   *item = p->previous;
   *kind = IMPL_TARGET_LIST;
 
+  if (check(p, TOKEN_LEFT_BRACKET)) {
+    parse_error_at(p, item,
+                   "An impl names the item type with a type parameter, as in "
+                   "'impl[T] [T]'.");
+    return;
+  }
+
   if (match(p, TOKEN_SEMICOLON)) {
     // A number is read here and reported by the type checker
     if (!match(p, TOKEN_NUMBER)) {
@@ -2281,20 +2276,6 @@ static void parseImplListOrArrayTarget(Parser *p, Token *target, Token *item,
   consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after the type.");
   target->length =
       (int)(p->previous.start + p->previous.length - target->start);
-}
-
-// Moves past a `[...]` list, whatever it holds, after its `[`.
-static void skipBracketed(Parser *p) {
-  int depth = 1;
-
-  while (depth > 0 && !check(p, TOKEN_LEFT_BRACE) && !is_at_end(p)) {
-    if (check(p, TOKEN_LEFT_BRACKET))
-      depth++;
-    else if (check(p, TOKEN_RIGHT_BRACKET))
-      depth--;
-
-    advance(p);
-  }
 }
 
 static const char *structImplParamsMessage =
@@ -2318,25 +2299,6 @@ static AstNode *implDeclaration(Parser *p) {
     // `impl[T] [T]`: only lists and arrays declare parameters here
     Token bracket = p->current;
 
-    if (!p->isStdlib) {
-      advance(p);
-      skipBracketed(p);
-
-      // Naming a type after the brackets is a different mistake
-      if (match(p, TOKEN_IDENTIFIER) &&
-          (!match(p, TOKEN_FOR) || check(p, TOKEN_IDENTIFIER))) {
-        parse_error_at(p, &bracket,
-                       isPrimitiveImplTarget(&p->current)
-                           ? "An impl for a built-in type has no type "
-                             "parameters."
-                           : structImplParamsMessage);
-        return skipRejectedImpl(p, bracket);
-      }
-
-      rejectListImplInUserCode(p, &bracket);
-      return skipRejectedImpl(p, bracket);
-    }
-
     p->inImplParams = true;
     genericParamCount =
         parseGenericParamList(p, genericParamBuf, genericBoundBuf,
@@ -2358,8 +2320,14 @@ static AstNode *implDeclaration(Parser *p) {
       traitName = p->previous;
       hasTraitName = true;
 
-      if (!match(p, TOKEN_FOR) || !check(p, TOKEN_LEFT_BRACKET)) {
-        parse_error_at(p, &bracket, structImplParamsMessage);
+      bool hasFor = match(p, TOKEN_FOR);
+
+      if (!hasFor || !check(p, TOKEN_LEFT_BRACKET)) {
+        parse_error_at(p, &bracket,
+                       isPrimitiveImplTarget(hasFor ? &p->current : &traitName)
+                           ? "An impl for a built-in type has no type "
+                             "parameters."
+                           : structImplParamsMessage);
         return skipRejectedImpl(p, bracket);
       }
     }
@@ -2370,6 +2338,9 @@ static AstNode *implDeclaration(Parser *p) {
     targetName = p->previous;
     parseImplListOrArrayTarget(p, &targetName, &itemName, &lengthName,
                                &targetKind);
+
+    if (p->panicMode)
+      return skipRejectedImpl(p, targetName);
   } else {
     consume(p, TOKEN_IDENTIFIER, "Expect struct or trait name after 'impl'.");
     name = p->previous;
@@ -2387,11 +2358,9 @@ static AstNode *implDeclaration(Parser *p) {
       if (match(p, TOKEN_LEFT_BRACKET)) {
         targetName = p->previous;
 
-        if (!rejectListImplInUserCode(p, &targetName)) {
-          parse_error_at(p, &targetName,
-                         "Declare the type parameter after 'impl', as in "
-                         "'impl[T] Display for [T]'.");
-        }
+        parse_error_at(p, &targetName,
+                       "Declare the type parameter after 'impl', as in "
+                       "'impl[T] Display for [T]'.");
 
         return skipRejectedImpl(p, targetName);
       }

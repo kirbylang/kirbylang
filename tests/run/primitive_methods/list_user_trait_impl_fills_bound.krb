@@ -1,0 +1,22 @@
+// A list fills a bound of the program's trait when its items do
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for string {
+    fun describe(self): string = "'" + self + "'";
+}
+
+impl[T: Describe] Describe for [T] {
+    fun describe(self): string = self[0].describe() + "...";
+}
+
+fun show[T: Describe](value: T): string = value.describe();
+
+fun main(): unit {
+    let names: [string] = ["Ada", "Grace"];
+    let nested: [[string]] = [["Edsger"]];
+
+    @println(show(names));
+    @println(show(nested));
+}

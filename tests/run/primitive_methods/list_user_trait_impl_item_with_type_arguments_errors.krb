@@ -1,0 +1,14 @@
+// The item of the list is a type parameter, so it can't be written with type arguments
+struct Box[T] {
+    pub var value: T;
+}
+
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T] Describe for [Box[T]] {
+    fun describe(self): string = "boxes";
+}
+
+fun main(): unit {}

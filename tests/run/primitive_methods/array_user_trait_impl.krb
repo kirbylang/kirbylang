@@ -1,0 +1,16 @@
+// A program can implement its own trait for every array
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T: Display, const N] Describe for [T; N] {
+    fun describe(self): string = $"{self.len()} items: " + self.join(", ");
+}
+
+fun main(): unit {
+    let scores = [90, 85, 70];
+    let names = ["Ada", "Grace"];
+
+    @println(scores.describe());
+    @println(names.describe());
+}

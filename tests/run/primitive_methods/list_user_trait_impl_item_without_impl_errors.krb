@@ -1,0 +1,16 @@
+// A list doesn't fill the bound when its items miss the trait
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T: Describe] Describe for [T] {
+    fun describe(self): string = self[0].describe();
+}
+
+fun show[T: Describe](value: T): string = value.describe();
+
+fun main(): unit {
+    let numbers: [i64] = [1];
+
+    @println(show(numbers));
+}

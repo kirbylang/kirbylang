@@ -628,10 +628,15 @@ A list gets `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`,
 native function of the same name. The ones that return a list (`slice`,
 `concat`, `to_list` of an array) return a list and not an array.
 
-Only the standard library can write these blocks, even for a trait you declare,
-and a user file gets `You can't write an impl for a list or array in user
-code.`. The item has to be a type parameter, so `impl[T] [string]` is an error,
-while the `string` of `impl[string] [string]` is a parameter. There are no
+Only the standard library can write these blocks. A user file can implement a
+trait it declares for a list or array, as in `impl[T: Display] Describe for
+[T]`, and gets `Only the standard library can add methods to '[T]'.` for a block
+without a trait and `Only the standard library can implement 'Display' for
+'[T]'.` for a builtin one. The item has to be a type parameter, so `impl[T]
+Describe for [string]` is an error, as is `[Box[T]]`, while the `string` of
+`impl[string] [string]` is a parameter. A list and an array are separate impls,
+a list implements a trait once, and a method of the list itself wins over a
+trait method of the same name. There are no
 static methods. The parameters can have bounds, as in `impl[T: Display] [T]`,
 and the methods of that block can be called only when the item type meets them.
 Calling one on a list that doesn't is `Can't call 'join' on [Cell]: Cell doesn't
@@ -923,8 +928,7 @@ has the supertrait `Eq`.
 
 #### Limitations
 
-- Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement traits for lists and arrays
-- A list or array can't fill a type parameter that has a trait bound yet, because the standard library has no trait impls for them. Bound the item type instead
+- Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement them for lists and arrays when the trait is a builtin one
 - A generic struct can't implement a trait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
 - Two traits can give one type instance methods of the same name. A call such as `value.label()` is then the error `Method 'label' is in both Named and Titled. Call it as 'Named.label(value)'.`, unless the type has its own method of that name. Two traits can't give one type static methods of the same name, and a name can't be both an instance method and a static method on one type. Both are compile errors.
@@ -1153,7 +1157,9 @@ length of the result isn't a length the type system can work out.
 
 Inside the body of a function or method, a `const` parameter is one fixed
 length that only equals itself, so a `[T; M]` can't be returned as a `[T; N]`.
-Only the standard library can declare `const` parameters.
+Only the standard library can declare `const` parameters of a function or
+struct. A program can declare one on an impl for an array, as in
+`impl[T, const N] Describe for [T; N]`, but can't use its value in the body.
 
 A native whose type can't be spelled yet has no declaration, and calls to it
 are checked at runtime instead. That covers `@typeof`, the `@is*` family and

@@ -1,0 +1,20 @@
+// A list and an array are different impls, and each has its own methods
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T] Describe for [T] {
+    fun describe(self): string = "list";
+}
+
+impl[T, const N] Describe for [T; N] {
+    fun describe(self): string = "array";
+}
+
+fun main(): unit {
+    let list: [i64] = [1];
+    let array = [1];
+
+    @println(list.describe());
+    @println(array.describe());
+}

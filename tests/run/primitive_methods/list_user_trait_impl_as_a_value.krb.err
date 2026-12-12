@@ -1,0 +1,38 @@
+== <script> ==
+0000   15 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    7 OP_CLOSURE          2 <fn installMethods>
+0006    | OP_CALL             0
+0008    | OP_POP
+0009   16 OP_NIL
+0010    | OP_RETURN
+== main ==
+0000   11 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_LIST             2
+0006   12 OP_GET_LOCAL        1
+0008    | OP_GET_GLOBAL       2 'list.Describe.describe'
+0010    | OP_BIND_METHOD
+0011   14 OP_GET_GLOBAL       3 '@println'
+0013    | OP_GET_LOCAL        2
+0015    | OP_CALL             0
+0017    | OP_CALL             1
+0019    | OP_POP
+0020   15 OP_NIL
+0021    | OP_RETURN
+== installMethods ==
+0000    7 OP_CLOSURE          0 <fn describe>
+0002    | OP_DEFINE_GLOBAL    1 'list.Describe.describe'
+0004    | OP_NIL
+0005    | OP_RETURN
+== describe ==
+0000    7 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 'a list of '
+0004    | OP_GET_GLOBAL       2 '@number_to_string'
+0006    | OP_GET_GLOBAL       3 'list.len'
+0008    | OP_GET_LOCAL        1
+0010    | OP_CALL             1
+0012    | OP_CALL             1
+0014    | OP_LIST             2
+0016    | OP_CALL             1
+0018    | OP_RETURN
