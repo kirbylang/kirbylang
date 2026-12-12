@@ -58,10 +58,12 @@ const char *help_message =
     "\n"
     "  init                   Initialize a new Kirby project in the current "
     "directory\n"
-    "  run [path] [args...]   Run a file. Without a path, runs the \"bin\" "
+    "  run [-p] [path] [args...]\n"
+    "                         Run a file. Without a path, runs the \"bin\" "
     "file\n"
     "                         from kirby.project.toml. Extra args are passed\n"
-    "                         to the script\n"
+    "                         to the script. -p (--project) loads the\n"
+    "                         project's libs for any file\n"
     "  example <name> [args...]\n"
     "                         Run <name>.krb from the project's examples\n"
     "                         directory (\"examples\" in kirby.project.toml,\n"
@@ -71,8 +73,8 @@ const char *help_message =
     "                         Supported: bin, examples, libs\n"
     "  repl                   Start the interactive REPL\n"
     "  exec <source>          Run source code given as a string\n"
-    "  compile <path>         Compile a file without running it\n"
-    "  build <path> -o <output> [--runtime <path>]\n"
+    "  compile [-p] <path>    Compile a file without running it\n"
+    "  build [-p] <path> -o <output> [--runtime <path>]\n"
     "                         Build a file into an executable that runs it.\n"
     "                         The runtime is krb-runtime next to krb, unless\n"
     "                         --runtime says otherwise\n"
@@ -86,6 +88,8 @@ const char *help_message =
     "krb --version                     # -v is the short option\n"
     "krb init                          # initialize a new Kirby project\n"
     "krb run path/to/file.krb          # runs the file\n"
+    "krb run -p tests/one.krb          # runs the file with the project's "
+    "libs\n"
     "krb run                           # runs the project's \"bin\" file\n"
     "krb run -- arg1 arg2              # passes args to the project's \"bin\"\n"
     "krb example hello                 # runs examples/hello.krb\n"
@@ -380,19 +384,34 @@ static void expectLib(const char *path, const char *prefix) {
   free(source);
 }
 
+/* True for the option that loads the project's libraries for any file. */
+static bool isProjectOption(const char *arg) {
+  return strcmp(arg, "-p") == 0 || strcmp(arg, "--project") == 0;
+}
+
 /* Compiles the libraries for the program at path, after the standard library,
  * and registers their prefixes for the program. They are the files in "libs",
  * or src/lib.krb if there is one when "libs" isn't set. Exits on any problem.
+ * Only the project's "bin" file and its examples get them, unless forced is
+ * true, which also makes a missing kirby.project.toml an error.
  * The caller frees the list, and calls namespacesEnd() after the program. */
-static ProjectLibs compileProjectLibs(const char *path) {
+static ProjectLibs compileProjectLibs(const char *path, bool forced) {
   ProjectLibs libs = {0};
 
-  if (access("kirby.project.toml", F_OK) != 0)
+  if (access("kirby.project.toml", F_OK) != 0) {
+    if (forced) {
+      fprintf(stderr, "Could not open \"kirby.project.toml\". -p loads the "
+                      "libs of a project, so run krb from the folder that "
+                      "holds it.\n");
+      exit(EXIT_CODE_OS_ERR);
+    }
+
     return libs;
+  }
 
   KirbyProject project = loadProject();
 
-  if (!isProjectProgram(&project, path)) {
+  if (!forced && !isProjectProgram(&project, path)) {
     freeProject(&project);
     return libs;
   }
@@ -454,15 +473,16 @@ static void endProjectLibs(ProjectLibs *libs) {
 }
 
 /* Runs the file at path with the standard library loaded, and the project's
- * libraries if the file is one of the project's programs. The script's own
- * arguments are the ones after the path, from argv[3]. */
-static void runProgram(int argc, char *argv[], const char *path) {
+ * libraries if the file is one of the project's programs, or if withLibs is
+ * true. The script's own arguments are argv[scriptStart] on. */
+static void runProgram(int argc, char *argv[], const char *path,
+                       int scriptStart, bool withLibs) {
   int scriptArgc;
-  char **args = scriptArgv((char *)path, argc, argv, 3, &scriptArgc);
+  char **args = scriptArgv((char *)path, argc, argv, scriptStart, &scriptArgc);
 
   sessionBegin(scriptArgc, args);
 
-  ProjectLibs libs = compileProjectLibs(path);
+  ProjectLibs libs = compileProjectLibs(path, withLibs);
 
   for (int i = 0; i < libs.count; i++) {
     if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
@@ -496,14 +516,23 @@ static int cmdInit(int argc, char *argv[]) {
   return 0;
 }
 
-/* krb run [path] [args...]
- * With no path, or "--" in place of the path, the project's "bin" file runs. */
+/* krb run [-p] [path] [args...]
+ * With no path, or "--" in place of the path, the project's "bin" file runs.
+ * -p loads the project's libraries whichever file runs. It is only read before
+ * the path, so the script keeps every argument after it. */
 static int cmdRun(int argc, char *argv[]) {
   KirbyProject project = {0};
   char *file = NULL;
+  int pathIndex = 2;
+  bool withLibs = false;
 
-  if (argc >= 3 && strcmp(argv[2], "--") != 0) {
-    file = argv[2];
+  if (pathIndex < argc && isProjectOption(argv[pathIndex])) {
+    withLibs = true;
+    pathIndex++;
+  }
+
+  if (pathIndex < argc && strcmp(argv[pathIndex], "--") != 0) {
+    file = argv[pathIndex];
   } else {
     project = loadProject();
     file = project.bin;
@@ -514,7 +543,7 @@ static int cmdRun(int argc, char *argv[]) {
     exit(1);
   }
 
-  runProgram(argc, argv, file);
+  runProgram(argc, argv, file, pathIndex + 1, withLibs);
   freeProject(&project);
   return 0;
 }
@@ -565,7 +594,7 @@ static int cmdExample(int argc, char *argv[]) {
 
   snprintf(file, length, "%s/%s.krb", dir, name);
 
-  runProgram(argc, argv, file);
+  runProgram(argc, argv, file, 3, /*withLibs=*/false);
   free(file);
   freeProject(&project);
   return 0;
@@ -599,22 +628,32 @@ static int cmdExec(int argc, char *argv[]) {
   return 0;
 }
 
-/* krb compile <path> */
+/* krb compile [-p] <path> */
 static int cmdCompile(int argc, char *argv[]) {
-  if (argc < 3)
+  int pathIndex = 2;
+  bool withLibs = false;
+
+  if (pathIndex < argc && isProjectOption(argv[pathIndex])) {
+    withLibs = true;
+    pathIndex++;
+  }
+
+  if (pathIndex >= argc)
     return usageError();
+
+  const char *path = argv[pathIndex];
 
   typchkSessionBegin();
   compileCode(KIRBY_STDLIB, SOURCE_STDLIB);
 
-  ProjectLibs libs = compileProjectLibs(argv[2]);
+  ProjectLibs libs = compileProjectLibs(path, withLibs);
 
   for (int i = 0; i < libs.count; i++) {
     freeCompiledUnit(libs.units[i]);
     free(libs.units[i]);
   }
 
-  compileFile(argv[2], SOURCE_LIBRARY_FILE);
+  compileFile(path, SOURCE_LIBRARY_FILE);
   endProjectLibs(&libs);
   compilerSessionEnd();
   typchkSessionEnd();
@@ -649,20 +688,23 @@ static char *defaultRuntimePath(void) {
   return path;
 }
 
-/* krb build <path> -o <output> [--runtime <path>]
+/* krb build [-p] <path> -o <output> [--runtime <path>]
  * Compiles the file, the standard library and any project libraries, and
  * attaches them to a copy of the runtime. Running <output> then does what `krb
- * run <path>` does. */
+ * run [-p] <path>` does. */
 static int cmdBuild(int argc, char *argv[]) {
   const char *path = NULL;
   const char *output = NULL;
   const char *runtime = NULL;
+  bool withLibs = false;
 
   for (int i = 2; i < argc; i++) {
     if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
       output = argv[++i];
     } else if (strcmp(argv[i], "--runtime") == 0 && i + 1 < argc) {
       runtime = argv[++i];
+    } else if (isProjectOption(argv[i])) {
+      withLibs = true;
     } else if (path == NULL && argv[i][0] != '-') {
       path = argv[i];
     } else {
@@ -683,7 +725,7 @@ static int cmdBuild(int argc, char *argv[]) {
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  ProjectLibs libs = compileProjectLibs(path);
+  ProjectLibs libs = compileProjectLibs(path, withLibs);
   CompiledUnit *program =
       compileSource(source, SOURCE_ENTRY_FILE, NULL, /*typecheck=*/true);
   free(source);

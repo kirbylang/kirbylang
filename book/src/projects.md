@@ -82,8 +82,28 @@ fun main(): unit {
 It is loaded for the `bin` file (`bin/main.krb` when the setting isn't given) and
 for the `.krb` files directly inside the `examples` folder, by `krb run`,
 `krb example`, `krb compile` and `krb build`. It isn't loaded for other files, or
-by `krb exec` or `krb repl`. Run `krb` from the folder that holds
-`kirby.project.toml`.
+by `krb exec` or `krb repl`, unless you pass `-p` (or `--project`). Run `krb` from
+the folder that holds `kirby.project.toml`.
+
+### Other Files In The Project
+
+A file such as `tests/counter.krb` is not the `bin` file or an example, so it
+runs without the libraries and can't use what they declare. Put `-p` before the
+path to load them:
+
+```shell
+krb run -p tests/counter.krb
+krb compile -p tests/counter.krb
+krb build -p tests/counter.krb -o counter
+```
+
+`-p` is only read before the path. In `krb run -p tests/counter.krb -p`, the
+script gets the second `-p` as its own argument.
+
+`-p` is not the default because a file in the project may declare a name that a
+library already declares, such as a script in `tools/`. Loading the libraries for
+it would then fail. Without a `kirby.project.toml` in the current folder, `-p` is
+an error.
 
 A library file is not one of those programs, so `krb compile` on it checks it
 alone, and fails if it uses another library. Compile the `bin` file to check

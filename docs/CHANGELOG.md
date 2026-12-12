@@ -20,6 +20,7 @@
 
 ## Next
 
+- `-p` (or `--project`) loads a project's `libs` for any file: `krb run -p tests/counter.krb`. It also works with `krb compile` and `krb build`. Without it, the libs load only for the project's `bin` file and its examples, as before. Using `-p` without a `kirby.project.toml` in the current folder is an error.
 - User traits can be implemented on lists and arrays, as in `impl[T: Display] Describe for [T]` and `impl[T, const N] Describe for [T; N]`
 - Trait bounds on lists and arrays, as in `impl[T: Display] [T]` and `impl[T: Eq] Eq for [T]`
   - An impl block's parameters can have bounds, and its methods are callable only when the items meet them.

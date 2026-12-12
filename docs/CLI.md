@@ -27,9 +27,11 @@ Usage: krb [-h] [-v] <command> [args]
 Commands:
 
   init                   Initialize a new Kirby project in the current directory
-  run [path] [args...]   Run a file. Without a path, runs the "bin" file
+  run [-p] [path] [args...]
+                         Run a file. Without a path, runs the "bin" file
                          from kirby.project.toml. Extra args are passed
-                         to the script
+                         to the script. -p (--project) loads the
+                         project's libs for any file
   example <name> [args...]
                          Run <name>.krb from the project's examples
                          directory ("examples" in kirby.project.toml,
@@ -39,8 +41,8 @@ Commands:
                          Supported: bin, examples, libs
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
-  compile <path>         Compile a file without running it
-  build <path> -o <output> [--runtime <path>]
+  compile [-p] <path>    Compile a file without running it
+  build [-p] <path> -o <output> [--runtime <path>]
                          Build a file into an executable that runs it.
                          The runtime is krb-runtime next to krb, unless
                          --runtime says otherwise
@@ -54,6 +56,7 @@ krb --help                        # -h is the short option
 krb --version                     # -v is the short option
 krb init                          # initialize a new Kirby project
 krb run path/to/file.krb          # runs the file
+krb run -p tests/one.krb          # runs the file with the project's libs
 krb run                           # runs the project's "bin" file
 krb run -- arg1 arg2              # passes args to the project's "bin"
 krb example hello                 # runs examples/hello.krb
@@ -81,6 +84,7 @@ the script's own arguments.
 | Started with              | `@argv(0)`               | `@argc()` for `a b` |
 | ------------------------- | ------------------------ | ------------------- |
 | `krb run file.krb a b`    | `file.krb`               | 3                   |
+| `krb run -p file.krb a b` | `file.krb`               | 3                   |
 | `krb run -- a b`          | the project's `bin` file | 3                   |
 | `krb example name a b`    | `<examples>/name.krb`    | 3                   |
 | `krb exec '<code>' a b`   | `exec`                   | 3                   |
