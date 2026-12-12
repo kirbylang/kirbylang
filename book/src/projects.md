@@ -50,84 +50,65 @@ krb config libs
 
 ## Run
 
-By default `krb run` (no file being passed) will run what's configured at `krb config bin`. Like any file that is run, it needs a `fun main(): unit`.
+In a Kirby project `krb run` will run `bin/main.krb` (if found) or whatever `bin` is configured to in `kirby.project.toml`.
 
 ```shell
 krb run
 ```
 
-To pass arguments to that file, put `--` in place of the path:
-`krb run -- one two`.
+## Libraries
 
-## Library
-
-Code that several programs share goes in `src/lib.krb`. If the file exists, it is
-loaded after the standard library, so a program can use what it declares without
-importing it.
+Libraries in a Kirby project are `*.krb` file for shared code.
 
 ```kirby
-// src/lib.krb
-fun greeting(): string {
-    return "hello";
-}
+// src/mylib.krb
+fun greeting(name: string): string = $"Hello {name}";
 ```
+
+This library is then added to `kirby.project.toml`:
+
+```toml
+# Other config...
+
+libs = [
+  "src/mylib.krb"
+]
+```
+
+This makes it available to use in `bin/*.krb` and `examples/*.krb` files:
 
 ```kirby
 // bin/main.krb
 fun main(): unit {
-    @println(greeting());
+    @println(greeting("World"));
 }
 ```
 
-It is loaded for the `bin` file (`bin/main.krb` when the setting isn't given) and
-for the `.krb` files directly inside the `examples` folder, by `krb run`,
-`krb example`, `krb compile` and `krb build`. It isn't loaded for other files, or
-by `krb exec` or `krb repl`, unless you pass `-p` (or `--project`). Run `krb` from
-the folder that holds `kirby.project.toml`.
-
-### Other Files In The Project
-
-A file such as `tests/counter.krb` is not the `bin` file or an example, so it
-runs without the libraries and can't use what they declare. Put `-p` before the
-path to load them:
+For other files in the project, you can load `libs` by passing `--project` or `-p` to `krb`:
 
 ```shell
-krb run -p tests/counter.krb
-krb compile -p tests/counter.krb
-krb build -p tests/counter.krb -o counter
+krb run --project tests/mytest.krb
 ```
 
-`-p` is only read before the path. In `krb run -p tests/counter.krb -p`, the
-script gets the second `-p` as its own argument.
+This will cause an error if `kirby.project.toml` is not found in the current directory.
 
-`-p` is not the default because a file in the project may declare a name that a
-library already declares, such as a script in `tools/`. Loading the libraries for
-it would then fail. Without a `kirby.project.toml` in the current folder, `-p` is
-an error.
+### Autoloading `src/lib.krb`
 
-A library file is not one of those programs, so `krb compile` on it checks it
-alone, and fails if it uses another library. Compile the `bin` file to check
-every library.
+If the `src/lib.krb` file is found, it's automatically loaded if `libs` hasn't been defined in `kirby.config.toml`.
 
-To load other files instead, list them in `libs`:
-
-```toml
-libs = ["src/money.krb", "src/shop.krb"]
-```
-
-They load in the order listed, so a file can use what the files before it declare.
-Using a name from a later file is an error, so files that need each other's names
-go in one file. Paths are relative to the folder that holds `kirby.project.toml`, and each one has
-to be a file that exists. When `libs` is set, `src/lib.krb` only loads if it is in
-the list, and `libs = []` loads nothing.
+If `libs` has been defined in `kirby.config.toml`, then you can manually add `"src/lib.krb"` to `libs`s.
 
 ### Prefixes
+
+Libraries defined in `libs` and also be assigned a prefix to help with code organization.
 
 An entry can also be a `[prefix, path]` pair. The names that file declares are
 then written with the prefix everywhere else.
 
 ```toml
-libs = [["logger", "src/logger.krb"]]
+libs = [
+  ["logger", "src/logger.krb"]
+]
 ```
 
 ```kirby
