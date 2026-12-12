@@ -1,0 +1,1 @@
+Could not open "kirby.project.toml". -p loads the libs of a project, so run krb from the folder that holds it.

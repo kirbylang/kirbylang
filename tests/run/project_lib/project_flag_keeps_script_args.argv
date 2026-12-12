@@ -1,0 +1,5 @@
+run
+-p
+tools/stock_report.krb
+one
+two
