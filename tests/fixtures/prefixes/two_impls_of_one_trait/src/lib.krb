@@ -1,0 +1,28 @@
+// A type with two impls of one trait, with arguments from the same prefixed file
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Book {
+    pub var title: string;
+}
+
+struct Shelf {}
+
+impl Source[Book] for Shelf {
+    pub fun next(self): Book = Book { title: "Dune" };
+}
+
+impl Source[i64] for Shelf {
+    pub fun next(self): i64 = 3;
+}
+
+fun title[S: Source[Book]](source: S): string = source.next().title;
+
+fun count[S: Source[i64]](source: S): i64 = source.next();
+
+fun run(): unit {
+    @println(title(Shelf {}));
+    @println(count(Shelf {}));
+    @println(Source::[i64].next(Shelf {}));
+}

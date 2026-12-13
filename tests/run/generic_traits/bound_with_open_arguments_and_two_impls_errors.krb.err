@@ -1,0 +1,1 @@
+[line 21] Error: Counter has several impls of Source, so a bound that leaves its arguments open can't pick one, required by S.

@@ -265,10 +265,57 @@ static bool canAccess(ObjStruct *struct_, bool isPublic) {
   return isPublic || currentOwner() == struct_;
 }
 
+// A trait's method is named `Source[i64].next` when the impl gave the trait
+// type arguments. Returns the name as `Source.next`, or NULL when it has none.
+static ObjString *withoutTraitArguments(ObjString *name) {
+  const char *open = strchr(name->chars, '[');
+
+  if (open == NULL)
+    return NULL;
+
+  const char *close = open;
+  int depth = 0;
+
+  do {
+    if (*close == '[')
+      depth++;
+    else if (*close == ']')
+      depth--;
+    close++;
+  } while (depth > 0 && *close != '\0');
+
+  int prefix = (int)(open - name->chars);
+  int suffix = name->length - (int)(close - name->chars);
+  char *plain = (char *)malloc((size_t)(prefix + suffix) + 1);
+
+  if (plain == NULL) {
+    fprintf(stderr, "malloc failed in withoutTraitArguments\n");
+    exit(1);
+  }
+
+  memcpy(plain, name->chars, (size_t)prefix);
+  memcpy(plain + prefix, close, (size_t)suffix);
+
+  ObjString *result = copyString(vm.gc, plain, prefix + suffix);
+  free(plain);
+  return result;
+}
+
+// The method with the name, or the one for the trait without its arguments:
+// generic code names `Source[i64].next`, while an impl that leaves the
+// arguments open, as `impl[T] Source[T] for Box[T]`, has `Source.next`.
+static bool findMethod(ObjStruct *struct_, ObjString *name, Value *method) {
+  if (tableGet(&struct_->methods, name, method))
+    return true;
+
+  ObjString *plain = withoutTraitArguments(name);
+  return plain != NULL && tableGet(&struct_->methods, plain, method);
+}
+
 static bool invokeFromStruct(ObjStruct *struct_, ObjString *name,
                              int argCount) {
   Value method;
-  if (!tableGet(&struct_->methods, name, &method)) {
+  if (!findMethod(struct_, name, &method)) {
     runtimeError(&vm, "Undefined property '%s'.", name->chars);
     return false;
   }
@@ -358,8 +405,19 @@ static bool invokePrimitiveMethod(const char *owner, ObjString *name,
 
   if (length >= (int)sizeof(global) ||
       !tableGet(&vm.globals, copyString(vm.gc, global, length), &method)) {
-    runtimeError(&vm, "Only instances have methods.");
-    return false;
+    // Generic code names the trait with its arguments, and the impl may not
+    ObjString *plain = withoutTraitArguments(name);
+    char plainGlobal[256];
+    int plainLength = plain == NULL ? 0
+                                    : snprintf(plainGlobal, sizeof(plainGlobal),
+                                               "%s.%s", owner, plain->chars);
+
+    if (plain == NULL || plainLength >= (int)sizeof(plainGlobal) ||
+        !tableGet(&vm.globals, copyString(vm.gc, plainGlobal, plainLength),
+                  &method)) {
+      runtimeError(&vm, "Only instances have methods.");
+      return false;
+    }
   }
 
   // Make room below the receiver for the function, as a call expects
@@ -583,6 +641,17 @@ static bool defineMethod(ObjString *name, ObjString *qualifiedName) {
 
   if (qualifiedName != NULL)
     tableSet(vm.gc, &struct_->methods, qualifiedName, method);
+
+  // `Source[i64].next` is also `Source.next` when no other impl has taken it,
+  // for generic code that can't name the arguments
+  ObjString *plain =
+      qualifiedName == NULL ? NULL : withoutTraitArguments(qualifiedName);
+
+  if (plain != NULL && !tableGet(&struct_->methods, plain, &existing)) {
+    pushOnStack(OBJ_VAL(plain));
+    tableSet(vm.gc, &struct_->methods, plain, method);
+    popFromStack();
+  }
 
   popFromStack();
   return true;

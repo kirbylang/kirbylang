@@ -1,0 +1,18 @@
+// A static method has no value to pick the impl by
+trait Make[T] {
+    fun make(): Self;
+}
+
+struct Counter {
+    pub var n: i64;
+}
+
+impl Make[i64] for Counter {
+    pub fun make(): Self = Counter { n: 1 };
+}
+
+impl Make[string] for Counter {
+    pub fun make(): Self = Counter { n: 2 };
+}
+
+fun main(): unit {}

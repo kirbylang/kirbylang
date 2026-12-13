@@ -15,11 +15,11 @@
 0026    | OP_POP
 0027   10 OP_GET_GLOBAL       4 'Counter'
 0029   11 OP_CLOSURE          8 <fn next>
-0031    | OP_TRAIT_METHOD     7 'next'    9 'Source.next'
+0031    | OP_TRAIT_METHOD     7 'next'    9 'Source[i64].next'
 0034   12 OP_POP
 0035   16 OP_GET_GLOBAL       6 'Greeter'
 0037   17 OP_CLOSURE         10 <fn next>
-0039    | OP_TRAIT_METHOD     7 'next'    9 'Source.next'
+0039    | OP_TRAIT_METHOD     7 'next'   11 'Source[string].next'
 0042   18 OP_POP
 0043   26 OP_NIL
 0044    | OP_RETURN

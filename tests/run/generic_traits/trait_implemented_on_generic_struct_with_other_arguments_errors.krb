@@ -1,0 +1,18 @@
+// A generic struct's impl covers every argument, so it can't have another
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Box[T] {
+    pub var value: T;
+}
+
+impl[T] Source[T] for Box[T] {
+    pub fun next(self): T = self.value;
+}
+
+impl[T] Source[string] for Box[T] {
+    pub fun next(self): string = "a";
+}
+
+fun main(): unit {}

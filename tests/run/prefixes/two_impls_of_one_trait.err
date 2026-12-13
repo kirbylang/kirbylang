@@ -1,0 +1,79 @@
+== <script> ==
+0000   20 OP_CLOSURE          1 <fn shop::title>
+0002    | OP_DEFINE_GLOBAL    0 'shop::title'
+0004   22 OP_CLOSURE          3 <fn shop::count>
+0006    | OP_DEFINE_GLOBAL    2 'shop::count'
+0008   28 OP_CLOSURE          5 <fn shop::run>
+0010    | OP_DEFINE_GLOBAL    4 'shop::run'
+0012    6 OP_STRUCT           6 'shop::Book'
+0014    | OP_DEFINE_GLOBAL    6 'shop::Book'
+0016    | OP_GET_GLOBAL       6 'shop::Book'
+0018    7 OP_NIL
+0019    | OP_FIELD            7 'title' public mutable
+0023    8 OP_POP
+0024   10 OP_STRUCT           8 'shop::Shelf'
+0026    | OP_DEFINE_GLOBAL    8 'shop::Shelf'
+0028    | OP_GET_GLOBAL       8 'shop::Shelf'
+0030    | OP_POP
+0031   12 OP_GET_GLOBAL       8 'shop::Shelf'
+0033   13 OP_CLOSURE         10 <fn next>
+0035    | OP_TRAIT_METHOD     9 'next'   11 'shop::Source[shop::Book].next'
+0038   14 OP_POP
+0039   16 OP_GET_GLOBAL       8 'shop::Shelf'
+0041   17 OP_CLOSURE         12 <fn next>
+0043    | OP_TRAIT_METHOD     9 'next'   13 'shop::Source[i64].next'
+0046   18 OP_POP
+0047   29 OP_NIL
+0048    | OP_RETURN
+== shop::title ==
+0000   20 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'shop::Source[shop::Book].next'
+0005    | OP_GET_PROPERTY     1 'title'
+0007    | OP_RETURN
+== shop::count ==
+0000   22 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'shop::Source[i64].next'
+0005    | OP_RETURN
+== shop::run ==
+0000   25 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::title'
+0004    | OP_GET_GLOBAL       2 'shop::Shelf'
+0006    | OP_STRUCT_INIT      0
+0008    | OP_CALL             1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013   26 OP_GET_GLOBAL       0 '@println'
+0015    | OP_GET_GLOBAL       3 'shop::count'
+0017    | OP_GET_GLOBAL       2 'shop::Shelf'
+0019    | OP_STRUCT_INIT      0
+0021    | OP_CALL             1
+0023    | OP_CALL             1
+0025    | OP_POP
+0026   27 OP_GET_GLOBAL       0 '@println'
+0028    | OP_GET_GLOBAL       2 'shop::Shelf'
+0030    | OP_STRUCT_INIT      0
+0032    | OP_INVOKE        (0 args)    4 'shop::Source[i64].next'
+0035    | OP_CALL             1
+0037    | OP_POP
+0038   28 OP_NIL
+0039    | OP_RETURN
+== next ==
+0000   13 OP_GET_GLOBAL       0 'shop::Book'
+0002    | OP_CONSTANT         1 'title'
+0004    | OP_CONSTANT         2 'Dune'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== next ==
+0000   17 OP_CONSTANT         0 '3'
+0002    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    4 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 'shop::run'
+0002    | OP_CALL             0
+0004    | OP_POP
+0005    3 OP_NIL
+0006    | OP_RETURN

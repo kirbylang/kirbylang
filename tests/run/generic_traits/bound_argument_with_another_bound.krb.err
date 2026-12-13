@@ -11,7 +11,7 @@
 0019    8 OP_POP
 0020   10 OP_GET_GLOBAL       4 'Counter'
 0022   11 OP_CLOSURE          7 <fn next>
-0024    | OP_TRAIT_METHOD     6 'next'    8 'Source.next'
+0024    | OP_TRAIT_METHOD     6 'next'    8 'Source[i64].next'
 0027   12 OP_POP
 0028   14 OP_GET_GLOBAL       4 'Counter'
 0030   15 OP_CLOSURE         10 <fn to_string>
@@ -26,7 +26,7 @@
 0007    | OP_CONSTANT         2 ' '
 0009    | OP_GET_GLOBAL       3 'i64.Display.to_string'
 0011    | OP_GET_LOCAL        1
-0013    | OP_INVOKE        (0 args)    4 'Source.next'
+0013    | OP_INVOKE        (0 args)    4 'Source[i64].next'
 0016    | OP_CALL             1
 0018    | OP_LIST             3
 0020    | OP_CALL             1

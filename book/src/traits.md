@@ -234,6 +234,27 @@ fun first[T, S: Source[T]](source: S): T = source.next();
 A bound gives all of the trait's arguments, so `S: Source` is the error
 `'Source' takes 1 type argument(s), but this bound gives 0.`
 
+### Implementing A Trait More Than Once
+
+A struct or enum can implement a trait with type parameters once for each set of arguments:
+
+```krb
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.n;
+}
+
+impl Source[string] for Counter {
+    pub fun next(self): string = "a";
+}
+```
+
+The same arguments twice is `'Counter' already implements 'Source[i64]'.` A call such as
+`counter.next()` can't tell the impls apart, so it is the error `Method 'next' is in both
+Source[i64] and Source[string]. Call it as 'Source::[i64].next(value)'.`. Name the impl with
+`Source::[i64].next(counter)`, or call it through a bound, as in `fun total[S: Source[i64]](s: S)`.
+A bound that leaves the arguments open, as in `S: Source[T]`, can't be filled by a type with several
+impls. Two impls can't both give a static method of the same name.
+
 ### Calling With The Trait's Arguments
 
 `Trait.method(value)` can name the trait's arguments after `::`:
@@ -248,8 +269,8 @@ Source[string].` Only a trait takes arguments after `::`, and only in a call.
 
 Not supported yet:
 
-- A type can implement a trait once, so `impl Source[i64] for Counter` and
-  `impl Source[string] for Counter` together are an error.
+- Lists, arrays, tuples and primitive types can implement a trait with parameters once, and so can
+  a generic struct. A struct or enum can implement it once for each set of arguments.
 - A trait's parameters can't have bounds, as in `trait Source[T: Display]`.
 - A trait with parameters can't be another trait's super trait.
 - A struct, type alias or impl can't have a bound with arguments, as in `struct Holder[S: Source[i64]]`.

@@ -8,7 +8,7 @@
 0012    | OP_POP
 0013   11 OP_GET_GLOBAL       2 'Light'
 0015   12 OP_CLOSURE          5 <fn next>
-0017    | OP_TRAIT_METHOD     4 'next'    6 'Source.next'
+0017    | OP_TRAIT_METHOD     4 'next'    6 'Source[string].next'
 0020   13 OP_POP
 0021   18 OP_NIL
 0022    | OP_RETURN

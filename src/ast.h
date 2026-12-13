@@ -631,6 +631,14 @@ typedef struct {
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;
+  /**
+   * Set by the type checker when the impl's methods are named by more than the
+   * trait: `Source[i64]` for `impl Source[i64] for Counter`. NULL otherwise.
+   */
+  const char *traitKey;
+  /** Set by the type checker when the impl repeats one the type already has,
+   * so its methods aren't checked. */
+  bool isRejected;
   /** arena-allocated type nodes written after the trait's name, as `i64` in
    * `impl Source[i64] for Counter`. NULL when there are none. */
   AstNode **traitArgs;
