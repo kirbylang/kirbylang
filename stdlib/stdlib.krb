@@ -1448,3 +1448,9 @@ native fun @str_trim(text: string): string;
 native fun @trunc(value: f64): f64;
 native fun @version(): string;
 native fun @write_string_to_file(path: string, contents: string): unit;
+
+// A value that may be missing
+enum Option[T] {
+    None,
+    Some(T),
+}

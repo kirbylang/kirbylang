@@ -410,6 +410,66 @@ one. The error names the variant and the type that stops it:
 `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds
 a Handle, which doesn't implement Eq.` The ordering operators need `impl Ord`.
 
+#### Generic Enums
+
+An enum can take type parameters, written in brackets after its name, with
+bounds as on a struct. The variants use them, and a type gives them when the enum
+is used, as in `Reading[f64]`.
+
+```kirby
+enum Reading[T] {
+    Missing,
+    Value(T),
+}
+
+enum Caption[T: Display] {
+    Blank,
+    Shown(T),
+}
+```
+
+`Reading[f64]` and `Reading[string]` are different types. An alias can name one,
+as in `type WholeReading = Reading[i64];`. A generic enum can't be written without its
+arguments: `let a: Reading = ...` is `'Reading' needs 1 type argument(s).`
+
+A variant is built the way a struct literal is. The type it is used for fills in
+the type arguments, so `let a: Reading[f64] = Reading::Value(1)` holds `1.0`. With no
+type, they come from the values: `Reading::Value("sunny")` is a `Reading[string]`,
+and `Measurement::Sample { amount: 12.5, symbol: "mm" }` fills each parameter from its
+field. When a type argument can't be known, such as the one in `Reading::Missing`
+with nowhere to take it from, the error is `Can't tell the type arguments of
+'Reading'. Give the variable a type, such as 'Reading[i64]'.` A function call
+doesn't wait for its other arguments: in `valueOr(Reading::Missing, "unknown")`
+the first argument is built before `"unknown"` is read, so give it a type first.
+
+A `match` gives each value the type the arguments make it, so `Reading::Value(degrees)`
+on a `Reading[f64]` makes `degrees` an `f64`, and the error for a missing case
+names the type: `This match doesn't cover Reading[f64]::Value(_).`
+
+`impl Reading[T]` adds methods. It names the enum's parameters, in order, and
+takes their bounds from the enum, so `impl Caption[T: Display]` is an error and
+`impl Caption[T]` can use `T`'s `Display`. `Self` is the enum with those
+parameters, so `Self::Value(value)` builds a `Reading[T]`. A static method is
+called with a dot, `Reading.record(4.5)`. A trait can be implemented for the
+enum, with bounds on the impl, as in `impl[T: Display] Display for Reading[T]`.
+`Reading[Photo]` then has no `to_string` when `Photo` doesn't implement `Display`.
+
+#### Option
+
+`Option[T]` is a generic enum declared in the standard library, so a program uses
+it with no import:
+
+```kirby
+enum Option[T] {
+    None,
+    Some(T),
+}
+```
+
+A program can't declare its own `Option`: that is `Already declared in this scope.`
+`Option` has no methods yet, and `??` doesn't accept it yet. No native function
+returns one yet either. `nil` is still how those natives report no value.
+
 #### Variant Numbers
 
 An enum's variants have numbers when it writes a number type, as in

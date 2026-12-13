@@ -11,8 +11,8 @@
 0018    | OP_DEFINE_GLOBAL    8 'nested'
 0020   35 OP_CLOSURE         11 <fn main>
 0022    | OP_DEFINE_GLOBAL   10 'main'
-0024    2 OP_ENUM            12 'Option'
-0026    | OP_DEFINE_GLOBAL   12 'Option'
+0024    2 OP_ENUM            12 'Reading'
+0026    | OP_DEFINE_GLOBAL   12 'Reading'
 0028    5 OP_CLOSURE         13 <fn installMethods>
 0030    | OP_CALL             0
 0032    | OP_POP
@@ -51,7 +51,7 @@
 0007   35 OP_NIL
 0008    | OP_RETURN
 == installMethods ==
-0000    2 OP_GET_GLOBAL       0 'Option'
+0000    2 OP_GET_GLOBAL       0 'Reading'
 0002    3 OP_VARIANT          1 'None' (0 values)
 0005    4 OP_VARIANT          2 'Some' (1 values)
 0008    5 OP_POP

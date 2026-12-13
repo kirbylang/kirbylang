@@ -1,0 +1,16 @@
+// A struct field can hold an Option that is filled in later
+struct Book {
+  pub let title: string;
+  pub var borrower: Option[string];
+}
+
+fun main(): unit {
+  let novel = Book { title: "Dune", borrower: Option::None };
+
+  novel.borrower = Option::Some("Ada");
+
+  match (novel.borrower) {
+    Option::Some(name) => @println($"{novel.title} is borrowed by {name}"),
+    Option::None => @println($"{novel.title} is on the shelf"),
+  }
+}

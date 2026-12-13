@@ -1,0 +1,4 @@
+// Option::None needs a declared type to know what it would have held
+fun main(): unit {
+  let review = Option::None;
+}

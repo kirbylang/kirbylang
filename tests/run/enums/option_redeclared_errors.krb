@@ -1,0 +1,7 @@
+// A program can't declare its own Option, because the standard library has one
+enum Option[T] {
+  Nothing,
+  Just(T),
+}
+
+fun main(): unit {}

@@ -1,0 +1,9 @@
+// A whole number written for an Option[f64] is stored as a decimal
+fun main(): unit {
+  let rating: Option[f64] = Option::Some(4);
+
+  match (rating) {
+    Option::Some(stars) => @println(stars / 8),
+    Option::None => @println("Not rated"),
+  }
+}

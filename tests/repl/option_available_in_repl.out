@@ -1,0 +1,4 @@
+> let found: Option[string] = Option::Some("Dune");
+> match (found) { Option::Some(title) => @println(title), Option::None => @println("Unknown book"), }
+Dune
+> 

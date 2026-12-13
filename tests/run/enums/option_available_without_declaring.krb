@@ -1,0 +1,15 @@
+// Option is available to every program without declaring it
+fun pageCount(title: string): Option[i64] {
+  if (title == "Dune") {
+    return Option::Some(612);
+  }
+
+  Option::None
+}
+
+fun main(): unit {
+  match (pageCount("Dune")) {
+    Option::Some(pages) => @println($"Dune has {pages} pages"),
+    Option::None => @println("Unknown book"),
+  }
+}

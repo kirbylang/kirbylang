@@ -1,32 +1,32 @@
 // A generic enum with type arguments is a type in its own right
-enum Option[T] {
+enum Reading[T] {
   None,
   Some(T),
 }
 
 struct Cache {
-  pub var last: Option[i64];
+  pub var last: Reading[i64];
 }
 
-type Maybe = Option[string];
+type Maybe = Reading[string];
 
-fun relay(entry: Option[i64]): Option[i64] {
+fun relay(entry: Reading[i64]): Reading[i64] {
   entry
 }
 
-fun pass[T](entry: Option[T]): Option[T] {
+fun pass[T](entry: Reading[T]): Reading[T] {
   entry
 }
 
-fun passThrough(entry: Option[string]): Maybe {
+fun passThrough(entry: Reading[string]): Maybe {
   pass(entry)
 }
 
-fun many(entries: [Option[f64]]): [Option[f64]] {
+fun many(entries: [Reading[f64]]): [Reading[f64]] {
   entries
 }
 
-fun nested(entry: Option[Option[i64]]): Option[Option[i64]] {
+fun nested(entry: Reading[Reading[i64]]): Reading[Reading[i64]] {
   pass(entry)
 }
 

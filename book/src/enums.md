@@ -161,3 +161,65 @@ it. Write `impl Eq` for the enum to compare it your own way.
 Whether an enum gets this comparison is decided where it is declared. In a file
 the order of declarations doesn't matter. In the REPL, enter the `impl Eq` for a
 value's type before the enum that holds it.
+
+## Generic Enums
+
+An enum can take types, as a struct does. Write them in brackets after the name,
+and give them when you use the type.
+
+```krb
+enum Reading[T] {
+    Missing,
+    Value(T),
+}
+
+impl Reading[T] {
+    pub fun valueOr(self, fallback: T): T {
+        return match (self) {
+            Reading::Value(held) => held,
+            Reading::Missing => fallback,
+        };
+    }
+}
+
+fun main(): unit {
+    let temperature: Reading[f64] = Reading::Value(21);
+    let humidity: Reading[i64] = Reading::Missing;
+
+    @println(temperature.valueOr(0)); // 21
+    @println(humidity.valueOr(-1));   // -1
+}
+```
+
+`Reading[f64]` and `Reading[i64]` are different types. The type you write for a
+variable fills in the variant: `Reading::Value(21)` is a `Reading[f64]` here, so
+it holds `21.0`. Without a written type, the values decide, so
+`Reading::Value("sunny")` is a `Reading[string]`. A variant with no value, like
+`Reading::Missing`, can't say what it would hold, so it needs a written type.
+
+A `match` gives each value its type, so `held` above is an `f64` when the
+`match` is on a `Reading[f64]`. The `impl` repeats the enum's types. Bounds are
+written on the enum, as in `enum Caption[T: Display]`, and not on the `impl`.
+
+## Option
+
+`Option[T]` is a generic enum that every program has. It holds a value or nothing:
+
+```krb
+fun pageCount(title: string): Option[i64] {
+    if (title == "Dune") {
+        return Option::Some(612);
+    }
+
+    return Option::None;
+}
+
+fun main(): unit {
+    match (pageCount("Dune")) {
+        Option::Some(pages) => @println($"{pages} pages"),
+        Option::None => @println("Unknown book"),
+    }
+}
+```
+
+Because `Option` is already declared, a program can't declare its own.
