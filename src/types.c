@@ -288,6 +288,11 @@ bool typeMethodFitsTrait(const Type *required, const Type *method) {
   return true;
 }
 
+// typeContainsNever, typeFindGenericParam, typeGenericParamCount,
+// typeBindGenericParams, typeIsFullyKnown, typeHasOpaqueGenericParam and
+// substituteGenericParams walk a struct's type arguments and let any other kind
+// of declared type fall to the default. That holds while an enum takes no type
+// arguments. An enum with type parameters needs a TYPE_ENUM case in each.
 bool typeContainsNever(const Type *type) {
   if (type == NULL)
     return false;
