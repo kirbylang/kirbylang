@@ -1,0 +1,17 @@
+// Matching a Reading[f64] gives the held value as an f64
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun describe(reading: Reading[f64]): string {
+  match (reading) {
+    Reading::Value(degrees) => $"It is {degrees + 0.5} degrees",
+    Reading::Missing => "No reading",
+  }
+}
+
+fun main(): unit {
+  @println(describe(Reading::Value(21)));
+  @println(describe(Reading::Missing));
+}

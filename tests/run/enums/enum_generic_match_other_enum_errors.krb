@@ -1,0 +1,21 @@
+// A pattern for another enum can't match a Reading[f64]
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+enum Forecast[T] {
+  Unknown,
+  Value(T),
+}
+
+fun describe(reading: Reading[f64]): string {
+  match (reading) {
+    Forecast::Value(degrees) => "Forecast",
+    _ => "Other",
+  }
+}
+
+fun main(): unit {
+  @println(describe(Reading::Missing));
+}

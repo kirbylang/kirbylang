@@ -1,0 +1,9 @@
+// A variant with no value and no declared type can't tell its type argument
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let temperature = Reading::Missing;
+}

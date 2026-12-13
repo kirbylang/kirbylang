@@ -1,0 +1,3 @@
+(enum Option[T] (variant None) (variant Some (values T)))
+(enum Result[T E] (variant Ok (values T)) (variant Err (values E)))
+(enum Labeled[T:Display+Eq U] (variant Plain) (variant Pair (named first T second U)))

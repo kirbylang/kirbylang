@@ -1,0 +1,12 @@
+// A variant with named fields takes its type arguments from the field values
+enum Measurement[T, U] {
+  Empty,
+  Sample { amount: T, symbol: U },
+}
+
+fun main(): unit {
+  let rainfall = Measurement::Sample { amount: 12.5, symbol: "mm" };
+  let sameKind: Measurement[f64, string] = rainfall;
+
+  @println("recorded");
+}

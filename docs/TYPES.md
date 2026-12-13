@@ -1123,7 +1123,7 @@ let a: Labeled[Rock] = ...;   // error: Rock doesn't implement Display, required
 
 An `impl` takes the bounds of its struct, so `impl Labeled[T]` has `T: Display`
 and the methods can use it. Writing a bound on an `impl` is an error: `An impl's
-type parameters take their bounds from the struct.`
+type parameters take their bounds from the type it is for.`
 
 A type alias can have bounds too, and they are checked where the alias is used.
 An alias or function that passes its own parameter to a bounded struct needs the

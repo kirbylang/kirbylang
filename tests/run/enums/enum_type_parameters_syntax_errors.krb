@@ -1,0 +1,14 @@
+// Malformed type parameter lists on an enum are reported where they break
+enum Empty[] {
+  Only,
+}
+
+enum Unclosed[T {
+  Only(T),
+}
+
+enum Length[const N] {
+  Only,
+}
+
+fun main(): unit {}

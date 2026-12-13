@@ -1,0 +1,14 @@
+// A variant passed to a function takes its type argument from the parameter
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun record(reading: Reading[f64]): unit {
+  @println("recorded");
+}
+
+fun main(): unit {
+  record(Reading::Value(21));
+  record(Reading::Missing);
+}

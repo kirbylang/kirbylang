@@ -1,0 +1,24 @@
+// A static method of a generic enum takes the type argument from its value
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun record(value: T): Reading[T] {
+    Reading::Value(value)
+  }
+
+  pub fun valueOr(self, fallback: T): T {
+    match (self) {
+      Reading::Value(held) => held,
+      Reading::Missing => fallback,
+    }
+  }
+}
+
+fun main(): unit {
+  let sky = Reading.record("sunny");
+
+  @println(sky.valueOr("unknown"));
+}

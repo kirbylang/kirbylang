@@ -1,0 +1,13 @@
+// An impl takes its bounds from the enum and can't state its own
+enum Caption[T: Display] {
+  Blank,
+  Shown(T),
+}
+
+impl Caption[T: Display] {
+  pub fun text(self): string {
+    "caption"
+  }
+}
+
+fun main(): unit {}

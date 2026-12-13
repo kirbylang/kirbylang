@@ -1,0 +1,42 @@
+== <script> ==
+0000   13 OP_CLOSURE          1 <fn readSensor>
+0002    | OP_DEFINE_GLOBAL    0 'readSensor'
+0004   19 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_ENUM             4 'Reading'
+0010    | OP_DEFINE_GLOBAL    4 'Reading'
+0012    5 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017   20 OP_NIL
+0018    | OP_RETURN
+== readSensor ==
+0000    8 OP_GET_LOCAL        1
+0002    | OP_JUMP_IF_FALSE    2 -> 19
+0005    | OP_POP
+0006    9 OP_GET_GLOBAL       0 'Reading'
+0008    | OP_CONSTANT         1 '21.5'
+0010    | OP_NEW_VARIANT      1 'Value' (1 values)
+0015    | OP_RETURN
+0016   10 OP_JUMP            16 -> 20
+0019    | OP_POP
+0020   12 OP_GET_GLOBAL       0 'Reading'
+0022    | OP_GET_VARIANT      0 'Missing'
+0026    | OP_RETURN
+== main ==
+0000   16 OP_GET_GLOBAL       0 'readSensor'
+0002    | OP_FALSE
+0003    | OP_CALL             1
+0005   18 OP_GET_GLOBAL       1 '@println'
+0007    | OP_CONSTANT         2 'read'
+0009    | OP_CALL             1
+0011    | OP_POP
+0012   19 OP_NIL
+0013    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Reading'
+0002    3 OP_VARIANT          1 'Missing' (0 values)
+0005    4 OP_VARIANT          2 'Value' (1 values)
+0008    5 OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN

@@ -1,0 +1,16 @@
+// A match on the last track of a playlist must also cover a longer playlist
+enum Playlist[T] {
+  End,
+  Track(T, Playlist[T]),
+}
+
+fun lastTrack(playlist: Playlist[string]): string {
+  match (playlist) {
+    Playlist::Track(title, Playlist::End) => title,
+    Playlist::End => "silence",
+  }
+}
+
+fun main(): unit {
+  @println(lastTrack(Playlist::End));
+}

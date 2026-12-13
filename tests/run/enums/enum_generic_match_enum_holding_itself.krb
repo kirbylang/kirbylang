@@ -1,0 +1,20 @@
+// A playlist that holds the rest of the playlist can be matched
+enum Playlist[T] {
+  End,
+  Track(T, Playlist[T]),
+}
+
+fun firstOr(playlist: Playlist[string], fallback: string): string {
+  match (playlist) {
+    Playlist::Track(title, _) => title,
+    Playlist::End => fallback,
+  }
+}
+
+fun main(): unit {
+  let finish: Playlist[string] = Playlist::End;
+  let queue: Playlist[string] = Playlist::Track("Intro", finish);
+
+  @println(firstOr(queue, "silence"));
+  @println(firstOr(finish, "silence"));
+}

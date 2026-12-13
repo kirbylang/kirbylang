@@ -544,6 +544,15 @@ typedef struct {
   // The `u8` in `enum(u8) Name`. NULL when no type is written.
   AstNode *numberType;
   /**
+   * arena-allocated array of bare generic parameter name tokens, e.g. the
+   * `T` in `enum Option[T]`. NULL/0 for a non-generic enum.
+   */
+  Token *genericParams;
+  int genericParamCount;
+  /** The traits each parameter must implement. NULL when there are no
+   * parameters. */
+  GenericBounds *genericBounds;
+  /**
    * arena-allocated, in the order written
    */
   EnumVariantNode *variants;

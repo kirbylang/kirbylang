@@ -1,0 +1,3 @@
+[line 2] Error at ']': Expect generic parameter name.
+[line 6] Error at '{': Expect ']' after generic parameters.
+[line 10] Error at 'const': A program can declare 'const' parameters only on an impl for a list or array.

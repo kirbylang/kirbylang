@@ -1,0 +1,9 @@
+// A value that doesn't match the declared type argument is rejected
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let label: Reading[string] = Reading::Value(21);
+}

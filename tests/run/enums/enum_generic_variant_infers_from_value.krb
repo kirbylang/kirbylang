@@ -1,0 +1,12 @@
+// With no declared type, a variant takes its type argument from its value
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let label = Reading::Value("sunny");
+  let sameKind: Reading[string] = label;
+
+  @println("recorded");
+}

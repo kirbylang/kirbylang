@@ -239,13 +239,19 @@ static inline const StructData *typeStructDataConst(const Type *type) {
   return &type->as.structPayload;
 }
 
+// An instance such as `Option[f64]` has no variants or methods of its own, so
+// this gives its declaration's data. Its type arguments are in typeGenerics.
 static inline EnumData *typeEnumDataMutable(Type *type) {
   typeRequireKind(type, TYPE_ENUM, "enum");
+  if (type->as.enumPayload.generics.typeConstructor != NULL)
+    type = type->as.enumPayload.generics.typeConstructor;
   return &type->as.enumPayload;
 }
 
 static inline const EnumData *typeEnumDataConst(const Type *type) {
   typeRequireKind(type, TYPE_ENUM, "enum");
+  if (type->as.enumPayload.generics.typeConstructor != NULL)
+    type = type->as.enumPayload.generics.typeConstructor;
   return &type->as.enumPayload;
 }
 
@@ -357,6 +363,9 @@ void typeEnumSetVariantValues(Type *type, VariantValues *values);
 bool typeEnumHasValues(const Type *type);
 // The values the variant called `name` holds. NULL for a variant with none.
 const VariantValues *typeEnumVariantValues(const Type *type, Token name);
+// The values the variant at position `variant` holds, with the type arguments
+// of an instance filled in. Holds no values for a variant that has none.
+const VariantValues *typeEnumVariantValuesAt(const Type *type, int variant);
 
 // Allocates a new function type
 // Returns pointer to the new type in the types arena
@@ -494,20 +503,29 @@ bool typeHasOpaqueGenericParam(const Type *type);
 Type *typeEraseGenericParams(Type *type);
 
 // Records how many type parameters a struct declaration has.
-void typeStructSetGenericParamCount(Type *type, int count);
+void typeDeclaredSetGenericParamCount(Type *type, int count);
 
 // How many type parameters a struct declares. An enum and NULL give 0.
 int typeDeclaredGenericParamCount(const Type *type);
 
+// Whether a struct or an enum was declared with type parameters, such as `Box`
+// in `struct Box[T]`
+bool typeDeclaredIsGeneric(Type *type);
 // True for a struct declared with type parameters, such as `Box` in
 // `struct Box[T]`, and false for an instance such as `Box[f64]`.
 bool typeStructIsGeneric(Type *type);
 
 // Records the parameter types of a generic struct's declaration.
-void typeStructSetGenericParams(Type *type, Type **params);
+void typeDeclaredSetGenericParams(Type *type, Type **params);
 
 // `Box[f64]`: the declaration `base` with these type arguments.
 Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount);
+// An instance of a generic enum, such as `Option[f64]`. It holds its type
+// arguments and nothing else: its variants, numbers and methods are the
+// declaration's, which typeEnumData gives for an instance.
+Type *typeEnumInstance(Type *base, Type **typeArgs, int typeArgCount);
+// typeStructInstance or typeEnumInstance, by the kind of `base`
+Type *typeDeclaredInstance(Type *base, Type **typeArgs, int typeArgCount);
 
 // The declaration a struct type comes from: `Box` for `Box[f64]`, and the
 // type itself for a declaration or a struct that isn't generic. `type` must be

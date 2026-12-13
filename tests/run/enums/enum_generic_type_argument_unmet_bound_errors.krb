@@ -1,0 +1,13 @@
+// A type argument must implement the trait the enum asks for
+enum Caption[T: Display] {
+  Blank,
+  Shown(T),
+}
+
+struct Photo {
+  pub let id: i64;
+}
+
+fun main(): unit {
+  let caption: Caption[Photo] = Caption::Blank;
+}

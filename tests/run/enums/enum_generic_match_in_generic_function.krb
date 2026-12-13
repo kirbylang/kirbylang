@@ -1,0 +1,20 @@
+// A generic function can match a generic enum and return its held value
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun valueOr[T](reading: Reading[T], fallback: T): T {
+  match (reading) {
+    Reading::Value(held) => held,
+    Reading::Missing => fallback,
+  }
+}
+
+fun main(): unit {
+  let sky = Reading::Value("sunny");
+  let noSky: Reading[string] = Reading::Missing;
+
+  @println(valueOr(sky, "unknown"));
+  @println(valueOr(noSky, "unknown"));
+}

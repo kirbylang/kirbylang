@@ -1,0 +1,16 @@
+// An enum declares type parameters, with bounds, and its variants use them
+enum Option[T] {
+  None,
+  Some(T),
+}
+
+enum Result[T, E] { Ok(T), Err(E) }
+
+enum Labeled[T: Display + Eq, U] {
+  Plain,
+  Pair { first: T, second: U },
+}
+
+fun main(): unit {
+  @println("declared");
+}

@@ -1,0 +1,22 @@
+// A method of a generic enum can report which variant it holds
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun isMissing(self): bool {
+    match (self) {
+      Reading::Missing => true,
+      Reading::Value(_) => false,
+    }
+  }
+}
+
+fun main(): unit {
+  let humidity: Reading[i64] = Reading::Value(40);
+  let offline: Reading[i64] = Reading::Missing;
+
+  @println(humidity.isMissing());
+  @println(offline.isMissing());
+}

@@ -1,0 +1,19 @@
+// The value taken from a Reading[f64] is an f64, not a whole number
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun whole(reading: Reading[f64]): i64 {
+  match (reading) {
+    Reading::Value(degrees) => {
+      let rounded: i64 = degrees;
+      rounded
+    },
+    Reading::Missing => 0,
+  }
+}
+
+fun main(): unit {
+  @println(whole(Reading::Missing));
+}

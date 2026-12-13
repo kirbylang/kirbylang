@@ -1,0 +1,17 @@
+// A variant assigned to a struct field takes its type argument from the field
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+struct Thermostat {
+  pub var latest: Reading[f64];
+}
+
+fun main(): unit {
+  let hallway = Thermostat { latest: Reading::Value(19) };
+
+  hallway.latest = Reading::Missing;
+
+  @println("updated");
+}

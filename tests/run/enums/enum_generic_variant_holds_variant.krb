@@ -1,0 +1,11 @@
+// A variant can hold another variant of the same enum
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let doubtful: Reading[Reading[i64]] = Reading::Value(Reading::Missing);
+
+  @println("recorded");
+}

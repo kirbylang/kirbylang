@@ -1,0 +1,22 @@
+// A method of a generic enum can take and return the enum's type parameter
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun valueOr(self, fallback: T): T {
+    match (self) {
+      Reading::Value(held) => held,
+      Reading::Missing => fallback,
+    }
+  }
+}
+
+fun main(): unit {
+  let temperature: Reading[f64] = Reading::Value(21.5);
+  let offline: Reading[f64] = Reading::Missing;
+
+  @println(temperature.valueOr(0));
+  @println(offline.valueOr(-1));
+}

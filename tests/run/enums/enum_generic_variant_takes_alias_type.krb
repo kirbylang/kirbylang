@@ -1,0 +1,14 @@
+// A type alias for an enum with its type argument builds variants of that type
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+type WholeReading = Reading[i64];
+
+fun main(): unit {
+  let humidity: WholeReading = WholeReading::Value(40);
+  let sameKind: Reading[i64] = WholeReading::Value(41);
+
+  @println("recorded");
+}

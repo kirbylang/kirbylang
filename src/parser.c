@@ -2468,7 +2468,7 @@ static void parseStructImplArguments(Parser *p, Token *target,
 }
 
 static const char *structImplParamsMessage =
-    "A struct's impl takes its type parameters from the struct, as in "
+    "An impl takes its type parameters from the type it is for, as in "
     "'impl Box[T]'.";
 
 static AstNode *implDeclaration(Parser *p) {
@@ -2571,10 +2571,11 @@ static AstNode *implDeclaration(Parser *p) {
       if (p->panicMode)
         return skipRejectedImpl(p, name);
     } else {
-      genericParamCount = parseGenericParamList(
-          p, genericParamBuf, /*boundBuf=*/NULL,
-          "An impl's type parameters take their bounds from the struct.",
-          /*constBuf=*/NULL);
+      genericParamCount =
+          parseGenericParamList(p, genericParamBuf, /*boundBuf=*/NULL,
+                                "An impl's type parameters take their bounds "
+                                "from the type it is for.",
+                                /*constBuf=*/NULL);
     }
 
     if (match(p, TOKEN_FOR)) {
@@ -2949,6 +2950,12 @@ static AstNode *enumDeclaration(Parser *p) {
   consumeDeclarationIdentifier(p, "Expect enum name.");
   Token name = p->previous;
 
+  Token genericParamBuf[256];
+  GenericBounds genericBoundBuf[256];
+  int genericParamCount = parseGenericParamList(
+      p, genericParamBuf, genericBoundBuf, /*noBoundsMessage=*/NULL,
+      /*constBuf=*/NULL);
+
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before enum body.");
 
   if (check(p, TOKEN_RIGHT_BRACE))
@@ -3005,6 +3012,20 @@ static AstNode *enumDeclaration(Parser *p) {
   AstNode *node = astAlloc(NODE_ENUM, name.line);
   node->as.enum_.name = name;
   node->as.enum_.numberType = numberType;
+
+  if (genericParamCount > 0) {
+    Token *genericParams =
+        (Token *)astAllocRaw(genericParamCount * sizeof(Token));
+    memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
+    node->as.enum_.genericParams = genericParams;
+    node->as.enum_.genericBounds =
+        copyGenericBounds(genericBoundBuf, genericParamCount);
+  } else {
+    node->as.enum_.genericParams = NULL;
+    node->as.enum_.genericBounds = NULL;
+  }
+  node->as.enum_.genericParamCount = genericParamCount;
+
   node->as.enum_.variants = variants;
   node->as.enum_.variantCount = variantCount;
   node->as.enum_.endLine = endLine;

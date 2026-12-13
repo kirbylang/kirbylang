@@ -791,6 +791,198 @@ static void test_type_data_is_read_through_the_kind(void) {
   assert(stopsTheProgram(readStructDataOfNumber));
 }
 
+// `enum Option[T]` with a variant that holds a `T`
+static Type *makeOption(void) {
+  Token variants[] = {tokenFromCString("None"), tokenFromCString("Some")};
+  Type *option = typeEnum(tokenFromCString("Option"), variants, 2);
+  typeDeclaredSetGenericParamCount(option, 1);
+  return option;
+}
+
+static Type *optionOf(Type *option, Type *arg) {
+  return typeEnumInstance(option, &arg, 1);
+}
+
+static void test_enum_instances_are_walked_like_struct_instances(void) {
+  Type *option = makeOption();
+  Type *param = typeGenericParam(tokenFromCString("T"), 0, false);
+  Type *opaque = typeGenericParam(tokenFromCString("T"), 0, true);
+  Type *second = typeGenericParam(tokenFromCString("U"), 2, false);
+  Type *f64 = typeF64();
+
+  assert(typeContainsNever(optionOf(option, typeNever())));
+  assert(!typeContainsNever(optionOf(option, f64)));
+  assert(typeContainsNever(optionOf(option, optionOf(option, typeNever()))));
+
+  assert(typeFindGenericParam(optionOf(option, param), 0) == param);
+  assert(typeFindGenericParam(optionOf(option, param), 1) == NULL);
+  assert(typeFindGenericParam(optionOf(option, optionOf(option, param)), 0) ==
+         param);
+
+  assert(typeGenericParamCount(optionOf(option, f64)) == 0);
+  assert(typeGenericParamCount(optionOf(option, param)) == 1);
+  assert(typeGenericParamCount(optionOf(option, second)) == 3);
+
+  assert(typeIsFullyKnown(optionOf(option, f64)));
+  assert(!typeIsFullyKnown(optionOf(option, NULL)));
+  assert(!typeIsFullyKnown(optionOf(option, optionOf(option, NULL))));
+
+  assert(!typeHasOpaqueGenericParam(optionOf(option, param)));
+  assert(typeHasOpaqueGenericParam(optionOf(option, opaque)));
+  assert(typeHasOpaqueGenericParam(optionOf(option, optionOf(option, opaque))));
+
+  Type *bindings[1] = {NULL};
+  typeBindGenericParams(optionOf(option, param), optionOf(option, f64),
+                        bindings, 1);
+  assert(bindings[0] == f64);
+
+  Type *other =
+      typeEnum(tokenFromCString("Maybe"), (Token[]){tokenFromCString("A")}, 1);
+  typeDeclaredSetGenericParamCount(other, 1);
+  Type *unfilled[1] = {NULL};
+  typeBindGenericParams(optionOf(option, param), optionOf(other, f64), unfilled,
+                        1);
+  assert(unfilled[0] == NULL);
+
+  Type *filled[1] = {typeString()};
+  Type *replaced =
+      typeSubstituteGenericParams(optionOf(option, param), filled, 1);
+  assert(typesEqual(replaced, optionOf(option, typeString())));
+  assert(typeGenerics(replaced)->typeConstructor == option);
+  assert(typeIsEnum(replaced));
+}
+
+static void test_enum_instances_compare_by_arguments(void) {
+  Type *option = makeOption();
+  Type *f64 = typeF64();
+
+  assert(typesEqual(optionOf(option, f64), optionOf(option, f64)));
+  assert(!typesEqual(optionOf(option, f64), optionOf(option, typeString())));
+  assert(typeAccepts(optionOf(option, f64), optionOf(option, f64)));
+  assert(!typeAccepts(optionOf(option, f64), optionOf(option, typeString())));
+  assert(strcmp(typeToString(optionOf(option, f64)), "Option[f64]") == 0);
+  assert(strcmp(typeToString(optionOf(option, optionOf(option, f64))),
+                "Option[Option[f64]]") == 0);
+}
+
+static void test_enum_instance_gives_the_declarations_data(void) {
+  Type *option = makeOption();
+  Type *instance = optionOf(option, typeF64());
+
+  assert(typeEnumData(instance)->variantCount == 2);
+  assert(typeDeclaration(instance) == option);
+  assert(typeDeclaredIsGeneric(option));
+  assert(!typeDeclaredIsGeneric(instance));
+  assert(
+      internedNamesEqual(typeDeclaredName(instance), typeDeclaredName(option)));
+}
+
+static VariantValues *gOptionValues;
+
+static Type *makeOptionHoldingT(Type **param) {
+  Type *option = makeOption();
+  *param = typeGenericParam(tokenFromCString("T"), 0, false);
+  gOptionValues = (VariantValues *)calloc(2, sizeof(VariantValues));
+  gOptionValues[1].count = 1;
+  gOptionValues[1].types = (Type **)calloc(1, sizeof(Type *));
+  gOptionValues[1].types[0] = *param;
+  typeEnumSetVariantValues(option, gOptionValues);
+  return option;
+}
+
+static void freeOptionValues(void) {
+  free(gOptionValues[1].types);
+  free(gOptionValues);
+}
+
+static void test_option_of_f64_holds_an_f64_in_some(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *some =
+      typeEnumVariantValues(optionOfF64, tokenFromCString("Some"));
+
+  assert(some->count == 1);
+  assert(some->types[0] == typeF64());
+  freeOptionValues();
+}
+
+static void test_option_declaration_still_holds_its_type_parameter(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  optionOf(option, typeF64());
+
+  const VariantValues *some =
+      typeEnumVariantValues(option, tokenFromCString("Some"));
+
+  assert(some->types[0] == param);
+  freeOptionValues();
+}
+
+static void test_option_of_f64_has_no_value_in_none(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *none =
+      typeEnumVariantValues(optionOfF64, tokenFromCString("None"));
+
+  assert(none == NULL);
+  freeOptionValues();
+}
+
+static void test_option_of_f64_reports_that_it_has_values(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  assert(typeEnumHasValues(optionOfF64));
+  freeOptionValues();
+}
+
+static void test_option_of_option_holds_the_inner_option_in_some(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfOptionOfBool = optionOf(option, optionOf(option, typeBool()));
+
+  const VariantValues *some =
+      typeEnumVariantValues(optionOfOptionOfBool, tokenFromCString("Some"));
+
+  assert(typesEqual(some->types[0], optionOf(option, typeBool())));
+  freeOptionValues();
+}
+
+static void test_option_of_f64_values_found_by_position(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *some = typeEnumVariantValuesAt(optionOfF64, 1);
+
+  assert(some->count == 1);
+  assert(some->types[0] == typeF64());
+  freeOptionValues();
+}
+
+static void test_option_of_f64_has_zero_values_in_none_by_position(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *none = typeEnumVariantValuesAt(optionOfF64, 0);
+
+  assert(none->count == 0);
+  freeOptionValues();
+}
+
+static void test_generic_enum_declares_its_type_parameter_count(void) {
+  Type *option = makeOption();
+  typeDeclaredSetGenericParamCount(option, 1);
+
+  assert(typeDeclaredGenericParamCount(option) == 1);
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -828,6 +1020,17 @@ int main(void) {
   test_enum_unresolved_members_flag();
   test_type_data_is_read_through_the_kind();
   test_struct_and_enum_hold_their_own_generic_part();
+  test_enum_instances_are_walked_like_struct_instances();
+  test_enum_instances_compare_by_arguments();
+  test_enum_instance_gives_the_declarations_data();
+  test_option_of_f64_holds_an_f64_in_some();
+  test_option_declaration_still_holds_its_type_parameter();
+  test_option_of_f64_has_no_value_in_none();
+  test_option_of_f64_reports_that_it_has_values();
+  test_option_of_option_holds_the_inner_option_in_some();
+  test_option_of_f64_values_found_by_position();
+  test_option_of_f64_has_zero_values_in_none_by_position();
+  test_generic_enum_declares_its_type_parameter_count();
 
   typesFreeAll();
 

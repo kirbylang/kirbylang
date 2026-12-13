@@ -1,0 +1,12 @@
+// A value that doesn't meet the enum's bound is rejected
+enum Caption[T: Display] {
+  Shown(T),
+}
+
+struct Photo {
+  pub let id: i64;
+}
+
+fun main(): unit {
+  let caption = Caption::Shown(Photo { id: 1 });
+}

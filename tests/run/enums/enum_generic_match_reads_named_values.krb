@@ -1,0 +1,17 @@
+// Matching a variant with named fields gives each field its declared type
+enum Measurement[T] {
+  Empty,
+  Range { low: T, high: T },
+}
+
+fun spread(rainfall: Measurement[f64]): f64 {
+  match (rainfall) {
+    Measurement::Range { low, high } => high - low,
+    Measurement::Empty => 0,
+  }
+}
+
+fun main(): unit {
+  @println(spread(Measurement::Range { low: 2, high: 12.5 }));
+  @println(spread(Measurement::Empty));
+}

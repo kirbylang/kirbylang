@@ -1,0 +1,35 @@
+// A generic enum with type arguments is a type in its own right
+enum Option[T] {
+  None,
+  Some(T),
+}
+
+struct Cache {
+  pub var last: Option[i64];
+}
+
+type Maybe = Option[string];
+
+fun relay(entry: Option[i64]): Option[i64] {
+  entry
+}
+
+fun pass[T](entry: Option[T]): Option[T] {
+  entry
+}
+
+fun passThrough(entry: Option[string]): Maybe {
+  pass(entry)
+}
+
+fun many(entries: [Option[f64]]): [Option[f64]] {
+  entries
+}
+
+fun nested(entry: Option[Option[i64]]): Option[Option[i64]] {
+  pass(entry)
+}
+
+fun main(): unit {
+  @println("typed");
+}

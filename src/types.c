@@ -247,10 +247,11 @@ bool typeAccepts(const Type *expected, const Type *actual) {
                        actual->as.function.returnType);
   }
 
-  if (expected->kind == TYPE_STRUCT && actual->kind == TYPE_STRUCT &&
+  if ((expected->kind == TYPE_STRUCT || expected->kind == TYPE_ENUM) &&
+      actual->kind == expected->kind &&
       typeGenerics(expected)->typeArgCount > 0) {
-    if (!internedNamesEqual(typeStructData(expected)->name,
-                            typeStructData(actual)->name) ||
+    if (!internedNamesEqual(typeDeclaredName(expected),
+                            typeDeclaredName(actual)) ||
         typeGenerics(expected)->typeArgCount !=
             typeGenerics(actual)->typeArgCount)
       return false;
@@ -310,6 +311,7 @@ bool typeContainsNever(const Type *type) {
         return true;
     }
     return false;
+  case TYPE_ENUM:
   case TYPE_STRUCT:
     for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
       if (typeContainsNever(typeGenerics(type)->typeArgs[i]))
@@ -460,14 +462,45 @@ bool typeEnumHasValues(const Type *type) {
   return typeIsEnum(type) && typeEnumData(type)->variantValues != NULL;
 }
 
+// The values of a variant as `type` sees them. For an instance such as
+// `Option[f64]`, its type arguments stand in for the declaration's parameters.
+static const VariantValues *
+instantiateVariantValues(const Type *type, const VariantValues *values) {
+  const TypeGenerics *generics = typeGenerics(type);
+
+  if (generics->typeConstructor == NULL)
+    return values;
+
+  VariantValues *instance =
+      (VariantValues *)typesAllocRaw(sizeof(VariantValues));
+  instance->count = values->count;
+  instance->names = values->names;
+  instance->types =
+      (Type **)typesAllocRaw((size_t)values->count * sizeof(Type *));
+
+  for (int i = 0; i < values->count; i++) {
+    instance->types[i] = typeSubstituteGenericParams(
+        values->types[i], generics->typeArgs, generics->typeArgCount);
+  }
+
+  return instance;
+}
+
+const VariantValues *typeEnumVariantValuesAt(const Type *type, int variant) {
+  return instantiateVariantValues(type,
+                                  &typeEnumData(type)->variantValues[variant]);
+}
+
 const VariantValues *typeEnumVariantValues(const Type *type, Token name) {
   if (!typeEnumHasValues(type))
     return NULL;
 
   for (int i = 0; i < typeEnumData(type)->variantCount; i++) {
     if (internedNameEqualsToken(typeEnumData(type)->variants[i], name)) {
-      const VariantValues *values = &typeEnumData(type)->variantValues[i];
-      return values->count > 0 ? values : NULL;
+      if (typeEnumData(type)->variantValues[i].count == 0)
+        return NULL;
+
+      return typeEnumVariantValuesAt(type, i);
     }
   }
 
@@ -914,6 +947,7 @@ Type *typeFindGenericParam(Type *type, int index) {
   case TYPE_LIST:
     return typeFindGenericParam(type->as.list.elementType, index);
 
+  case TYPE_ENUM:
   case TYPE_STRUCT:
     for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
       Type *found =
@@ -964,6 +998,7 @@ int typeGenericParamCount(Type *type) {
   case TYPE_LIST:
     return typeGenericParamCount(type->as.list.elementType);
 
+  case TYPE_ENUM:
   case TYPE_STRUCT: {
     int count = 0;
 
@@ -1054,10 +1089,11 @@ void typeBindGenericParams(Type *pattern, Type *actual, Type **bindings,
                             actual->as.list.elementType, bindings, count);
     return;
 
+  case TYPE_ENUM:
   case TYPE_STRUCT:
-    if (actual->kind != TYPE_STRUCT ||
-        !internedNamesEqual(typeStructData(pattern)->name,
-                            typeStructData(actual)->name) ||
+    if (actual->kind != pattern->kind ||
+        !internedNamesEqual(typeDeclaredName(pattern),
+                            typeDeclaredName(actual)) ||
         typeGenerics(pattern)->typeArgCount !=
             typeGenerics(actual)->typeArgCount)
       return;
@@ -1123,6 +1159,7 @@ bool typeIsFullyKnown(const Type *type) {
         return false;
     }
     return true;
+  case TYPE_ENUM:
   case TYPE_STRUCT:
     for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
       if (!typeIsFullyKnown(typeGenerics(type)->typeArgs[i]))
@@ -1158,6 +1195,7 @@ bool typeHasOpaqueGenericParam(const Type *type) {
         return true;
     }
     return false;
+  case TYPE_ENUM:
   case TYPE_STRUCT:
     for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
       if (typeHasOpaqueGenericParam(typeGenerics(type)->typeArgs[i]))
@@ -1206,6 +1244,7 @@ static Type *substituteGenericParams(Type *type, Type **bindings, int count,
     return typeList(elementType);
   }
 
+  case TYPE_ENUM:
   case TYPE_STRUCT: {
     int argCount = typeGenerics(type)->typeArgCount;
     if (argCount == 0)
@@ -1224,8 +1263,8 @@ static Type *substituteGenericParams(Type *type, Type **bindings, int count,
     if (!changed)
       return type;
 
-    return typeStructInstance(typeGenerics(type)->typeConstructor, typeArgs,
-                              argCount);
+    return typeDeclaredInstance(typeGenerics(type)->typeConstructor, typeArgs,
+                                argCount);
   }
 
   case TYPE_ARRAY: {
@@ -1304,14 +1343,19 @@ Type *typeEraseGenericParams(Type *type) {
   return substituteGenericParams(type, NULL, 0, true);
 }
 
-void typeStructSetGenericParamCount(Type *type, int count) {
+void typeDeclaredSetGenericParamCount(Type *type, int count) {
   typeGenerics(type)->genericParamCount = count;
 }
 
 int typeDeclaredGenericParamCount(const Type *type) {
-  return type != NULL && type->kind == TYPE_STRUCT
+  return type != NULL && typeIsDeclared(type)
              ? typeGenerics(type)->genericParamCount
              : 0;
+}
+
+bool typeDeclaredIsGeneric(Type *type) {
+  return type != NULL && typeIsDeclared(type) &&
+         typeGenerics(type)->genericParamCount > 0;
 }
 
 bool typeStructIsGeneric(Type *type) {
@@ -1319,7 +1363,7 @@ bool typeStructIsGeneric(Type *type) {
          typeGenerics(type)->genericParamCount > 0;
 }
 
-void typeStructSetGenericParams(Type *type, Type **params) {
+void typeDeclaredSetGenericParams(Type *type, Type **params) {
   typeGenerics(type)->genericParams = params;
 }
 
@@ -1339,6 +1383,27 @@ Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount) {
   return type;
 }
 
+Type *typeEnumInstance(Type *base, Type **typeArgs, int typeArgCount) {
+  Type *type = allocType(TYPE_ENUM);
+  typeGenerics(type)->typeConstructor = base;
+  typeGenerics(type)->typeArgCount = typeArgCount;
+
+  if (typeArgCount > 0) {
+    typeGenerics(type)->typeArgs =
+        (Type **)typesAllocRaw((size_t)typeArgCount * sizeof(Type *));
+    memcpy(typeGenerics(type)->typeArgs, typeArgs,
+           (size_t)typeArgCount * sizeof(Type *));
+  }
+
+  return type;
+}
+
+Type *typeDeclaredInstance(Type *base, Type **typeArgs, int typeArgCount) {
+  return base->kind == TYPE_ENUM
+             ? typeEnumInstance(base, typeArgs, typeArgCount)
+             : typeStructInstance(base, typeArgs, typeArgCount);
+}
+
 Type *typeStructDeclaration(Type *type) {
   assert(type->kind == TYPE_STRUCT);
   return typeGenerics(type)->typeConstructor != NULL
@@ -1348,13 +1413,15 @@ Type *typeStructDeclaration(Type *type) {
 
 Type *typeDeclaration(Type *type) {
   assert(typeIsDeclared(type));
-  return type->kind == TYPE_STRUCT ? typeStructDeclaration(type) : type;
+  Type *constructor = typeGenerics(type)->typeConstructor;
+  return constructor != NULL ? constructor : type;
 }
 
 // A member found on a declaration, as seen from `type`: for an instance such
 // as `Box[f64]`, its type arguments stand in for the declaration's parameters.
 static Type *instantiateMember(Type *type, Type *member) {
-  if (member == NULL || type->kind != TYPE_STRUCT ||
+  if (member == NULL ||
+      (type->kind != TYPE_STRUCT && type->kind != TYPE_ENUM) ||
       typeGenerics(type)->typeConstructor == NULL)
     return member;
 
@@ -1413,8 +1480,17 @@ bool typesEqual(const Type *a, const Type *b) {
     return true;
 
   case TYPE_ENUM:
-    // Nominal Equality
-    return internedNamesEqual(typeEnumData(a)->name, typeEnumData(b)->name);
+    // Nominal Equality, and the type arguments of an instance
+    if (!internedNamesEqual(typeEnumData(a)->name, typeEnumData(b)->name) ||
+        typeGenerics(a)->typeArgCount != typeGenerics(b)->typeArgCount)
+      return false;
+
+    for (int i = 0; i < typeGenerics(a)->typeArgCount; i++) {
+      if (!typesEqual(typeGenerics(a)->typeArgs[i],
+                      typeGenerics(b)->typeArgs[i]))
+        return false;
+    }
+    return true;
 
   case TYPE_TRAIT:
     // Nominal Equality
@@ -1711,12 +1787,9 @@ static void appendTypeName(StrBuf *sb, Type *type) {
                         : numberKindInfo(type->as.number.kind)->name);
     break;
   case TYPE_ENUM:
-    sb_appendf(sb, "%.*s", typeEnumData(type)->name.length,
-               internedNameChars(typeEnumData(type)->name));
-    break;
   case TYPE_STRUCT:
-    sb_appendf(sb, "%.*s", typeStructData(type)->name.length,
-               internedNameChars(typeStructData(type)->name));
+    sb_appendf(sb, "%.*s", typeDeclaredName(type).length,
+               internedNameChars(typeDeclaredName(type)));
     if (typeGenerics(type)->typeArgCount > 0) {
       sb_append(sb, "[");
       for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {

@@ -1,0 +1,20 @@
+// A method argument must match the type argument of the enum it is called on
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun valueOr(self, fallback: T): T {
+    match (self) {
+      Reading::Value(held) => held,
+      Reading::Missing => fallback,
+    }
+  }
+}
+
+fun main(): unit {
+  let temperature: Reading[f64] = Reading::Value(21.5);
+
+  temperature.valueOr("unknown");
+}

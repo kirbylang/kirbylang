@@ -227,8 +227,8 @@ static void test_a_list_or_array_impl_has_to_be_well_formed(void) {
   expectStdlibError("impl[T] [T; ] { }",
                     "Expect a name or '_' for the array's length.");
   expectStdlibError("impl[T] Box[T] { }",
-                    "A struct's impl takes its type parameters from the "
-                    "struct, as in 'impl Box[T]'.");
+                    "An impl takes its type parameters from the type it "
+                    "is for, as in 'impl Box[T]'.");
 }
 
 static void test_self_can_not_name_a_type_parameter(void) {
@@ -342,8 +342,8 @@ static void test_user_code_can_impl_a_list_or_array(void) {
 
   // Parameters declared after `impl` for a struct are a different mistake
   ParseResult result = parseText("impl[T] Box[T] { }", false);
-  assert(strstr(result.errors, "A struct's impl takes its type parameters "
-                               "from the struct") != NULL);
+  assert(strstr(result.errors, "An impl takes its type parameters from "
+                               "the type it is for") != NULL);
   freeResult(&result);
 
   // A trait impl on a generic struct takes them there, in the struct's order

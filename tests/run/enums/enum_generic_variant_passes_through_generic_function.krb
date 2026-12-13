@@ -1,0 +1,15 @@
+// A generic function can build a variant from its own type parameter
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun wrap[T](value: T): Reading[T] {
+  Reading::Value(value)
+}
+
+fun main(): unit {
+  let wind: Reading[f64] = wrap(7.5);
+
+  @println("wrapped");
+}

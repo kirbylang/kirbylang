@@ -1,0 +1,19 @@
+// A method name can be declared only once on a generic enum
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun isMissing(self): bool {
+    true
+  }
+}
+
+impl Reading[T] {
+  pub fun isMissing(self): bool {
+    false
+  }
+}
+
+fun main(): unit {}
