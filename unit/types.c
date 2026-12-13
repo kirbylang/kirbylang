@@ -752,6 +752,26 @@ static void readStructDataOfNumber(void) {
   (void)typeStructData(typeF64())->fieldCount;
 }
 
+static void readGenericsOfNumber(void) {
+  (void)typeGenerics(typeF64())->genericParamCount;
+}
+
+static void test_struct_and_enum_hold_their_own_generic_part(void) {
+  Type *color = makeColor();
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+  const Type *constColor = color;
+
+  assert(typeGenerics(color)->genericParamCount == 0);
+  assert(typeGenerics(color)->typeArgCount == 0);
+  assert(typeGenerics(color)->typeConstructor == NULL);
+
+  typeGenerics(color)->genericParamCount = 2;
+  assert(typeGenerics(constColor)->genericParamCount == 2);
+  assert(typeGenerics(point)->genericParamCount == 0);
+
+  assert(stopsTheProgram(readGenericsOfNumber));
+}
+
 static void test_type_data_is_read_through_the_kind(void) {
   Type *color = makeColor();
   Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
@@ -763,7 +783,7 @@ static void test_type_data_is_read_through_the_kind(void) {
   assert(typeStructData(point)->fieldCount == 0);
   assert(typeStructData(constPoint)->fieldCount == 0);
 
-  typeStructData(point)->genericParamCount = 3;
+  typeGenerics(point)->genericParamCount = 3;
   assert(typeDeclaredGenericParamCount(point) == 3);
 
   assert(stopsTheProgram(readEnumDataOfStruct));
@@ -807,6 +827,7 @@ int main(void) {
   test_enum_trait_bookkeeping();
   test_enum_unresolved_members_flag();
   test_type_data_is_read_through_the_kind();
+  test_struct_and_enum_hold_their_own_generic_part();
 
   typesFreeAll();
 
