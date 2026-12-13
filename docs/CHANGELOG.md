@@ -20,6 +20,7 @@
 
 ## Next
 
+- `Result[T, E]`, with variants `Err(E)` and `Ok(T)`
 - **Breaking:** `@argv` returns an `Option[string]`
 - `??` works on an `Option[T]`: `pages ?? 0` is the held value, or the fallback when the `Option` is `None`. The fallback has to be a `T`, and the result is a `T`. The fallback only runs when it is needed, and `a ?? b ?? 0` on Options gives the first one that holds a value. `??` on `nil` works as before.
 - An enum can take type parameters, as in `enum Reading[T] { Missing, Value(T) }`, with bounds as on a struct (`enum Caption[T: Display]`). A type writes its arguments in brackets, `Reading[f64]`, and an alias can name one.

@@ -6,17 +6,21 @@ fun main(): unit {
     @assert(stoplight.get_state() == State::Red,
         "Starting state should be red");
 
-    stoplight.emit(Event::TimerExpired);
+    // This should work.
+    @assert(stoplight.emit(Event::TimerExpired).is_ok(),
+        "Emitting Event::TimerExpired should work ");
 
     @assert(stoplight.get_state() == State::Green,
         "Next state should be green");
 
-    stoplight.emit(Event::TimerExpired);
+    @assert(stoplight.emit(Event::TimerExpired).is_ok(),
+        "Emitting Event::TimerExpired should work ");
 
     @assert(stoplight.get_state() == State::Yellow,
         "Next state should be yellow");
 
-    stoplight.emit(Event::TimerExpired);
+    @assert(stoplight.emit(Event::TimerExpired).is_ok(),
+        "Emitting Event::TimerExpired should work ");
 
     @assert(stoplight.get_state() == State::Red,
         "Next state should be red");
@@ -27,21 +31,42 @@ struct Stoplight {
     let transitions: [Transition];
 }
 
+enum StateMachineError {
+    UnableToFindTransition {
+        event: Event
+    },
+}
+
+impl Display for StateMachineError {
+    fun to_string(self): string =
+        match (value) {
+            StateMachineError::UnableToFindTransition { event } => event.to_string(),
+        };
+}
+
 impl Stoplight {
     // Get the stoplight's current state
     pub fun get_state(self): State = self.state;
 
     // Emit an event to change the stoplight's state
-    pub fun emit(self, event: Event): unit {
+    pub fun emit(self, event: Event): Result[unit, StateMachineError] {
         let maybe_transition = self.transitions
             .find(fun (transition) { transition.test(event, self.state) });
 
         match (maybe_transition) {
-            Option::Some(transition) => { self.state = transition.to; },
-            _ => @panic($"Unable find a transition for event: {event}"),
-        }
+            Option::Some(transition) => {
+                self.state = transition.to;
+                let result: Result[unit, StateMachineError] = Result::Ok(());
 
-        
+                result
+            },
+            _ => {
+                let err: Result[unit, StateMachineError] =
+                    Result::Err(StateMachineError::UnableToFindTransition { event });
+
+                err
+            },
+        }
     }
 }
 

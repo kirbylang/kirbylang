@@ -1507,3 +1507,36 @@ impl[T: Display] Display for Option[T] {
             Option::None => "None",
         };
 }
+
+
+// The outcome of something that can fail: an error, or the value it made
+enum Result[T, E] {
+    Err(E),
+    Ok(T),
+}
+
+impl Result[T, E] {
+    pub fun is_ok(self): bool =
+        match (self) {
+            Result::Ok(_) => true,
+            Result::Err(_) => false,
+        };
+    
+    pub fun is_err(self): bool =
+        match (self) {
+            Result::Err(_) => true,
+            Result::Ok(_) => false,
+        };
+
+    pub fun unwrap(self): T =
+        match (self) {
+            Result::Ok(value) => value,
+            Result::Err(_) => @panic("Trying to unwrap Result::Err"),
+        };
+
+    pub fun unwrap_err(self): E =
+        match (self) {
+            Result::Err(err) => err,
+            Result::Ok(value) => @panic("Trying to unwrap error on Result::Ok"),
+        };
+}

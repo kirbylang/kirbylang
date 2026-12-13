@@ -1,0 +1,19 @@
+// The error of a Result can be a struct that says where things went wrong
+struct ParseProblem {
+  pub let position: i64;
+}
+
+fun checkName(name: string): Result[unit, ParseProblem] {
+  if (name == "") {
+    return Result::Err(ParseProblem { position: 0 });
+  }
+
+  Result::Ok(())
+}
+
+fun main(): unit {
+  match (checkName("")) {
+    Result::Ok(_) => @println("Name is fine"),
+    Result::Err(problem) => @println($"Problem at {problem.position}"),
+  }
+}

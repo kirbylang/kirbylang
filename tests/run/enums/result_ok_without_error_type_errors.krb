@@ -1,0 +1,4 @@
+// Result::Ok alone can't tell what the error type is
+fun main(): unit {
+  let upload = Result::Ok(200);
+}

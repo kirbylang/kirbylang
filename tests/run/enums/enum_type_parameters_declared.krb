@@ -4,7 +4,7 @@ enum Reading[T] {
   Some(T),
 }
 
-enum Result[T, E] { Ok(T), Err(E) }
+enum Outcome[T, E] { Ok(T), Err(E) }
 
 enum Labeled[T: Display + Eq, U] {
   Plain,

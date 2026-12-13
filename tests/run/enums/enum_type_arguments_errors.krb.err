@@ -1,5 +1,5 @@
 [line 30] Error at 'Reading': 'Reading' takes 1 type argument(s), got 2.
-[line 32] Error at 'Result': 'Result' takes 2 type argument(s), got 1.
+[line 32] Error at 'Outcome': 'Outcome' takes 2 type argument(s), got 1.
 [line 15] Error: Expected Reading[string], got Reading[i64]. 'wrongReturn' returns Reading[string].
 [line 19] Error: Expected Reading[string], got Reading[i64]. Argument 1 of 'takesStrings' takes Reading[string].
 [line 27] Error: Expected Reading[string], got Reading[i64]. 'wrongInference' returns Reading[string].

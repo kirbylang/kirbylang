@@ -1,0 +1,7 @@
+// A program can't declare its own Result, because the standard library has one
+enum Result[T, E] {
+  Failure(E),
+  Success(T),
+}
+
+fun main(): unit {}

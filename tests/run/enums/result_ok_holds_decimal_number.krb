@@ -1,0 +1,9 @@
+// A whole number written for a Result[f64, string] is stored as a decimal
+fun main(): unit {
+  let price: Result[f64, string] = Result::Ok(3);
+
+  match (price) {
+    Result::Ok(amount) => @println(amount / 2),
+    Result::Err(message) => @println(message),
+  }
+}
