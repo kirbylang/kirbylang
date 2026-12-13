@@ -363,6 +363,9 @@ void typeEnumSetVariantValues(Type *type, VariantValues *values);
 bool typeEnumHasValues(const Type *type);
 // The values the variant called `name` holds. NULL for a variant with none.
 const VariantValues *typeEnumVariantValues(const Type *type, Token name);
+// The values the variant at position `variant` holds, with the type arguments
+// of an instance filled in. Holds no values for a variant that has none.
+const VariantValues *typeEnumVariantValuesAt(const Type *type, int variant);
 
 // Allocates a new function type
 // Returns pointer to the new type in the types arena

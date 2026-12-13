@@ -6839,6 +6839,11 @@ static void typchkCheckVariantPattern(TypeEnv *env, AstNode *pattern,
     return;
   }
 
+  // The matched value may be an instance such as Option[i64] of the enum
+  if (type != NULL && type->kind == TYPE_ENUM &&
+      typeDeclaration(type) == enumType)
+    enumType = type;
+
   // A value that never finishes can be matched against any variant
   if (type != NULL && type->kind != TYPE_NEVER && !typesEqual(enumType, type)) {
     typchkErrorAtNodeFmt(
@@ -7002,7 +7007,7 @@ static const MatchShape *typchkMatchEnumShape(Type *type,
   scratch->buildingShapes[scratch->buildingCount++] = shape;
 
   for (int i = 0; i < count && supported; i++) {
-    VariantValues *values = &typeEnumData(type)->variantValues[i];
+    const VariantValues *values = typeEnumVariantValuesAt(type, i);
     const MatchShape **parts = (const MatchShape **)typchkScratchAlloc(
         scratch, (size_t)values->count, sizeof(const MatchShape *));
 
@@ -7157,7 +7162,7 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
       if (!typeEnumHasValues(type))
         return pv->itemCount == 0;
 
-      const VariantValues *values = &typeEnumData(type)->variantValues[i];
+      const VariantValues *values = typeEnumVariantValuesAt(type, i);
 
       if (values->count != pv->itemCount || pv->positions == NULL) {
         // A variant that holds no values has no brackets
@@ -7366,8 +7371,8 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
                internedNameChars(variant));
 
     if (witness->fieldCount > 0) {
-      VariantValues *values =
-          &typeEnumData(type)->variantValues[witness->variant];
+      const VariantValues *values =
+          typeEnumVariantValuesAt(type, witness->variant);
 
       sb_append(sb, values->names != NULL ? " { " : "(");
 

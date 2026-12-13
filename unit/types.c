@@ -953,6 +953,29 @@ static void test_option_of_option_holds_the_inner_option_in_some(void) {
   freeOptionValues();
 }
 
+static void test_option_of_f64_values_found_by_position(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *some = typeEnumVariantValuesAt(optionOfF64, 1);
+
+  assert(some->count == 1);
+  assert(some->types[0] == typeF64());
+  freeOptionValues();
+}
+
+static void test_option_of_f64_has_zero_values_in_none_by_position(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *none = typeEnumVariantValuesAt(optionOfF64, 0);
+
+  assert(none->count == 0);
+  freeOptionValues();
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -998,6 +1021,8 @@ int main(void) {
   test_option_of_f64_has_no_value_in_none();
   test_option_of_f64_reports_that_it_has_values();
   test_option_of_option_holds_the_inner_option_in_some();
+  test_option_of_f64_values_found_by_position();
+  test_option_of_f64_has_zero_values_in_none_by_position();
 
   typesFreeAll();
 

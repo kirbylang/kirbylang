@@ -1,0 +1,15 @@
+// A match on a Reading[f64] must cover every variant
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun describe(reading: Reading[f64]): string {
+  match (reading) {
+    Reading::Missing => "No reading",
+  }
+}
+
+fun main(): unit {
+  @println(describe(Reading::Missing));
+}

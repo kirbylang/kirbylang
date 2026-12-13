@@ -1,0 +1,18 @@
+// A pattern can compare the held value of a Reading[string] with a text
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun isRaining(sky: Reading[string]): bool {
+  match (sky) {
+    Reading::Value("rain") => true,
+    Reading::Value(_) => false,
+    Reading::Missing => false,
+  }
+}
+
+fun main(): unit {
+  @println(isRaining(Reading::Value("rain")));
+  @println(isRaining(Reading::Value("sun")));
+}

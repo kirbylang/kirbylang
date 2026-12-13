@@ -486,18 +486,21 @@ instantiateVariantValues(const Type *type, const VariantValues *values) {
   return instance;
 }
 
+const VariantValues *typeEnumVariantValuesAt(const Type *type, int variant) {
+  return instantiateVariantValues(type,
+                                  &typeEnumData(type)->variantValues[variant]);
+}
+
 const VariantValues *typeEnumVariantValues(const Type *type, Token name) {
   if (!typeEnumHasValues(type))
     return NULL;
 
   for (int i = 0; i < typeEnumData(type)->variantCount; i++) {
     if (internedNameEqualsToken(typeEnumData(type)->variants[i], name)) {
-      const VariantValues *values = &typeEnumData(type)->variantValues[i];
-
-      if (values->count == 0)
+      if (typeEnumData(type)->variantValues[i].count == 0)
         return NULL;
 
-      return instantiateVariantValues(type, values);
+      return typeEnumVariantValuesAt(type, i);
     }
   }
 

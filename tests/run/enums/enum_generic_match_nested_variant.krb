@@ -1,0 +1,19 @@
+// A pattern can look inside a variant held by another variant
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun describe(reading: Reading[Reading[i64]]): string {
+  match (reading) {
+    Reading::Value(Reading::Value(humidity)) => $"Humidity is {humidity}",
+    Reading::Value(Reading::Missing) => "Sensor is broken",
+    Reading::Missing => "No sensor",
+  }
+}
+
+fun main(): unit {
+  @println(describe(Reading::Value(Reading::Value(40))));
+  @println(describe(Reading::Value(Reading::Missing)));
+  @println(describe(Reading::Missing));
+}

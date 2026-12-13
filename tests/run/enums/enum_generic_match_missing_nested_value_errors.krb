@@ -1,0 +1,16 @@
+// A match on a Reading[Reading[i64]] must cover a missing inner reading
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun describe(reading: Reading[Reading[i64]]): string {
+  match (reading) {
+    Reading::Value(Reading::Value(humidity)) => $"Humidity is {humidity}",
+    Reading::Missing => "No sensor",
+  }
+}
+
+fun main(): unit {
+  @println(describe(Reading::Missing));
+}

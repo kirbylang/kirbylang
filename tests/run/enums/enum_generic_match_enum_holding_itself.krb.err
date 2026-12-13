@@ -1,0 +1,66 @@
+== <script> ==
+0000   12 OP_CLOSURE          1 <fn firstOr>
+0002    | OP_DEFINE_GLOBAL    0 'firstOr'
+0004   20 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_ENUM             4 'Playlist'
+0010    | OP_DEFINE_GLOBAL    4 'Playlist'
+0012    5 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017   21 OP_NIL
+0018    | OP_RETURN
+== firstOr ==
+0000    8 OP_GET_LOCAL        1
+0002    9 OP_GET_LOCAL        3
+0004    | OP_TEST_VARIANT     1 'Track'
+0008    | OP_JUMP_IF_FALSE    8 -> 23
+0011    | OP_POP
+0012    | OP_GET_LOCAL        3
+0014    | OP_GET_VARIANT_VALUE    0
+0016    | OP_GET_LOCAL        4
+0018    | OP_CLOSE_BLOCK_EXPR    1
+0020    | OP_JUMP            20 -> 44
+0023    | OP_POP
+0024   10 OP_GET_LOCAL        3
+0026    | OP_GET_GLOBAL       1 'Playlist'
+0028    | OP_GET_VARIANT      0 'End'
+0032    | OP_EQUAL
+0033    | OP_JUMP_IF_FALSE   33 -> 42
+0036    | OP_POP
+0037    | OP_GET_LOCAL        2
+0039    | OP_JUMP            39 -> 44
+0042    | OP_POP
+0043    8 OP_NO_MATCH
+0044    | OP_CLOSE_BLOCK_EXPR    1
+0046    | OP_RETURN
+== main ==
+0000   15 OP_GET_GLOBAL       0 'Playlist'
+0002    | OP_GET_VARIANT      0 'End'
+0006   16 OP_GET_GLOBAL       0 'Playlist'
+0008    | OP_CONSTANT         2 'Intro'
+0010    | OP_GET_LOCAL        1
+0012    | OP_NEW_VARIANT      1 'Track' (2 values)
+0017   18 OP_GET_GLOBAL       4 '@println'
+0019    | OP_GET_GLOBAL       5 'firstOr'
+0021    | OP_GET_LOCAL        2
+0023    | OP_CONSTANT         6 'silence'
+0025    | OP_CALL             2
+0027    | OP_CALL             1
+0029    | OP_POP
+0030   19 OP_GET_GLOBAL       4 '@println'
+0032    | OP_GET_GLOBAL       5 'firstOr'
+0034    | OP_GET_LOCAL        1
+0036    | OP_CONSTANT         6 'silence'
+0038    | OP_CALL             2
+0040    | OP_CALL             1
+0042    | OP_POP
+0043   20 OP_NIL
+0044    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Playlist'
+0002    3 OP_VARIANT          1 'End' (0 values)
+0005    4 OP_VARIANT          2 'Track' (2 values)
+0008    5 OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN
