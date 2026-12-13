@@ -1,9 +1,13 @@
-Read in text from `stdin` until the end of file (EOF) is encountered.
+```kirby
+native fun @stdin(): string;
+```
+
+Read in text from `stdin` until the end of file (EOF) is encountered. It returns an empty string when nothing was sent.
 
 ## Usage
 
 ```kirby
-var text = @stdin();
+let text = @stdin();
 ```
 
 ## Reference

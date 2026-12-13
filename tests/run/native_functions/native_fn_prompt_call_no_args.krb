@@ -1,0 +1,6 @@
+// @prompt needs the text to show, even if it is empty
+fun main(): unit {
+    let name = @prompt() ?? "nobody";
+
+    @println(name);
+}

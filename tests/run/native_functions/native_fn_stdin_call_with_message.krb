@@ -1,0 +1,6 @@
+// @stdin takes no message to show; use @prompt for that
+fun main(): unit {
+    let text = @stdin("Text: ");
+
+    @println(text);
+}

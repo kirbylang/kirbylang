@@ -1,11 +1,11 @@
 #!/usr/bin/env krb run
 
 fun main(): unit {
-  var name = @prompt("What's your name? ");
+  var name = @prompt("What's your name? ") ?? "stranger";
 
   @println("Hello " + name);
 
-  var age = @prompt("How old are you? ");
+  var age = @prompt("How old are you? ") ?? "unknown";
 
   @println("Age: " + age);
 }

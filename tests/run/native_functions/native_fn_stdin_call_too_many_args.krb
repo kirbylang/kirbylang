@@ -1,3 +1,6 @@
-fun main(): unit { var text = @stdin(1, 2, 3);
+// @stdin takes no arguments
+fun main(): unit {
+    let text = @stdin(1, 2, 3);
 
-@println("Hello " + text); }
+    @println(text);
+}

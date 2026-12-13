@@ -1,0 +1,7 @@
+// A blank line is typed text, so it comes back as Some("") and not None
+fun main(): unit {
+    match (@prompt("")) {
+        Option::Some(line) => @println($"Got a line of {line.len()} characters"),
+        Option::None => @println("Nobody there"),
+    }
+}

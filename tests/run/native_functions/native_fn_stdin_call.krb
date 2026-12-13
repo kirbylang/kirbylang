@@ -1,3 +1,6 @@
-fun main(): unit { var text = @stdin();
+// @stdin reads everything that was sent to the program
+fun main(): unit {
+    let text: string = @stdin();
 
-@println("Hello " + text); }
+    @println("Hello " + text);
+}

@@ -1,25 +1,23 @@
 #!/usr/bin/env krb run
 
-fun fib(n: i64): i64 {
-  if (n < 2) return n;
-
-  fib(n - 2) + fib(n - 1)
-}
+fun fib(n: i64): i64 =
+  if (n < 2) n
+  else fib(n - 2) + fib(n - 1);
 
 fun main(): unit {
   @println("Fibonacci");
 
-  let arg: string = @argv(1) ?? @prompt("n: ");
+  let arg: string =
+    @argv(1) ??
+    @prompt("n: ").expect("should have response from user");
+  
   let start = @clock();
-
-  @println($"{arg}\n");
-
   let n = @parse_int(arg);
-
+  let result = fib(n);
   let end = @clock();
   let time_taken = end - start;
 
-  @println($"Result:\n{fib(n)}\n");
-
+  @println($"{arg}\n");
+  @println($"Result:\n{result}\n");
   @println($"Time Taken: {@clock() - start}");
 }

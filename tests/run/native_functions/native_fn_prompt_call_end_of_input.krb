@@ -1,0 +1,7 @@
+// With no input left, @prompt gives None, so a loop reading lines can stop
+fun main(): unit {
+    match (@prompt("Name: ")) {
+        Option::Some(name) => @println("Hello " + name),
+        Option::None => @println("Nobody there"),
+    }
+}

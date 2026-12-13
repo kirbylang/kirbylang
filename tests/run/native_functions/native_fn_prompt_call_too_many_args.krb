@@ -1,3 +1,6 @@
-fun main(): unit { var text = @prompt(1, 2, 3);
+// @prompt takes one argument
+fun main(): unit {
+    let name = @prompt("Name: ", "Age: ") ?? "nobody";
 
-@println("Hello " + text); }
+    @println(name);
+}

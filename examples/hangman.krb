@@ -73,7 +73,7 @@ fun main(): unit {
 
 // Prompt user for their guess
 fun prompt_for_guess(): string {
-    let input: string = @prompt("> ");
+    let input: string = @prompt("> ") ?? "exit";
 
     input.to_lower()
 }

@@ -19,11 +19,6 @@ static const char *awaitingAnyTypeSignature[] = {
     "@println", "@eprint",    "@eprintln",
 };
 
-// Natives that return nothing on some paths, so their type needs Option[T].
-// prompt and stdin also take an optional argument, which the language has no
-// way to spell.
-static const char *awaitingOptionType[] = {"@prompt", "@stdin"};
-
 static bool listContains(const char *const *names, int count,
                          const char *name) {
   for (int i = 0; i < count; i++) {
@@ -36,11 +31,8 @@ static bool listContains(const char *const *names, int count,
 static bool isDeferred(const char *name) {
   int anyTypeCount = (int)(sizeof(awaitingAnyTypeSignature) /
                            sizeof(*awaitingAnyTypeSignature));
-  int optionCount =
-      (int)(sizeof(awaitingOptionType) / sizeof(*awaitingOptionType));
 
-  return listContains(awaitingAnyTypeSignature, anyTypeCount, name) ||
-         listContains(awaitingOptionType, optionCount, name);
+  return listContains(awaitingAnyTypeSignature, anyTypeCount, name);
 }
 
 // The names the standard library declares with `native`
