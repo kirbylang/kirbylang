@@ -1,4 +1,4 @@
 @println(@argc());
-@println(@argv(1));
-@println(@argv(2));
-@println(@argv(3));
+@println(@argv(1) ?? "nil");
+@println(@argv(2) ?? "nil");
+@println(@argv(3) ?? "nil");

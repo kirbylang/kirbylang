@@ -13,16 +13,36 @@
 0011    | OP_GET_GLOBAL       2 '@argv'
 0013    | OP_CONSTANT         3 '0'
 0015    | OP_CALL             1
-0017    | OP_NIL
-0018    | OP_EQUAL
-0019    | OP_NOT
-0020    | OP_CALL             1
-0022    | OP_POP
-0023    3 OP_GET_GLOBAL       0 '@println'
-0025    | OP_GET_GLOBAL       2 '@argv'
-0027    | OP_CONSTANT         4 '1'
-0029    | OP_CALL             1
-0031    | OP_CALL             1
-0033    | OP_POP
-0034    | OP_NIL
-0035    | OP_RETURN
+0017    | OP_GET_LOCAL        2
+0019    | OP_TEST_VARIANT     1 'Some'
+0023    | OP_JUMP_IF_FALSE   23 -> 34
+0026    | OP_POP
+0027    | OP_GET_LOCAL        2
+0029    | OP_GET_VARIANT_VALUE    0
+0031    | OP_JUMP            31 -> 37
+0034    | OP_POP
+0035    | OP_CONSTANT         5 ''
+0037    | OP_CLOSE_BLOCK_EXPR    1
+0039    | OP_CONSTANT         5 ''
+0041    | OP_EQUAL
+0042    | OP_NOT
+0043    | OP_CALL             1
+0045    | OP_POP
+0046    3 OP_GET_GLOBAL       0 '@println'
+0048    | OP_GET_GLOBAL       2 '@argv'
+0050    | OP_CONSTANT         6 '1'
+0052    | OP_CALL             1
+0054    | OP_GET_LOCAL        2
+0056    | OP_TEST_VARIANT     1 'Some'
+0060    | OP_JUMP_IF_FALSE   60 -> 71
+0063    | OP_POP
+0064    | OP_GET_LOCAL        2
+0066    | OP_GET_VARIANT_VALUE    0
+0068    | OP_JUMP            68 -> 74
+0071    | OP_POP
+0072    | OP_CONSTANT         7 'nil'
+0074    | OP_CLOSE_BLOCK_EXPR    1
+0076    | OP_CALL             1
+0078    | OP_POP
+0079    | OP_NIL
+0080    | OP_RETURN

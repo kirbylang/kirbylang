@@ -1,1 +1,1 @@
-fun main(): unit { @println(@argv(0)); }
+fun main(): unit { @println(@argv(0) ?? "nil"); }

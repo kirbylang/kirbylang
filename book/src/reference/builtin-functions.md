@@ -427,11 +427,14 @@ fun main(): unit {
 ### `@argv`
 
 Access the arguments passed to the program by index. `@argv(0)` is the program
-and `@argv(1)` is the first argument. It is `nil` past the last one.
+and `@argv(1)` is the first argument. It returns an `Option[string]`: `Some` with
+the argument, or `None` past the last one.
 
 ```kirby
 fun main(): unit {
-    @println(@argv(1));
+    let name = @argv(1) ?? "world";
+
+    @println($"Hello, {name}");
 }
 ```
 

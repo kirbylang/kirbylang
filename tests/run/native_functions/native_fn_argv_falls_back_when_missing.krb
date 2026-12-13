@@ -1,0 +1,6 @@
+// ?? gives a fallback when the argument was not given
+fun main(): unit {
+  let name = @argv(1) ?? "world";
+
+  @println($"Hello, {name}");
+}

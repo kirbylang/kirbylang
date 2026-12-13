@@ -1384,6 +1384,7 @@ impl[A: Ord, B: Ord, C: Ord, D: Ord, E: Ord, F: Ord, G: Ord, H: Ord] Ord for (A,
 
 native fun @abs(value: f64): f64;
 native fun @argc(): i64;
+native fun @argv(index: integer): Option[string];
 native fun @arr_concat[T, const N, const M](a: [T; N], b: [T; M]): [T];
 native fun @arr_contains[T, const N](array: [T; N], item: T): bool;
 native fun @arr_copy[T, const N](array: [T; N]): [T; N];

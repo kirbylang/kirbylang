@@ -1,5 +1,5 @@
 fun main(): unit {
     @println(Book { title: "Dune" }.label());
     @println(@argc());
-    @println(@argv(1));
+    @println(@argv(1) ?? "nil");
 }

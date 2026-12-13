@@ -74,8 +74,8 @@ EOF
 cat >args.krb <<'EOF'
 fun main(): unit {
     @println(@argc());
-    @println(@argv(1));
-    @println(@argv(2));
+    @println(@argv(1) ?? "nil");
+    @println(@argv(2) ?? "nil");
 }
 EOF
 
@@ -101,7 +101,7 @@ cp hello elsewhere/moved
 capture bash -c 'cd elsewhere && PATH=/usr/bin:/bin ./moved'
 check "runs after being moved, without krb" "Hello, packaged world!" "$out"
 
-printf 'fun main(): unit { @println(@argv(0)); }\n' >zero.krb
+printf 'fun main(): unit { @println(@argv(0) ?? "nil"); }\n' >zero.krb
 capture "$BIN" build zero.krb -o ./zero-app
 capture ./zero-app
 check "@argv(0) is the program, as it was typed" "./zero-app" "$out"

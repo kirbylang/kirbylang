@@ -1,2 +1,2 @@
 @println(@argc());
-@println(@argv(0));
+@println(@argv(0) ?? "nil");

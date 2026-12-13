@@ -1,0 +1,4 @@
+// An argument that may be missing is an Option[string], not a string
+fun main(): unit {
+  let name: string = @argv(1);
+}

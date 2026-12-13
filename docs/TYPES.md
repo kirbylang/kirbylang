@@ -1335,8 +1335,9 @@ struct. A program can declare one on an impl for an array, as in
 
 A native whose type can't be spelled yet has no declaration, and calls to it
 are checked at runtime instead. That covers `@typeof`, the `@is*` family and
-the print natives, which take a value of any type, and `@argv`, `@prompt` and
-`@stdin`, which return nothing on some paths and so need `Option[T]`.
+the print natives, which take a value of any type, and `@prompt` and `@stdin`,
+which return nothing on some paths and so need `Option[T]`. `@argv(index)` has
+a declaration: it takes an integer and returns an `Option[string]`.
 
 ## Type Aliases
 

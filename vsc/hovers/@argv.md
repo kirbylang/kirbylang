@@ -1,10 +1,11 @@
 Access the arguments passed to the program by index. `@argv(0)` is the program
-and `@argv(1)` is the first argument. It is `nil` past the last one.
+and `@argv(1)` is the first argument. It returns an `Option[string]`, which is
+`None` past the last one.
 
 ## Usage
 
 ```kirby
-@println(@argv(1));
+let name = @argv(1) ?? "world";
 ```
 
 ## Reference
