@@ -238,6 +238,118 @@ The fallback has the type the `Option` holds, here an `f64`, and it only runs
 when the `Option` is `None`. A chain such as `hardcover ?? paperback ?? 0` gives
 the first `Option` that holds a value, and `0` when none does.
 
+`Option[T]` implements `Display` when `T` does. It prints as `Some(612)` or
+`None`.
+
+### Option[T].expect
+
+Returns the held value. If the `Option` is `None`, the program stops with the
+message you pass.
+
+> fun expect(Option[T], string): T;
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::Some(612);
+
+    @println(pages.expect("number is present")); // 612
+}
+```
+
+### Option[T].is_none
+
+Returns `true` if the `Option` is `None`.
+
+> fun is_none(Option[T]): bool;
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::None;
+
+    @println(pages.is_none()); // true
+}
+```
+
+### Option[T].is_some
+
+Returns `true` if the `Option` holds a value.
+
+> fun is_some(Option[T]): bool;
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::Some(612);
+
+    @println(pages.is_some()); // true
+}
+```
+
+### Option[T].map
+
+Applies a function to the held value and returns a new `Option` with the
+result. A `None` stays `None`, and the function doesn't run. The new `Option`
+can hold a different type.
+
+> fun map[U](Option[T], fun (T) => U): Option[U];
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::Some(612);
+    let none: Option[i64] = Option::None;
+
+    @println(pages.map(fun (p) { $"{p} pages" })); // Some(612 pages)
+    @println(none.map(fun (p) { $"{p} pages" })); // None
+}
+```
+
+### Option[T].unwrap
+
+Returns the held value. If the `Option` is `None`, the program stops with an
+error. Use [`unwrap_or`](#optiontunwrap_or) or [`??`](#option) when `None` is
+expected.
+
+> fun unwrap(Option[T]): T;
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::Some(612);
+
+    @println(pages.unwrap()); // 612
+}
+```
+
+### Option[T].unwrap_or
+
+Returns the held value, or the fallback you pass when the `Option` is `None`.
+The fallback is always evaluated. Use [`unwrap_or_else`](#optiontunwrap_or_else)
+to compute it only when needed.
+
+> fun unwrap_or(Option[T], T): T;
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::None;
+
+    @println(pages.unwrap_or(0)); // 0
+}
+```
+
+### Option[T].unwrap_or_else
+
+Returns the held value. When the `Option` is `None`, it calls the function you
+pass and returns what that function returns. The function doesn't run when
+there is a value.
+
+> fun unwrap_or_else(Option[T], fun () => T): T;
+
+```krb
+fun main(): unit {
+    let pages: Option[i64] = Option::None;
+
+    @println(pages.unwrap_or_else(fun () { 600 + 12 })); // 612
+}
+```
+
 ## Result
 
 `Result[T, E]` is the other enum every program has. It is for something that can
@@ -263,3 +375,61 @@ fun main(): unit {
 The function's return type tells `Result::Err` what the value type is. With no
 type to go on, `Result::Ok(200)` doesn't know what its error would be, so
 give it a type. No built-in function returns a `Result` yet.
+
+### Result[T, E].is_err
+
+Returns `true` if the `Result` is `Err`.
+
+> fun is_err(Result[T, E]): bool;
+
+```krb
+fun main(): unit {
+    let outcome: Result[i64, string] = Result::Err("7 is odd");
+
+    @println(outcome.is_err()); // true
+}
+```
+
+### Result[T, E].is_ok
+
+Returns `true` if the `Result` is `Ok`.
+
+> fun is_ok(Result[T, E]): bool;
+
+```krb
+fun main(): unit {
+    let outcome: Result[i64, string] = Result::Ok(4);
+
+    @println(outcome.is_ok()); // true
+}
+```
+
+### Result[T, E].unwrap
+
+Returns the value held by `Ok`. If the `Result` is `Err`, the program stops
+with an error.
+
+> fun unwrap(Result[T, E]): T;
+
+```krb
+fun main(): unit {
+    let outcome: Result[i64, string] = Result::Ok(4);
+
+    @println(outcome.unwrap()); // 4
+}
+```
+
+### Result[T, E].unwrap_err
+
+Returns the error held by `Err`. If the `Result` is `Ok`, the program stops
+with an error.
+
+> fun unwrap_err(Result[T, E]): E;
+
+```krb
+fun main(): unit {
+    let outcome: Result[i64, string] = Result::Err("7 is odd");
+
+    @println(outcome.unwrap_err()); // 7 is odd
+}
+```

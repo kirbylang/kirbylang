@@ -20,6 +20,15 @@ See [builtin traits](../traits.md#builtin-traits).
 | `[T]`                     | `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`, `contains`, `copy`, `reverse`, `slice`, `concat` |
 | `[T; n]`                  | `len`, `contains`, `copy`, `reverse`, `slice`, `concat`, `to_list`                                              |
 
+## Methods On Option And Result
+
+| Type           | Methods                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| `Option[T]`    | `expect`, `is_none`, `is_some`, `map`, `unwrap`, `unwrap_or`, `unwrap_or_else` |
+| `Result[T, E]` | `is_err`, `is_ok`, `unwrap`, `unwrap_err`                                      |
+
+Each method is described in [enums](../enums.md#option).
+
 ## Traits On Primitive Types
 
 | Type                          | Traits                                                               |
