@@ -1,0 +1,10 @@
+fun main(): unit {
+    let steps: [(i64, i64); 3] = [(0, 1), (1, 0), (0, -1)];
+    let same: [(i64, i64); 3] = [(0, 1), (1, 0), (0, -1)];
+
+    @println(steps.contains((1, 0)));
+    @println(steps == same);
+    @println(steps.join(" "));
+    @println(steps.to_string());
+    @println(steps < same);
+}

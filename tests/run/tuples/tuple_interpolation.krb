@@ -1,0 +1,7 @@
+fun main(): unit {
+    let t = (1, "a");
+    let one = (true,);
+
+    @println($"{t}");
+    @println($"pair {t} and {one}");
+}

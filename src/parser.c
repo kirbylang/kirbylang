@@ -2278,6 +2278,65 @@ static void parseImplListOrArrayTarget(Parser *p, Token *target, Token *item,
       (int)(p->previous.start + p->previous.length - target->start);
 }
 
+// The `(A, B)` an impl is for, after the `(`. `target` is that `(` token, and
+// grows to cover the whole text up to `)`. Returns the item names, in the
+// arena.
+static Token *parseImplTupleTarget(Parser *p, Token *target, int *count) {
+  Token buffer[256];
+  int n = 0;
+  bool trailingComma = false;
+
+  do {
+    if (check(p, TOKEN_RIGHT_PAREN))
+      break;
+
+    if (n == 256) {
+      error_at_current(p, "A tuple has too many items.");
+      return NULL;
+    }
+
+    consume(p, TOKEN_IDENTIFIER, "Expect the item type's name.");
+
+    if (p->panicMode)
+      return NULL;
+
+    buffer[n++] = p->previous;
+    trailingComma = false;
+
+    if (check(p, TOKEN_LEFT_BRACKET) || check(p, TOKEN_LEFT_PAREN)) {
+      parse_error_at(p, &buffer[n - 1],
+                     "An impl names the item type with a type parameter, as "
+                     "in 'impl[A, B] (A, B)'.");
+      return NULL;
+    }
+
+    trailingComma = check(p, TOKEN_COMMA);
+  } while (match(p, TOKEN_COMMA));
+
+  if (n == 0) {
+    error_at_current(p, "Expect the item type's name after '('.");
+    return NULL;
+  }
+
+  if (n == 1 && !trailingComma) {
+    error_at_current(p, "Expect ',' after the only item of a one item tuple.");
+    return NULL;
+  }
+
+  consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after the type.");
+
+  if (p->panicMode)
+    return NULL;
+
+  target->length =
+      (int)(p->previous.start + p->previous.length - target->start);
+  *count = n;
+
+  Token *items = (Token *)astAllocRaw((size_t)n * sizeof(Token));
+  memcpy(items, buffer, (size_t)n * sizeof(Token));
+  return items;
+}
+
 static const char *structImplParamsMessage =
     "A struct's impl takes its type parameters from the struct, as in "
     "'impl Box[T]'.";
@@ -2291,6 +2350,8 @@ static AstNode *implDeclaration(Parser *p) {
   ImplTargetKind targetKind = IMPL_TARGET_NAME;
   Token itemName = {0};
   Token lengthName = {0};
+  Token *tupleItems = NULL;
+  int tupleItemCount = 0;
   bool hasTraitName = false;
   Token traitName = {0};
   Token targetName = {0};
@@ -2322,7 +2383,8 @@ static AstNode *implDeclaration(Parser *p) {
 
       bool hasFor = match(p, TOKEN_FOR);
 
-      if (!hasFor || !check(p, TOKEN_LEFT_BRACKET)) {
+      if (!hasFor ||
+          !(check(p, TOKEN_LEFT_BRACKET) || check(p, TOKEN_LEFT_PAREN))) {
         parse_error_at(p, &bracket,
                        isPrimitiveImplTarget(hasFor ? &p->current : &traitName)
                            ? "An impl for a built-in type has no type "
@@ -2332,12 +2394,18 @@ static AstNode *implDeclaration(Parser *p) {
       }
     }
 
-    consume(p, TOKEN_LEFT_BRACKET,
-            "Expect a list or array type, such as '[T]', after the impl's "
-            "parameters.");
-    targetName = p->previous;
-    parseImplListOrArrayTarget(p, &targetName, &itemName, &lengthName,
-                               &targetKind);
+    if (match(p, TOKEN_LEFT_PAREN)) {
+      targetName = p->previous;
+      targetKind = IMPL_TARGET_TUPLE;
+      tupleItems = parseImplTupleTarget(p, &targetName, &tupleItemCount);
+    } else {
+      consume(p, TOKEN_LEFT_BRACKET,
+              "Expect a list, array or tuple type, such as '[T]', after the "
+              "impl's parameters.");
+      targetName = p->previous;
+      parseImplListOrArrayTarget(p, &targetName, &itemName, &lengthName,
+                                 &targetKind);
+    }
 
     if (p->panicMode)
       return skipRejectedImpl(p, targetName);
@@ -2361,6 +2429,16 @@ static AstNode *implDeclaration(Parser *p) {
         parse_error_at(p, &targetName,
                        "Declare the type parameter after 'impl', as in "
                        "'impl[T] Display for [T]'.");
+
+        return skipRejectedImpl(p, targetName);
+      }
+
+      if (match(p, TOKEN_LEFT_PAREN)) {
+        targetName = p->previous;
+
+        parse_error_at(p, &targetName,
+                       "Declare the type parameters after 'impl', as in "
+                       "'impl[A, B] Display for (A, B)'.");
 
         return skipRejectedImpl(p, targetName);
       }
@@ -2450,6 +2528,8 @@ static AstNode *implDeclaration(Parser *p) {
           : copyGenericBounds(genericBoundBuf, genericParamCount);
   node->as.impl.itemName = itemName;
   node->as.impl.lengthName = lengthName;
+  node->as.impl.tupleItems = tupleItems;
+  node->as.impl.tupleItemCount = tupleItemCount;
 
   node->as.impl.methods = methods;
   node->as.impl.methodCount = methodCount;

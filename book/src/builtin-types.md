@@ -735,46 +735,116 @@ A list can be taken apart with a pattern, such as `let [a, b] = names;`. See
 
 ## Tuples
 
-Tuples, `(A, B)`, are fixed size groups of values where each value can have its
-own type. A tuple of one item is written with a trailing comma, `(1,)`.
+A tuple groups a few values into one, and each value can have its own type. The
+type `(A, B)` is a pair. Use a tuple when a function returns more than one thing,
+or when a group is too small to need a struct.
 
-An item is read by its position, starting at 0.
+A robot walks across a grid. Its position is a pair of numbers, and each step
+makes a new pair:
 
 ```kirby
-fun min_max(a: i64, b: i64): (i64, i64) =
-    if (a < b) { (a, b) } else { (b, a) };
+fun step(position: (i64, i64), direction: (i64, i64)): (i64, i64) =
+    (position.0 + direction.0, position.1 + direction.1);
 
 fun main(): unit {
-    let range = min_max(9, 2);
+    let start = (2, 3);
+    let moved = step(start, (1, 0));
 
-    @println(range.0); // 2
-    @println(range.1); // 9
-    @println(range); // (2, 9)
-
-    let nested = (range, "scores");
-    @println(nested.0.1); // 9
+    @println(moved); // (3, 3)
 }
 ```
 
-`==` and `!=` compare two tuples item by item. Every item's type has to
-implement [`Eq`](#builtin-traits), so a tuple holding a list or an array can't
-be compared.
+### Reading Items
+
+An item is read by its position, starting at 0. Tuples can hold tuples, and the
+positions chain.
+
+```kirby
+fun main(): unit {
+    let result = ("Ada", 90, true);
+    let route = ((0, 0), (4, 2));
+
+    @println(result.0); // Ada
+    @println(result.2); // true
+    @println(route.1.0); // 4
+}
+```
+
+A tuple of one item needs a trailing comma, `(7,)`, so it isn't mistaken for
+parentheses.
+
+A tuple can't be changed. `position.0 = 5` is the error `Tuple items can't be
+assigned.`, and `position[0]` is `Tuples can not be indexed.` Make a new tuple
+instead, as `step` does. A position the tuple doesn't have, such as `.2` on a
+pair, is an error before the program runs.
+
+### Comparing Tuples
+
+`==` and `!=` compare two tuples item by item. `<`, `>`, `<=` and `>=` look at
+the first item, and move to the next one only when the first items are equal.
+
+```kirby
+fun main(): unit {
+    let robot = (3, 3);
+
+    @println(robot == (3, 3)); // true
+    @println(robot != (0, 0)); // true
+    @println(robot < (3, 4)); // true, the first items match and 3 < 4
+    @println(robot > (2, 9)); // true, 3 > 2 decides
+}
+```
+
+Every item's type has to implement [`Eq`](#builtin-traits) for `==`, and `Ord`
+for `<`. A tuple with an item that doesn't is an error that names the item:
+`Can't use '<' on (i64, string): string doesn't implement Ord.`
 
 Numbers in a tuple literal take the other side's types, so with
-`let p: (u8, i64) = (1, 2);` the comparison `p == (1, 2)` needs no suffix.
+`let cell: (u8, i64) = (1, 2);` the comparison `cell == (1, 2)` needs no suffix.
+
+### Printing Tuples
+
+A tuple prints as its items in parentheses. `to_string()` and string
+interpolation write the same text. Each item is written with its own
+[`Display`](#builtin-traits).
 
 ```kirby
 fun main(): unit {
-    @println((1, "a") == (1, "a")); // true
-    @println((1, "a") != (2, "a")); // true
+    let best = ("Ada", 90);
+
+    @println(best); // (Ada, 90)
+    @println($"Top score: {best}"); // Top score: (Ada, 90)
 }
 ```
 
-A tuple's items can't be assigned, and `[]` doesn't work on a tuple. Reading a
-position the tuple doesn't have is reported before the program runs.
+### Tuples In Lists
 
-A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See
+A list of tuples can use the methods that need `Eq` and `Display`. The robot
+keeps the cells it has visited:
+
+```kirby
+fun main(): unit {
+    var visited: [(i64, i64)] = [(0, 0)];
+
+    visited.push((1, 0));
+    visited.push((1, 1));
+
+    @println(visited.contains((1, 1))); // true
+    @println(visited.index_of((1, 0))); // 1
+    @println(visited.join(" -> ")); // (0, 0) -> (1, 0) -> (1, 1)
+}
+```
+
+### Taking A Tuple Apart
+
+A pattern gives each item a name, as in `let (x, y) = moved;`. See
 [tuple patterns](#tuple-patterns).
+
+### Tuples And Traits
+
+A tuple of up to 8 items implements `Display`, `Eq` and `Ord` when its items do.
+A tuple of 9 or more items has no methods, though it can still be printed. A
+program can implement its own trait for a tuple of one size. See
+[Traits On Tuples](#traits-on-tuples).
 
 ## Unit
 

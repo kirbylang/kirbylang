@@ -441,6 +441,13 @@ static bool invoke(ObjString *name, int argCount) {
   if (IS_ARRAY(caller))
     return invokePrimitiveMethod("array", name, argCount);
 
+  if (IS_TUPLE(caller)) {
+    const char *owner = tupleOwnerName(AS_TUPLE(caller)->count);
+
+    if (owner != NULL)
+      return invokePrimitiveMethod(owner, name, argCount);
+  }
+
   if (!IS_INSTANCE(caller)) {
     runtimeError(&vm, "Only instances have methods.");
     return false;

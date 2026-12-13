@@ -1,0 +1,3 @@
+[line 8] Error at 'contains': Can't call 'contains' on [(i64, Cell)]: (i64, Cell) doesn't implement Eq, required by T.
+[line 9] Error at '<': Can't use '<' on (i64, Cell): Cell doesn't implement Ord.
+[line 10] Error at 'to_string': Can't call 'to_string' on (i64, Cell): Cell doesn't implement Display, required by B.

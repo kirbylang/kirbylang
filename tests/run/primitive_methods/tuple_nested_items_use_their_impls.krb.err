@@ -1,0 +1,68 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   10 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_TUPLE            2
+0006    | OP_CONSTANT         2 '3'
+0008    | OP_CONSTANT         3 '4'
+0010    | OP_ARRAY            2
+0012    | OP_CONSTANT         4 'x'
+0014    | OP_TUPLE            3
+0016    3 OP_CONSTANT         0 '1'
+0018    | OP_CONSTANT         1 '2'
+0020    | OP_TUPLE            2
+0022    | OP_CONSTANT         2 '3'
+0024    | OP_CONSTANT         3 '4'
+0026    | OP_ARRAY            2
+0028    | OP_CONSTANT         4 'x'
+0030    | OP_TUPLE            3
+0032    5 OP_GET_GLOBAL       5 '@println'
+0034    | OP_GET_GLOBAL       6 'tuple3.Display.to_string'
+0036    | OP_GET_LOCAL        1
+0038    | OP_CALL             1
+0040    | OP_CALL             1
+0042    | OP_POP
+0043    6 OP_GET_GLOBAL       5 '@println'
+0045    | OP_GET_GLOBAL       7 'tuple3.Eq.equals'
+0047    | OP_GET_LOCAL        1
+0049    | OP_GET_LOCAL        2
+0051    | OP_CALL             2
+0053    | OP_CALL             1
+0055    | OP_POP
+0056    7 OP_GET_GLOBAL       5 '@println'
+0058    | OP_GET_GLOBAL       8 'tuple2.Ord.cmp'
+0060    | OP_CONSTANT         0 '1'
+0062    | OP_CONSTANT         1 '2'
+0064    | OP_TUPLE            2
+0066    | OP_CONSTANT         9 '5'
+0068    | OP_TUPLE            2
+0070    | OP_CONSTANT         0 '1'
+0072    | OP_CONSTANT         2 '3'
+0074    | OP_TUPLE            2
+0076    | OP_CONSTANT        10 '0'
+0078    | OP_TUPLE            2
+0080    | OP_CALL             2
+0082    | OP_CALL             1
+0084    | OP_POP
+0085    8 OP_GET_GLOBAL       5 '@println'
+0087    | OP_GET_GLOBAL      11 'array.contains'
+0089    | OP_CONSTANT         0 '1'
+0091    | OP_CONSTANT         1 '2'
+0093    | OP_TUPLE            2
+0095    | OP_CONSTANT         9 '5'
+0097    | OP_TUPLE            2
+0099    | OP_ARRAY            1
+0101    | OP_CONSTANT         0 '1'
+0103    | OP_CONSTANT         1 '2'
+0105    | OP_TUPLE            2
+0107    | OP_CONSTANT         9 '5'
+0109    | OP_TUPLE            2
+0111    | OP_CALL             2
+0113    | OP_CALL             1
+0115    | OP_POP
+0116    9 OP_NIL
+0117    | OP_RETURN

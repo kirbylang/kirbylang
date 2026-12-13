@@ -1,0 +1,16 @@
+// A tuple whose items miss the bound doesn't have the method
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[A: Display, B: Display] Describe for (A, B) {
+    fun describe(self): string = $"{self.0}, {self.1}";
+}
+
+struct Cell {
+    pub var row: i64;
+}
+
+fun main(): unit {
+    @println((1, Cell { row: 1 }).describe());
+}

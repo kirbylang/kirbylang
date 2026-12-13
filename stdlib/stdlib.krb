@@ -1086,6 +1086,297 @@ impl[T: Ord, const N] Ord for [T; N] {
     }
 }
 
+// Tuples of up to 8 items implement Display, Eq and Ord. Items are compared
+// in order, and the first item that differs decides.
+
+impl[A: Display] Display for (A,) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ",)";
+}
+
+impl[A: Display, B: Display] Display for (A, B) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ")";
+}
+
+impl[A: Display, B: Display, C: Display] Display for (A, B, C) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ", " + self.2.to_string() + ")";
+}
+
+impl[A: Display, B: Display, C: Display, D: Display] Display for (A, B, C, D) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ", " + self.2.to_string() + ", " + self.3.to_string() + ")";
+}
+
+impl[A: Display, B: Display, C: Display, D: Display, E: Display] Display for (A, B, C, D, E) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ", " + self.2.to_string() + ", " + self.3.to_string() + ", " + self.4.to_string() + ")";
+}
+
+impl[A: Display, B: Display, C: Display, D: Display, E: Display, F: Display] Display for (A, B, C, D, E, F) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ", " + self.2.to_string() + ", " + self.3.to_string() + ", " + self.4.to_string() + ", " + self.5.to_string() + ")";
+}
+
+impl[A: Display, B: Display, C: Display, D: Display, E: Display, F: Display, G: Display] Display for (A, B, C, D, E, F, G) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ", " + self.2.to_string() + ", " + self.3.to_string() + ", " + self.4.to_string() + ", " + self.5.to_string() + ", " + self.6.to_string() + ")";
+}
+
+impl[A: Display, B: Display, C: Display, D: Display, E: Display, F: Display, G: Display, H: Display] Display for (A, B, C, D, E, F, G, H) {
+    fun to_string(self): string =
+        "(" + self.0.to_string() + ", " + self.1.to_string() + ", " + self.2.to_string() + ", " + self.3.to_string() + ", " + self.4.to_string() + ", " + self.5.to_string() + ", " + self.6.to_string() + ", " + self.7.to_string() + ")";
+}
+
+impl[A: Eq] Eq for (A,) {
+    fun equals(self, other: Self): bool = self.0 == other.0;
+}
+
+impl[A: Eq, B: Eq] Eq for (A, B) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1;
+}
+
+impl[A: Eq, B: Eq, C: Eq] Eq for (A, B, C) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1 && self.2 == other.2;
+}
+
+impl[A: Eq, B: Eq, C: Eq, D: Eq] Eq for (A, B, C, D) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1 && self.2 == other.2 && self.3 == other.3;
+}
+
+impl[A: Eq, B: Eq, C: Eq, D: Eq, E: Eq] Eq for (A, B, C, D, E) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1 && self.2 == other.2 && self.3 == other.3 && self.4 == other.4;
+}
+
+impl[A: Eq, B: Eq, C: Eq, D: Eq, E: Eq, F: Eq] Eq for (A, B, C, D, E, F) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1 && self.2 == other.2 && self.3 == other.3 && self.4 == other.4 && self.5 == other.5;
+}
+
+impl[A: Eq, B: Eq, C: Eq, D: Eq, E: Eq, F: Eq, G: Eq] Eq for (A, B, C, D, E, F, G) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1 && self.2 == other.2 && self.3 == other.3 && self.4 == other.4 && self.5 == other.5 && self.6 == other.6;
+}
+
+impl[A: Eq, B: Eq, C: Eq, D: Eq, E: Eq, F: Eq, G: Eq, H: Eq] Eq for (A, B, C, D, E, F, G, H) {
+    fun equals(self, other: Self): bool = self.0 == other.0 && self.1 == other.1 && self.2 == other.2 && self.3 == other.3 && self.4 == other.4 && self.5 == other.5 && self.6 == other.6 && self.7 == other.7;
+}
+
+impl[A: Ord] Ord for (A,) {
+    fun cmp(self, other: Self): i64 {
+        return self.0.cmp(other.0);
+    }
+}
+
+impl[A: Ord, B: Ord] Ord for (A, B) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        return self.1.cmp(other.1);
+    }
+}
+
+impl[A: Ord, B: Ord, C: Ord] Ord for (A, B, C) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        let order1 = self.1.cmp(other.1);
+
+        if (order1 != 0) {
+            return order1;
+        }
+
+        return self.2.cmp(other.2);
+    }
+}
+
+impl[A: Ord, B: Ord, C: Ord, D: Ord] Ord for (A, B, C, D) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        let order1 = self.1.cmp(other.1);
+
+        if (order1 != 0) {
+            return order1;
+        }
+
+        let order2 = self.2.cmp(other.2);
+
+        if (order2 != 0) {
+            return order2;
+        }
+
+        return self.3.cmp(other.3);
+    }
+}
+
+impl[A: Ord, B: Ord, C: Ord, D: Ord, E: Ord] Ord for (A, B, C, D, E) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        let order1 = self.1.cmp(other.1);
+
+        if (order1 != 0) {
+            return order1;
+        }
+
+        let order2 = self.2.cmp(other.2);
+
+        if (order2 != 0) {
+            return order2;
+        }
+
+        let order3 = self.3.cmp(other.3);
+
+        if (order3 != 0) {
+            return order3;
+        }
+
+        return self.4.cmp(other.4);
+    }
+}
+
+impl[A: Ord, B: Ord, C: Ord, D: Ord, E: Ord, F: Ord] Ord for (A, B, C, D, E, F) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        let order1 = self.1.cmp(other.1);
+
+        if (order1 != 0) {
+            return order1;
+        }
+
+        let order2 = self.2.cmp(other.2);
+
+        if (order2 != 0) {
+            return order2;
+        }
+
+        let order3 = self.3.cmp(other.3);
+
+        if (order3 != 0) {
+            return order3;
+        }
+
+        let order4 = self.4.cmp(other.4);
+
+        if (order4 != 0) {
+            return order4;
+        }
+
+        return self.5.cmp(other.5);
+    }
+}
+
+impl[A: Ord, B: Ord, C: Ord, D: Ord, E: Ord, F: Ord, G: Ord] Ord for (A, B, C, D, E, F, G) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        let order1 = self.1.cmp(other.1);
+
+        if (order1 != 0) {
+            return order1;
+        }
+
+        let order2 = self.2.cmp(other.2);
+
+        if (order2 != 0) {
+            return order2;
+        }
+
+        let order3 = self.3.cmp(other.3);
+
+        if (order3 != 0) {
+            return order3;
+        }
+
+        let order4 = self.4.cmp(other.4);
+
+        if (order4 != 0) {
+            return order4;
+        }
+
+        let order5 = self.5.cmp(other.5);
+
+        if (order5 != 0) {
+            return order5;
+        }
+
+        return self.6.cmp(other.6);
+    }
+}
+
+impl[A: Ord, B: Ord, C: Ord, D: Ord, E: Ord, F: Ord, G: Ord, H: Ord] Ord for (A, B, C, D, E, F, G, H) {
+    fun cmp(self, other: Self): i64 {
+        let order0 = self.0.cmp(other.0);
+
+        if (order0 != 0) {
+            return order0;
+        }
+
+        let order1 = self.1.cmp(other.1);
+
+        if (order1 != 0) {
+            return order1;
+        }
+
+        let order2 = self.2.cmp(other.2);
+
+        if (order2 != 0) {
+            return order2;
+        }
+
+        let order3 = self.3.cmp(other.3);
+
+        if (order3 != 0) {
+            return order3;
+        }
+
+        let order4 = self.4.cmp(other.4);
+
+        if (order4 != 0) {
+            return order4;
+        }
+
+        let order5 = self.5.cmp(other.5);
+
+        if (order5 != 0) {
+            return order5;
+        }
+
+        let order6 = self.6.cmp(other.6);
+
+        if (order6 != 0) {
+            return order6;
+        }
+
+        return self.7.cmp(other.7);
+    }
+}
+
 // Natives, which are written in C. `number` accepts any number kind, and
 // `integer` any integer kind.
 

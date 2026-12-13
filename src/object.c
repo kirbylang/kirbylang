@@ -189,6 +189,14 @@ ObjArray *newArray(GC *gc, int count) {
   return array;
 }
 
+const char *tupleOwnerName(int count) {
+  static const char *names[MAX_TUPLE_IMPL_ITEMS + 1] = {
+      NULL,     "tuple1", "tuple2", "tuple3", "tuple4",
+      "tuple5", "tuple6", "tuple7", "tuple8"};
+
+  return count >= 1 && count <= MAX_TUPLE_IMPL_ITEMS ? names[count] : NULL;
+}
+
 ObjTuple *newTuple(GC *gc, int count) {
   // Allocated before the tuple, which nothing can reach until it is returned
   Value *items = GROW_ARRAY(gc, Value, NULL, 0, count);

@@ -1,0 +1,22 @@
+// Each tuple size has its own impl
+trait Size {
+    fun size(self): i64;
+}
+
+impl[A] Size for (A,) {
+    fun size(self): i64 = 1;
+}
+
+impl[A, B] Size for (A, B) {
+    fun size(self): i64 = 2;
+}
+
+impl[A, B, C] Size for (A, B, C) {
+    fun size(self): i64 = 3;
+}
+
+fun main(): unit {
+    @println((true,).size());
+    @println((1, "a").size());
+    @println((1, "a", 2.5).size());
+}

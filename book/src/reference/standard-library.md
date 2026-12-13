@@ -29,12 +29,12 @@ See [builtin traits](../traits.md#builtin-traits).
 | `string`                      | `Display`, `Eq`, `Default`, `Add`                                    |
 | `bool`                        | `Display`, `Eq`, `Default`                                           |
 | `unit`                        | `Display`, `Eq`, `Ord`, `Default`                                    |
+| `[T]`, `[T; n]`               | `Display`, `Eq`, `Ord`, when the items implement them                |
+| tuples of 1 to 8 items        | `Display`, `Eq`, `Ord`, when the items implement them                |
 
 On a float, `cmp` sorts `NaN` below every number and level with `NaN`. Comparing
 two floats directly, as in `a < b`, is `false` with `NaN`. In a generic function
 bounded by `Ord`, `a < b` uses `cmp`.
-
-Lists and arrays implement no traits.
 
 You can implement
 [traits you declare](../traits.md#traits-on-primitive-types) for every type in

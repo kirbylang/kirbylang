@@ -184,6 +184,15 @@ ObjArray *newArray(GC *gc, int count);
  */
 ObjTuple *newTuple(GC *gc, int count);
 
+/** The most items a tuple can have and still take trait impls. */
+#define MAX_TUPLE_IMPL_ITEMS 8
+
+/**
+ * The name the methods of tuples with `count` items are grouped under, such as
+ * "tuple2", or NULL when that size takes no impls.
+ */
+const char *tupleOwnerName(int count);
+
 /**
  * Allocate a new struct
  */

@@ -822,6 +822,29 @@ static void test_a_list_or_array_method_gets_its_receiver_and_arguments(void) {
   end();
 }
 
+static void test_each_tuple_size_reaches_its_own_impl(void) {
+  beginWithStdlib();
+  expectOk(labelTrait, true);
+  expectOk("impl[A] Label for (A,) { fun label(self): string = \"one\"; }",
+           true);
+  expectOk("impl[A, B] Label for (A, B) {\n"
+           "  fun label(self): string = \"two\";\n"
+           "}",
+           true);
+
+  expectOk("fun name[T: Label](x: T): string = x.label();\n"
+           "@assert(name((1,)) == \"one\", \"a tuple of one\");\n"
+           "@assert(name((1, \"a\")) == \"two\", \"a tuple of two\");\n"
+           "@assert((true, 2.5).label() == \"two\", \"called directly\");",
+           false);
+
+  expectError("fun name[T: Label](x: T): string = x.label();\n"
+              "@println(name((1, 2, 3)));",
+              false);
+
+  end();
+}
+
 // Checks one standard library unit and expects `message` among its errors
 static void expectStdlibMessage(const char *source, const char *message) {
   begin();
@@ -1358,6 +1381,7 @@ int main(void) {
   test_an_array_impl_is_checked();
   test_a_list_and_an_array_reach_their_own_impl();
   test_a_list_or_array_method_gets_its_receiver_and_arguments();
+  test_each_tuple_size_reaches_its_own_impl();
   test_an_array_impl_needs_its_trait();
   test_a_list_or_array_impl_can_have_bounds();
   test_a_list_or_array_impl_bound_must_be_met();

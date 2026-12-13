@@ -581,6 +581,7 @@ typedef enum {
   IMPL_TARGET_NAME,  // `impl Box[T]`, `impl string`
   IMPL_TARGET_LIST,  // `impl[T] [T]`
   IMPL_TARGET_ARRAY, // `impl[T, const N] [T; N]`
+  IMPL_TARGET_TUPLE, // `impl[A, B] (A, B)`
 } ImplTargetKind;
 
 typedef struct {
@@ -608,6 +609,9 @@ typedef struct {
    * the length's, which can be `_`. */
   Token itemName;
   Token lengthName;
+  /** The item names in a tuple target, as `A` and `B` in `(A, B)`. */
+  Token *tupleItems;
+  int tupleItemCount;
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;

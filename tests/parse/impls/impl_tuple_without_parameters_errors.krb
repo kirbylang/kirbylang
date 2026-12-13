@@ -1,0 +1,5 @@
+impl Describe for (A, B) {
+    fun describe(self): string = "pair";
+}
+
+fun main(): unit {}
