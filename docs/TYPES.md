@@ -467,8 +467,24 @@ enum Option[T] {
 ```
 
 A program can't declare its own `Option`: that is `Already declared in this scope.`
-`Option` has no methods yet, and `??` doesn't accept it yet. No native function
-returns one yet either. `nil` is still how those natives report no value.
+`??` takes the value out of an `Option[T]`. The left side is an `Option[T]` and
+the right side is the fallback, a `T`. The result is a `T`: the value when the
+left side is `Some`, and the fallback when it is `None`. The fallback is only run
+when it is needed.
+
+```kirby
+let pages: Option[i64] = Option::None;
+let total: i64 = (pages ?? 0) + 10; // 10
+```
+
+A fallback of the wrong type is the usual mismatch: `pages ?? "unknown"` is
+`Expected i64, got string.` `??` takes off one `Option`, so on an
+`Option[Option[i64]]` the fallback is an `Option[i64]`. A chain such as
+`hardcover ?? paperback ?? 0` groups to the right, so it gives the first
+`Option` that holds a value, and `0` when none does.
+
+`Option` has no methods yet. No native function returns one yet either. `nil` is
+still how those natives report no value, and `??` on `nil` works as before.
 
 #### Variant Numbers
 
@@ -1482,6 +1498,7 @@ includes arguments, parameters, literals, types and patterns.
 | `and` `or`          | two `bool`                                                                 | `bool`              |
 | `!`                 | any                                                                        | `bool`              |
 | `??`                | a value that may be `nil`, and a fallback                                  | the fallback's type |
+| `??`                | an `Option[T]`, and a `T` as the fallback                                  | `T`                 |
 | `-` (negate)        | a signed number                                                            | that type           |
 | `-` (negate)        | a struct, or bounded type, with `Neg`                                      | that type           |
 

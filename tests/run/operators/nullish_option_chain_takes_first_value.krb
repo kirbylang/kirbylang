@@ -1,0 +1,7 @@
+// A chain of ?? gives the first Option that holds a value
+fun main(): unit {
+  let hardcover: Option[i64] = Option::None;
+  let paperback: Option[i64] = Option::Some(288);
+
+  @println(hardcover ?? paperback ?? 0);
+}

@@ -1,0 +1,11 @@
+// The fallback of a ?? is run when the Option has no value
+fun lookUpPages(): i64 {
+  @println("Looking up pages");
+  return 288;
+}
+
+fun main(): unit {
+  let pages: Option[i64] = Option::None;
+
+  @println(pages ?? lookUpPages());
+}

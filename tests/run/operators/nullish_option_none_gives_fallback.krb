@@ -1,0 +1,6 @@
+// A ?? on an Option with no value gives the fallback
+fun main(): unit {
+  let pages: Option[i64] = Option::None;
+
+  @println(pages ?? 0);
+}

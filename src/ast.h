@@ -213,6 +213,13 @@ typedef struct {
 typedef struct {
   AstNode *left;
   AstNode *right;
+  /**
+   * Set by the type checker for `??` when the left side is an `Option`, which
+   * the compiler unwraps instead of testing for nil. The compiler has no
+   * types, so `someVariant` is the position of the `Some` variant.
+   */
+  bool leftIsOption;
+  int someVariant;
 } LogicalNode;
 
 typedef struct {

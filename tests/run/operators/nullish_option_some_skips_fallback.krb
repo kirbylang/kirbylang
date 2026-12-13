@@ -1,0 +1,11 @@
+// The fallback of a ?? isn't run when the Option holds a value
+fun lookUpPages(): i64 {
+  @println("Looking up pages");
+  return 0;
+}
+
+fun main(): unit {
+  let pages: Option[i64] = Option::Some(612);
+
+  @println(pages ?? lookUpPages());
+}

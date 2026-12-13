@@ -3684,11 +3684,49 @@ static Type *typchkInferLogical(TypeEnv *env, AstNode *node) {
   return ok ? typeBool() : NULL;
 }
 
-// Infer the type of a nullish expression
+// Is this an instance of the standard library's Option? A program can't declare
+// its own Option, so the name is enough.
+static bool typchkIsOption(const Type *type) {
+  if (type == NULL || type->kind != TYPE_ENUM || !typeIsDeclared(type) ||
+      typeGenerics(type)->typeArgCount != 1)
+    return false;
+
+  InternedName name = typeDeclaredName(type);
+
+  return strlen("Option") == (size_t)name.length &&
+         memcmp(internedNameChars(name), "Option", name.length) == 0;
+}
+
+// The position of a variant in a declared enum, found by name.
+static int typchkVariantPosition(const Type *enumType, const char *name) {
+  const EnumData *data = typeEnumData(enumType);
+  size_t length = strlen(name);
+
+  for (int i = 0; i < data->variantCount; i++) {
+    InternedName variant = data->variants[i];
+
+    if ((size_t)variant.length == length &&
+        memcmp(internedNameChars(variant), name, length) == 0)
+      return i;
+  }
+
+  return -1;
+}
+
+// Infer the type of a nullish expression. On an Option[T] the fallback is a T
+// and so is the result.
 static Type *typchkInferNullish(TypeEnv *env, AstNode *node) {
   LogicalNode *l = &node->as.logical; // reuses LogicalNode, like compiler.c
-  typchkInfer(env,
-              l->left); // unconstrained -- no Option[T] to check against yet
+  Type *left = typchkInfer(env, l->left);
+
+  if (typchkIsOption(left)) {
+    Type *held = typeGenerics(left)->typeArgs[0];
+
+    l->leftIsOption = true;
+    l->someVariant = typchkVariantPosition(left, "Some");
+    return typchkCheck(env, l->right, held) ? held : NULL;
+  }
+
   return typchkInfer(env, l->right); // result type comes from the fallback
 }
 

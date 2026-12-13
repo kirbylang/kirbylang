@@ -223,3 +223,17 @@ fun main(): unit {
 ```
 
 Because `Option` is already declared, a program can't declare its own.
+
+Use `??` to take the value out with a fallback for when there is none:
+
+```krb
+fun main(): unit {
+    let rating: Option[f64] = Option::None;
+
+    @println(rating ?? 3); // 3
+}
+```
+
+The fallback has the type the `Option` holds, here an `f64`, and it only runs
+when the `Option` is `None`. A chain such as `hardcover ?? paperback ?? 0` gives
+the first `Option` that holds a value, and `0` when none does.

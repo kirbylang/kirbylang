@@ -20,10 +20,11 @@
 
 ## Next
 
+- `??` works on an `Option[T]`: `pages ?? 0` is the held value, or the fallback when the `Option` is `None`. The fallback has to be a `T`, and the result is a `T`. The fallback only runs when it is needed, and `a ?? b ?? 0` on Options gives the first one that holds a value. `??` on `nil` works as before.
 - An enum can take type parameters, as in `enum Reading[T] { Missing, Value(T) }`, with bounds as on a struct (`enum Caption[T: Display]`). A type writes its arguments in brackets, `Reading[f64]`, and an alias can name one.
   - A variant takes its type arguments from where it is used, or from its values: `let a: Reading[f64] = Reading::Value(1)` holds `1.0`, and `Reading::Value("x")` is a `Reading[string]`. A variant that holds no value, such as `Reading::Missing`, needs a declared type, or the error is `Can't tell the type arguments of 'Reading'. Give the variable a type, such as 'Reading[i64]'.`
   - A `match` reads the values with the type arguments filled in, and checks every case. `impl Reading[T]` adds methods, takes its bounds from the enum, and `Self::Value(x)` builds a variant. A trait can be implemented for it, as in `impl[T: Display] Display for Reading[T]`.
-  - Not supported yet: `??` on an `Option`, and natives that return one.
+  - Not supported yet: natives that return an `Option`.
 - `Option[T]`, with variants `None` and `Some(T)`, is declared in `stdlib.krb`, so every program can use it. A program that declares its own `Option` gets `Already declared in this scope.`
 - The messages about an impl's type parameters say "the type it is for" where they said "the struct", since an enum has them too.
 - An enum is no longer a kind of struct at run time. `@typeof(Color)` gives `enum` for an enum's name, where it gave `struct`. The bytecode listing of a declaration shows `OP_ENUM` where it showed `OP_STRUCT`, and compiled units from an earlier version are refused.
