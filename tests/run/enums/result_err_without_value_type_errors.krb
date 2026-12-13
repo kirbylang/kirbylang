@@ -1,0 +1,4 @@
+// Result::Err alone can't tell what the value type is
+fun main(): unit {
+  let upload = Result::Err("connection lost");
+}

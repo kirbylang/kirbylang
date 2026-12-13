@@ -1,0 +1,1 @@
+[line 3] Error at 'Ok': Can't tell the type arguments of 'Result'. Give the variable a type, such as 'Result[i64, i64]'.

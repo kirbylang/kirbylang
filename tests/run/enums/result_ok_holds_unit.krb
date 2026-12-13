@@ -1,0 +1,11 @@
+// A Result[unit, string] can say a step worked without giving a value
+fun save(path: string): Result[unit, string] {
+  Result::Ok(())
+}
+
+fun main(): unit {
+  match (save("notes.txt")) {
+    Result::Ok(_) => @println("Saved"),
+    Result::Err(message) => @println(message),
+  }
+}

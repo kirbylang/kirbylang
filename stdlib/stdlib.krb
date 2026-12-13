@@ -1507,3 +1507,10 @@ impl[T: Display] Display for Option[T] {
             Option::None => "None",
         };
 }
+
+
+// The outcome of something that can fail: an error, or the value it made
+enum Result[T, E] {
+    Err(E),
+    Ok(T),
+}

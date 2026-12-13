@@ -486,6 +486,42 @@ A fallback of the wrong type is the usual mismatch: `pages ?? "unknown"` is
 `Option` has no methods yet. No native function returns one yet either. `nil` is
 still how those natives report no value, and `??` on `nil` works as before.
 
+#### Result
+
+`Result[T, E]` is a generic enum declared in the standard library next to `Option`.
+It is for something that can fail: `Ok(T)` holds the value it made, and `Err(E)`
+holds the error.
+
+```kirby
+enum Result[T, E] {
+    Err(E),
+    Ok(T),
+}
+```
+
+`Err` comes first, as in the design sketch for enums. The order only matters to a
+program that reads variant numbers.
+
+```kirby
+fun halve(count: i64): Result[i64, string] {
+    if (count % 2 != 0) {
+        return Result::Err($"{count} is odd");
+    }
+
+    return Result::Ok(count / 2);
+}
+```
+
+Both type parameters have to be known to build a variant. `Result::Ok(200)` with no
+type to take them from is `Can't tell the type arguments of 'Result'.`, because
+the error type isn't in the value, and the same goes for `Result::Err("lost")`
+and the value type. A function's return type, a variable's type or a parameter's
+type tells them. A program can't declare its own `Result`: that is `Already declared
+in this scope.`
+
+No native function returns a `Result` yet, and there is no `?` operator. `??` takes
+an `Option` and `nil`, not a `Result`.
+
 #### Variant Numbers
 
 An enum's variants have numbers when it writes a number type, as in

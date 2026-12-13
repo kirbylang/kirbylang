@@ -237,3 +237,29 @@ fun main(): unit {
 The fallback has the type the `Option` holds, here an `f64`, and it only runs
 when the `Option` is `None`. A chain such as `hardcover ?? paperback ?? 0` gives
 the first `Option` that holds a value, and `0` when none does.
+
+## Result
+
+`Result[T, E]` is the other enum every program has. It is for something that can
+fail. `Ok` holds the value it made, and `Err` holds what went wrong.
+
+```krb
+fun halve(count: i64): Result[i64, string] {
+    if (count % 2 != 0) {
+        return Result::Err($"{count} is odd");
+    }
+
+    return Result::Ok(count / 2);
+}
+
+fun main(): unit {
+    match (halve(7)) {
+        Result::Ok(half) => @println(half),
+        Result::Err(message) => @println(message), // 7 is odd
+    }
+}
+```
+
+The function's return type tells `Result::Err` what the value type is. With no
+type to go on, `Result::Ok(200)` doesn't know what its error would be, so
+give it a type. No built-in function returns a `Result` yet.

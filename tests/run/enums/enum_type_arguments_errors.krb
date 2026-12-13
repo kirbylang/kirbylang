@@ -4,7 +4,7 @@ enum Reading[T] {
   Some(T),
 }
 
-enum Result[T, E] {
+enum Outcome[T, E] {
   Ok(T),
   Err(E),
 }
@@ -29,6 +29,6 @@ fun wrongInference(entry: Reading[i64]): Reading[string] {
 
 fun tooMany(entry: Reading[i64, i64]): unit {}
 
-fun tooFew(entry: Result[i64]): unit {}
+fun tooFew(entry: Outcome[i64]): unit {}
 
 fun main(): unit {}

@@ -1,0 +1,12 @@
+// The error of a Result[i64, string] must be a string
+fun halve(count: i64): Result[i64, string] {
+  if (count % 2 != 0) {
+    return Result::Err(count);
+  }
+
+  Result::Ok(count / 2)
+}
+
+fun main(): unit {
+  halve(7);
+}
