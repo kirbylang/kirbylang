@@ -2468,7 +2468,7 @@ static void parseStructImplArguments(Parser *p, Token *target,
 }
 
 static const char *structImplParamsMessage =
-    "A struct's impl takes its type parameters from the struct, as in "
+    "An impl takes its type parameters from the type it is for, as in "
     "'impl Box[T]'.";
 
 static AstNode *implDeclaration(Parser *p) {
@@ -2571,10 +2571,11 @@ static AstNode *implDeclaration(Parser *p) {
       if (p->panicMode)
         return skipRejectedImpl(p, name);
     } else {
-      genericParamCount = parseGenericParamList(
-          p, genericParamBuf, /*boundBuf=*/NULL,
-          "An impl's type parameters take their bounds from the struct.",
-          /*constBuf=*/NULL);
+      genericParamCount =
+          parseGenericParamList(p, genericParamBuf, /*boundBuf=*/NULL,
+                                "An impl's type parameters take their bounds "
+                                "from the type it is for.",
+                                /*constBuf=*/NULL);
     }
 
     if (match(p, TOKEN_FOR)) {

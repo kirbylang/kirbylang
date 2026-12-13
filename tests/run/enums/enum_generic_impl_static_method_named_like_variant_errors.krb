@@ -1,0 +1,13 @@
+// A static method can't have the name of a variant of its generic enum
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun Value(): i64 {
+    1
+  }
+}
+
+fun main(): unit {}

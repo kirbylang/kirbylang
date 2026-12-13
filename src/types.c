@@ -1348,7 +1348,7 @@ void typeDeclaredSetGenericParamCount(Type *type, int count) {
 }
 
 int typeDeclaredGenericParamCount(const Type *type) {
-  return type != NULL && type->kind == TYPE_STRUCT
+  return type != NULL && typeIsDeclared(type)
              ? typeGenerics(type)->genericParamCount
              : 0;
 }

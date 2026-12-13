@@ -1,0 +1,22 @@
+// A generic function with the same bound can call the enum's methods
+enum Caption[T: Display] {
+  Blank,
+  Shown(T),
+}
+
+impl Caption[T] {
+  pub fun text(self): string {
+    match (self) {
+      Caption::Shown(held) => held.to_string(),
+      Caption::Blank => "none",
+    }
+  }
+}
+
+fun headline[T: Display](caption: Caption[T]): string {
+  caption.text()
+}
+
+fun main(): unit {
+  @println(headline(Caption::Shown(5)));
+}

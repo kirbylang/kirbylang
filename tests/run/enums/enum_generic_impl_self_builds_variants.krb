@@ -1,0 +1,30 @@
+// Inside an impl, Self builds variants of the same enum and type arguments
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun record(value: T): Self {
+    Self::Value(value)
+  }
+
+  pub fun lost(): Self {
+    Self::Missing
+  }
+
+  pub fun isMissing(self): bool {
+    match (self) {
+      Reading::Missing => true,
+      Reading::Value(_) => false,
+    }
+  }
+}
+
+fun main(): unit {
+  let wind: Reading[f64] = Reading.record(7.5);
+  let calm: Reading[f64] = Reading.lost();
+
+  @println(wind.isMissing());
+  @println(calm.isMissing());
+}

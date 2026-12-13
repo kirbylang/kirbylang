@@ -153,14 +153,14 @@ static bool typchkCoversParts(Reason reason) {
 // The struct owner as its declaration writes it, such as `Box[T]`, or NULL
 // when it can't be written
 static const char *typchkOwnerDeclarationText(Reason reason) {
-  Type *declaration = typeStructDeclaration(reason.owner);
+  Type *declaration = typeDeclaration(reason.owner);
 
   if (typeGenerics(declaration)->genericParams == NULL)
     return NULL;
 
+  InternedName ownerName = typeDeclaredName(declaration);
   const char *text =
-      typchkFormat("%.*s[", typeStructData(declaration)->name.length,
-                   internedNameChars(typeStructData(declaration)->name));
+      typchkFormat("%.*s[", ownerName.length, internedNameChars(ownerName));
 
   for (int i = 0; i < typeGenerics(declaration)->genericParamCount; i++) {
     InternedName name =
@@ -176,7 +176,7 @@ static const char *typchkOwnerDeclarationText(Reason reason) {
 // The name that the struct owner's declaration gives its type parameter
 // `index`, or NULL when it has none
 static const InternedName *typchkOwnerParamName(Reason reason, int index) {
-  Type *declaration = typeStructDeclaration(reason.owner);
+  Type *declaration = typeDeclaration(reason.owner);
 
   if (typeGenerics(declaration)->genericParams == NULL ||
       index >= typeGenerics(declaration)->genericParamCount)
@@ -203,7 +203,7 @@ static const char *typchkFilledSentence(Reason reason, const Type *declared,
 
   // A list's or an array's declaration is the standard library's, so the
   // program has no such declaration to point at
-  if (byOwner && reason.owner->kind != TYPE_STRUCT)
+  if (byOwner && !typeIsDeclared(reason.owner))
     return NULL;
 
   if (byOwner) {
@@ -390,10 +390,13 @@ static const char *typchkFindFilled(Reason reason, Type *declared,
                             expected->as.function.returnType,
                             actual->as.function.returnType);
   }
-  case TYPE_STRUCT: {
+  case TYPE_STRUCT:
+  case TYPE_ENUM: {
     int count = typeGenerics(declared)->typeArgCount;
 
-    if (typeStructDeclaration(declared) != typeStructDeclaration(actual) ||
+    if (!typeIsDeclared(actual) || !typeIsDeclared(expected) ||
+        declared->kind != actual->kind ||
+        typeDeclaration(declared) != typeDeclaration(actual) ||
         count != typeGenerics(expected)->typeArgCount ||
         count != typeGenerics(actual)->typeArgCount)
       return NULL;
@@ -902,7 +905,7 @@ static void typchkLeaveGenericParams(TypeEnv *env, int previousCount) {
 // stand for in order.
 static void typchkInheritStructBounds(Type *declaredType, Type **implParams,
                                       int count) {
-  if (declaredType->kind != TYPE_STRUCT)
+  if (!typeIsDeclared(declaredType))
     return;
 
   Type **structParams = typeGenerics(declaredType)->genericParams;
@@ -1186,7 +1189,7 @@ static bool typchkStructImplBoundsMet(TypeEnv *env, Type *type,
                                       InternedName *unmetBound) {
   Type **params = typeDeclaredTraitImplParams(type, trait);
 
-  if (params == NULL || type->kind != TYPE_STRUCT ||
+  if (params == NULL || !typeIsDeclared(type) ||
       typeGenerics(type)->typeConstructor == NULL)
     return true;
 
@@ -1226,7 +1229,7 @@ static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
 
   if (type == NULL || type->kind != TYPE_GENERIC_PARAM) {
     return typeDeclaredImplementsTrait(type, traitName) &&
-           (type->kind != TYPE_STRUCT ||
+           (!typeIsDeclared(type) ||
             typchkStructImplBoundsMet(env, type, traitName, NULL, NULL));
   }
 
@@ -4860,8 +4863,7 @@ static void typchkMarkViaTrait(GetNode *get, InternedName trait) {
 // Records that a callee is a member of a generic struct, declared as `declared`
 static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                                        Type *declared) {
-  if (objectType->kind == TYPE_STRUCT &&
-      typeGenerics(objectType)->typeArgCount > 0)
+  if (typeIsDeclared(objectType) && typeGenerics(objectType)->typeArgCount > 0)
     env->_member =
         (Reason){.declared = declared,
                  .owner = objectType,
@@ -9295,7 +9297,7 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
   Type *selfType =
       declaredCount > 0
-          ? typeStructInstance(targetType, implParams, declaredCount)
+          ? typeDeclaredInstance(targetType, implParams, declaredCount)
           : targetType;
 
   Type **traitArgs;
@@ -9848,7 +9850,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
   env->_implGenericCount = declaredCount;
   env->_currentImplSelfType =
       declaredCount > 0
-          ? typeStructInstance(declaredType, implParams, declaredCount)
+          ? typeDeclaredInstance(declaredType, implParams, declaredCount)
           : NULL;
 
   for (int i = 0; i < impl->methodCount; i++) {
@@ -10004,7 +10006,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
     env->_implGenericTypes = fixedParams;
     env->_implGenericCount = declaredCount;
     env->_currentImplSelfType =
-        typeStructInstance(declaredType, fixedParams, declaredCount);
+        typeDeclaredInstance(declaredType, fixedParams, declaredCount);
   }
 
   typchkTypeEnvSetImplTargetType(env, declaredType);

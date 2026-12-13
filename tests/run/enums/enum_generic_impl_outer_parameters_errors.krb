@@ -1,0 +1,13 @@
+// An enum's impl names the enum's parameters, not its own list in front
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl[T] Reading[T] {
+  pub fun isMissing(self): bool {
+    true
+  }
+}
+
+fun main(): unit {}

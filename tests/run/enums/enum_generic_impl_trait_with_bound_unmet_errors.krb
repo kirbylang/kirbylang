@@ -1,0 +1,25 @@
+// A trait implemented only when the type argument has a bound is missing otherwise
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl[T: Display] Display for Reading[T] {
+  fun to_string(self): string {
+    match (self) {
+      Reading::Value(held) => held.to_string(),
+      Reading::Missing => "no reading",
+    }
+  }
+}
+
+struct Photo {
+  pub let id: i64;
+}
+
+fun main(): unit {
+  let snapshot: Reading[Photo] = Reading::Missing;
+
+  @println(snapshot);
+  snapshot.to_string();
+}

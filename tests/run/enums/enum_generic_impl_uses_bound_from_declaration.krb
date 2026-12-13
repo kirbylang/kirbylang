@@ -1,0 +1,22 @@
+// An impl can use the bound that the enum's type parameter declares
+enum Caption[T: Display] {
+  Blank,
+  Shown(T),
+}
+
+impl Caption[T] {
+  pub fun text(self): string {
+    match (self) {
+      Caption::Shown(held) => held.to_string(),
+      Caption::Blank => "none",
+    }
+  }
+}
+
+fun main(): unit {
+  let year = Caption::Shown(2026);
+  let nothing: Caption[string] = Caption::Blank;
+
+  @println(year.text());
+  @println(nothing.text());
+}

@@ -976,6 +976,13 @@ static void test_option_of_f64_has_zero_values_in_none_by_position(void) {
   freeOptionValues();
 }
 
+static void test_generic_enum_declares_its_type_parameter_count(void) {
+  Type *option = makeOption();
+  typeDeclaredSetGenericParamCount(option, 1);
+
+  assert(typeDeclaredGenericParamCount(option) == 1);
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -1023,6 +1030,7 @@ int main(void) {
   test_option_of_option_holds_the_inner_option_in_some();
   test_option_of_f64_values_found_by_position();
   test_option_of_f64_has_zero_values_in_none_by_position();
+  test_generic_enum_declares_its_type_parameter_count();
 
   typesFreeAll();
 

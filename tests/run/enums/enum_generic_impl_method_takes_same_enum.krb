@@ -1,0 +1,28 @@
+// A method can take another value of the same Reading type
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl Reading[T] {
+  pub fun orElse(self, backup: Self): Self {
+    match (self) {
+      Reading::Value(_) => self,
+      Reading::Missing => backup,
+    }
+  }
+
+  pub fun valueOr(self, fallback: T): T {
+    match (self) {
+      Reading::Value(held) => held,
+      Reading::Missing => fallback,
+    }
+  }
+}
+
+fun main(): unit {
+  let primary: Reading[f64] = Reading::Missing;
+  let backup: Reading[f64] = Reading::Value(18.5);
+
+  @println(primary.orElse(backup).valueOr(0));
+}

@@ -1,0 +1,11 @@
+// A type parameter needs the bound the enum asks of its type argument
+enum Caption[T: Display] {
+  Blank,
+  Shown(T),
+}
+
+fun headline[T](caption: Caption[T]): string {
+  "headline"
+}
+
+fun main(): unit {}

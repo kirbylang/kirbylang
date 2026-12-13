@@ -1,0 +1,1 @@
+[line 7] Error at ':': An impl's type parameters take their bounds from the type it is for.

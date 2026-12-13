@@ -1,0 +1,63 @@
+== <script> ==
+0000   18 OP_CLOSURE          1 <fn headline>
+0002    | OP_DEFINE_GLOBAL    0 'headline'
+0004   22 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_ENUM             4 'Caption'
+0010    | OP_DEFINE_GLOBAL    4 'Caption'
+0012    5 OP_CLOSURE          5 <fn installMethods>
+0014    | OP_CALL             0
+0016    | OP_POP
+0017    7 OP_GET_GLOBAL       4 'Caption'
+0019   13 OP_CLOSURE          7 <fn text>
+0021    | OP_METHOD           6 'text'
+0023   14 OP_POP
+0024   23 OP_NIL
+0025    | OP_RETURN
+== headline ==
+0000   17 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'text'
+0005    | OP_RETURN
+== main ==
+0000   21 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'headline'
+0004    | OP_GET_GLOBAL       2 'Caption'
+0006    | OP_CONSTANT         3 '5'
+0008    | OP_NEW_VARIANT      1 'Shown' (1 values)
+0013    | OP_CALL             1
+0015    | OP_CALL             1
+0017    | OP_POP
+0018   22 OP_NIL
+0019    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Caption'
+0002    3 OP_VARIANT          1 'Blank' (0 values)
+0005    4 OP_VARIANT          2 'Shown' (1 values)
+0008    5 OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN
+== text ==
+0000    9 OP_GET_LOCAL        0
+0002   10 OP_GET_LOCAL        1
+0004    | OP_TEST_VARIANT     1 'Shown'
+0008    | OP_JUMP_IF_FALSE    8 -> 26
+0011    | OP_POP
+0012    | OP_GET_LOCAL        1
+0014    | OP_GET_VARIANT_VALUE    0
+0016    | OP_GET_LOCAL        2
+0018    | OP_INVOKE        (0 args)    1 'Display.to_string'
+0021    | OP_CLOSE_BLOCK_EXPR    1
+0023    | OP_JUMP            23 -> 47
+0026    | OP_POP
+0027   11 OP_GET_LOCAL        1
+0029    | OP_GET_GLOBAL       2 'Caption'
+0031    | OP_GET_VARIANT      0 'Blank'
+0035    | OP_EQUAL
+0036    | OP_JUMP_IF_FALSE   36 -> 45
+0039    | OP_POP
+0040    | OP_CONSTANT         4 'none'
+0042    | OP_JUMP            42 -> 47
+0045    | OP_POP
+0046    9 OP_NO_MATCH
+0047    | OP_CLOSE_BLOCK_EXPR    1
+0049    | OP_RETURN

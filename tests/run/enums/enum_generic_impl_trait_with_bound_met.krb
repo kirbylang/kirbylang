@@ -1,0 +1,22 @@
+// A trait implemented only when the type argument has a bound works when met
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+impl[T: Display] Display for Reading[T] {
+  fun to_string(self): string {
+    match (self) {
+      Reading::Value(held) => held.to_string(),
+      Reading::Missing => "no reading",
+    }
+  }
+}
+
+fun main(): unit {
+  let temperature: Reading[f64] = Reading::Value(21.5);
+  let offline: Reading[f64] = Reading::Missing;
+
+  @println(temperature);
+  @println(offline);
+}
