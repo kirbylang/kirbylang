@@ -1,0 +1,54 @@
+== <script> ==
+0000    8 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    9 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_GET_GLOBAL       0 'Option'
+0002    | OP_GET_VARIANT      0 'None'
+0006    | OP_GET_GLOBAL       0 'Option'
+0008    | OP_GET_VARIANT      0 'None'
+0012    | OP_GET_GLOBAL       0 'Option'
+0014    | OP_CONSTANT         2 '88'
+0016    | OP_NEW_VARIANT      1 'Some' (1 values)
+0021    | OP_ARRAY            3
+0023    5 OP_GET_GLOBAL       4 '@println'
+0025    | OP_GET_GLOBAL       5 'array.len'
+0027    | OP_GET_LOCAL        1
+0029    | OP_CALL             1
+0031    | OP_CALL             1
+0033    | OP_POP
+0034    6 OP_GET_GLOBAL       4 '@println'
+0036    | OP_GET_LOCAL        1
+0038    | OP_CONSTANT         6 '0'
+0040    | OP_GET_INDEX
+0041    | OP_GET_LOCAL        3
+0043    | OP_TEST_VARIANT     1 'Some'
+0047    | OP_JUMP_IF_FALSE   47 -> 58
+0050    | OP_POP
+0051    | OP_GET_LOCAL        3
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_JUMP            55 -> 61
+0058    | OP_POP
+0059    | OP_CONSTANT         7 '-1'
+0061    | OP_CLOSE_BLOCK_EXPR    1
+0063    | OP_CALL             1
+0065    | OP_POP
+0066    7 OP_GET_GLOBAL       4 '@println'
+0068    | OP_GET_LOCAL        1
+0070    | OP_CONSTANT         8 '2'
+0072    | OP_GET_INDEX
+0073    | OP_GET_LOCAL        3
+0075    | OP_TEST_VARIANT     1 'Some'
+0079    | OP_JUMP_IF_FALSE   79 -> 90
+0082    | OP_POP
+0083    | OP_GET_LOCAL        3
+0085    | OP_GET_VARIANT_VALUE    0
+0087    | OP_JUMP            87 -> 93
+0090    | OP_POP
+0091    | OP_CONSTANT         7 '-1'
+0093    | OP_CLOSE_BLOCK_EXPR    1
+0095    | OP_CALL             1
+0097    | OP_POP
+0098    8 OP_NIL
+0099    | OP_RETURN

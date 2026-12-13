@@ -1,0 +1,15 @@
+// A match with no value in any arm takes its type from the branch beside it
+fun main(): unit {
+    let member = false;
+    let coupons = 0;
+    let discount = if (member) {
+        Option::Some(10)
+    } else {
+        match (coupons) {
+            0 => Option::None,
+            _ => Option::None,
+        }
+    };
+
+    @println(discount ?? 0);
+}

@@ -1,0 +1,10 @@
+// With no argument that tells the type, two bare variants are still an error
+fun first_present[T](primary: Option[T], backup: Option[T]): Option[T] =
+    match (primary) {
+        Option::Some(_) => primary,
+        Option::None => backup,
+    };
+
+fun main(): unit {
+    let nickname = first_present(Option::None, Option::None);
+}

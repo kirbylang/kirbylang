@@ -1,0 +1,14 @@
+// A nested if/else with no value in any branch takes its type from the branch beside it
+fun main(): unit {
+    let member = false;
+    let coupons = 0;
+    let discount = if (member) {
+        Option::Some(10)
+    } else if (coupons > 0) {
+        Option::None
+    } else {
+        Option::None
+    };
+
+    @println(discount ?? 0);
+}

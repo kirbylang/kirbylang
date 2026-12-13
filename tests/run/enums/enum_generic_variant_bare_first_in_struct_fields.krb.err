@@ -1,0 +1,55 @@
+== <script> ==
+0000   12 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Contact'
+0006    | OP_DEFINE_GLOBAL    2 'Contact'
+0008    | OP_GET_GLOBAL       2 'Contact'
+0010    3 OP_NIL
+0011    | OP_FIELD            3 'home' public immutable
+0015    4 OP_NIL
+0016    | OP_FIELD            4 'work' public immutable
+0020    5 OP_POP
+0021   13 OP_NIL
+0022    | OP_RETURN
+== main ==
+0000    8 OP_GET_GLOBAL       0 'Contact'
+0002    | OP_CONSTANT         1 'home'
+0004    | OP_GET_GLOBAL       2 'Option'
+0006    | OP_GET_VARIANT      0 'None'
+0010    | OP_CONSTANT         4 'work'
+0012    | OP_GET_GLOBAL       2 'Option'
+0014    | OP_CONSTANT         5 '555-0100'
+0016    | OP_NEW_VARIANT      1 'Some' (1 values)
+0021    | OP_STRUCT_INIT      2
+0023   10 OP_GET_GLOBAL       7 '@println'
+0025    | OP_GET_LOCAL        1
+0027    | OP_GET_PROPERTY     1 'home'
+0029    | OP_GET_LOCAL        3
+0031    | OP_TEST_VARIANT     1 'Some'
+0035    | OP_JUMP_IF_FALSE   35 -> 46
+0038    | OP_POP
+0039    | OP_GET_LOCAL        3
+0041    | OP_GET_VARIANT_VALUE    0
+0043    | OP_JUMP            43 -> 49
+0046    | OP_POP
+0047    | OP_CONSTANT         8 'no home number'
+0049    | OP_CLOSE_BLOCK_EXPR    1
+0051    | OP_CALL             1
+0053    | OP_POP
+0054   11 OP_GET_GLOBAL       7 '@println'
+0056    | OP_GET_LOCAL        1
+0058    | OP_GET_PROPERTY     4 'work'
+0060    | OP_GET_LOCAL        3
+0062    | OP_TEST_VARIANT     1 'Some'
+0066    | OP_JUMP_IF_FALSE   66 -> 77
+0069    | OP_POP
+0070    | OP_GET_LOCAL        3
+0072    | OP_GET_VARIANT_VALUE    0
+0074    | OP_JUMP            74 -> 80
+0077    | OP_POP
+0078    | OP_CONSTANT         9 'no work number'
+0080    | OP_CLOSE_BLOCK_EXPR    1
+0082    | OP_CALL             1
+0084    | OP_POP
+0085   12 OP_NIL
+0086    | OP_RETURN

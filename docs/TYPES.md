@@ -441,8 +441,11 @@ with nowhere to take it from, the error is `Can't tell the type arguments of
 'Reading'. Give the variable a type, such as 'Reading[i64]'.` The type reaches
 through `if`/`else` branches, `match` arms and a block's last value, so a function
 declared to return `Reading[f64]` can build its variants in them. A function call
-doesn't wait for its other arguments: in `valueOr(Reading::Missing, "unknown")`
-the first argument is built before `"unknown"` is read, so give it a type first.
+checks a variant with no values after its other arguments, so in
+`valueOr(Reading::Missing, "unknown")` the `Reading::Missing` is a `Reading[string]`.
+A list literal, a struct literal, the branches of an `if`/`else` and the arms of a
+`match` do the same, so `[Reading::Missing, Reading::Value(3)]` is a `[Reading[i64]]`.
+Tuple items are not alike, so `(Reading::Missing, Reading::Value(3))` still needs a type.
 
 A `match` gives each value the type the arguments make it, so `Reading::Value(degrees)`
 on a `Reading[f64]` makes `degrees` an `f64`, and the error for a missing case

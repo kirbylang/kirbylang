@@ -1,0 +1,16 @@
+// A variant of an enum with no type parameters still works in a generic call, in any position
+enum Weather {
+    Sunny,
+    Rainy,
+}
+
+fun forecast[T](weather: Weather, extra: T): T =
+    match (weather) {
+        Weather::Sunny => extra,
+        Weather::Rainy => extra,
+    };
+
+fun main(): unit {
+    @println(forecast(Weather::Sunny, "hat"));
+    @println(forecast(Weather::Rainy, 3));
+}

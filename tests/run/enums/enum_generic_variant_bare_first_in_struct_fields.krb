@@ -1,0 +1,12 @@
+// A struct literal field with no value takes its type from another field of the same type parameter
+struct Contact[T] {
+    pub let home: Option[T];
+    pub let work: Option[T];
+}
+
+fun main(): unit {
+    let contact = Contact { home: Option::None, work: Option::Some("555-0100") };
+
+    @println(contact.home ?? "no home number");
+    @println(contact.work ?? "no work number");
+}

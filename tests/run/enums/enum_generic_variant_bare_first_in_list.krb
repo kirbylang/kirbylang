@@ -1,0 +1,8 @@
+// A list of optional scores can start with missing ones, and a later score gives the type
+fun main(): unit {
+    let scores = [Option::None, Option::None, Option::Some(88)];
+
+    @println(scores.len());
+    @println(scores[0] ?? -1);
+    @println(scores[2] ?? -1);
+}

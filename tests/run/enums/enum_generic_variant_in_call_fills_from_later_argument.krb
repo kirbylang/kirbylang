@@ -1,0 +1,14 @@
+// A variant that can't tell its own type arguments takes them from another argument
+fun first_present[T](primary: Option[T], backup: Option[T]): Option[T] =
+    match (primary) {
+        Option::Some(_) => primary,
+        Option::None => backup,
+    };
+
+fun main(): unit {
+    let nickname = first_present(Option::None, Option::Some("Ada"));
+    let age = first_present(Option::Some(36), Option::None);
+
+    @println(nickname.unwrap());
+    @println(age.unwrap());
+}

@@ -1,0 +1,71 @@
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   12 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_TRUE
+0001    4 OP_GET_LOCAL        1
+0003    | OP_JUMP_IF_FALSE    3 -> 18
+0006    | OP_POP
+0007    | OP_GET_GLOBAL       0 'Option'
+0009    | OP_GET_VARIANT      0 'None'
+0013    | OP_CLOSE_BLOCK_EXPR    0
+0015    | OP_JUMP            15 -> 30
+0018    | OP_POP
+0019    | OP_GET_GLOBAL       0 'Option'
+0021    | OP_CONSTANT         2 'blue'
+0023    | OP_NEW_VARIANT      1 'Some' (1 values)
+0028    | OP_CLOSE_BLOCK_EXPR    0
+0030    6 OP_TRUE
+0031    7 OP_GET_LOCAL        3
+0033    | OP_NOT
+0034    | OP_JUMP_IF_FALSE   34 -> 49
+0037    | OP_POP
+0038    | OP_GET_GLOBAL       0 'Option'
+0040    | OP_GET_VARIANT      0 'None'
+0044    | OP_CLOSE_BLOCK_EXPR    0
+0046    | OP_JUMP            46 -> 79
+0049    | OP_POP
+0050    | OP_GET_LOCAL        1
+0052    | OP_JUMP_IF_FALSE   52 -> 70
+0055    | OP_POP
+0056    | OP_GET_GLOBAL       0 'Option'
+0058    | OP_CONSTANT         4 'red'
+0060    | OP_NEW_VARIANT      1 'Some' (1 values)
+0065    | OP_CLOSE_BLOCK_EXPR    0
+0067    | OP_JUMP            67 -> 79
+0070    | OP_POP
+0071    | OP_GET_GLOBAL       0 'Option'
+0073    | OP_GET_VARIANT      0 'None'
+0077    | OP_CLOSE_BLOCK_EXPR    0
+0079    9 OP_GET_GLOBAL       5 '@println'
+0081    | OP_GET_LOCAL        2
+0083    | OP_GET_LOCAL        6
+0085    | OP_TEST_VARIANT     1 'Some'
+0089    | OP_JUMP_IF_FALSE   89 -> 100
+0092    | OP_POP
+0093    | OP_GET_LOCAL        6
+0095    | OP_GET_VARIANT_VALUE    0
+0097    | OP_JUMP            97 -> 103
+0100    | OP_POP
+0101    | OP_CONSTANT         6 'none'
+0103    | OP_CLOSE_BLOCK_EXPR    1
+0105    | OP_CALL             1
+0107    | OP_POP
+0108   10 OP_GET_GLOBAL       5 '@println'
+0110    | OP_GET_LOCAL        4
+0112    | OP_GET_LOCAL        6
+0114    | OP_TEST_VARIANT     1 'Some'
+0118    | OP_JUMP_IF_FALSE  118 -> 129
+0121    | OP_POP
+0122    | OP_GET_LOCAL        6
+0124    | OP_GET_VARIANT_VALUE    0
+0126    | OP_JUMP           126 -> 132
+0129    | OP_POP
+0130    | OP_CONSTANT         6 'none'
+0132    | OP_CLOSE_BLOCK_EXPR    1
+0134    | OP_CALL             1
+0136    | OP_POP
+0137   11 OP_NIL
+0138    | OP_RETURN

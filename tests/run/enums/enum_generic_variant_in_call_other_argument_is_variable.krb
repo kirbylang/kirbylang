@@ -1,0 +1,13 @@
+// A variable can give the type a bare variant needs, not only another variant
+fun first_present[T](primary: Option[T], backup: Option[T]): Option[T] =
+    match (primary) {
+        Option::Some(_) => primary,
+        Option::None => backup,
+    };
+
+fun main(): unit {
+    let nickname: Option[string] = Option::Some("Ada");
+    let chosen = first_present(Option::None, nickname);
+
+    @println(chosen ?? "anonymous");
+}

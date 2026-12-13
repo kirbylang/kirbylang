@@ -1,0 +1,14 @@
+// A match arm with no value takes its type from another arm
+fun shelf_for(stock: i64): Option[string] {
+    let shelf = match (stock) {
+        0 => Option::None,
+        _ => Option::Some("tea"),
+    };
+
+    shelf
+}
+
+fun main(): unit {
+    @println(shelf_for(0) ?? "empty");
+    @println(shelf_for(4) ?? "empty");
+}
