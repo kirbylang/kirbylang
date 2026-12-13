@@ -982,7 +982,8 @@ method can have one.`
 
 A struct or enum can implement a trait with parameters more than once when the arguments differ, as in
 `impl Source[i64] for Counter` together with `impl Source[string] for Counter`. The same arguments
-twice is `'Counter' already implements 'Source[i64]'.` A method call that could use more than one is
+twice is `'Counter' already implements 'Source[i64]'.` A method call picks the impl whose parameters take the arguments, and then the one whose
+result the call's expected type accepts, as `let n: i64 = counter.next();` does. When neither decides, it is
 the error `Method 'next' is in both Source[i64] and Source[string]. Call it as 'Source::[i64].next(value)'.`,
 and `Source::[i64].next(counter)` picks one. A bound with arguments such as `S: Source[i64]` picks the
 impl with those arguments. A bound that leaves them open, such as `S: Source[T]`, can't be filled by a

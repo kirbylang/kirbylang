@@ -1,0 +1,23 @@
+// The arguments are tried first, and then the type of the result
+trait Convert[T] {
+    fun convert(self, value: i64): T;
+}
+
+struct Maker {}
+
+impl Convert[i64] for Maker {
+    pub fun convert(self, value: i64): i64 = value + 1;
+}
+
+impl Convert[string] for Maker {
+    pub fun convert(self, value: i64): string = "item";
+}
+
+fun main(): unit {
+    let m = Maker {};
+    let n: i64 = m.convert(4);
+    let s: string = m.convert(4);
+
+    @println(n);
+    @println(s);
+}
