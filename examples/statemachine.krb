@@ -33,9 +33,15 @@ impl Stoplight {
 
     // Emit an event to change the stoplight's state
     pub fun emit(self, event: Event): unit {
-        let transition = self.transitions.find(fun (transition) { transition.test(event, self.state) });
+        let maybe_transition = self.transitions
+            .find(fun (transition) { transition.test(event, self.state) });
 
-        self.state = transition.to;
+        match (maybe_transition) {
+            Option::Some(transition) => { self.state = transition.to; },
+            _ => @panic($"Unable find a transition for event: {event}"),
+        }
+
+        
     }
 }
 
@@ -58,6 +64,13 @@ enum State {
 
 enum Event {
     TimerExpired
+}
+
+impl Display for Event {
+    fun to_string(self): string =
+        match (self) {
+            Event::TimerExpired => "Event::TimerExpired",
+        };
 }
 
 struct Transition {

@@ -1,0 +1,16 @@
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    | OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 'Option'
+0002    | OP_CONSTANT         1 '123'
+0004    | OP_NEW_VARIANT      1 'Some' (1 values)
+0009    4 OP_GET_GLOBAL       3 '@println'
+0011    | OP_GET_LOCAL        1
+0013    | OP_INVOKE        (0 args)    4 'is_some'
+0016    | OP_CALL             1
+0018    | OP_POP
+0019    5 OP_NIL
+0020    | OP_RETURN

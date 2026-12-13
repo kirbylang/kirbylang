@@ -1,0 +1,5 @@
+fun main(): unit {
+    let value: Option[i64] = Option::Some(123);
+
+    @println(value.is_none());
+}
