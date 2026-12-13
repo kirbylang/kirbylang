@@ -1,0 +1,16 @@
+// The arguments have to be known types
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    @println(Source::[Missing].next(Counter { count: 7 }));
+}

@@ -1,0 +1,19 @@
+// A bound's value can be called by the trait with its arguments
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun twice[S: Source[i64]](source: S): i64 =
+    Source::[i64].next(source) + source.next();
+
+fun main(): unit {
+    @println(twice(Counter { count: 4 }));
+}

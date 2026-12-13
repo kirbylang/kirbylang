@@ -838,6 +838,21 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
   if (left->kind != NODE_VARIABLE)
     parse_error(p, "Expect an enum name before '::'.");
 
+  // `Source::[i64]` gives a trait its type arguments
+  if (left->kind == NODE_VARIABLE && check(p, TOKEN_LEFT_BRACKET)) {
+    AstNode *argBuf[255];
+    int count = parseTraitArguments(p, argBuf);
+
+    if (count > 0 && !p->panicMode) {
+      left->as.variable.typeArgs =
+          (AstNode **)astAllocRaw(count * sizeof(AstNode *));
+      memcpy(left->as.variable.typeArgs, argBuf, count * sizeof(AstNode *));
+      left->as.variable.typeArgCount = count;
+    }
+
+    return left;
+  }
+
   consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
   Token name = p->previous;
 

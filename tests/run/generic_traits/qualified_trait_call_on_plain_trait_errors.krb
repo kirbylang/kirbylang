@@ -1,0 +1,4 @@
+// A trait without type parameters takes no arguments
+fun main(): unit {
+    @println(Display::[i64].to_string(1));
+}

@@ -1,0 +1,12 @@
+// A primitive's impl answers a trait call with arguments
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl Source[i64] for string {
+    pub fun next(self): i64 = 3;
+}
+
+fun main(): unit {
+    @println(Source::[i64].next("abc"));
+}

@@ -1,0 +1,8 @@
+// Only a trait takes arguments after '::'
+struct Box[T] {
+    pub var value: T;
+}
+
+fun main(): unit {
+    @println(Box::[i64].new(1));
+}

@@ -234,6 +234,18 @@ fun first[T, S: Source[T]](source: S): T = source.next();
 A bound gives all of the trait's arguments, so `S: Source` is the error
 `'Source' takes 1 type argument(s), but this bound gives 0.`
 
+### Calling With The Trait's Arguments
+
+`Trait.method(value)` can name the trait's arguments after `::`:
+
+```krb
+@println(Source::[i64].next(counter));
+```
+
+The type has to implement the trait with those arguments. `Source::[string].next(counter)` on a
+`Counter` that implements `Source[i64]` is the error `Counter implements Source[i64], not
+Source[string].` Only a trait takes arguments after `::`, and only in a call.
+
 Not supported yet:
 
 - A type can implement a trait once, so `impl Source[i64] for Counter` and

@@ -309,7 +309,10 @@ and `Box[Point]` doesn't fill a `Display` bound. An impl for only some arguments
 as in `impl Display for Box[string]`, isn't supported. A struct implements a
 trait once, whatever the bounds. The struct's own bounds apply to the impl too.
 
-A call can't be given type arguments, so `identity[i64](3)` is an error. The
+A call can't be given type arguments, so `identity[i64](3)` is an error. A trait
+is the one exception, and writes them after `::`, as in
+`Source::[i64].next(counter)`: they say which impl of the trait is meant, and the
+type has to implement the trait with them. The
 arguments fill the type parameters, or the type the result is used as does, as
 in `let items: [i64] = empty();`.
 
