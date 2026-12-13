@@ -479,10 +479,12 @@ void typeStructSetGenericParams(Type *type, Type **params);
 Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount);
 
 // The declaration a struct type comes from: `Box` for `Box[f64]`, and the
-// type itself for a declaration or a struct that isn't generic.
+// type itself for a declaration or a struct that isn't generic. `type` must be
+// a struct. Use typeDeclaration when it may be an enum.
 Type *typeStructDeclaration(Type *type);
 // The declaration of a struct or an enum: for an instance such as `Box[f64]`
-// the generic struct, and for any other struct or enum the type itself.
+// the generic struct, and for any other struct or enum the type itself. Use
+// typeStructDeclaration when `type` is known to be a struct.
 Type *typeDeclaration(Type *type);
 
 // Marks a struct as having one or more fields/methods that failed to
