@@ -1,0 +1,16 @@
+// The call has to name the arguments the type's impl has
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    @println(Source::[string].next(Counter { count: 7 }));
+}

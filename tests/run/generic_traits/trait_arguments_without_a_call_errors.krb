@@ -1,0 +1,16 @@
+// Arguments after '::' only go on a trait that is called
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    let source = Source::[i64];
+}

@@ -210,6 +210,16 @@ static void printNode(StrBuf *sb, AstNode *node) {
 
   case NODE_VARIABLE:
     sb_append_token(sb, node->as.variable.name);
+
+    if (node->as.variable.typeArgCount > 0) {
+      sb_append(sb, "::[");
+      for (int i = 0; i < node->as.variable.typeArgCount; i++) {
+        if (i > 0)
+          sb_append(sb, " ");
+        printNode(sb, node->as.variable.typeArgs[i]);
+      }
+      sb_append(sb, "]");
+    }
     break;
 
   case NODE_ASSIGN:

@@ -1,0 +1,18 @@
+// A trait call with arguments that name a type of the same file, in a prefixed file
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Book {
+    pub var title: string;
+}
+
+struct Shelf {}
+
+impl Source[Book] for Shelf {
+    pub fun next(self): Book = Book { title: "Dune" };
+}
+
+fun run(): unit {
+    @println(Source::[Book].next(Shelf {}).title);
+}

@@ -3501,6 +3501,15 @@ static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
 
 // Infer the type of an variable/identifier expression
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
+  if (node->as.variable.typeArgCount > 0) {
+    typchkErrorAtTokenFmt(&node->as.variable.name,
+                          "Type arguments after '::' only go on a trait in a "
+                          "call, as in '%.*s::[...].method(value)'.",
+                          node->as.variable.name.length,
+                          node->as.variable.name.start);
+    return NULL;
+  }
+
   Type *type = typchkLookupVariableType(env, &node->as.variable.name);
 
   if (type == NULL)
@@ -3667,6 +3676,34 @@ static int typchkTraitReceiverPair(CallNode *c, Type *declared) {
   return 0;
 }
 
+// Whether the type's impl of `trait` has the arguments written on a call, as
+// `Source::[i64].next(value)` needs `Source[i64]`. Reports the arguments the
+// type has otherwise.
+static bool typchkImplHasArgs(TypeEnv *env, Type *type, Type *trait,
+                              Type **given, GetNode *get) {
+  InternedName name = trait->as.trait_.name;
+  int count = typeTraitGenericParamCount(trait);
+  Type **have = NULL;
+
+  if (!typchkTraitImplArgs(env, type, name, &have) || have == NULL)
+    return true;
+
+  bool same = true;
+
+  for (int i = 0; i < count; i++)
+    same = same && typesEqual(have[i], given[i]);
+
+  if (same)
+    return true;
+
+  char haveText[96], givenText[96];
+  typchkTraitWithArgsText(name, have, count, haveText, sizeof(haveText));
+  typchkTraitWithArgsText(name, given, count, givenText, sizeof(givenText));
+  typchkErrorAtTokenFmt(&get->name, "%.100s implements %s, not %s.",
+                        typeToStringUnboundLengths(type), haveText, givenText);
+  return false;
+}
+
 // `Trait.method(value, ...)` runs the trait's method on `value`, even when
 // the value's type has a method of its own with that name. The first argument
 // is the value, and the rest are checked against the method's parameters.
@@ -3682,24 +3719,59 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
     return false;
 
   Token *name = &get->object->as.variable.name;
+  int argNodeCount = get->object->as.variable.typeArgCount;
 
-  if (typchkTypeEnvLookup(env, *name) != NULL ||
-      typchkTypeEnvLookupFunction(env, *name) != NULL ||
-      bindingArrayLookup(env->_genericParams, env->_genericParamCount, *name) !=
-          NULL)
-    return false;
+  bool shadowed = typchkTypeEnvLookup(env, *name) != NULL ||
+                  typchkTypeEnvLookupFunction(env, *name) != NULL ||
+                  bindingArrayLookup(env->_genericParams,
+                                     env->_genericParamCount, *name) != NULL;
+  Type *trait = shadowed ? NULL : typchkTypeEnvLookupTrait(env, *name);
 
-  Type *trait = typchkTypeEnvLookupTrait(env, *name);
+  if (trait == NULL && argNodeCount > 0) {
+    typchkErrorAtTokenFmt(name,
+                          "'%.*s' isn't a trait, so it takes no type "
+                          "arguments after '::'.",
+                          name->length, name->start);
+    return true;
+  }
 
   if (trait == NULL)
     return false;
 
   c->isTraitCall = true;
+
+  // The arguments written as `Source::[i64].next(value)`
+  Type **given = NULL;
+  int expectedArgs = typeTraitGenericParamCount(trait);
+  bool argsOk = true;
+
+  if (argNodeCount > 0 && argNodeCount != expectedArgs) {
+    if (expectedArgs == 0) {
+      typchkErrorAtTokenFmt(name,
+                            "'%.*s' has no type parameters, so it takes no "
+                            "arguments.",
+                            name->length, name->start);
+    } else {
+      typchkErrorAtTokenFmt(
+          name, "'%.*s' takes %d type argument(s), but this call gives %d.",
+          name->length, name->start, expectedArgs, argNodeCount);
+    }
+
+    argsOk = false;
+  } else if (argNodeCount > 0) {
+    given = (Type **)typesAllocRaw((size_t)argNodeCount * sizeof(Type *));
+
+    for (int i = 0; i < argNodeCount; i++) {
+      given[i] = typchkResolveType(env, get->object->as.variable.typeArgs[i]);
+      argsOk = argsOk && given[i] != NULL;
+    }
+  }
+
   bool receiverTyped = false;
   int pair = 0;
 
-  if (typeTraitHasUnresolvedMembers(trait)) {
-    // already reported once, at the trait's own declaration
+  if (typeTraitHasUnresolvedMembers(trait) || !argsOk) {
+    // already reported once, at the trait's own declaration or just above
   } else if (typeTraitStaticMethodLookup(trait, get->name) != NULL) {
     typchkErrorAtTokenFmt(&get->name,
                           "'%.*s' is a static method of '%.*s'. Call it on a "
@@ -3739,6 +3811,11 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
     Type *method = valueType == NULL
                        ? NULL
                        : typchkInferTraitMethod(env, get, *name, valueType);
+
+    if (method != NULL && given != NULL &&
+        !typchkImplHasArgs(env, valueType, trait, given, get)) {
+      method = NULL;
+    }
 
     if (method != NULL) {
       env->_callExpected = expected;

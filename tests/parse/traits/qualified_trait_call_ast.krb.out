@@ -1,0 +1,1 @@
+(fun main () : unit (block (call @println (call (get Source::[i64] next) counter))))

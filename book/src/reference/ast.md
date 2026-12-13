@@ -205,6 +205,12 @@ typedef struct {
    * `Alias.method()`: the struct to read instead. Its length is 0 otherwise.
    */
   Token structName;
+  /**
+   * The type arguments written after `::` on a trait, as `i64` in
+   * `Source::[i64].next(counter)`. NULL when there are none.
+   */
+  struct AstNode **typeArgs;
+  int typeArgCount;
 } VariableNode;
 ```
 

@@ -1,0 +1,16 @@
+// A trait call can say which arguments the trait has
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    @println(Source::[i64].next(Counter { count: 7 }));
+}

@@ -444,6 +444,7 @@ static void walk(Walker *w, AstNode *node) {
     return;
   case NODE_VARIABLE:
     useValue(w, &node->as.variable.name);
+    walkAll(w, node->as.variable.typeArgs, node->as.variable.typeArgCount);
     return;
   case NODE_ASSIGN:
     useValue(w, &node->as.assign.name);
