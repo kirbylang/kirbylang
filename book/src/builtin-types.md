@@ -265,63 +265,138 @@ fun main(): unit {
 An index written as a number that is past the end, such as `a[3]`, is reported
 before the program runs. Any other bad index stops the program with an error.
 
-### Array Methods
+### [T; N].concat
 
-An array has `len`, `contains`, `copy`, `reverse`, `slice`, `concat` and
-`to_list`. `copy` and `reverse` give an array of the same length, and `slice`,
-`concat` and `to_list` give a list.
+Concatenates two lists into a new list.
+
+> fun concat([T], [T]): [T];
 
 ```kirby
 fun main(): unit {
-    let scores = [100, 53, 77];
+    var a: [i64] = [1, 2, 3];
+    var b: [i64] = [4, 5, 6];
+    var c = a.concat(b);
 
-    @println(scores.len()); // 3
-    @println(scores.contains(53)); // true
-    @println(scores.reverse()[0]); // 77
+    @println(a); // [1, 2, 3]
+    @println(b); // [4, 5, 6]
+    @println(c); // [1, 2, 3, 4, 5, 6]
 }
 ```
 
-### Array Lengths
+### [T: Eq; N].contains
 
-The standard library's array methods and builtins work for an array of any length.
-They declare the length as a parameter with `const`, in the same way `T` stands
-for any item type:
+Returns if the array contains a value, compared with the item's `Eq`. The item
+type has to implement `Eq`.
 
-```
-impl[T, const N] [T; N] {
-    pub fun copy(self): [T; N] = @arr_copy(self);
-    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
-}
-```
+> fun contains([T; const N], T): bool;
 
-So `copy` of a `[i64; 3]` is a `[i64; 3]`, and `concat` accepts an array of any
-other length and gives a list.
-
-Only the standard library declares `const` parameters of a function, and
-`const` is a reserved word. An impl for an array can declare one, as in
-`impl[T, const N] Describe for [T; N]`. A function of your own names one length, such as `[i64; 3]`. To
-accept any number of items, take a list and pass `a.to_list()`.
-
-```krb
-fun total(numbers: [i64]): i64 {
-    var sum = 0;
-
-    for (var i = 0; i < numbers.len(); i = i + 1) {
-        sum = sum + numbers[i];
-    }
-
-    return sum;
-}
-
+```kirby
 fun main(): unit {
-    let three = [1, 2, 3];
+    var array: [i64; 3] = [1, 2, 3];
 
-    @println(total(three.to_list())); // 6
+    @println(array.contains(2)); // true
+    @println(array.contains(99)); // false
 }
 ```
 
-An array can be taken apart with a pattern, such as `let [a, b] = pair;`. See
-[array patterns](#array-patterns).
+### [T; N].copy
+
+Copy the array as a new array.
+
+> fun copy([T; const N]): [T];
+
+```kirby
+fun main(): unit {
+    var a: [i64; 3] = [1, 2, 3];
+    var b = a;
+    var c = c.copy();
+
+    a[0] = 100;
+
+    @println(a); // [100, 2, 3]
+    @println(b); // [100, 2, 3]
+    @println(c); // [1, 2, 3]
+}
+```
+
+### [T: Display; N].join
+
+Join the items in an array where `T` implements `Display`.
+
+> fun join([T; const N], string): string;
+
+```kirby
+fun main(): unit {
+    let scores: [i64; 3] = [90, 85, 70];
+
+    @println(scores.join(", ")); // 90, 85, 70
+}
+```
+
+### [T; N].len
+
+Get the number of items in the array.
+
+> fun len([T; const N]): i64;
+
+```kirby
+fun main(): unit {
+    let a: [u8; 3] = [1, 2, 3];
+    let b: [u8; 0] = [];
+
+    @println(a.len()); // 3
+    @println(b.len()); // 0
+}
+```
+
+### [T; N].reverse
+
+Reverse the order of the array. Returns a new array.
+
+> fun reverse([T; const N]): [T];
+
+```kirby
+fun main(): unit {
+    let list: [i64; 3] = [1, 2, 3];
+
+    let reversed = list.reverse();
+
+    @println(reversed); // [3, 2, 1]
+    @println(list); // [1, 2, 3]
+}
+```
+
+### [T; N].slice
+
+Copy the items from start up to, but not including, end into a new list. start can't be after end. When they are equal, the result is empty.
+
+> fun slice([T; const N], start: i64, end: i64): [T];
+
+```kirby
+fun main(): unit {
+    let list: [i64; 5] = [10, 20, 30, 40, 50];
+
+    let slice = list.slice(1, 4);
+
+    @println(slice); // [20, 30, 40]
+}
+```
+
+### [T; N].to_list
+
+Copy the items into a new list.
+
+> fun to_list([T; const N]): [T];
+
+```kirby
+fun main(): unit {
+    let list: [i64; 5] = [10, 20, 30, 40, 50];
+
+    let slice: [i64] = list.to_list();
+
+    @println(slice); // [20, 30, 40]
+}
+```
 
 ## Lists
 
@@ -489,9 +564,7 @@ fun main(): unit {
 
 ### [T: Display].join
 
-Return the items as text with a separator between them. The item type has to
-implement `Display`, and `join` on a list of a type that doesn't is an error:
-`Can't call 'join' on [Cell]: Cell doesn't implement Display, required by T.`
+Join the items in a list where `T` implements `Display`.
 
 > fun join([T], string): string;
 
@@ -502,8 +575,6 @@ fun main(): unit {
     @println(scores.join(", ")); // 90, 85, 70
 }
 ```
-
-An array has `join` too.
 
 ### [T].len
 
