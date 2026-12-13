@@ -1,0 +1,7 @@
+// A ?? takes off one Option and leaves the one inside
+fun main(): unit {
+  let review: Option[Option[i64]] = Option::Some(Option::None);
+  let stars: Option[i64] = review ?? Option::Some(5);
+
+  @println(stars ?? 0);
+}

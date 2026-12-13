@@ -1,0 +1,5 @@
+fun main(): unit {
+    let value: Option[string] = Option::None;
+
+    @println(value.unwrap_or("Hello World"));
+}

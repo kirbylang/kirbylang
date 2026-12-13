@@ -9,9 +9,9 @@ fun main(): unit {
     @println((1, (2, [double])) != (1, (2, [double])));
     @println((Point { x: 1 }, 1) == (Point { x: 1 }, 1));
     @println((double,) == (double,));
-    @println((@argv(0), 1).0);
+    @println((@typeof(1), 1).0);
 
-    let unknown = (@argv(0), 1);
+    let unknown = (@typeof(1), 1);
     @println(unknown == unknown);
 }
 

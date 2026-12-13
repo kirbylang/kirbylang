@@ -410,6 +410,82 @@ one. The error names the variant and the type that stops it:
 `Shape needs 'impl Eq for Shape' to support '==', because variant 'Owned' holds
 a Handle, which doesn't implement Eq.` The ordering operators need `impl Ord`.
 
+#### Generic Enums
+
+An enum can take type parameters, written in brackets after its name, with
+bounds as on a struct. The variants use them, and a type gives them when the enum
+is used, as in `Reading[f64]`.
+
+```kirby
+enum Reading[T] {
+    Missing,
+    Value(T),
+}
+
+enum Caption[T: Display] {
+    Blank,
+    Shown(T),
+}
+```
+
+`Reading[f64]` and `Reading[string]` are different types. An alias can name one,
+as in `type WholeReading = Reading[i64];`. A generic enum can't be written without its
+arguments: `let a: Reading = ...` is `'Reading' needs 1 type argument(s).`
+
+A variant is built the way a struct literal is. The type it is used for fills in
+the type arguments, so `let a: Reading[f64] = Reading::Value(1)` holds `1.0`. With no
+type, they come from the values: `Reading::Value("sunny")` is a `Reading[string]`,
+and `Measurement::Sample { amount: 12.5, symbol: "mm" }` fills each parameter from its
+field. When a type argument can't be known, such as the one in `Reading::Missing`
+with nowhere to take it from, the error is `Can't tell the type arguments of
+'Reading'. Give the variable a type, such as 'Reading[i64]'.` A function call
+doesn't wait for its other arguments: in `valueOr(Reading::Missing, "unknown")`
+the first argument is built before `"unknown"` is read, so give it a type first.
+
+A `match` gives each value the type the arguments make it, so `Reading::Value(degrees)`
+on a `Reading[f64]` makes `degrees` an `f64`, and the error for a missing case
+names the type: `This match doesn't cover Reading[f64]::Value(_).`
+
+`impl Reading[T]` adds methods. It names the enum's parameters, in order, and
+takes their bounds from the enum, so `impl Caption[T: Display]` is an error and
+`impl Caption[T]` can use `T`'s `Display`. `Self` is the enum with those
+parameters, so `Self::Value(value)` builds a `Reading[T]`. A static method is
+called with a dot, `Reading.record(4.5)`. A trait can be implemented for the
+enum, with bounds on the impl, as in `impl[T: Display] Display for Reading[T]`.
+`Reading[Photo]` then has no `to_string` when `Photo` doesn't implement `Display`.
+
+#### Option
+
+`Option[T]` is a generic enum declared in the standard library, so a program uses
+it with no import:
+
+```kirby
+enum Option[T] {
+    None,
+    Some(T),
+}
+```
+
+A program can't declare its own `Option`: that is `Already declared in this scope.`
+`??` takes the value out of an `Option[T]`. The left side is an `Option[T]` and
+the right side is the fallback, a `T`. The result is a `T`: the value when the
+left side is `Some`, and the fallback when it is `None`. The fallback is only run
+when it is needed.
+
+```kirby
+let pages: Option[i64] = Option::None;
+let total: i64 = (pages ?? 0) + 10; // 10
+```
+
+A fallback of the wrong type is the usual mismatch: `pages ?? "unknown"` is
+`Expected i64, got string.` `??` takes off one `Option`, so on an
+`Option[Option[i64]]` the fallback is an `Option[i64]`. A chain such as
+`hardcover ?? paperback ?? 0` groups to the right, so it gives the first
+`Option` that holds a value, and `0` when none does.
+
+`Option` has no methods yet. No native function returns one yet either. `nil` is
+still how those natives report no value, and `??` on `nil` works as before.
+
 #### Variant Numbers
 
 An enum's variants have numbers when it writes a number type, as in
@@ -1259,8 +1335,9 @@ struct. A program can declare one on an impl for an array, as in
 
 A native whose type can't be spelled yet has no declaration, and calls to it
 are checked at runtime instead. That covers `@typeof`, the `@is*` family and
-the print natives, which take a value of any type, and `@argv`, `@prompt` and
-`@stdin`, which return nothing on some paths and so need `Option[T]`.
+the print natives, which take a value of any type, and `@prompt` and `@stdin`,
+which return nothing on some paths and so need `Option[T]`. `@argv(index)` has
+a declaration: it takes an integer and returns an `Option[string]`.
 
 ## Type Aliases
 
@@ -1422,6 +1499,7 @@ includes arguments, parameters, literals, types and patterns.
 | `and` `or`          | two `bool`                                                                 | `bool`              |
 | `!`                 | any                                                                        | `bool`              |
 | `??`                | a value that may be `nil`, and a fallback                                  | the fallback's type |
+| `??`                | an `Option[T]`, and a `T` as the fallback                                  | `T`                 |
 | `-` (negate)        | a signed number                                                            | that type           |
 | `-` (negate)        | a struct, or bounded type, with `Neg`                                      | that type           |
 

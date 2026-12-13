@@ -902,12 +902,14 @@ impl[T] [T] {
         results
     }
 
-    pub fun find(self, filter: fun (T) => bool): T {
+    pub fun find(self, filter: fun (T) => bool): Option[T] {
         let filtered = self.filter(filter);
 
-        @assert(!filtered.is_empty(), "Expected filtered list to have one or more items");
+        if (filtered.is_empty()) {
+            return Option::None;
+        }
 
-        filtered[0]
+        Option::Some(filtered[0])
     }
 
     // Apply a function over the value to get a new instance
@@ -1382,6 +1384,7 @@ impl[A: Ord, B: Ord, C: Ord, D: Ord, E: Ord, F: Ord, G: Ord, H: Ord] Ord for (A,
 
 native fun @abs(value: f64): f64;
 native fun @argc(): i64;
+native fun @argv(index: integer): Option[string];
 native fun @arr_concat[T, const N, const M](a: [T; N], b: [T; M]): [T];
 native fun @arr_contains[T, const N](array: [T; N], item: T): bool;
 native fun @arr_copy[T, const N](array: [T; N]): [T; N];
@@ -1448,3 +1451,59 @@ native fun @str_trim(text: string): string;
 native fun @trunc(value: f64): f64;
 native fun @version(): string;
 native fun @write_string_to_file(path: string, contents: string): unit;
+
+// A value that may be missing
+enum Option[T] {
+    None,
+    Some(T),
+}
+
+impl Option[T] {
+    pub fun is_none(self): bool =
+        match (self) {
+            Option::None => true,
+            Option::Some(_) => false,
+        };
+    
+    pub fun is_some(self): bool =
+        match (self) {
+            Option::Some(_) => true,
+            Option::None => false,
+        };
+
+    pub fun unwrap(self): T =
+        match (self) {
+            Option::Some(value) => value,
+            Option::None => @panic("Tryung to unwrap Option::None"),
+        };
+    
+    pub fun unwrap_or(self, default: T): T =
+        match (self) {
+            Option::Some(value) => value,
+            Option::None => default,
+        };
+
+    pub fun unwrap_or_else(self, fn: fun () => T): T =
+        match (self) {
+            Option::Some(value) => value,
+            Option::None => fn(),
+        };
+
+    pub fun map[U](self, fn: fun (T) => U): Option[U] =
+        match (self) {
+            Option::Some(value) => Option::Some(fn(value)),
+            Option::None => {
+                let none: Option[U] = Option::None;
+
+                none
+            },
+        };
+}
+
+impl[T: Display] Display for Option[T] {
+    fun to_string(self): string =
+        match (self) {
+            Option::Some(value) => $"Some({value.to_string()})",
+            Option::None => "None",
+        };
+}

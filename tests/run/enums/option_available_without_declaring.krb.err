@@ -1,0 +1,59 @@
+== <script> ==
+0000    8 OP_CLOSURE          1 <fn pageCount>
+0002    | OP_DEFINE_GLOBAL    0 'pageCount'
+0004   15 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   16 OP_NIL
+0009    | OP_RETURN
+== pageCount ==
+0000    3 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 'Dune'
+0004    | OP_EQUAL
+0005    | OP_JUMP_IF_FALSE    5 -> 22
+0008    | OP_POP
+0009    4 OP_GET_GLOBAL       1 'Option'
+0011    | OP_CONSTANT         2 '612'
+0013    | OP_NEW_VARIANT      1 'Some' (1 values)
+0018    | OP_RETURN
+0019    5 OP_JUMP            19 -> 23
+0022    | OP_POP
+0023    7 OP_GET_GLOBAL       1 'Option'
+0025    | OP_GET_VARIANT      0 'None'
+0029    | OP_RETURN
+== main ==
+0000   11 OP_GET_GLOBAL       0 'pageCount'
+0002    | OP_CONSTANT         1 'Dune'
+0004    | OP_CALL             1
+0006   12 OP_GET_LOCAL        1
+0008    | OP_TEST_VARIANT     1 'Some'
+0012    | OP_JUMP_IF_FALSE   12 -> 45
+0015    | OP_POP
+0016    | OP_GET_LOCAL        1
+0018    | OP_GET_VARIANT_VALUE    0
+0020    | OP_GET_GLOBAL       3 '@println'
+0022    | OP_GET_GLOBAL       4 '@str_concat'
+0024    | OP_CONSTANT         5 'Dune has '
+0026    | OP_GET_GLOBAL       6 '@number_to_string'
+0028    | OP_GET_LOCAL        2
+0030    | OP_CALL             1
+0032    | OP_CONSTANT         7 ' pages'
+0034    | OP_LIST             3
+0036    | OP_CALL             1
+0038    | OP_CALL             1
+0040    | OP_CLOSE_BLOCK_EXPR    1
+0042    | OP_JUMP            42 -> 70
+0045    | OP_POP
+0046   13 OP_GET_LOCAL        1
+0048    | OP_GET_GLOBAL       8 'Option'
+0050    | OP_GET_VARIANT      0 'None'
+0054    | OP_EQUAL
+0055    | OP_JUMP_IF_FALSE   55 -> 68
+0058    | OP_POP
+0059    | OP_GET_GLOBAL       3 '@println'
+0061    | OP_CONSTANT        10 'Unknown book'
+0063    | OP_CALL             1
+0065    | OP_JUMP            65 -> 70
+0068    | OP_POP
+0069   11 OP_NO_MATCH
+0070    | OP_CLOSE_BLOCK_EXPR    1
+0072    | OP_RETURN

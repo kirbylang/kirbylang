@@ -1,0 +1,6 @@
+// A whole number fallback for an Option[f64] is a decimal
+fun main(): unit {
+  let rating: Option[f64] = Option::None;
+
+  @println((rating ?? 3) / 2);
+}

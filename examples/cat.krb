@@ -6,7 +6,7 @@ fun main(): unit {
     @exit(1);
   }
 
-  let path: string = @argv(1);
+  let path = @argv(1) ?? "";
 
   if (!@file_exists(path)) {
     @println($"File doesn't exist '{path}'");

@@ -1027,6 +1027,60 @@ static Value promptNative(VM *vm, int argCount, Value *args) {
   return OBJ_VAL(takeString(vm->gc, buffer, length));
 }
 
+// Builds a variant of an enum that the standard library declares, such as
+// Option. The values are kept reachable while the variant is allocated, since
+// they are often new objects.
+static Value stdlibVariant(VM *vm, const char *enumName,
+                           const char *variantName, const Value *values,
+                           int valueCount) {
+  Value declared;
+  ObjString *name = copyString(vm->gc, enumName, (int)strlen(enumName));
+
+  if (!tableGet(&vm->globals, name, &declared) || !IS_ENUM(declared)) {
+    runtimeError(vm, "The standard library doesn't declare '%s'.", enumName);
+    exit(EXIT_CODE_RUNTIME_ERR);
+  }
+
+  ObjEnum *enum_ = AS_ENUM(declared);
+  size_t variantLength = strlen(variantName);
+
+  for (int i = 0; i < enum_->variantCount; i++) {
+    const VariantInfo *info = &enum_->variants[i];
+
+    if ((size_t)info->name->length != variantLength ||
+        memcmp(info->name->chars, variantName, variantLength) != 0 ||
+        info->valueCount != valueCount)
+      continue;
+
+    if (valueCount == 0)
+      return OBJ_VAL(info->shared);
+
+    for (int j = 0; j < valueCount; j++)
+      pushOnStack(values[j]);
+
+    ObjVariant *variant = newVariant(vm->gc, enum_, i, valueCount);
+
+    for (int j = valueCount - 1; j >= 0; j--) {
+      variant->values[j] = values[j];
+      popFromStack();
+    }
+
+    return OBJ_VAL(variant);
+  }
+
+  runtimeError(vm, "'%s' has no variant '%s' that holds %d value(s).", enumName,
+               variantName, valueCount);
+  exit(EXIT_CODE_RUNTIME_ERR);
+}
+
+static Value optionSome(VM *vm, Value value) {
+  return stdlibVariant(vm, "Option", "Some", &value, 1);
+}
+
+static Value optionNone(VM *vm) {
+  return stdlibVariant(vm, "Option", "None", NULL, 0);
+}
+
 static Value argvNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@argv", 1, argCount);
   assertArgIsNumber(vm, "@argv", args, 0);
@@ -1036,13 +1090,13 @@ static Value argvNative(VM *vm, int argCount, Value *args) {
   assertWholeNumber(vm, "@argv", numberArg(index), 0);
   int idx = (int)numberArg(index);
   if (idx < 0 || idx >= vm->argc) {
-    return NIL_VAL;
+    return optionNone(vm);
   }
 
   const char *c_arg = vm->argv[idx];
   ObjString *kirbyStr = copyString(vm->gc, c_arg, (int)strlen(c_arg));
 
-  return OBJ_VAL(kirbyStr);
+  return optionSome(vm, OBJ_VAL(kirbyStr));
 }
 
 static Value argcNative(VM *vm, int argCount, Value *args) {

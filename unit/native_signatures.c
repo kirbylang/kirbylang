@@ -20,9 +20,9 @@ static const char *awaitingAnyTypeSignature[] = {
 };
 
 // Natives that return nothing on some paths, so their type needs Option[T].
-// Phase 6. prompt and stdin also take an optional argument, which the
-// language has no way to spell.
-static const char *awaitingOptionType[] = {"@argv", "@prompt", "@stdin"};
+// prompt and stdin also take an optional argument, which the language has no
+// way to spell.
+static const char *awaitingOptionType[] = {"@prompt", "@stdin"};
 
 static bool listContains(const char *const *names, int count,
                          const char *name) {

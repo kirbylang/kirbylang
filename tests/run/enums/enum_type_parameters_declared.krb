@@ -1,5 +1,5 @@
 // An enum declares type parameters, with bounds, and its variants use them
-enum Option[T] {
+enum Reading[T] {
   None,
   Some(T),
 }

@@ -1,0 +1,7 @@
+// An argument that was given comes back as Some
+fun main(): unit {
+  match (@argv(1)) {
+    Option::Some(name) => @println($"Hello, {name}"),
+    Option::None => @println("No name given"),
+  }
+}

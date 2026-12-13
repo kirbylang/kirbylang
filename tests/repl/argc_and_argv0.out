@@ -1,5 +1,5 @@
 > @println(@argc());
 1
-> @println(@argv(0));
+> @println(@argv(0) ?? "nil");
 repl
 > 

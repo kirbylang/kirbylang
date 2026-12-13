@@ -1,0 +1,13 @@
+// A ?? can follow a function that returns an Option
+fun pageCount(title: string): Option[i64] {
+  if (title == "Dune") {
+    return Option::Some(612);
+  }
+
+  Option::None
+}
+
+fun main(): unit {
+  @println(pageCount("Dune") ?? 0);
+  @println(pageCount("Emma") ?? 0);
+}

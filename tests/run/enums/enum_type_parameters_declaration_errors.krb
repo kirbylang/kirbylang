@@ -11,11 +11,11 @@ enum Stray[T] {
   Holds(U),
 }
 
-enum Option[T] {
+enum Reading[T] {
   None,
   Some(T),
 }
 
 fun main(): unit {
-  let missing: Option = Option::None;
+  let missing: Reading = Reading::None;
 }

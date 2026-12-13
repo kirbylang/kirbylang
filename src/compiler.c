@@ -59,6 +59,7 @@ static void emitDisplayToString(void);
 static void emitGetNative(const char *name);
 static void declareVariable(Token *name, bool isMutable);
 static void compileMatch(AstNode *node);
+static void compileOptionNullish(AstNode *node);
 static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
                                bool lengthsTested);
 static int addHiddenLocal(int line);
@@ -1558,6 +1559,11 @@ static void compileExpr(AstNode *node) {
 
   case NODE_NULLISH: {
     LogicalNode *l = &node->as.logical;
+    if (l->leftIsOption) {
+      compileOptionNullish(node);
+      break;
+    }
+
     compileExpr(l->left);
     int endJump = emitJump(OP_JUMP_IF_NOT_NIL);
     emitByte(OP_POP);
@@ -2033,6 +2039,38 @@ static void compileMatch(AstNode *node) {
     patchJump(endJumps[i]);
 
   free(endJumps);
+
+  compileBlockExprClose();
+}
+
+// `a ?? b` where `a` is an Option. A Some gives its value, otherwise the
+// fallback runs.
+static void compileOptionNullish(AstNode *node) {
+  LogicalNode *l = &node->as.logical;
+  Token some = tokenFromCString("Some");
+
+  beginScope();
+
+  int hidden = addHiddenLocal(node->line);
+  if (hidden < 0)
+    return;
+  uint8_t slot = (uint8_t)current->locals[hidden].slot;
+
+  compileExpr(l->left);
+  markInitialized();
+
+  emitBytes(OP_GET_LOCAL, slot);
+  emitVariantOp(OP_TEST_VARIANT, l->someVariant, &some);
+  int notSome = emitJump(OP_JUMP_IF_FALSE);
+  emitByte(OP_POP);
+  emitBytes(OP_GET_LOCAL, slot);
+  emitBytes(OP_GET_VARIANT_VALUE, 0);
+  int done = emitJump(OP_JUMP);
+
+  patchJump(notSome);
+  emitByte(OP_POP);
+  compileExpr(l->right);
+  patchJump(done);
 
   compileBlockExprClose();
 }

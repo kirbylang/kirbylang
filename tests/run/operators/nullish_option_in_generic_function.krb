@@ -1,0 +1,12 @@
+// A generic function can use ?? on an Option of its type parameter
+fun valueOr[T](found: Option[T], fallback: T): T {
+  found ?? fallback
+}
+
+fun main(): unit {
+  let title: Option[string] = Option::Some("Dune");
+  let author: Option[string] = Option::None;
+
+  @println(valueOr(title, "Untitled"));
+  @println(valueOr(author, "Unknown"));
+}

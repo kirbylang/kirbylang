@@ -1,5 +1,5 @@
 // Type arguments on a generic enum are checked as they are on a struct
-enum Option[T] {
+enum Reading[T] {
   None,
   Some(T),
 }
@@ -9,25 +9,25 @@ enum Result[T, E] {
   Err(E),
 }
 
-fun takesStrings(entry: Option[string]): unit {}
+fun takesStrings(entry: Reading[string]): unit {}
 
-fun wrongReturn(entry: Option[i64]): Option[string] {
+fun wrongReturn(entry: Reading[i64]): Reading[string] {
   entry
 }
 
-fun wrongArgument(entry: Option[i64]): unit {
+fun wrongArgument(entry: Reading[i64]): unit {
   takesStrings(entry)
 }
 
-fun pass[T](entry: Option[T]): Option[T] {
+fun pass[T](entry: Reading[T]): Reading[T] {
   entry
 }
 
-fun wrongInference(entry: Option[i64]): Option[string] {
+fun wrongInference(entry: Reading[i64]): Reading[string] {
   pass(entry)
 }
 
-fun tooMany(entry: Option[i64, i64]): unit {}
+fun tooMany(entry: Reading[i64, i64]): unit {}
 
 fun tooFew(entry: Result[i64]): unit {}
 

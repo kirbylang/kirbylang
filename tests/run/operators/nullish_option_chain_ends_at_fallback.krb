@@ -1,0 +1,7 @@
+// A chain of ?? ends at the fallback when no Option holds a value
+fun main(): unit {
+  let hardcover: Option[i64] = Option::None;
+  let paperback: Option[i64] = Option::None;
+
+  @println(hardcover ?? paperback ?? 0);
+}

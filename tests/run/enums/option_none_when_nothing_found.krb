@@ -1,0 +1,15 @@
+// A lookup that finds nothing returns Option::None
+fun pageCount(title: string): Option[i64] {
+  if (title == "Dune") {
+    return Option::Some(612);
+  }
+
+  Option::None
+}
+
+fun main(): unit {
+  match (pageCount("Emma")) {
+    Option::Some(pages) => @println($"Emma has {pages} pages"),
+    Option::None => @println("Unknown book"),
+  }
+}
