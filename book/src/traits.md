@@ -147,6 +147,102 @@ fun main(): unit {
 Tuples of up to 8 items already implement `Display`, `Eq` and `Ord` when their
 items do, so `(1, 9) < (2, 0)` is `true` and a list of pairs has `contains`.
 
+### Traits On Generic Structs
+
+A generic struct can implement a trait. Write the struct's type parameters after `impl`, with
+the bounds the impl needs, and repeat them on the struct in the same order:
+
+```krb
+struct Box[T] {
+    pub var value: T;
+}
+
+impl[T: Display] Display for Box[T] {
+    pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+
+fun main(): unit {
+    @println(Box { value: 1 }.to_string()); // Box(1)
+}
+```
+
+The struct needs no bound. `Box[Point]` has `to_string` only if `Point` implements `Display`.
+Calling it on one that doesn't is `Can't call 'to_string' on Box[Point]: Point doesn't implement
+Display, required by T.`. A trait with parameters works too: `impl[T] Source[T] for Box[T]`.
+
+Not supported yet: an impl for some arguments only, such as `impl Display for Box[string]`.
+Leaving out the parameters, as in `impl Display for Box`, is
+`'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.`
+
+## Traits With Type Parameters
+
+A trait can have type parameters. Write them after the trait's name, and use them in the
+method signatures. An impl gives the trait its arguments in the same brackets.
+
+```krb
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    let counter = Counter { count: 7 };
+
+    @println(counter.next()); // 7
+}
+```
+
+Each argument can be any type, such as a list (`impl Source[[string]] for Lines`). A trait can
+have more than one parameter, as in `trait Converter[In, Out]`, and an impl gives one argument
+for each. An impl with too few or too many is an error:
+`'Source' takes 1 type argument(s), but this impl gives 0.`
+
+A method has to match the trait with the arguments put in. `impl Source[i64] for Counter` can't
+have a `next` that returns a `string`.
+
+A trait with parameters can be implemented for structs, enums, `string`, `bool`, `unit`, the
+number types, lists, arrays and tuples. In an impl for a list or array, an argument can be the item type:
+`impl[T, const N] Source[T] for [T; N]`.
+
+### Bounds With Arguments
+
+A bound on a function gives the trait its arguments, in the same brackets:
+
+```krb
+fun total[S: Source[i64]](source: S): i64 = source.next() + source.next();
+```
+
+The type has to implement the trait with those arguments. `Counter` above implements
+`Source[i64]`, so `total(Counter { count: 7 })` is 14. A type that implements `Source[string]`
+instead is the error `Counter implements Source[string], not Source[i64], required by S.`
+
+An argument can be another type parameter. A call fills it in from the impl:
+
+```krb
+fun first[T, S: Source[T]](source: S): T = source.next();
+```
+
+`first(Counter { count: 7 })` is an `i64`, because `Counter` implements `Source[i64]`.
+
+A bound gives all of the trait's arguments, so `S: Source` is the error
+`'Source' takes 1 type argument(s), but this bound gives 0.`
+
+Not supported yet:
+
+- A type can implement a trait once, so `impl Source[i64] for Counter` and
+  `impl Source[string] for Counter` together are an error.
+- A trait's parameters can't have bounds, as in `trait Source[T: Display]`.
+- A trait with parameters can't be another trait's super trait.
+- A struct, type alias or impl can't have a bound with arguments, as in `struct Holder[S: Source[i64]]`.
+  Only a function or method can.
+
 ## Builtin Traits
 
 These traits are always in scope:

@@ -1,0 +1,10 @@
+// Display.to_string works on a generic struct whose impl bounds are met
+struct Box[T] { pub var value: T; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+
+fun main(): unit {
+  @println(Display.to_string(Box { value: 2.5 }));
+}

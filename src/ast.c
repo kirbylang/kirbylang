@@ -151,11 +151,25 @@ static void sb_append_token(StrBuf *sb, Token t) {
   sb->data[sb->len] = '\0';
 }
 
-// Writes `:Display+Eq`, or nothing for a parameter without bounds.
+// Writes `:Display+Eq` or `:Source[T]`, or nothing for a parameter without
+// bounds.
 static void appendGenericBounds(StrBuf *sb, GenericBounds *bounds) {
   for (int i = 0; i < bounds->count; i++) {
     sb_append(sb, i == 0 ? ":" : "+");
     sb_append_token(sb, bounds->traits[i]);
+
+    int argCount =
+        bounds->traitArgCounts == NULL ? 0 : bounds->traitArgCounts[i];
+
+    if (argCount > 0) {
+      sb_append(sb, "[");
+      for (int j = 0; j < argCount; j++) {
+        if (j > 0)
+          sb_append(sb, " ");
+        printNode(sb, bounds->traitArgs[i][j]);
+      }
+      sb_append(sb, "]");
+    }
   }
 }
 
@@ -477,7 +491,8 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "(impl");
 
     // A list or array impl's own parameters, such as `[T const N]`
-    if (node->as.impl.targetKind != IMPL_TARGET_NAME &&
+    if ((node->as.impl.targetKind != IMPL_TARGET_NAME ||
+         node->as.impl.hasHeader) &&
         node->as.impl.genericParamCount > 0) {
       sb_append(sb, "[");
       for (int i = 0; i < node->as.impl.genericParamCount; i++) {
@@ -497,6 +512,17 @@ static void printNode(StrBuf *sb, AstNode *node) {
 
     if (node->as.impl.hasTraitName) {
       sb_append_token(sb, node->as.impl.traitName);
+
+      if (node->as.impl.traitArgCount > 0) {
+        sb_append(sb, "[");
+        for (int i = 0; i < node->as.impl.traitArgCount; i++) {
+          if (i > 0)
+            sb_append(sb, " ");
+          printNode(sb, node->as.impl.traitArgs[i]);
+        }
+        sb_append(sb, "]");
+      }
+
       sb_append(sb, " for ");
     }
 
@@ -555,6 +581,16 @@ static void printNode(StrBuf *sb, AstNode *node) {
   case NODE_TRAIT:
     sb_append(sb, "(trait ");
     sb_append_token(sb, node->as.trait_.name);
+
+    if (node->as.trait_.genericParamCount > 0) {
+      sb_append(sb, "[");
+      for (int i = 0; i < node->as.trait_.genericParamCount; i++) {
+        if (i > 0)
+          sb_append(sb, " ");
+        sb_append_token(sb, node->as.trait_.genericParams[i]);
+      }
+      sb_append(sb, "]");
+    }
 
     if (node->as.trait_.hasSupertrait) {
       sb_append(sb, " : ");

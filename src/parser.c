@@ -96,6 +96,7 @@ static AstNode *cast_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *struct_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *varDeclaration(Parser *p, bool isMutable);
 static AstNode *parseType(Parser *p);
+static int parseTraitArguments(Parser *p, AstNode **buf);
 
 static void advance(Parser *parser) {
   parser->previous = parser->current;
@@ -1988,17 +1989,39 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
           parse_error(p, noBoundsMessage);
 
         Token traitBuf[256];
+        AstNode **argsBuf[256];
+        int argCountBuf[256];
         int traitCount = 0;
+        bool anyArgs = false;
 
         do {
           consume(p, TOKEN_IDENTIFIER,
                   traitCount == 0 ? "Expect trait name after ':'."
                                   : "Expect trait name after '+'.");
 
+          Token traitToken = p->previous;
+          AstNode *argBuf[255];
+          int argCount = 0;
+
+          if (check(p, TOKEN_LEFT_BRACKET))
+            argCount = parseTraitArguments(p, argBuf);
+
           if (traitCount >= 255) {
             error_at_current(p, "Can't have more than 255 bounds.");
           } else {
-            traitBuf[traitCount++] = p->previous;
+            traitBuf[traitCount] = traitToken;
+            argCountBuf[traitCount] = argCount;
+            argsBuf[traitCount] = NULL;
+
+            if (argCount > 0) {
+              argsBuf[traitCount] =
+                  (AstNode **)astAllocRaw((size_t)argCount * sizeof(AstNode *));
+              memcpy(argsBuf[traitCount], argBuf,
+                     (size_t)argCount * sizeof(AstNode *));
+              anyArgs = true;
+            }
+
+            traitCount++;
           }
         } while (match(p, TOKEN_PLUS));
 
@@ -2007,6 +2030,17 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
               (Token *)astAllocRaw((size_t)traitCount * sizeof(Token));
           memcpy(bounds.traits, traitBuf, (size_t)traitCount * sizeof(Token));
           bounds.count = traitCount;
+
+          if (anyArgs) {
+            bounds.traitArgs = (AstNode ***)astAllocRaw((size_t)traitCount *
+                                                        sizeof(AstNode **));
+            bounds.traitArgCounts =
+                (int *)astAllocRaw((size_t)traitCount * sizeof(int));
+            memcpy(bounds.traitArgs, argsBuf,
+                   (size_t)traitCount * sizeof(AstNode **));
+            memcpy(bounds.traitArgCounts, argCountBuf,
+                   (size_t)traitCount * sizeof(int));
+          }
         }
       }
 
@@ -2337,6 +2371,87 @@ static Token *parseImplTupleTarget(Parser *p, Token *target, int *count) {
   return items;
 }
 
+// True when the `[` that is the current token closes just before `for`, as in
+// `impl Source[i64] for Counter`. A struct's `impl Box[T] {` does not.
+static bool bracketsEndBeforeFor(Parser *p) {
+  TokenStream *ts = p->tokens;
+  int depth = 1;
+
+  for (int i = ts->current; i < ts->count; i++) {
+    TokenType type = ts->tokens[i].type;
+
+    if (type == TOKEN_EOF)
+      return false;
+
+    if (type == TOKEN_LEFT_BRACKET) {
+      depth++;
+    } else if (type == TOKEN_RIGHT_BRACKET && --depth == 0) {
+      return i + 1 < ts->count && ts->tokens[i + 1].type == TOKEN_FOR;
+    }
+  }
+
+  return false;
+}
+
+// Reads `[A, B]` after a trait's name in an impl and returns the count.
+static int parseTraitArguments(Parser *p, AstNode **buf) {
+  int count = 0;
+
+  consume(p, TOKEN_LEFT_BRACKET, "Expect '[' before trait arguments.");
+
+  do {
+    if (count >= 255) {
+      error_at_current(p, "Can't have more than 255 trait arguments.");
+      return count;
+    }
+
+    AstNode *arg = parseType(p);
+    if (p->panicMode)
+      return count;
+
+    buf[count++] = arg;
+  } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
+
+  consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after trait arguments.");
+  return count;
+}
+
+// Reads the `[T, U]` after a struct's name in `impl[T, U] Trait for Box[T, U]`.
+// The names have to be the impl's own parameters, in the same order, because
+// the impl covers every argument of the struct.
+static void parseStructImplArguments(Parser *p, Token *target,
+                                     const Token *params, int paramCount) {
+  int count = 0;
+
+  if (match(p, TOKEN_LEFT_BRACKET)) {
+    do {
+      Token arg = p->current;
+      consume(p, TOKEN_IDENTIFIER, "Expect type parameter name.");
+
+      if (p->panicMode)
+        return;
+
+      if (count >= paramCount || arg.length != params[count].length ||
+          memcmp(arg.start, params[count].start, (size_t)arg.length) != 0) {
+        parse_error_at(p, &arg,
+                       "A struct's impl takes the impl's type parameters in "
+                       "order, as in 'impl[T] Display for Box[T]'.");
+        return;
+      }
+
+      count++;
+    } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
+
+    consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after type parameters.");
+  }
+
+  if (!p->panicMode && count != paramCount) {
+    parse_error_at(p, target,
+                   "A struct's impl takes the impl's type parameters in "
+                   "order, as in 'impl[T] Display for Box[T]'.");
+  }
+}
+
 static const char *structImplParamsMessage =
     "A struct's impl takes its type parameters from the struct, as in "
     "'impl Box[T]'.";
@@ -2355,8 +2470,13 @@ static AstNode *implDeclaration(Parser *p) {
   bool hasTraitName = false;
   Token traitName = {0};
   Token targetName = {0};
+  AstNode *traitArgBuf[255];
+  int traitArgCount = 0;
+  bool hasHeader = false;
+  bool isStructTarget = false;
 
   if (check(p, TOKEN_LEFT_BRACKET)) {
+    hasHeader = true;
     // `impl[T] [T]`: only lists and arrays declare parameters here
     Token bracket = p->current;
 
@@ -2381,10 +2501,20 @@ static AstNode *implDeclaration(Parser *p) {
       traitName = p->previous;
       hasTraitName = true;
 
+      if (check(p, TOKEN_LEFT_BRACKET) && bracketsEndBeforeFor(p)) {
+        traitArgCount = parseTraitArguments(p, traitArgBuf);
+
+        if (p->panicMode)
+          return skipRejectedImpl(p, traitName);
+      }
+
       bool hasFor = match(p, TOKEN_FOR);
 
-      if (!hasFor ||
-          !(check(p, TOKEN_LEFT_BRACKET) || check(p, TOKEN_LEFT_PAREN))) {
+      isStructTarget = hasFor && check(p, TOKEN_IDENTIFIER) &&
+                       !isPrimitiveImplTarget(&p->current);
+
+      if (!hasFor || !(isStructTarget || check(p, TOKEN_LEFT_BRACKET) ||
+                       check(p, TOKEN_LEFT_PAREN))) {
         parse_error_at(p, &bracket,
                        isPrimitiveImplTarget(hasFor ? &p->current : &traitName)
                            ? "An impl for a built-in type has no type "
@@ -2394,7 +2524,12 @@ static AstNode *implDeclaration(Parser *p) {
       }
     }
 
-    if (match(p, TOKEN_LEFT_PAREN)) {
+    if (isStructTarget) {
+      consume(p, TOKEN_IDENTIFIER, "Expect struct name after 'for'.");
+      targetName = p->previous;
+      parseStructImplArguments(p, &targetName, genericParamBuf,
+                               genericParamCount);
+    } else if (match(p, TOKEN_LEFT_PAREN)) {
       targetName = p->previous;
       targetKind = IMPL_TARGET_TUPLE;
       tupleItems = parseImplTupleTarget(p, &targetName, &tupleItemCount);
@@ -2415,10 +2550,17 @@ static AstNode *implDeclaration(Parser *p) {
     targetName = name;
     traitName = name;
 
-    genericParamCount = parseGenericParamList(
-        p, genericParamBuf, /*boundBuf=*/NULL,
-        "An impl's type parameters take their bounds from the struct.",
-        /*constBuf=*/NULL);
+    if (check(p, TOKEN_LEFT_BRACKET) && bracketsEndBeforeFor(p)) {
+      traitArgCount = parseTraitArguments(p, traitArgBuf);
+
+      if (p->panicMode)
+        return skipRejectedImpl(p, name);
+    } else {
+      genericParamCount = parseGenericParamList(
+          p, genericParamBuf, /*boundBuf=*/NULL,
+          "An impl's type parameters take their bounds from the struct.",
+          /*constBuf=*/NULL);
+    }
 
     if (match(p, TOKEN_FOR)) {
       hasTraitName = true;
@@ -2508,6 +2650,15 @@ static AstNode *implDeclaration(Parser *p) {
   node->as.impl.targetName = targetName;
   node->as.impl.hasTraitName = hasTraitName;
   node->as.impl.traitName = traitName;
+  node->as.impl.traitArgCount = traitArgCount;
+  node->as.impl.traitArgs = NULL;
+
+  if (traitArgCount > 0) {
+    node->as.impl.traitArgs =
+        (AstNode **)astAllocRaw(traitArgCount * sizeof(AstNode *));
+    memcpy(node->as.impl.traitArgs, traitArgBuf,
+           traitArgCount * sizeof(AstNode *));
+  }
 
   if (genericParamCount > 0) {
     Token *genericParams =
@@ -2518,12 +2669,13 @@ static AstNode *implDeclaration(Parser *p) {
     node->as.impl.genericParams = NULL;
   }
   node->as.impl.genericParamCount = genericParamCount;
+  node->as.impl.hasHeader = hasHeader;
   node->as.impl.genericIsConst =
-      targetKind == IMPL_TARGET_NAME
+      targetKind == IMPL_TARGET_NAME && !hasHeader
           ? NULL
           : copyGenericIsConst(genericConstBuf, genericParamCount);
   node->as.impl.genericBounds =
-      targetKind == IMPL_TARGET_NAME
+      targetKind == IMPL_TARGET_NAME && !hasHeader
           ? NULL
           : copyGenericBounds(genericBoundBuf, genericParamCount);
   node->as.impl.itemName = itemName;
@@ -2541,6 +2693,11 @@ static AstNode *traitDeclaration(Parser *p) {
   consumeDeclarationIdentifier(p, "Expect trait name.");
   Token name = p->previous;
   int line = name.line;
+
+  Token genericParamBuf[256];
+  int genericParamCount = parseGenericParamList(
+      p, genericParamBuf, /*boundBuf=*/NULL,
+      "A trait's type parameters can't have bounds.", /*constBuf=*/NULL);
 
   bool hasSupertrait = false;
   Token supertrait = name;
@@ -2590,8 +2747,16 @@ static AstNode *traitDeclaration(Parser *p) {
 
   free(methodBuf);
 
+  Token *genericParams = NULL;
+  if (genericParamCount > 0) {
+    genericParams = (Token *)astAllocRaw(genericParamCount * sizeof(Token));
+    memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
+  }
+
   AstNode *node = astAlloc(NODE_TRAIT, line);
   node->as.trait_.name = name;
+  node->as.trait_.genericParams = genericParams;
+  node->as.trait_.genericParamCount = genericParamCount;
   node->as.trait_.hasSupertrait = hasSupertrait;
   node->as.trait_.supertrait = supertrait;
   node->as.trait_.methods = methods;

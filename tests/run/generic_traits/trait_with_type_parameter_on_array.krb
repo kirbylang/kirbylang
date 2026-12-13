@@ -1,0 +1,14 @@
+// An impl on an array can hand its item type to the trait
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl[T, const N] Source[T] for [T; N] {
+    pub fun next(self): T = self[0];
+}
+
+fun main(): unit {
+    let scores = [90, 85, 70];
+
+    @println(scores.next());
+}

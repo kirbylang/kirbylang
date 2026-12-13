@@ -1,0 +1,8 @@
+// The body can only use what the impl's bounds give
+struct Box[T] { pub var value: T; }
+
+impl[T] Display for Box[T] {
+  pub fun to_string(self): string = self.value.to_string();
+}
+
+fun main(): unit {}

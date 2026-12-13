@@ -1,0 +1,14 @@
+// An impl can't give a trait more arguments than it has parameters
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64, string] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {}

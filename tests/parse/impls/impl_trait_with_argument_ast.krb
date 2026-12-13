@@ -1,0 +1,3 @@
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.n;
+}

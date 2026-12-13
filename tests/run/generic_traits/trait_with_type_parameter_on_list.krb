@@ -1,0 +1,14 @@
+// An impl on a list can hand its item type to the trait
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl[T] Source[T] for [T] {
+    pub fun next(self): T = self[0];
+}
+
+fun main(): unit {
+    let names: [string] = ["Ada", "Grace"];
+
+    @println(names.next());
+}

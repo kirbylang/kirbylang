@@ -1,0 +1,14 @@
+// A method has to return the type the impl gave the trait
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): string = "seven";
+}
+
+fun main(): unit {}

@@ -1,0 +1,18 @@
+// A trait argument can be any type, such as a list
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Lines {
+    pub var current: [string];
+}
+
+impl Source[[string]] for Lines {
+    pub fun next(self): [string] = self.current;
+}
+
+fun main(): unit {
+    let lines = Lines { current: ["first", "second"] };
+
+    @println(lines.next().len());
+}

@@ -1,0 +1,14 @@
+// A primitive's impl gives the arguments its bound is checked against
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl Source[i64] for string {
+    pub fun next(self): i64 = 5;
+}
+
+fun twice[S: Source[i64]](source: S): i64 = source.next() * 2;
+
+fun main(): unit {
+    @println(twice("abc"));
+}

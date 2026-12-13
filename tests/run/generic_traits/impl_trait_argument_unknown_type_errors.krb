@@ -1,0 +1,14 @@
+// A trait argument has to be a type that exists
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[Ticket] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {}

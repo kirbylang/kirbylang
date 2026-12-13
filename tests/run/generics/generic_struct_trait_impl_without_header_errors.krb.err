@@ -1,0 +1,1 @@
+[line 5] Error at 'Box': 'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.

@@ -1,0 +1,18 @@
+// A bound can name the arguments a trait has to be implemented with
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun total[S: Source[i64]](source: S): i64 = source.next() + source.next();
+
+fun main(): unit {
+    @println(total(Counter { count: 7 }));
+}

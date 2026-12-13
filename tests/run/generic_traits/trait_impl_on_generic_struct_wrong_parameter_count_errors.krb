@@ -1,0 +1,8 @@
+// The impl lists as many parameters as the struct has
+struct Box[T] { pub var value: T; }
+
+impl[A, B] Display for Box[A, B] {
+  pub fun to_string(self): string = "Box";
+}
+
+fun main(): unit {}

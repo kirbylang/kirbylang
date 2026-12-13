@@ -1,0 +1,18 @@
+// The trait's argument can be the struct's parameter
+struct Box[T] { pub var value: T; }
+
+trait Source[U] {
+  fun next(self): U;
+}
+
+impl[T] Source[T] for Box[T] {
+  pub fun next(self): T = self.value;
+}
+
+fun first[T, S: Source[T]](source: S): T = source.next();
+
+fun main(): unit {
+  @println(first(Box { value: 5 }));
+  @println(first(Box { value: "five" }));
+  @println(Box { value: 7 }.next());
+}

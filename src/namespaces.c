@@ -343,8 +343,12 @@ static void walkAll(Walker *w, AstNode **nodes, int count) {
 
 static void walkBounds(Walker *w, GenericBounds *bounds, int count) {
   for (int i = 0; bounds != NULL && i < count; i++) {
-    for (int j = 0; j < bounds[i].count; j++)
+    for (int j = 0; j < bounds[i].count; j++) {
       useType(w, &bounds[i].traits[j]);
+
+      if (bounds[i].traitArgCounts != NULL)
+        walkAll(w, bounds[i].traitArgs[j], bounds[i].traitArgCounts[j]);
+    }
   }
 }
 
@@ -534,12 +538,15 @@ static void walk(Walker *w, AstNode *node) {
   case NODE_IMPL: {
     ImplNode *impl = &node->as.impl;
     declareTypeLocals(w, impl->genericParams, impl->genericParamCount);
+    walkBounds(w, impl->genericBounds, impl->genericParamCount);
 
     if (impl->targetKind == IMPL_TARGET_NAME)
       useType(w, &impl->targetName);
 
     if (impl->hasTraitName)
       useType(w, &impl->traitName);
+
+    walkAll(w, impl->traitArgs, impl->traitArgCount);
 
     for (int i = 0; i < impl->methodCount; i++) {
       checkDeclaredName(w, &impl->methods[i]->name);
@@ -549,6 +556,7 @@ static void walk(Walker *w, AstNode *node) {
   }
   case NODE_TRAIT: {
     TraitNode *trait_ = &node->as.trait_;
+    declareTypeLocals(w, trait_->genericParams, trait_->genericParamCount);
 
     if (trait_->hasSupertrait)
       useType(w, &trait_->supertrait);
@@ -557,7 +565,7 @@ static void walk(Walker *w, AstNode *node) {
       checkDeclaredName(w, &trait_->methods[i]->name);
       walkFunction(w, trait_->methods[i]);
     }
-    return;
+    break;
   }
   case NODE_ARRAY:
     walkAll(w, node->as.array.items, node->as.array.count);

@@ -669,10 +669,16 @@ typedef struct {
 typedef struct {
   Token *traits;
   int count;
+  /** For each trait, the arguments written after it, as `T` in
+   * `S: Source[T]`. NULL when no trait of the parameter has arguments. */
+  struct AstNode ***traitArgs;
+  /** How many arguments each trait has. NULL when `traitArgs` is. */
+  int *traitArgCounts;
 } GenericBounds;
 ```
 
-`krb parse` prints a bound after its parameter, as `T:Display+Eq`. Functions,
+`krb parse` prints a bound after its parameter, as `T:Display+Eq` or
+`S:Source[T]`. Functions,
 structs and type aliases have bounds. An `impl` doesn't: a struct's impl takes
 them from its struct, and a list or array impl has none.
 
@@ -856,6 +862,10 @@ typedef enum {
 
 typedef struct {
   ImplTargetKind targetKind;
+  /** Whether the type parameters are listed after `impl`, as in
+   * `impl[T: Display] Display for Box[T]`. Always true for a list, array or
+   * tuple target. */
+  bool hasHeader;
   /**
    * The type's name, or the `[` token for a list or array target.
    */
@@ -885,6 +895,10 @@ typedef struct {
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;
+  /** arena-allocated type nodes written after the trait's name, as `i64` in
+   * `impl Source[i64] for Counter`. NULL when there are none. */
+  AstNode **traitArgs;
+  int traitArgCount;
   FunctionNode **methods;
   int methodCount;
   int endLine;
@@ -900,6 +914,10 @@ typedef struct {
 ```c
 typedef struct {
   Token name;
+  /** arena-allocated type parameter names, as `T` in `trait Source[T]`. NULL
+   * for a trait without any. */
+  Token *genericParams;
+  int genericParamCount;
   bool hasSupertrait;
   Token supertrait;
   /**

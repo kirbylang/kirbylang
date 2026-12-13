@@ -1,0 +1,10 @@
+// A supertrait can't have type parameters yet
+trait Source[T] {
+    fun next(self): T;
+}
+
+trait Peekable: Source {
+    fun peek(self): i64;
+}
+
+fun main(): unit {}

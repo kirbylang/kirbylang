@@ -1,0 +1,42 @@
+trait From[T] {
+    fun from(value: T): Self;
+}
+
+trait Into[T] {
+    fun into(self): T;
+}
+
+enum Color {
+    Red,
+    Green,
+}
+
+impl Into[string] for Color {
+    fun into(self): string =
+        match (self) {
+            Color::Red => "red",
+            Color::Green => "green",
+        };
+}
+
+impl From[string] for Color {
+    fun from(value: string): Self =
+        match (value) {
+            "red" => Self::Red,
+            "green" => Self::Green,
+             _ => @panic($"Invalid color: '{value}'"),
+        };
+}
+
+fun to_string[T: Into[string]](value: T): string = value.into();
+
+fun main(): unit {
+    let color = Color.from("red");
+
+    @assert(color == Color::Red, "Not red!");
+
+    @assert(color.into() == "red", "Not red again!");
+    @assert(to_string(color) == "red", "Not red again!");
+
+
+}

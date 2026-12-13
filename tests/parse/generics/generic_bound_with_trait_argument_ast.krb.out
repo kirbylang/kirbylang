@@ -1,0 +1,2 @@
+(fun first[T S:Source[T]] (source : S) : T (call (get source next)))
+(fun total[S:Display+Source[i64]] (source : S) : i64 0)

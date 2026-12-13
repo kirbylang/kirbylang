@@ -73,6 +73,13 @@ typedef struct AstNode AstNode;
 typedef struct {
   Token *traits;
   int count;
+  /**
+   * The type nodes written after each trait, as `T` in `S: Source[T]`: one
+   * array for each trait and the counts to go with them. Both are NULL when no
+   * trait of the parameter has arguments.
+   */
+  struct AstNode ***traitArgs;
+  int *traitArgCounts;
 } GenericBounds;
 
 void print_ast(StrBuf *sb, AstNode *ast);
@@ -586,6 +593,9 @@ typedef enum {
 
 typedef struct {
   ImplTargetKind targetKind;
+  /** Whether the impl lists its type parameters after `impl`, as in
+   * `impl[T: Display] Display for Box[T]`. */
+  bool hasHeader;
   /**
    * The type's name, or the `[` token for a list or array target.
    */
@@ -615,6 +625,10 @@ typedef struct {
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;
+  /** arena-allocated type nodes written after the trait's name, as `i64` in
+   * `impl Source[i64] for Counter`. NULL when there are none. */
+  AstNode **traitArgs;
+  int traitArgCount;
   FunctionNode **methods;
   int methodCount;
   int endLine;
@@ -628,6 +642,10 @@ typedef struct {
 
 typedef struct {
   Token name;
+  /** arena-allocated type parameter names, as `T` in `trait Source[T]`. NULL
+   * for a trait without any. */
+  Token *genericParams;
+  int genericParamCount;
   bool hasSupertrait;
   Token supertrait;
   /**

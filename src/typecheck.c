@@ -516,6 +516,8 @@ typedef struct {
   // The list or array type the impl is written for, with its bounded
   // parameters. NULL for the other primitives.
   Type *receiver;
+  // The arguments the impl gave the trait, or NULL when it has none
+  Type **traitArgs;
 } PrimitiveTraitImpl;
 
 struct TypeEnv {
@@ -757,10 +759,19 @@ Type *typchkTypeEnvGetImplTargetType(TypeEnv *env) {
 // NULL where a declaration has no bounds. An unknown trait is reported once,
 // for the form callers fill in. `isLength` says which are lengths, declared as
 // `const N`, and is NULL where none can be.
+static bool typchkTypeEnvHasBound(Type *param, InternedName trait) {
+  for (int i = 0; i < param->as.genericParam.boundCount; i++) {
+    if (internedNamesEqual(param->as.genericParam.boundTraits[i], trait))
+      return true;
+  }
+
+  return false;
+}
+
 static int typchkEnterGenericParams(TypeEnv *env, Token *names,
                                     GenericBounds *bounds, const bool *isLength,
                                     int count, int firstIndex, bool isOpaque,
-                                    Type **types) {
+                                    Type **types, bool allowBoundArgs) {
   int previousCount = env->_genericParamCount;
 
   for (int i = 0; i < count; i++) {
@@ -779,20 +790,92 @@ static int typchkEnterGenericParams(TypeEnv *env, Token *names,
     types[i] = typeGenericParam(names[i], firstIndex + i, isOpaque);
     types[i]->as.genericParam.isLength = isLength != NULL && isLength[i];
 
+    bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
+                      &env->_genericParamCapacity, names[i], types[i]);
+  }
+
+  // Bounds come second, so an argument can name any parameter of the list
+  for (int i = 0; i < count; i++) {
     for (int j = 0; bounds != NULL && j < bounds[i].count; j++) {
       Token *traitName = &bounds[i].traits[j];
       Type *boundTrait = typchkTypeEnvLookupTrait(env, *traitName);
+      int argCount =
+          bounds[i].traitArgCounts == NULL ? 0 : bounds[i].traitArgCounts[j];
+      AstNode **argNodes = argCount > 0 ? bounds[i].traitArgs[j] : NULL;
 
-      if (boundTrait != NULL) {
-        typeGenericParamAddBound(types[i], boundTrait->as.trait_.name);
-      } else if (!isOpaque) {
-        typchkErrorAtTokenFmt(traitName, "Unknown trait '%.*s'.",
-                              traitName->length, traitName->start);
+      if (boundTrait == NULL) {
+        if (!isOpaque) {
+          typchkErrorAtTokenFmt(traitName, "Unknown trait '%.*s'.",
+                                traitName->length, traitName->start);
+        }
+        continue;
       }
-    }
 
-    bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
-                      &env->_genericParamCapacity, names[i], types[i]);
+      int expected = typeTraitGenericParamCount(boundTrait);
+
+      if (argCount != expected) {
+        if (!isOpaque && expected == 0) {
+          typchkErrorAtTokenFmt(traitName,
+                                "'%.*s' has no type parameters, so it takes "
+                                "no arguments.",
+                                traitName->length, traitName->start);
+        } else if (!isOpaque) {
+          typchkErrorAtTokenFmt(
+              traitName,
+              "'%.*s' takes %d type argument(s), but this bound gives %d.",
+              traitName->length, traitName->start, expected, argCount);
+        }
+        continue;
+      }
+
+      if (argCount > 0 && !allowBoundArgs) {
+        if (!isOpaque) {
+          typchkErrorAtTokenFmt(traitName,
+                                "A bound with type arguments isn't supported "
+                                "here yet. Only a function or method can have "
+                                "one.");
+        }
+        continue;
+      }
+
+      Type **args = NULL;
+
+      if (argCount > 0) {
+        args = (Type **)typesAllocRaw((size_t)argCount * sizeof(Type *));
+
+        // The signature pass reports a bad argument. The body pass sees the
+        // same text again
+        if (isOpaque)
+          typchkMuteDepth++;
+
+        bool ok = true;
+
+        for (int k = 0; k < argCount; k++) {
+          args[k] = typchkResolveType(env, argNodes[k]);
+          ok = ok && args[k] != NULL;
+        }
+
+        if (isOpaque)
+          typchkMuteDepth--;
+
+        if (!ok)
+          continue;
+      }
+
+      InternedName name = boundTrait->as.trait_.name;
+
+      if (argCount > 0 && typchkTypeEnvHasBound(types[i], name)) {
+        if (!isOpaque) {
+          typchkErrorAtTokenFmt(traitName,
+                                "'%.*s' is already a bound of '%.*s'.",
+                                traitName->length, traitName->start,
+                                names[i].length, names[i].start);
+        }
+        continue;
+      }
+
+      typeGenericParamAddBoundWithArgs(types[i], name, args, argCount);
+    }
   }
 
   return previousCount;
@@ -1072,6 +1155,43 @@ static bool typchkEnumComparesByIdentity(Type *type) {
 // of a bound, so `T: Ord` also gives `Eq`.
 static bool typchkListFillsTrait(TypeEnv *env, Type *type, InternedName trait);
 
+static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
+                                  Type **bindings, int bindingCount,
+                                  InternedName *unmetTrait);
+
+// Whether an instance such as `Box[Point]` meets the bounds its impl of
+// `trait` put on the parameters, as `impl[T: Display] Display for Box[T]`
+// does on `T`. A type that isn't an instance, or whose impl isn't generic,
+// meets them. When one isn't met, its parameter's index and trait are written
+// to `unmetIndex` and `unmetBound`.
+static bool typchkStructImplBoundsMet(TypeEnv *env, Type *type,
+                                      InternedName trait, int *unmetIndex,
+                                      InternedName *unmetBound) {
+  Type **params = typeStructTraitImplParams(type, trait);
+
+  if (params == NULL || type->as.struct_.typeConstructor == NULL)
+    return true;
+
+  int count = type->as.struct_.typeArgCount;
+  Type **args = type->as.struct_.typeArgs;
+
+  for (int i = 0; i < count; i++) {
+    InternedName bound;
+
+    if (!typchkFirstUnmetBound(env, params[i], args[i], args, count, &bound))
+      continue;
+
+    if (unmetIndex != NULL)
+      *unmetIndex = i;
+    if (unmetBound != NULL)
+      *unmetBound = bound;
+
+    return false;
+  }
+
+  return true;
+}
+
 static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
                                       InternedName traitName) {
   if (type != NULL && (type->kind == TYPE_LIST || type->kind == TYPE_ARRAY ||
@@ -1086,8 +1206,11 @@ static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
       internedNameEqualsToken(traitName, tokenFromCString("Eq")))
     return true;
 
-  if (type == NULL || type->kind != TYPE_GENERIC_PARAM)
-    return typeStructImplementsTrait(type, traitName);
+  if (type == NULL || type->kind != TYPE_GENERIC_PARAM) {
+    return typeStructImplementsTrait(type, traitName) &&
+           (type->kind != TYPE_STRUCT ||
+            typchkStructImplBoundsMet(env, type, traitName, NULL, NULL));
+  }
 
   for (int i = 0; i < type->as.genericParam.boundCount; i++) {
     if (typchkTraitChainHas(env, type->as.genericParam.boundTraits[i],
@@ -1132,6 +1255,14 @@ static BoundMethodResult typchkBoundMethodLookup(TypeEnv *env, Type *param,
         }
 
         if (*found == NULL) {
+          int argCount =
+              step == 0 ? typeGenericParamBoundArgCount(param, i) : 0;
+
+          if (argCount > 0) {
+            methodType = typeSubstituteGenericParams(
+                methodType, typeGenericParamBoundArgs(param, i), argCount);
+          }
+
           *found = typeSubstituteSelf(methodType, param);
           *first = current;
         }
@@ -3012,8 +3143,84 @@ static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
 // can't be judged.
 static bool typchkTypeMeetsBound(TypeEnv *env, Type *arg, InternedName bound);
 
+// The arguments `type`'s impl of `trait` gave it, written to `args`. Returns
+// false when the type doesn't implement the trait. A trait without type
+// parameters has none, and `args` stays NULL. A generic parameter has the ones
+// its bound gave.
+static bool typchkTraitImplArgs(TypeEnv *env, Type *type, InternedName trait,
+                                Type ***args);
+
+// Words for the last unmet bound that has arguments, such as "Counter
+// implements Source[i64], not Source[string]". Empty when the last unmet
+// bound had none, or was only missing.
+static char typchkUnmetDetail[512];
+
+// The name of `trait` with its arguments, as in `Source[i64]`
+static void typchkTraitWithArgsText(InternedName trait, Type **args, int count,
+                                    char *out, size_t size) {
+  size_t used = (size_t)snprintf(out, size, "%.*s", trait.length,
+                                 internedNameChars(trait));
+
+  for (int i = 0; i < count && used < size; i++) {
+    used += (size_t)snprintf(out + used, size - used, "%s%s",
+                             i == 0 ? "[" : ", ", typeToStringUnbound(args[i]));
+  }
+
+  if (count > 0 && used < size)
+    snprintf(out + used, size - used, "]");
+}
+
+// Whether the bound `index` of `param` has the arguments `arg`'s impl gave the
+// trait. `bindings` fill the parameters the bound's arguments name. Arguments
+// that aren't fully known yet can't be judged, so they count as met.
+static bool typchkBoundArgsMet(TypeEnv *env, Type *param, int index, Type *arg,
+                               Type **bindings, int bindingCount) {
+  int count = typeGenericParamBoundArgCount(param, index);
+
+  if (count == 0)
+    return true;
+
+  InternedName bound = param->as.genericParam.boundTraits[index];
+  Type **wanted = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
+  Type **declared = typeGenericParamBoundArgs(param, index);
+
+  for (int i = 0; i < count; i++) {
+    wanted[i] =
+        bindings != NULL
+            ? typeSubstituteGenericParams(declared[i], bindings, bindingCount)
+            : declared[i];
+
+    if (!typeIsFullyKnown(wanted[i]))
+      return true;
+  }
+
+  Type **given = NULL;
+
+  if (!typchkTraitImplArgs(env, arg, bound, &given) || given == NULL)
+    return true;
+
+  for (int i = 0; i < count; i++) {
+    if (typesEqual(wanted[i], given[i]))
+      continue;
+
+    char wantedText[96], givenText[96];
+    typchkTraitWithArgsText(bound, wanted, count, wantedText,
+                            sizeof(wantedText));
+    typchkTraitWithArgsText(bound, given, count, givenText, sizeof(givenText));
+    snprintf(typchkUnmetDetail, sizeof(typchkUnmetDetail),
+             "%.100s implements %s, not %s", typeToStringUnboundLengths(arg),
+             givenText, wantedText);
+    return false;
+  }
+
+  return true;
+}
+
 static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
+                                  Type **bindings, int bindingCount,
                                   InternedName *unmetTrait) {
+  typchkUnmetDetail[0] = '\0';
+
   // A never argument meets every bound, because the call stops before the
   // bound is used
   if (param == NULL || param->as.genericParam.boundCount == 0 || arg == NULL ||
@@ -3023,7 +3230,8 @@ static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
   for (int i = 0; i < param->as.genericParam.boundCount; i++) {
     InternedName bound = param->as.genericParam.boundTraits[i];
 
-    if (!typchkTypeMeetsBound(env, arg, bound)) {
+    if (!typchkTypeMeetsBound(env, arg, bound) ||
+        !typchkBoundArgsMet(env, param, i, arg, bindings, bindingCount)) {
       *unmetTrait = bound;
       return true;
     }
@@ -3049,6 +3257,11 @@ static bool typchkTypeMeetsBound(TypeEnv *env, Type *arg, InternedName bound) {
 // Writes the start of an unmet-bound message into `out`
 static void typchkUnmetBoundText(Type *arg, InternedName bound, char *out,
                                  size_t size) {
+  if (typchkUnmetDetail[0] != '\0') {
+    snprintf(out, size, "%s", typchkUnmetDetail);
+    return;
+  }
+
   snprintf(out, size, "%s doesn't implement %.*s",
            typeToStringUnboundLengths(arg), bound.length,
            internedNameChars(bound));
@@ -3066,7 +3279,7 @@ static bool typchkTypeArgsMeetBounds(TypeEnv *env, InternedName owner,
   for (int i = 0; i < count; i++) {
     InternedName bound;
 
-    if (!typchkFirstUnmetBound(env, params[i], args[i], &bound))
+    if (!typchkFirstUnmetBound(env, params[i], args[i], NULL, 0, &bound))
       continue;
 
     char text[256];
@@ -3097,7 +3310,8 @@ static int typchkUnmetBoundIndex(TypeEnv *env, Type *genericType,
   for (int i = 0; i < count; i++) {
     Type *param = typeFindGenericParam(genericType, i);
 
-    if (typchkFirstUnmetBound(env, param, bindings[i], unmetTrait))
+    if (typchkFirstUnmetBound(env, param, bindings[i], bindings, count,
+                              unmetTrait))
       return i;
   }
 
@@ -3145,6 +3359,78 @@ static bool typchkListFillsTrait(TypeEnv *env, Type *type, InternedName trait) {
   InternedName unmetTrait;
   return typchkUnmetBoundIndex(env, impl->receiver, bindings, count,
                                &unmetTrait) < 0;
+}
+
+static bool typchkTraitImplArgs(TypeEnv *env, Type *type, InternedName trait,
+                                Type ***args) {
+  *args = NULL;
+
+  if (type == NULL)
+    return false;
+
+  if (type->kind == TYPE_GENERIC_PARAM) {
+    for (int i = 0; i < type->as.genericParam.boundCount; i++) {
+      if (internedNamesEqual(type->as.genericParam.boundTraits[i], trait)) {
+        *args = typeGenericParamBoundArgs(type, i);
+        return true;
+      }
+    }
+
+    return typchkTypeImplementsTrait(env, type, trait);
+  }
+
+  if (type->kind == TYPE_STRUCT) {
+    Type *traitType = typchkTypeEnvLookupTrait(env, internedNameToToken(trait));
+    int argCount =
+        traitType == NULL ? 0 : typeTraitGenericParamCount(traitType);
+
+    *args = typeStructTraitImplArgs(type, trait, argCount);
+    return typeStructImplementsTrait(type, trait);
+  }
+
+  const char *owner = typchkPrimitiveOwner(type);
+
+  if (owner == NULL)
+    return typchkTypeImplementsTrait(env, type, trait);
+
+  PrimitiveTraitImpl *impl = typchkFindPrimitiveTraitImpl(env, owner, trait);
+
+  if (impl == NULL)
+    return false;
+
+  int count =
+      impl->receiver == NULL ? 0 : typeGenericParamCount(impl->receiver);
+  int argCount = 0;
+
+  if (impl->traitArgs == NULL)
+    return true;
+
+  // The impl's own parameters are filled from the type, so the arguments of
+  // `impl[T] Source[T] for [T]` become the list's item type
+  Type **bindings = NULL;
+
+  if (count > 0) {
+    bindings = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
+    memset(bindings, 0, (size_t)count * sizeof(Type *));
+    typeBindGenericParams(impl->receiver, type, bindings, count);
+  }
+
+  // The trait's parameter count is not kept on the impl, so it is read from
+  // the trait itself
+  Type *traitType = typchkTypeEnvLookupTrait(env, internedNameToToken(trait));
+  argCount = traitType == NULL ? 0 : typeTraitGenericParamCount(traitType);
+
+  Type **result = (Type **)typesAllocRaw((size_t)argCount * sizeof(Type *));
+
+  for (int i = 0; i < argCount; i++) {
+    result[i] =
+        bindings == NULL
+            ? impl->traitArgs[i]
+            : typeSubstituteGenericParams(impl->traitArgs[i], bindings, count);
+  }
+
+  *args = result;
+  return true;
 }
 
 static void typchkErrorUnmetBound(AstNode *node, Type *genericType,
@@ -3789,6 +4075,35 @@ static AstNode *typchkArgumentOfParam(AstNode *call, AstNode **args,
   return call;
 }
 
+// Fills parameters that only a bound names. In `fun first[T, S: Source[T]]`,
+// the type given for `S` has an impl of `Source[i64]`, which tells that `T` is
+// `i64`.
+static void typchkInferFromBounds(TypeEnv *env, Type *calleeType,
+                                  Type **bindings, int count) {
+  for (int i = 0; i < count; i++) {
+    Type *param = typeFindGenericParam(calleeType, i);
+
+    if (param == NULL || bindings[i] == NULL || !typeIsFullyKnown(bindings[i]))
+      continue;
+
+    for (int j = 0; j < param->as.genericParam.boundCount; j++) {
+      int argCount = typeGenericParamBoundArgCount(param, j);
+      Type **given = NULL;
+
+      if (argCount == 0 ||
+          !typchkTraitImplArgs(env, bindings[i],
+                               param->as.genericParam.boundTraits[j], &given) ||
+          given == NULL)
+        continue;
+
+      Type **declared = typeGenericParamBoundArgs(param, j);
+
+      for (int k = 0; k < argCount; k++)
+        typeBindGenericParams(declared[k], given[k], bindings, count);
+    }
+  }
+}
+
 // Checks a call to a function with generic parameters, such as
 // `fun ([T], T) => unit`. Goes through the arguments in order, each checked
 // once. Generic parameters that are never filled are unknown for a native.
@@ -3819,6 +4134,8 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
     typeBindGenericParams(calleeType->as.function.returnType, expected,
                           bindings, genericCount);
   }
+
+  typchkInferFromBounds(env, calleeType, bindings, genericCount);
 
   // The arguments have to fill every parameter, except a native's, which can
   // stay unknown. An opaque one is already a fixed type. An argument that
@@ -4066,7 +4383,7 @@ static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
 }
 
 static void typchkPrimitiveImplementsAdd(TypeEnv *env, const char *owner,
-                                         InternedName trait) {
+                                         InternedName trait, Type **traitArgs) {
   if (env->primitiveTraitImplCount == env->primitiveTraitImplCapacity) {
     env->primitiveTraitImplCapacity = env->primitiveTraitImplCapacity < 8
                                           ? 8
@@ -4081,7 +4398,7 @@ static void typchkPrimitiveImplementsAdd(TypeEnv *env, const char *owner,
   }
 
   env->primitiveTraitImpls[env->primitiveTraitImplCount++] =
-      (PrimitiveTraitImpl){owner, trait, env->_currentImplReceiver};
+      (PrimitiveTraitImpl){owner, trait, env->_currentImplReceiver, traitArgs};
 }
 
 // The type of `method` called on a value of type `receiver`. For a list or
@@ -4261,6 +4578,18 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
     }
 
     typchkMarkViaTrait(get, traitName);
+
+    for (int i = 0; i < objectType->as.genericParam.boundCount; i++) {
+      int argCount = typeGenericParamBoundArgCount(objectType, i);
+
+      if (argCount > 0 &&
+          internedNamesEqual(objectType->as.genericParam.boundTraits[i],
+                             traitName)) {
+        declared = typeSubstituteGenericParams(
+            declared, typeGenericParamBoundArgs(objectType, i), argCount);
+      }
+    }
+
     return typeSubstituteSelf(declared, objectType);
   }
 
@@ -4282,6 +4611,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
   }
 
   if (objectType->kind == TYPE_STRUCT &&
+      typchkTypeImplementsTrait(env, objectType, traitName) &&
       typeStructImplementsTrait(objectType, traitName)) {
     typchkMarkViaTrait(get, traitName);
     return typeStructTraitMethodOf(objectType, traitName, get->name,
@@ -4887,8 +5217,27 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   Type *traitMethodType =
       typeStructTraitInstanceMethodLookup(objectType, get->name);
-  if (traitMethodType != NULL)
+  if (traitMethodType != NULL) {
+    int unmet;
+    InternedName unmetBound;
+
+    if (!typchkStructImplBoundsMet(env, objectType, first, &unmet,
+                                   &unmetBound)) {
+      char text[256];
+      typchkUnmetBoundText(objectType->as.struct_.typeArgs[unmet], unmetBound,
+                           text, sizeof(text));
+      InternedName param = typeStructTraitImplParams(objectType, first)[unmet]
+                               ->as.genericParam.name;
+
+      typchkErrorAtTokenFmt(
+          &get->name, "Can't call '%.*s' on %s: %s, required by %.*s.",
+          get->name.length, get->name.start, typeToStringUnbound(objectType),
+          text, param.length, internedNameChars(param));
+      return NULL;
+    }
+
     return traitMethodType;
+  }
 
   InternedName eq = internTokenName(tokenFromCString("Eq"));
 
@@ -5209,7 +5558,7 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
 
   for (int i = 0; i < count; i++) {
     InternedName bound;
-    if (typchkFirstUnmetBound(env, params[i], bindings[i], &bound))
+    if (typchkFirstUnmetBound(env, params[i], bindings[i], NULL, 0, &bound))
       return NULL;
   }
 
@@ -7057,7 +7406,7 @@ static void typchkCheckGenericFunctionBody(TypeEnv *env, FunctionNode *fn,
 
   int previousCount = typchkEnterGenericParams(
       env, fn->genericParams, fn->genericBounds, fn->genericIsConst, count,
-      implCount, true, fixed + implCount);
+      implCount, true, fixed + implCount, true);
 
   Type **paramTypes =
       fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
@@ -7087,7 +7436,7 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
           : NULL;
   int previousCount = typchkEnterGenericParams(
       env, fn->genericParams, fn->genericBounds, fn->genericIsConst,
-      genericCount, env->_implGenericCount, false, placeholders);
+      genericCount, env->_implGenericCount, false, placeholders, true);
 
   for (int i = 0; i < fn->arity; i++) {
     paramTypes[i] = (fn->paramTypes != NULL && fn->paramTypes[i] != NULL)
@@ -7508,7 +7857,7 @@ static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
 
   int previousCount = typchkEnterGenericParams(
       env, fn->genericParams, fn->genericBounds, fn->genericIsConst,
-      fn->genericParamCount, env->_implGenericCount, false, placeholders);
+      fn->genericParamCount, env->_implGenericCount, false, placeholders, true);
 
   for (int i = 0; i < fn->arity; i++) {
     if (fn->paramTypes == NULL || fn->paramTypes[i] == NULL) {
@@ -7654,7 +8003,7 @@ static void typchkResolvePendingAlias(TypeEnv *env,
         (size_t)decl->genericParamCount * sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
         env, decl->genericParams, decl->genericBounds, /*isLength=*/NULL,
-        decl->genericParamCount, 0, false, placeholders);
+        decl->genericParamCount, 0, false, placeholders, false);
     Type *target = typchkResolveType(env, decl->target);
     typchkLeaveGenericParams(env, previousCount);
 
@@ -7687,7 +8036,7 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
                                       sizeof(Type *));
       typchkEnterGenericParams(env, struct_->genericParams, /*bounds=*/NULL,
                                /*isLength=*/NULL, struct_->genericParamCount, 0,
-                               false, params);
+                               false, params, false);
     } else {
       for (int i = 0; i < struct_->genericParamCount; i++) {
         bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
@@ -7846,6 +8195,11 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
                             trait_->supertrait.length,
                             trait_->supertrait.start);
       ok = false;
+    } else if (typeTraitGenericParamCount(supertraitType) > 0) {
+      typchkErrorAtTokenFmt(&trait_->supertrait,
+                            "A supertrait with type parameters isn't "
+                            "supported yet.");
+      ok = false;
     } else {
       typeTraitSetSupertrait(traitType, supertraitType->as.trait_.name);
     }
@@ -7868,6 +8222,21 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
                               instanceCount * sizeof(UninternedTypeMember))
                         : NULL;
 
+  // The trait's parameters stand for the impl's arguments, so a method's own
+  // parameters are numbered after them
+  int paramCount = trait_->genericParamCount;
+  Type **params =
+      paramCount > 0
+          ? (Type **)typesAllocRaw((size_t)paramCount * sizeof(Type *))
+          : NULL;
+  int previousParamCount = typchkEnterGenericParams(
+      env, trait_->genericParams, /*bounds=*/NULL,
+      /*isLength=*/NULL, paramCount, 0, false, params, false);
+  Type **previousImplTypes = env->_implGenericTypes;
+  int previousImplCount = env->_implGenericCount;
+  env->_implGenericTypes = params;
+  env->_implGenericCount = paramCount;
+
   int staticIndex = 0, instanceIndex = 0;
   for (int i = 0; i < trait_->methodCount; i++) {
     FunctionNode *method = trait_->methods[i];
@@ -7888,6 +8257,10 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
       staticIndex++;
     }
   }
+
+  env->_implGenericTypes = previousImplTypes;
+  env->_implGenericCount = previousImplCount;
+  typchkLeaveGenericParams(env, previousParamCount);
 
   if (ok) {
     typeTraitSetMethods(traitType, staticMethods, staticIndex, instanceMethods,
@@ -7997,7 +8370,8 @@ static bool typchkRejectVariantName(Type *type, FunctionNode *method) {
 // method's type with `Self` replaced by the target, or NULL after reporting
 // why the method doesn't fit.
 static Type *typchkCheckTraitImplMethod(TypeEnv *env, ImplNode *impl,
-                                        Type *traitType, FunctionNode *method,
+                                        Type *traitType, Type **traitArgs,
+                                        FunctionNode *method,
                                         Type *targetType) {
   Type *requiredType =
       method->hasSelf ? typeTraitInstanceMethodLookup(traitType, method->name)
@@ -8031,7 +8405,9 @@ static Type *typchkCheckTraitImplMethod(TypeEnv *env, ImplNode *impl,
     return NULL;
 
   Type *concreteMethodType = typeSubstituteSelf(methodType, targetType);
-  Type *concreteRequiredType = typeSubstituteSelf(requiredType, targetType);
+  Type *concreteRequiredType = typeSubstituteSelf(
+      typeSubstituteGenericParams(requiredType, traitArgs, impl->traitArgCount),
+      targetType);
 
   if (!typeMethodFitsTrait(concreteRequiredType, concreteMethodType)) {
     typchkErrorAtTokenFmt(
@@ -8044,6 +8420,48 @@ static Type *typchkCheckTraitImplMethod(TypeEnv *env, ImplNode *impl,
   }
 
   return concreteMethodType;
+}
+
+// Resolves the arguments after a trait's name in an impl, such as `i64` in
+// `impl Source[i64] for Counter`, into `args`. Returns false after reporting
+// a wrong number of arguments or an argument that isn't a type.
+static bool typchkResolveTraitArgs(TypeEnv *env, ImplNode *impl,
+                                   Type *traitType, Type ***args) {
+  int expected = typeTraitGenericParamCount(traitType);
+  *args = NULL;
+
+  if (impl->traitArgCount != expected) {
+    if (expected == 0) {
+      typchkErrorAtTokenFmt(&impl->traitName,
+                            "'%.*s' has no type parameters, so it takes no "
+                            "arguments.",
+                            impl->traitName.length, impl->traitName.start);
+    } else {
+      typchkErrorAtTokenFmt(
+          &impl->traitName,
+          "'%.*s' takes %d type argument(s), but this impl gives %d.",
+          impl->traitName.length, impl->traitName.start, expected,
+          impl->traitArgCount);
+    }
+
+    return false;
+  }
+
+  if (expected == 0)
+    return true;
+
+  Type **resolved = (Type **)typesAllocRaw((size_t)expected * sizeof(Type *));
+  bool ok = true;
+
+  for (int i = 0; i < expected; i++) {
+    resolved[i] = typchkResolveType(env, impl->traitArgs[i]);
+
+    if (resolved[i] == NULL)
+      ok = false;
+  }
+
+  *args = resolved;
+  return ok;
 }
 
 // Reports each method the trait requires that the impl block leaves out.
@@ -8115,6 +8533,11 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
 
   InternedName traitName = internTokenName(impl->traitName);
 
+  Type **traitArgs;
+
+  if (!typchkResolveTraitArgs(env, impl, traitType, &traitArgs))
+    return;
+
   if (typchkPrimitiveImplements(env, owner, traitName)) {
     typchkErrorAtTokenFmt(&impl->traitName, "'%.*s' already implements '%.*s'.",
                           target.length, target.start, impl->traitName.length,
@@ -8133,8 +8556,8 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
   for (int i = 0; i < impl->methodCount; i++) {
     FunctionNode *method = impl->methods[i];
 
-    Type *concreteMethodType =
-        typchkCheckTraitImplMethod(env, impl, traitType, method, primitive);
+    Type *concreteMethodType = typchkCheckTraitImplMethod(
+        env, impl, traitType, traitArgs, method, primitive);
 
     if (concreteMethodType == NULL) {
       ok = false;
@@ -8189,7 +8612,7 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
 
   // A block that fails registers nothing
   if (ok)
-    typchkPrimitiveImplementsAdd(env, owner, traitName);
+    typchkPrimitiveImplementsAdd(env, owner, traitName, traitArgs);
   else {
     env->primitiveMethodCount = methodCountBefore;
   }
@@ -8231,19 +8654,67 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
   resolvedImplTargetsRecord(node, targetType->as.struct_.name);
 
-  if (typeStructIsGeneric(targetType)) {
+  int declaredCount = targetType->as.struct_.genericParamCount;
+
+  if (declaredCount > 0 && !impl->hasHeader) {
     typchkErrorAtTokenFmt(
         &impl->targetName,
-        "Trait implementations on generic structs aren't supported yet.");
+        "'%.*s' takes %d type parameter(s), so list them after 'impl', as in "
+        "'impl[T] %.*s for %.*s[T]'.",
+        impl->targetName.length, impl->targetName.start, declaredCount,
+        impl->traitName.length, impl->traitName.start, impl->targetName.length,
+        impl->targetName.start);
+    return;
+  }
+
+  if (declaredCount != impl->genericParamCount) {
+    typchkErrorAtTokenFmt(&impl->targetName,
+                          "'%.*s' takes %d type parameter(s), but this impl "
+                          "declares %d.",
+                          impl->targetName.length, impl->targetName.start,
+                          declaredCount, impl->genericParamCount);
     return;
   }
 
   InternedName traitName = internTokenName(impl->traitName);
 
+  // The impl's own parameters stand for the struct's, in order. The bounds
+  // are the impl's, plus any the struct declares.
+  Type **implParams =
+      declaredCount > 0
+          ? (Type **)typesAllocRaw((size_t)declaredCount * sizeof(Type *))
+          : NULL;
+  int previousGenericCount = typchkEnterGenericParams(
+      env, impl->genericParams, impl->genericBounds, /*isLength=*/NULL,
+      declaredCount, 0, false, implParams, false);
+  typchkInheritStructBounds(targetType, implParams, declaredCount);
+
+  Type **previousImplTypes = env->_implGenericTypes;
+  int previousImplCount = env->_implGenericCount;
+  env->_implGenericTypes = implParams;
+  env->_implGenericCount = declaredCount;
+
+  Type *selfType =
+      declaredCount > 0
+          ? typeStructInstance(targetType, implParams, declaredCount)
+          : targetType;
+
+  Type **traitArgs;
+
+  if (!typchkResolveTraitArgs(env, impl, traitType, &traitArgs)) {
+    env->_implGenericTypes = previousImplTypes;
+    env->_implGenericCount = previousImplCount;
+    typchkLeaveGenericParams(env, previousGenericCount);
+    return;
+  }
+
   if (typeStructImplementsTrait(targetType, traitName)) {
     typchkErrorAtTokenFmt(&impl->traitName, "'%.*s' already implements '%.*s'.",
                           impl->targetName.length, impl->targetName.start,
                           impl->traitName.length, impl->traitName.start);
+    env->_implGenericTypes = previousImplTypes;
+    env->_implGenericCount = previousImplCount;
+    typchkLeaveGenericParams(env, previousGenericCount);
     return;
   }
 
@@ -8251,12 +8722,13 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
   // Register the impl's target type e.g. struct for `Self`
   typchkTypeEnvSetImplTargetType(env, targetType);
+  env->_currentImplSelfType = declaredCount > 0 ? selfType : NULL;
 
   for (int i = 0; i < impl->methodCount; i++) {
     FunctionNode *method = impl->methods[i];
 
-    Type *concreteMethodType =
-        typchkCheckTraitImplMethod(env, impl, traitType, method, targetType);
+    Type *concreteMethodType = typchkCheckTraitImplMethod(
+        env, impl, traitType, traitArgs, method, selfType);
 
     if (concreteMethodType == NULL) {
       ok = false;
@@ -8302,6 +8774,10 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
   }
 
   typchkTypeEnvSetImplTargetType(env, NULL);
+  env->_currentImplSelfType = NULL;
+  env->_implGenericTypes = previousImplTypes;
+  env->_implGenericCount = previousImplCount;
+  typchkLeaveGenericParams(env, previousGenericCount);
 
   if (!typchkTraitImplHasAllMethods(impl, traitType))
     ok = false;
@@ -8309,7 +8785,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
   if (!ok)
     return;
 
-  typeStructMarkTraitImplemented(targetType, traitName);
+  typeStructMarkTraitImplementedGeneric(targetType, traitName, traitArgs,
+                                        implParams);
 }
 
 static void typchkCheckTraitSupertraitSatisfied(TypeEnv *env, AstNode *node) {
@@ -8620,7 +9097,8 @@ static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
 
   Type **params = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
   typchkEnterGenericParams(env, impl->genericParams, impl->genericBounds,
-                           impl->genericIsConst, declared, 0, isOpaque, params);
+                           impl->genericIsConst, declared, 0, isOpaque, params,
+                           false);
 
   if (unnamedLength) {
     params[declared] = typeGenericParam(impl->lengthName, declared, isOpaque);
@@ -8734,7 +9212,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
           : NULL;
   int previousGenericCount = typchkEnterGenericParams(
       env, impl->genericParams, /*bounds=*/NULL,
-      /*isLength=*/NULL, declaredCount, 0, false, implParams);
+      /*isLength=*/NULL, declaredCount, 0, false, implParams, false);
   typchkInheritStructBounds(structType, implParams, declaredCount);
 
   typchkTypeEnvSetImplTargetType(env, structType);
@@ -8879,9 +9357,8 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   }
 
   // Inside a generic impl, each parameter is one fixed type
-  int declaredCount = structType != NULL && !impl->hasTraitName
-                          ? structType->as.struct_.genericParamCount
-                          : 0;
+  int declaredCount =
+      structType != NULL ? structType->as.struct_.genericParamCount : 0;
   bool isGenericImpl =
       declaredCount > 0 && impl->genericParamCount == declaredCount;
   Type **fixedParams = NULL;
@@ -8890,9 +9367,9 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   if (isGenericImpl) {
     fixedParams =
         (Type **)typesAllocRaw((size_t)declaredCount * sizeof(Type *));
-    typchkEnterGenericParams(env, impl->genericParams, /*bounds=*/NULL,
+    typchkEnterGenericParams(env, impl->genericParams, impl->genericBounds,
                              /*isLength=*/NULL, declaredCount, 0, true,
-                             fixedParams);
+                             fixedParams, false);
     typchkInheritStructBounds(structType, fixedParams, declaredCount);
     env->_implGenericTypes = fixedParams;
     env->_implGenericCount = declaredCount;
@@ -9256,6 +9733,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
       }
 
       Type *placeholder = typeTrait(trait_->name, NULL, 0, NULL, 0);
+      typeTraitSetGenericParamCount(placeholder, trait_->genericParamCount);
 
       if (isStdlib)
         typeMarkTraitAsBuiltin(placeholder);
@@ -9283,7 +9761,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
                                            sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
         env, struct_->genericParams, struct_->genericBounds,
-        /*isLength=*/NULL, struct_->genericParamCount, 0, false, params);
+        /*isLength=*/NULL, struct_->genericParamCount, 0, false, params, false);
     typchkLeaveGenericParams(env, previousCount);
     typeStructSetGenericParams(structType, params);
   }

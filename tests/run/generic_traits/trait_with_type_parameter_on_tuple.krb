@@ -1,0 +1,14 @@
+// An impl on a tuple can hand one of its items to the trait
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl[A, B] Source[A] for (A, B) {
+    pub fun next(self): A = self.0;
+}
+
+fun main(): unit {
+    let entry = ("Ada", 36);
+
+    @println(entry.next());
+}

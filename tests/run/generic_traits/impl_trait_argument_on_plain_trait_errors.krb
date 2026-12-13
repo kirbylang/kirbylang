@@ -1,0 +1,16 @@
+// A trait with no type parameters takes no arguments in an impl
+trait Describe {
+    fun describe(self): string;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Describe[i64] for Counter {
+    pub fun describe(self): string = "counter";
+}
+
+fun main(): unit {
+    @println(Counter { count: 7 }.describe());
+}

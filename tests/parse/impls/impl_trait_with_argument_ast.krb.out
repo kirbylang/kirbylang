@@ -1,0 +1,1 @@
+(impl Source[i64] for Counter (pub-method next))

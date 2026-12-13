@@ -1,0 +1,12 @@
+// A generic struct implements a trait once
+struct Box[T] { pub var value: T; }
+
+impl[T] Display for Box[T] {
+  pub fun to_string(self): string = "one";
+}
+
+impl[T: Eq] Display for Box[T] {
+  pub fun to_string(self): string = "two";
+}
+
+fun main(): unit {}

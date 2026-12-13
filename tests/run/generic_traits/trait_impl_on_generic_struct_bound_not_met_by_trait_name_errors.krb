@@ -1,0 +1,11 @@
+// Display.to_string needs the impl bounds met too
+struct Box[T] { pub var value: T; }
+struct Point { pub var x: i64; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box";
+}
+
+fun main(): unit {
+  @println(Display.to_string(Box { value: Point { x: 1 } }));
+}

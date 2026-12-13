@@ -1,0 +1,62 @@
+== <script> ==
+0000   12 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Box'
+0006    | OP_DEFINE_GLOBAL    2 'Box'
+0008    | OP_GET_GLOBAL       2 'Box'
+0010    | OP_NIL
+0011    | OP_FIELD            3 'value' public mutable
+0015    | OP_POP
+0016    4 OP_GET_GLOBAL       2 'Box'
+0018    5 OP_CLOSURE          5 <fn equals>
+0020    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
+0023    6 OP_POP
+0024   13 OP_NIL
+0025    | OP_RETURN
+== main ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'Box'
+0004    | OP_CONSTANT         2 'value'
+0006    | OP_CONSTANT         3 '1'
+0008    | OP_STRUCT_INIT      1
+0010    | OP_GET_GLOBAL       1 'Box'
+0012    | OP_CONSTANT         2 'value'
+0014    | OP_CONSTANT         3 '1'
+0016    | OP_STRUCT_INIT      1
+0018    | OP_INVOKE        (1 args)    4 'Eq.equals'
+0021    | OP_CALL             1
+0023    | OP_POP
+0024   10 OP_GET_GLOBAL       0 '@println'
+0026    | OP_GET_GLOBAL       1 'Box'
+0028    | OP_CONSTANT         2 'value'
+0030    | OP_CONSTANT         3 '1'
+0032    | OP_STRUCT_INIT      1
+0034    | OP_GET_GLOBAL       1 'Box'
+0036    | OP_CONSTANT         2 'value'
+0038    | OP_CONSTANT         5 '2'
+0040    | OP_STRUCT_INIT      1
+0042    | OP_INVOKE        (1 args)    4 'Eq.equals'
+0045    | OP_CALL             1
+0047    | OP_POP
+0048   11 OP_GET_GLOBAL       0 '@println'
+0050    | OP_GET_GLOBAL       1 'Box'
+0052    | OP_CONSTANT         2 'value'
+0054    | OP_CONSTANT         6 'a'
+0056    | OP_STRUCT_INIT      1
+0058    | OP_GET_GLOBAL       1 'Box'
+0060    | OP_CONSTANT         2 'value'
+0062    | OP_CONSTANT         7 'b'
+0064    | OP_STRUCT_INIT      1
+0066    | OP_INVOKE        (1 args)    4 'Eq.equals'
+0069    | OP_NOT
+0070    | OP_CALL             1
+0072    | OP_POP
+0073   12 OP_NIL
+0074    | OP_RETURN
+== equals ==
+0000    5 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'value'
+0004    | OP_GET_LOCAL        1
+0006    | OP_GET_PROPERTY     0 'value'
+0008    | OP_INVOKE        (1 args)    1 'Eq.equals'
+0011    | OP_RETURN

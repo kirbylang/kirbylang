@@ -1,0 +1,4 @@
+// A trait without type parameters takes no arguments in a bound
+fun show[S: Display[i64]](source: S): i64 = 0;
+
+fun main(): unit {}

@@ -1,0 +1,3 @@
+(struct Box[T] (pub-field value : T))
+(trait Named (method name (self) : string))
+(impl[T] Named for Box[T] (pub-method name))

@@ -1,0 +1,2 @@
+(struct Pair[A B] (pub-field first : A) (pub-field second : B))
+(impl Pair)

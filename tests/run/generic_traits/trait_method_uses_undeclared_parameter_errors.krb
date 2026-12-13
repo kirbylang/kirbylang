@@ -1,0 +1,6 @@
+// A trait method can only use the type parameters the trait declares
+trait Source[T] {
+    fun next(self): U;
+}
+
+fun main(): unit {}

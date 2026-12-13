@@ -1,0 +1,10 @@
+// An impl's bound can't have arguments yet
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl[S: Source[i64]] Source[i64] for [S] {
+    pub fun next(self): i64 = 0;
+}
+
+fun main(): unit {}

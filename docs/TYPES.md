@@ -292,7 +292,22 @@ In a type, `Self[T]` is the struct with arguments and a plain `Self` is
 `Box[T]`. In an expression, `Self` and `Box` are the struct itself, and a
 call or literal works out the arguments.
 
-`impl Trait for` a generic struct isn't supported yet.
+A trait impl for a generic struct lists its type parameters after `impl`, and
+puts its bounds there. The struct itself needs no bound:
+
+```
+impl[T: Display] Display for Box[T] {
+    pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+```
+
+The names after the struct are the impl's parameters, in the struct's order, and
+the impl covers every argument. `Box[i64]` has `to_string` because `i64` has
+`Display`, and `Box[Point]` doesn't when `Point` has none: calling it is `Can't
+call 'to_string' on Box[Point]: Point doesn't implement Display, required by T.`,
+and `Box[Point]` doesn't fill a `Display` bound. An impl for only some arguments,
+as in `impl Display for Box[string]`, isn't supported. A struct implements a
+trait once, whatever the bounds. The struct's own bounds apply to the impl too.
 
 A call can't be given type arguments, so `identity[i64](3)` is an error. The
 arguments fill the type parameters, or the type the result is used as does, as
@@ -927,6 +942,47 @@ fun main(): unit {
 }
 ```
 
+#### Traits With Type Parameters
+
+`trait Source[T]` declares type parameters after the trait's name. A method signature in the
+trait can use them. An impl gives one argument for each, `impl Source[i64] for Counter`, and the
+trait's method types are then read with the arguments put in place of the parameters.
+
+```
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+```
+
+An impl with the wrong number of arguments is the error `'Source' takes 1 type argument(s), but
+this impl gives 0.`, and arguments for a trait with no parameters are `'Describe' has no type
+parameters, so it takes no arguments.` A method that doesn't fit the trait with the arguments put
+in is `'next' doesn't match trait 'Source': expected fun () => i64, got fun () => string.`
+
+`Source.next(counter)` calls the method of the impl the value's type has. The parameters are
+numbered from 0 in the order they are written, as a generic struct's are.
+
+A bound can give a trait its arguments, `S: Source[i64]`, on a function or method. Each argument is
+a type that can name any parameter of the same list. A type meets the bound when it implements the
+trait with arguments equal to those, so `Counter` with only `impl Source[string]` is `Counter
+implements Source[string], not Source[i64], required by S.` In a call, a parameter only a bound
+names is filled in from the impl: `fun first[T, S: Source[T]](source: S): T` called with a `Counter`
+that implements `Source[i64]` makes `T` an `i64`. Inside the body, a method of the bound is read with
+the arguments put in. A bound has to give as many arguments as the trait has parameters, and a trait
+with parameters can only be a bound once for a parameter. A bound with arguments on a struct, type
+alias or impl is the error `A bound with type arguments isn't supported here yet. Only a function or
+method can have one.`
+
+The type parameters of a trait:
+
+- can't have bounds: `trait Source[T: Display]` is a parse error
+- can't be the same name twice
+- stand for the arguments only inside the trait's own method signatures
+
 #### Supertraits
 
 `trait Sub: Super` declares that an `impl Super for X` must exist for any
@@ -949,6 +1005,8 @@ has the supertrait `Eq`.
 
 - Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement them for lists and arrays when the trait is a builtin one
 - A generic struct can't implement a trait
+- A type can implement a trait once, so a trait with parameters has one set of arguments for each type
+- A trait with type parameters can't be a bound (`fun draw[S: Source](source: S)` is an error) or a supertrait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
 - Two traits can give one type instance methods of the same name. A call such as `value.label()` is then the error `Method 'label' is in both Named and Titled. Call it as 'Named.label(value)'.`, unless the type has its own method of that name. Two traits can't give one type static methods of the same name, and a name can't be both an instance method and a static method on one type. Both are compile errors.
 

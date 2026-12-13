@@ -1,0 +1,16 @@
+// A bound gives as many arguments as the trait has parameters
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun first[S: Source[i64, i64]](source: S): i64 = 0;
+
+fun main(): unit {}

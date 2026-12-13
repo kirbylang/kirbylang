@@ -1,0 +1,12 @@
+// A trait impl on a generic struct puts its bounds on the impl block
+struct Box[T] { pub var value: T; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+
+fun main(): unit {
+  @println(Box { value: 1 }.to_string());
+  @println(Box { value: "text" }.to_string());
+  @println(Box { value: Box { value: 2.5 } }.to_string());
+}

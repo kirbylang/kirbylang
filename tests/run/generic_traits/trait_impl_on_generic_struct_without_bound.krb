@@ -1,0 +1,15 @@
+// An impl with no bound covers every argument
+struct Box[T] { pub var value: T; }
+
+trait Named {
+  fun name(self): string;
+}
+
+impl[T] Named for Box[T] {
+  pub fun name(self): string = "box";
+}
+
+fun main(): unit {
+  @println(Box { value: 1 }.name());
+  @println(Box { value: [1, 2] }.name());
+}

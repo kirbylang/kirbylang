@@ -1,0 +1,13 @@
+// A call can't fill a Display bound with a struct whose impl bound fails
+struct Box[T] { pub var value: T; }
+struct Point { pub var x: i64; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box";
+}
+
+fun show[S: Display](value: S): string = value.to_string();
+
+fun main(): unit {
+  @println(show(Box { value: Point { x: 1 } }));
+}

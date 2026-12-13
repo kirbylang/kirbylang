@@ -1,0 +1,17 @@
+// An enum can implement a generic trait
+trait Source[T] {
+    fun next(self): T;
+}
+
+enum Light {
+    Red,
+    Green,
+}
+
+impl Source[string] for Light {
+    pub fun next(self): string = "go";
+}
+
+fun main(): unit {
+    @println(Light::Red.next());
+}

@@ -1,0 +1,8 @@
+// A trait with arguments can only be a bound once
+trait Source[T] {
+    fun next(self): T;
+}
+
+fun first[S: Source[i64] + Source[string]](source: S): i64 = 0;
+
+fun main(): unit {}

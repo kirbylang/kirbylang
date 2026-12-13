@@ -1,0 +1,26 @@
+// A trait impl on a generic struct, with a bound on a trait of the same file, in a prefixed file
+trait Named {
+    fun name(self): string;
+}
+
+struct Book {
+    pub var title: string;
+}
+
+impl Named for Book {
+    pub fun name(self): string = self.title;
+}
+
+struct Shelf[T] {
+    pub var item: T;
+}
+
+impl[T: Named] Named for Shelf[T] {
+    pub fun name(self): string = "shelf of " + self.item.name();
+}
+
+fun run(): unit {
+    let shelf = Shelf { item: Book { title: "Dune" } };
+
+    @println(shelf.name());
+}

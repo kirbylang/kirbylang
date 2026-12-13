@@ -1,0 +1,18 @@
+// A type that implements a trait with other arguments doesn't meet the bound
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun first[S: Source[string]](source: S): string = source.next();
+
+fun main(): unit {
+    @println(first(Counter { count: 7 }));
+}

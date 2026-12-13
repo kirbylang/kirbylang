@@ -1,0 +1,1 @@
+[line 3] Error at 'Box': A struct's impl takes the impl's type parameters in order, as in 'impl[T] Display for Box[T]'.

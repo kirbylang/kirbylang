@@ -1,0 +1,18 @@
+// A bound has to give a generic trait its arguments
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun draw[S: Source](source: S): i64 = 0;
+
+fun main(): unit {
+    @println(draw(Counter { count: 7 }));
+}

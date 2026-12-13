@@ -512,6 +512,14 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
   return type;
 }
 
+void typeTraitSetGenericParamCount(Type *type, int count) {
+  type->as.trait_.genericParamCount = count;
+}
+
+int typeTraitGenericParamCount(const Type *type) {
+  return type->kind == TYPE_TRAIT ? type->as.trait_.genericParamCount : 0;
+}
+
 void typeStructSetFields(Type *type, UninternedTypeMember *fields,
                          int fieldCount) {
   type->as.struct_.fields = internMembers(fields, fieldCount);
@@ -545,19 +553,104 @@ void typeStructAddTraitMethod(Type *type, InternedName trait, Token name,
 }
 
 void typeStructMarkTraitImplemented(Type *type, InternedName traitName) {
-  int newCount = type->as.struct_.implementedTraitCount + 1;
+  typeStructMarkTraitImplementedWithArgs(type, traitName, NULL);
+}
+
+void typeStructMarkTraitImplementedWithArgs(Type *type, InternedName traitName,
+                                            Type **args) {
+  typeStructMarkTraitImplementedGeneric(type, traitName, args, NULL);
+}
+
+void typeStructMarkTraitImplementedGeneric(Type *type, InternedName traitName,
+                                           Type **args, Type **params) {
+  int oldCount = type->as.struct_.implementedTraitCount;
+  int newCount = oldCount + 1;
   InternedName *newList =
       (InternedName *)typesAllocRaw(newCount * sizeof(InternedName));
 
-  if (type->as.struct_.implementedTraitCount > 0) {
+  if (oldCount > 0) {
     memcpy(newList, type->as.struct_.implementedTraits,
-           (size_t)type->as.struct_.implementedTraitCount *
-               sizeof(InternedName));
+           (size_t)oldCount * sizeof(InternedName));
+  }
+
+  if (args != NULL || type->as.struct_.implementedTraitArgs != NULL) {
+    Type ***newArgs = (Type ***)typesAllocRaw(newCount * sizeof(Type **));
+    memset(newArgs, 0, (size_t)newCount * sizeof(Type **));
+
+    if (type->as.struct_.implementedTraitArgs != NULL) {
+      memcpy(newArgs, type->as.struct_.implementedTraitArgs,
+             (size_t)oldCount * sizeof(Type **));
+    }
+
+    newArgs[newCount - 1] = args;
+    type->as.struct_.implementedTraitArgs = newArgs;
+  }
+
+  if (params != NULL || type->as.struct_.implementedTraitParams != NULL) {
+    Type ***newParams = (Type ***)typesAllocRaw(newCount * sizeof(Type **));
+    memset(newParams, 0, (size_t)newCount * sizeof(Type **));
+
+    if (type->as.struct_.implementedTraitParams != NULL) {
+      memcpy(newParams, type->as.struct_.implementedTraitParams,
+             (size_t)oldCount * sizeof(Type **));
+    }
+
+    newParams[newCount - 1] = params;
+    type->as.struct_.implementedTraitParams = newParams;
   }
 
   newList[newCount - 1] = traitName;
   type->as.struct_.implementedTraits = newList;
   type->as.struct_.implementedTraitCount = newCount;
+}
+
+// The entry of `table` for `traitName`, where `table` runs parallel to the
+// declaration's implemented traits
+static Type **implEntry(Type *declaration, Type ***table,
+                        InternedName traitName) {
+  if (table == NULL)
+    return NULL;
+
+  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
+    if (internedNamesEqual(declaration->as.struct_.implementedTraits[i],
+                           traitName))
+      return table[i];
+  }
+
+  return NULL;
+}
+
+Type **typeStructTraitImplParams(Type *type, InternedName traitName) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return NULL;
+
+  Type *declaration = typeStructDeclaration(type);
+  return implEntry(declaration, declaration->as.struct_.implementedTraitParams,
+                   traitName);
+}
+
+Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
+                               int argCount) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return NULL;
+
+  Type *declaration = typeStructDeclaration(type);
+  Type **args = implEntry(
+      declaration, declaration->as.struct_.implementedTraitArgs, traitName);
+
+  if (args == NULL || type->as.struct_.typeConstructor == NULL)
+    return args;
+
+  // `impl[T] Source[T] for Box[T]` seen from `Box[i64]` gives `Source[i64]`
+  int count = type->as.struct_.typeArgCount;
+  Type **result = (Type **)typesAllocRaw((size_t)argCount * sizeof(Type *));
+
+  for (int i = 0; i < argCount; i++) {
+    result[i] =
+        typeSubstituteGenericParams(args[i], type->as.struct_.typeArgs, count);
+  }
+
+  return result;
 }
 
 bool typeStructImplementsTrait(Type *type, InternedName traitName) {
@@ -676,6 +769,11 @@ Type *typeGenericParam(Token name, int index, bool isOpaque) {
 }
 
 void typeGenericParamAddBound(Type *param, InternedName traitName) {
+  typeGenericParamAddBoundWithArgs(param, traitName, NULL, 0);
+}
+
+void typeGenericParamAddBoundWithArgs(Type *param, InternedName traitName,
+                                      Type **args, int argCount) {
   int count = param->as.genericParam.boundCount;
 
   for (int i = 0; i < count; i++) {
@@ -690,8 +788,44 @@ void typeGenericParamAddBound(Type *param, InternedName traitName) {
     traits[i] = param->as.genericParam.boundTraits[i];
 
   traits[count] = traitName;
+
+  // The argument arrays exist once any bound has arguments
+  if (argCount > 0 || param->as.genericParam.boundArgs != NULL) {
+    Type ***allArgs =
+        (Type ***)typesAllocRaw((size_t)(count + 1) * sizeof(Type **));
+    int *counts = (int *)typesAllocRaw((size_t)(count + 1) * sizeof(int));
+
+    for (int i = 0; i < count; i++) {
+      allArgs[i] = param->as.genericParam.boundArgs == NULL
+                       ? NULL
+                       : param->as.genericParam.boundArgs[i];
+      counts[i] = param->as.genericParam.boundArgCounts == NULL
+                      ? 0
+                      : param->as.genericParam.boundArgCounts[i];
+    }
+
+    allArgs[count] = argCount > 0 ? args : NULL;
+    counts[count] = argCount;
+    param->as.genericParam.boundArgs = allArgs;
+    param->as.genericParam.boundArgCounts = counts;
+  }
+
   param->as.genericParam.boundTraits = traits;
   param->as.genericParam.boundCount = count + 1;
+}
+
+Type **typeGenericParamBoundArgs(const Type *param, int index) {
+  if (param->as.genericParam.boundArgs == NULL)
+    return NULL;
+
+  return param->as.genericParam.boundArgs[index];
+}
+
+int typeGenericParamBoundArgCount(const Type *param, int index) {
+  if (param->as.genericParam.boundArgCounts == NULL)
+    return 0;
+
+  return param->as.genericParam.boundArgCounts[index];
 }
 
 Type *typeFindGenericParam(Type *type, int index) {

@@ -1,0 +1,11 @@
+// Every parameter of the struct is listed, in order
+struct Pair[A, B] { pub var first: A; pub var second: B; }
+
+impl[A: Display, B: Display] Display for Pair[A, B] {
+  pub fun to_string(self): string =
+    self.first.to_string() + " and " + self.second.to_string();
+}
+
+fun main(): unit {
+  @println(Pair { first: 1, second: "two" }.to_string());
+}

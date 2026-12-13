@@ -1,0 +1,3 @@
+trait Source[T: Display] {
+    fun next(self): T;
+}
