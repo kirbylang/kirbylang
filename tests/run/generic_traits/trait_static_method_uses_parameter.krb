@@ -1,0 +1,14 @@
+// A static trait method can return the trait's type parameter
+trait Make[T] {
+    fun make(): T;
+}
+
+struct Factory {}
+
+impl Make[string] for Factory {
+    pub fun make(): string = "widget";
+}
+
+fun main(): unit {
+    @println(Factory.make());
+}

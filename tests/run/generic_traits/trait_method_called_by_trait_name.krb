@@ -1,0 +1,18 @@
+// A generic trait's method can be called through the trait's name
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    let counter = Counter { count: 7 };
+
+    @println(Source.next(counter));
+}

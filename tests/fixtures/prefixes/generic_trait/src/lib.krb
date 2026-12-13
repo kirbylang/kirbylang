@@ -1,0 +1,20 @@
+// A trait's parameter and the types given to it in an impl, in a prefixed file
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Book {
+    pub var title: string;
+}
+
+struct Shelf {}
+
+impl Source[Book] for Shelf {
+    pub fun next(self): Book = Book { title: "Dune" };
+}
+
+fun run(): unit {
+    let shelf = Shelf {};
+
+    @println(shelf.next().title);
+}

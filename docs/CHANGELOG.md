@@ -20,6 +20,14 @@
 
 ## Next
 
+- A trait can have type parameters, as in `trait Source[T] { fun next(self): T; }`, and an impl gives it arguments, as in `impl Source[i64] for Counter`. This works for structs, enums, primitive types, lists, arrays and tuples (`impl[T, const N] Source[T] for [T; N]`).
+  - The method signatures in the trait can use the parameters, and an impl's methods have to match the trait with the arguments put in. `Source.next(counter)` works too.
+  - A wrong number of arguments is `'Source' takes 1 type argument(s), but this impl gives 0.`. Arguments for a trait without parameters are `'Describe' has no type parameters, so it takes no arguments.`
+  - Not supported yet: a type implementing the same trait with more than one set of arguments, bounds on a trait's parameters, a trait with parameters as a bound (`'Source' has type parameters, and a bound can't give it arguments yet.`) and as a supertrait.
+  - `krb parse` prints them as `(trait Source[T] ...)` and `(impl Source[i64] for Counter ...)`.
+  - A library file with a prefix gets its trait arguments renamed like any other type name.
+  - **Breaking:** `impl Describe[i64] for Counter` was accepted and the `[i64]` was ignored. The brackets now hold the trait's arguments, so it is the error `'Describe' has no type parameters, so it takes no arguments.`
+  - VS Code extension: highlight the trait in `impl Source[i64] for Counter`.
 - Tuples can have `impl` blocks in the standard library, which implements `Display`, `Eq` and `Ord` for tuples of up to 8 items
   - An impl names each item with its own type parameter, as in `impl[A: Eq, B: Eq] Eq for (A, B)`, and a one item tuple keeps its comma: `impl[A: Eq] Eq for (A,)`.
   - `Eq`: `equals` works, and a list of tuples has `==`, `contains` and `index_of` (they were errors).

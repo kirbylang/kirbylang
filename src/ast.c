@@ -497,6 +497,17 @@ static void printNode(StrBuf *sb, AstNode *node) {
 
     if (node->as.impl.hasTraitName) {
       sb_append_token(sb, node->as.impl.traitName);
+
+      if (node->as.impl.traitArgCount > 0) {
+        sb_append(sb, "[");
+        for (int i = 0; i < node->as.impl.traitArgCount; i++) {
+          if (i > 0)
+            sb_append(sb, " ");
+          printNode(sb, node->as.impl.traitArgs[i]);
+        }
+        sb_append(sb, "]");
+      }
+
       sb_append(sb, " for ");
     }
 
@@ -555,6 +566,16 @@ static void printNode(StrBuf *sb, AstNode *node) {
   case NODE_TRAIT:
     sb_append(sb, "(trait ");
     sb_append_token(sb, node->as.trait_.name);
+
+    if (node->as.trait_.genericParamCount > 0) {
+      sb_append(sb, "[");
+      for (int i = 0; i < node->as.trait_.genericParamCount; i++) {
+        if (i > 0)
+          sb_append(sb, " ");
+        sb_append_token(sb, node->as.trait_.genericParams[i]);
+      }
+      sb_append(sb, "]");
+    }
 
     if (node->as.trait_.hasSupertrait) {
       sb_append(sb, " : ");

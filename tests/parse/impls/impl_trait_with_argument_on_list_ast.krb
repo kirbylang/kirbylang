@@ -1,0 +1,3 @@
+impl[T] Source[T] for [T] {
+    fun next(self): T = self[0];
+}

@@ -147,6 +147,52 @@ fun main(): unit {
 Tuples of up to 8 items already implement `Display`, `Eq` and `Ord` when their
 items do, so `(1, 9) < (2, 0)` is `true` and a list of pairs has `contains`.
 
+## Traits With Type Parameters
+
+A trait can have type parameters. Write them after the trait's name, and use them in the
+method signatures. An impl gives the trait its arguments in the same brackets.
+
+```krb
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {
+    let counter = Counter { count: 7 };
+
+    @println(counter.next()); // 7
+}
+```
+
+Each argument can be any type, such as a list (`impl Source[[string]] for Lines`). A trait can
+have more than one parameter, as in `trait Converter[In, Out]`, and an impl gives one argument
+for each. An impl with too few or too many is an error:
+`'Source' takes 1 type argument(s), but this impl gives 0.`
+
+A method has to match the trait with the arguments put in. `impl Source[i64] for Counter` can't
+have a `next` that returns a `string`.
+
+A trait with parameters can be implemented for structs, enums, `string`, `bool`, `unit`, the
+number types, lists, arrays and tuples. In an impl for a list or array, an argument can be the item type:
+`impl[T, const N] Source[T] for [T; N]`.
+
+Not supported yet:
+
+- A type can implement a trait once, so `impl Source[i64] for Counter` and
+  `impl Source[string] for Counter` together are an error.
+- A trait's parameters can't have bounds, as in `trait Source[T: Display]`.
+- A trait with parameters can't be a type parameter's bound or another trait's super trait.
+  `fun draw[S: Source](source: S)` is the error `'Source' has type parameters, and a bound can't
+  give it arguments yet.`
+
 ## Builtin Traits
 
 These traits are always in scope:

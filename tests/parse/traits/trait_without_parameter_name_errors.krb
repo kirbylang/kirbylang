@@ -1,0 +1,3 @@
+trait Source[] {
+    fun next(self): i64;
+}

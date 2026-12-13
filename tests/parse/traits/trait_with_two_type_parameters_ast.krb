@@ -1,0 +1,3 @@
+trait Converter[In, Out] {
+    fun convert(self, input: In): Out;
+}

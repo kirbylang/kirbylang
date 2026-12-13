@@ -1,0 +1,1 @@
+(trait Converter[In Out] (method convert (self input : In) : Out))

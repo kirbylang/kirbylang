@@ -1,0 +1,6 @@
+// A trait can't declare the same type parameter twice
+trait Converter[T, T] {
+    fun convert(self, input: T): T;
+}
+
+fun main(): unit {}

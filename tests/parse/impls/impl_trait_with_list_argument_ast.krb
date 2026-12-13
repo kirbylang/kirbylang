@@ -1,0 +1,3 @@
+impl Source[[string]] for Lines {
+    pub fun next(self): [string] = self.current;
+}

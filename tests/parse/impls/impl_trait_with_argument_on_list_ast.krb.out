@@ -1,0 +1,1 @@
+(impl[T] Source[T] for [T] (pub-method next))

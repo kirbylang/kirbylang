@@ -927,6 +927,36 @@ fun main(): unit {
 }
 ```
 
+#### Traits With Type Parameters
+
+`trait Source[T]` declares type parameters after the trait's name. A method signature in the
+trait can use them. An impl gives one argument for each, `impl Source[i64] for Counter`, and the
+trait's method types are then read with the arguments put in place of the parameters.
+
+```
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+```
+
+An impl with the wrong number of arguments is the error `'Source' takes 1 type argument(s), but
+this impl gives 0.`, and arguments for a trait with no parameters are `'Describe' has no type
+parameters, so it takes no arguments.` A method that doesn't fit the trait with the arguments put
+in is `'next' doesn't match trait 'Source': expected fun () => i64, got fun () => string.`
+
+`Source.next(counter)` calls the method of the impl the value's type has. The parameters are
+numbered from 0 in the order they are written, as a generic struct's are.
+
+The type parameters of a trait:
+
+- can't have bounds: `trait Source[T: Display]` is a parse error
+- can't be the same name twice
+- stand for the arguments only inside the trait's own method signatures
+
 #### Supertraits
 
 `trait Sub: Super` declares that an `impl Super for X` must exist for any
@@ -949,6 +979,8 @@ has the supertrait `Eq`.
 
 - Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement them for lists and arrays when the trait is a builtin one
 - A generic struct can't implement a trait
+- A type can implement a trait once, so a trait with parameters has one set of arguments for each type
+- A trait with type parameters can't be a bound (`fun draw[S: Source](source: S)` is an error) or a supertrait
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
 - Two traits can give one type instance methods of the same name. A call such as `value.label()` is then the error `Method 'label' is in both Named and Titled. Call it as 'Named.label(value)'.`, unless the type has its own method of that name. Two traits can't give one type static methods of the same name, and a name can't be both an instance method and a static method on one type. Both are compile errors.
 

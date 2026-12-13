@@ -512,6 +512,14 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
   return type;
 }
 
+void typeTraitSetGenericParamCount(Type *type, int count) {
+  type->as.trait_.genericParamCount = count;
+}
+
+int typeTraitGenericParamCount(const Type *type) {
+  return type->kind == TYPE_TRAIT ? type->as.trait_.genericParamCount : 0;
+}
+
 void typeStructSetFields(Type *type, UninternedTypeMember *fields,
                          int fieldCount) {
   type->as.struct_.fields = internMembers(fields, fieldCount);

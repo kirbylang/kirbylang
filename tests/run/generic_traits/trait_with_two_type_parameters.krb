@@ -1,0 +1,16 @@
+// A trait can take two type parameters
+trait Converter[In, Out] {
+    fun convert(self, input: In): Out;
+}
+
+struct Measurer {}
+
+impl Converter[string, i64] for Measurer {
+    pub fun convert(self, input: string): i64 = input.len();
+}
+
+fun main(): unit {
+    let measurer = Measurer {};
+
+    @println(measurer.convert("hello"));
+}

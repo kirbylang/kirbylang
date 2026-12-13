@@ -165,6 +165,9 @@ struct Type {
       InternedName supertraitName;
       bool hasUnresolvedMembers;
       bool isBuiltin;
+      // How many type parameters `trait Source[T]` declares. 0 if none. The
+      // method types use them as generic parameters numbered from 0.
+      int genericParamCount;
     } trait_;
   } as;
 };
@@ -295,6 +298,9 @@ void typeTraitSetSupertrait(Type *type, InternedName supertraitName);
 
 void typeTraitMarkUnresolvedMembers(Type *type);
 bool typeTraitHasUnresolvedMembers(Type *type);
+
+void typeTraitSetGenericParamCount(Type *type, int count);
+int typeTraitGenericParamCount(const Type *type);
 
 void typeMarkTraitAsBuiltin(Type *type);
 bool typeTraitIsBuiltin(Type *type);

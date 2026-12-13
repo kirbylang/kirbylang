@@ -1,0 +1,2 @@
+[line 10] Error at 'Describe': 'Describe' has no type parameters, so it takes no arguments.
+[line 15] Error at 'describe': Counter has no field or method 'describe'.

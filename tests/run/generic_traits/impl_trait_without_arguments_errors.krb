@@ -1,0 +1,14 @@
+// A generic trait needs its arguments in an impl
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun main(): unit {}

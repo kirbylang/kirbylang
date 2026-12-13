@@ -1,0 +1,14 @@
+// A program's own generic trait can be implemented for a primitive type
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl Source[i64] for string {
+    pub fun next(self): i64 = self.len();
+}
+
+fun main(): unit {
+    let name = "Ada";
+
+    @println(name.next());
+}

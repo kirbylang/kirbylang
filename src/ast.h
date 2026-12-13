@@ -615,6 +615,10 @@ typedef struct {
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;
+  /** arena-allocated type nodes written after the trait's name, as `i64` in
+   * `impl Source[i64] for Counter`. NULL when there are none. */
+  AstNode **traitArgs;
+  int traitArgCount;
   FunctionNode **methods;
   int methodCount;
   int endLine;
@@ -628,6 +632,10 @@ typedef struct {
 
 typedef struct {
   Token name;
+  /** arena-allocated type parameter names, as `T` in `trait Source[T]`. NULL
+   * for a trait without any. */
+  Token *genericParams;
+  int genericParamCount;
   bool hasSupertrait;
   Token supertrait;
   /**

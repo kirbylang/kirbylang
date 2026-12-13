@@ -129,14 +129,14 @@
     "impl-declaration": {
       "patterns": [
         {
-          "match": "(?<=\\])\\s*\\b([A-Za-z_][A-Za-z0-9_]*)\\s+(for)(?=\\s*\\[)",
+          "match": "(?<=\\])\\s*\\b([A-Za-z_][A-Za-z0-9_]*)(?:\\[.*?\\])?\\s+(for)(?=\\s*\\[)",
           "captures": {
             "1": { "name": "entity.name.type.trait.krb" },
             "2": { "name": "keyword.other.for.krb" }
           }
         },
         {
-          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(for)\\s+(string|bool|unit|[iu](?:8|16|32|64)|f(?:32|64))\\b",
+          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\[.*?\\])?\\s+(for)\\s+(string|bool|unit|[iu](?:8|16|32|64)|f(?:32|64))\\b",
           "captures": {
             "1": { "name": "keyword.declaration.impl.krb" },
             "2": { "name": "entity.name.type.trait.krb" },
@@ -145,7 +145,7 @@
           }
         },
         {
-          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(for)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\[.*?\\])?\\s+(for)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "keyword.declaration.impl.krb" },
             "2": { "name": "entity.name.type.trait.krb" },
@@ -154,7 +154,7 @@
           }
         },
         {
-          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(for)(?=\\s*\\[)",
+          "match": "\\b(impl)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\[.*?\\])?\\s+(for)(?=\\s*\\[)",
           "captures": {
             "1": { "name": "keyword.declaration.impl.krb" },
             "2": { "name": "entity.name.type.trait.krb" },
