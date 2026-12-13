@@ -80,25 +80,41 @@ static void test_only_structs_and_enums_take_methods(void) {
   freeVM();
 }
 
-// An enum's private methods belong to that enum alone
+// Code inside an enum's method sees that enum's private members, and not those
+// of a struct with the same name
 static void test_private_methods_belong_to_one_type(void) {
   initVM(0, NULL);
 
-  ObjString *nameA = copyString(vm.gc, "A", 1);
-  pushOnStack(OBJ_VAL(nameA));
-  ObjEnum *a = newEnum(vm.gc, nameA);
-  pushOnStack(OBJ_VAL(a));
-
-  ObjString *nameB = copyString(vm.gc, "A", 1);
-  pushOnStack(OBJ_VAL(nameB));
-  ObjStruct *b = newStruct(vm.gc, nameB);
-  pushOnStack(OBJ_VAL(b));
+  ObjString *name = copyString(vm.gc, "A", 1);
+  pushOnStack(OBJ_VAL(name));
+  ObjEnum *enum_ = newEnum(vm.gc, name);
+  pushOnStack(OBJ_VAL(enum_));
+  ObjStruct *struct_ = newStruct(vm.gc, name);
+  pushOnStack(OBJ_VAL(struct_));
 
   // At the top level no type is the owner
-  assert(canAccess((Obj *)a, true));
-  assert(!canAccess((Obj *)a, false));
-  assert(!canAccess((Obj *)b, false));
+  assert(canAccess((Obj *)enum_, true));
+  assert(!canAccess((Obj *)enum_, false));
+  assert(!canAccess((Obj *)struct_, false));
 
+  ObjFunction *function = newFunction(vm.gc);
+  pushOnStack(OBJ_VAL(function));
+  ObjClosure *closure = newClosure(vm.gc, function);
+  popFromStack();
+  pushOnStack(OBJ_VAL(closure));
+
+  closure->owner = (Obj *)enum_;
+  vm.frames[vm.frameCount++].closure = closure;
+
+  assert(canAccess((Obj *)enum_, false));
+  assert(!canAccess((Obj *)struct_, false));
+
+  closure->owner = (Obj *)struct_;
+
+  assert(canAccess((Obj *)struct_, false));
+  assert(!canAccess((Obj *)enum_, false));
+
+  vm.frameCount--;
   freeVM();
 }
 
