@@ -8,6 +8,7 @@
 #include "definite_assignment.h"
 #include "match_check.h"
 #include "native_signatures.h"
+#include "object.h"
 #include "resolved_impl_targets.h"
 #include "typecheck.h"
 
@@ -1073,7 +1074,8 @@ static bool typchkListFillsTrait(TypeEnv *env, Type *type, InternedName trait);
 
 static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
                                       InternedName traitName) {
-  if (type != NULL && (type->kind == TYPE_LIST || type->kind == TYPE_ARRAY))
+  if (type != NULL && (type->kind == TYPE_LIST || type->kind == TYPE_ARRAY ||
+                       type->kind == TYPE_TUPLE))
     return typchkListFillsTrait(env, type, traitName);
 
   if (type != NULL && typeIsNumber(type))
@@ -2556,13 +2558,32 @@ static bool typchkIsListOrArray(const Type *type) {
 // The innermost item type of a list or array that doesn't implement `trait`,
 // or NULL when every item does
 static Type *typchkListUnmetItem(TypeEnv *env, Type *list, InternedName trait) {
+  if (list->kind == TYPE_TUPLE) {
+    for (int i = 0; i < list->as.tuple.count; i++) {
+      Type *item = list->as.tuple.itemTypes[i];
+
+      if (item == NULL || !typeIsFullyKnown(item))
+        continue;
+
+      Type *unmet =
+          item->kind == TYPE_TUPLE || typchkIsListOrArray(item)
+              ? typchkListUnmetItem(env, item, trait)
+              : (typchkTypeMeetsBound(env, item, trait) ? NULL : item);
+
+      if (unmet != NULL)
+        return unmet;
+    }
+
+    return NULL;
+  }
+
   Type *item = list->kind == TYPE_LIST ? list->as.list.elementType
                                        : list->as.array.elementType;
 
   if (item == NULL || !typeIsFullyKnown(item))
     return NULL;
 
-  if (typchkIsListOrArray(item))
+  if (typchkIsListOrArray(item) || item->kind == TYPE_TUPLE)
     return typchkListUnmetItem(env, item, trait);
 
   return typchkTypeMeetsBound(env, item, trait) ? NULL : item;
@@ -2755,7 +2776,8 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
                  : NULL;
     }
 
-    if (typchkIsListOrArray(leftType) && typesEqual(leftType, rightType)) {
+    if ((typchkIsListOrArray(leftType) || leftType->kind == TYPE_TUPLE) &&
+        typesEqual(leftType, rightType)) {
       if (!typchkRequireListTrait(env, &b->op, leftType, leftType, "Ord"))
         return NULL;
 
@@ -3020,6 +3042,7 @@ static bool typchkTypeMeetsBound(TypeEnv *env, Type *arg, InternedName bound) {
   const char *owner = typchkPrimitiveOwner(arg);
 
   return owner != NULL && arg->kind != TYPE_LIST && arg->kind != TYPE_ARRAY &&
+         arg->kind != TYPE_TUPLE &&
          typchkPrimitiveImplements(env, owner, bound);
 }
 
@@ -3095,12 +3118,16 @@ static PrimitiveTraitImpl *typchkFindPrimitiveTraitImpl(TypeEnv *env,
   return NULL;
 }
 
-// Whether a list or array has the methods of a trait. Its impl has to exist,
-// and the item type has to meet the impl's bounds, as `[Cell]` doesn't for
-// `impl[T: Display] Display for [T]` when Cell has no Display.
+// Whether a list, array or tuple has the methods of a trait. Its impl has to
+// exist, and the item types have to meet the impl's bounds, as `[Cell]` doesn't
+// for `impl[T: Display] Display for [T]` when Cell has no Display.
 static bool typchkListFillsTrait(TypeEnv *env, Type *type, InternedName trait) {
-  PrimitiveTraitImpl *impl =
-      typchkFindPrimitiveTraitImpl(env, typchkPrimitiveOwner(type), trait);
+  const char *owner = typchkPrimitiveOwner(type);
+
+  if (owner == NULL)
+    return false;
+
+  PrimitiveTraitImpl *impl = typchkFindPrimitiveTraitImpl(env, owner, trait);
 
   if (impl == NULL)
     return false;
@@ -3478,9 +3505,10 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
         if (i != 0 || !isPrintNative(name))
           continue;
 
-        // A list or array is written by the print function itself, with its
-        // items' Display text where they have one
+        // A list, array or tuple is written by the print function itself, with
+        // its items' Display text where they have one
         if (argType != NULL && !typchkIsListOrArray(argType) &&
+            argType->kind != TYPE_TUPLE &&
             typeImplementsDisplay(env, argType)) {
           c->argUsesDisplay = true;
         } else if (argType != NULL && (c->argDisplayPlan = typchkDisplayPlan(
@@ -3927,6 +3955,8 @@ static const char *typchkPrimitiveOwner(const Type *type) {
     return "list";
   case TYPE_ARRAY:
     return "array";
+  case TYPE_TUPLE:
+    return tupleOwnerName(type->as.tuple.count);
   case TYPE_NUMBER:
     return numberKindInfo(type->as.number.kind)->name;
   default:
@@ -8305,6 +8335,8 @@ static void typchkCheckTraitSupertraitSatisfied(TypeEnv *env, AstNode *node) {
       owner = "list";
     else if (impl->targetKind == IMPL_TARGET_ARRAY)
       owner = "array";
+    else if (impl->targetKind == IMPL_TARGET_TUPLE)
+      owner = tupleOwnerName(impl->tupleItemCount);
 
     // Anything else was already reported
     if (owner == NULL || !typchkPrimitiveImplements(env, owner, traitName))
@@ -8415,13 +8447,88 @@ static int typchkImplParamNamed(const ImplNode *impl, const Token *name) {
 
 // How the impl would be written with its parameters declared
 static const char *typchkImplExample(const ImplNode *impl) {
+  if (impl->targetKind == IMPL_TARGET_TUPLE)
+    return "impl[A, B] (A, B)";
+
   return impl->targetKind == IMPL_TARGET_LIST ? "impl[T] [T]"
                                               : "impl[T, const N] [T; N]";
+}
+
+// Checks that a tuple impl gives each item its own declared type parameter,
+// and declares nothing else.
+static bool typchkCheckTupleImplNames(ImplNode *impl) {
+  if (impl->tupleItemCount > MAX_TUPLE_IMPL_ITEMS) {
+    typchkErrorAtTokenFmt(&impl->targetName,
+                          "An impl can be for a tuple of up to %d items.",
+                          MAX_TUPLE_IMPL_ITEMS);
+    return false;
+  }
+
+  for (int i = 0; i < impl->tupleItemCount; i++) {
+    Token *item = &impl->tupleItems[i];
+    int index = typchkImplParamNamed(impl, item);
+
+    if (index < 0 && typchkPrimitiveTypeNamed(item) != NULL) {
+      typchkErrorAtTokenFmt(item,
+                            "'%.*s' is a type. An impl names the item type "
+                            "with a type parameter, as in '%s'.",
+                            item->length, item->start, typchkImplExample(impl));
+      return false;
+    }
+
+    if (index < 0) {
+      typchkErrorAtTokenFmt(item,
+                            "'%.*s' isn't declared. Declare it after 'impl', "
+                            "as in '%s'.",
+                            item->length, item->start, typchkImplExample(impl));
+      return false;
+    }
+
+    if (impl->genericIsConst[index]) {
+      typchkErrorAtTokenFmt(item, "'%.*s' is a length, not a type.",
+                            item->length, item->start);
+      return false;
+    }
+
+    for (int j = 0; j < i; j++) {
+      if (typchkImplParamNamed(impl, &impl->tupleItems[j]) == index) {
+        typchkErrorAtTokenFmt(item,
+                              "Each item of the tuple needs its own type "
+                              "parameter. '%.*s' is used twice.",
+                              item->length, item->start);
+        return false;
+      }
+    }
+  }
+
+  for (int i = 0; i < impl->genericParamCount; i++) {
+    Token *name = &impl->genericParams[i];
+
+    if (typchkImplParamNamed(impl, name) != i)
+      continue; // declared twice, reported as that
+
+    bool used = false;
+
+    for (int j = 0; j < impl->tupleItemCount; j++)
+      used = used || typchkImplParamNamed(impl, &impl->tupleItems[j]) == i;
+
+    if (!used) {
+      typchkErrorAtTokenFmt(name,
+                            "'%.*s' isn't used by the type the impl is for.",
+                            name->length, name->start);
+      return false;
+    }
+  }
+
+  return true;
 }
 
 // Checks that a list or array impl declares the names its target uses, as the
 // right kind of parameter, and uses every name it declares.
 static bool typchkCheckListOrArrayImplNames(ImplNode *impl) {
+  if (impl->targetKind == IMPL_TARGET_TUPLE)
+    return typchkCheckTupleImplNames(impl);
+
   Token *item = &impl->itemName;
   int itemIndex = typchkImplParamNamed(impl, item);
 
@@ -8518,6 +8625,21 @@ static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
   if (unnamedLength) {
     params[declared] = typeGenericParam(impl->lengthName, declared, isOpaque);
     params[declared]->as.genericParam.isLength = true;
+  }
+
+  if (impl->targetKind == IMPL_TARGET_TUPLE) {
+    Type **items =
+        (Type **)typesAllocRaw((size_t)impl->tupleItemCount * sizeof(Type *));
+
+    for (int i = 0; i < impl->tupleItemCount; i++)
+      items[i] = params[typchkImplParamNamed(impl, &impl->tupleItems[i])];
+
+    Type *tuple = typeTuple(items, impl->tupleItemCount);
+
+    env->_implGenericTypes = params;
+    env->_implGenericCount = count;
+    env->_currentImplReceiver = tuple;
+    return tuple;
   }
 
   Type *item = params[typchkImplParamNamed(impl, &impl->itemName)];

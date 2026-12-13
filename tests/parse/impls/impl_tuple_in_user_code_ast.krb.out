@@ -1,0 +1,3 @@
+(trait Describe (method describe (self) : string))
+(impl[A:Display B] Describe for (A, B) (pub-method describe))
+(impl[A] Describe for (A,) (pub-method describe))

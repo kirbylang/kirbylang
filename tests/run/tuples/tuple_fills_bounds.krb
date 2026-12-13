@@ -1,0 +1,12 @@
+fun show[T: Display](item: T): string = item.to_string();
+
+fun same[T: Eq](a: T, b: T): bool = a == b;
+
+fun later[T: Ord](a: T, b: T): bool = a.cmp(b) > 0;
+
+fun main(): unit {
+    @println(show((1, "x")));
+    @println(same((1, 2), (1, 2)));
+    @println(same((1, 2), (1, 3)));
+    @println(later((2, 1), (1, 9)));
+}

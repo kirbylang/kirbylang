@@ -1,0 +1,1 @@
+[line 1] Error at 'Box': An impl names the item type with a type parameter, as in 'impl[A, B] (A, B)'.

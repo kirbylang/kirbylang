@@ -20,6 +20,13 @@
 
 ## Next
 
+- Tuples can have `impl` blocks in the standard library, which implements `Display`, `Eq` and `Ord` for tuples of up to 8 items
+  - An impl names each item with its own type parameter, as in `impl[A: Eq, B: Eq] Eq for (A, B)`, and a one item tuple keeps its comma: `impl[A: Eq] Eq for (A,)`.
+  - `Eq`: `equals` works, and a list of tuples has `==`, `contains` and `index_of` (they were errors).
+  - `Ord`: `<`, `>`, `<=`, `>=` and `cmp` compare items in order, so `(1, 9) < (2, 0)` is `true`.
+  - A tuple fills a bound such as `T: Eq` only if its items do
+  - Each size is its own impl, so a tuple of 9 or more items has none.
+  - A program can implement a trait it declares for a tuple, as in `impl[A: Display, B: Display] Describe for (A, B)`.
 - `-p` (or `--project`) loads a project's `libs` for any file: `krb run -p tests/counter.krb`. It also works with `krb compile` and `krb build`. Without it, the libs load only for the project's `bin` file and its examples, as before. Using `-p` without a `kirby.project.toml` in the current folder is an error.
 - User traits can be implemented on lists and arrays, as in `impl[T: Display] Describe for [T]` and `impl[T, const N] Describe for [T; N]`
 - Trait bounds on lists and arrays, as in `impl[T: Display] [T]` and `impl[T: Eq] Eq for [T]`

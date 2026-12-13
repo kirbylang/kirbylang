@@ -1,0 +1,5 @@
+impl[A, B] Display for (A, B) {
+    fun to_string(self): string = "pair";
+}
+
+fun main(): unit {}

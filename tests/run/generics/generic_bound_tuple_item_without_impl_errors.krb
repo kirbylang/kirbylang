@@ -1,0 +1,12 @@
+// A tuple is refused where Display is needed when one of its items has none
+struct Cell {
+    pub var row: i64;
+}
+
+fun announce[T: Display](value: T): string = "Position: " + value.to_string();
+
+fun main(): unit {
+    let position = (3, Cell { row: 4 });
+
+    @println(announce(position));
+}

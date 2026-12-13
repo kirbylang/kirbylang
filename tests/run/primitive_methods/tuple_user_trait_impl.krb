@@ -1,0 +1,13 @@
+// A program can implement its own trait for a tuple of one size
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[A: Display, B: Display] Describe for (A, B) {
+    fun describe(self): string = $"{self.0} then {self.1}";
+}
+
+fun main(): unit {
+    @println(("Ada", 90).describe());
+    @println((1, true).describe());
+}

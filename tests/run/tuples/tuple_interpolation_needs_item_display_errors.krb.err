@@ -1,0 +1,1 @@
+[line 7] Error: Can't interpolate (i64, Cell). Only string, numbers, bool, and types that implement Display can be interpolated.

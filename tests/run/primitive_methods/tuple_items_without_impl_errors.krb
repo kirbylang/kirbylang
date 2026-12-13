@@ -1,0 +1,11 @@
+struct Cell {
+    pub var row: i64;
+}
+
+fun main(): unit {
+    let cells: [(i64, Cell)] = [];
+
+    @println(cells.contains((1, Cell { row: 1 })));
+    @println((1, Cell { row: 1 }) < (2, Cell { row: 1 }));
+    @println((1, Cell { row: 1 }).to_string());
+}

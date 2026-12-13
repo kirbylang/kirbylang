@@ -1,0 +1,1 @@
+[line 1] Error at 'Display': Only the standard library can implement 'Display' for '(A, B)'.

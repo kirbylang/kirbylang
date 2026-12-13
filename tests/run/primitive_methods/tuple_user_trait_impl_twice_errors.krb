@@ -1,0 +1,13 @@
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[A, B] Describe for (A, B) {
+    fun describe(self): string = "one";
+}
+
+impl[C, D] Describe for (C, D) {
+    fun describe(self): string = "two";
+}
+
+fun main(): unit {}

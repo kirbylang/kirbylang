@@ -1,0 +1,53 @@
+== <script> ==
+0000   22 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   15 OP_CLOSURE          2 <fn installMethods>
+0006    | OP_CALL             0
+0008    | OP_POP
+0009   23 OP_NIL
+0010    | OP_RETURN
+== main ==
+0000   19 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'tuple1.Size.size'
+0004    | OP_TRUE
+0005    | OP_TUPLE            1
+0007    | OP_CALL             1
+0009    | OP_CALL             1
+0011    | OP_POP
+0012   20 OP_GET_GLOBAL       0 '@println'
+0014    | OP_GET_GLOBAL       2 'tuple2.Size.size'
+0016    | OP_CONSTANT         3 '1'
+0018    | OP_CONSTANT         4 'a'
+0020    | OP_TUPLE            2
+0022    | OP_CALL             1
+0024    | OP_CALL             1
+0026    | OP_POP
+0027   21 OP_GET_GLOBAL       0 '@println'
+0029    | OP_GET_GLOBAL       5 'tuple3.Size.size'
+0031    | OP_CONSTANT         3 '1'
+0033    | OP_CONSTANT         4 'a'
+0035    | OP_CONSTANT         6 '2.5'
+0037    | OP_TUPLE            3
+0039    | OP_CALL             1
+0041    | OP_CALL             1
+0043    | OP_POP
+0044   22 OP_NIL
+0045    | OP_RETURN
+== installMethods ==
+0000    7 OP_CLOSURE          0 <fn size>
+0002    | OP_DEFINE_GLOBAL    1 'tuple1.Size.size'
+0004   11 OP_CLOSURE          2 <fn size>
+0006    | OP_DEFINE_GLOBAL    3 'tuple2.Size.size'
+0008   15 OP_CLOSURE          4 <fn size>
+0010    | OP_DEFINE_GLOBAL    5 'tuple3.Size.size'
+0012    | OP_NIL
+0013    | OP_RETURN
+== size ==
+0000    7 OP_CONSTANT         0 '1'
+0002    | OP_RETURN
+== size ==
+0000   11 OP_CONSTANT         0 '2'
+0002    | OP_RETURN
+== size ==
+0000   15 OP_CONSTANT         0 '3'
+0002    | OP_RETURN

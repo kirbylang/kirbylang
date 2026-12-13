@@ -1,0 +1,14 @@
+fun main(): unit {
+    let pair = ("Ada", 90);
+
+    @println(pair.to_string());
+    @println((1,).to_string());
+    @println(pair.equals(("Ada", 90)));
+    @println((1, 9).cmp((2, 0)));
+    @println((1, 9).cmp((1, 9)));
+    @println((1, 10).cmp((1, 9)));
+    @println((1, 9) < (2, 0));
+    @println((1, 9) >= (1, 10));
+    @println((1, "a", true).to_string());
+    @println([(1, 2), (3, 4)].join(" | "));
+}

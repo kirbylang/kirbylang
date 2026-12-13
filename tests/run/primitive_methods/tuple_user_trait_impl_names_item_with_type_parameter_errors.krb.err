@@ -1,0 +1,1 @@
+[line 5] Error at 'i64': 'i64' is a type. An impl names the item type with a type parameter, as in 'impl[A, B] (A, B)'.

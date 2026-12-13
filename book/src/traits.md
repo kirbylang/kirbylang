@@ -125,6 +125,28 @@ a bound such as `T: Describe` when its items do. An impl can't name the item
 type, so `impl Describe for [string]` is an error, and you can't add methods of
 your own to a list or implement a builtin trait for one.
 
+### Traits On Tuples
+
+A tuple works the same way, with one type parameter for each item. Each size is
+its own impl, up to 8 items, and a tuple of one item keeps its comma.
+
+```kirby
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[A: Display, B: Display] Describe for (A, B) {
+    fun describe(self): string = $"{self.0} then {self.1}";
+}
+
+fun main(): unit {
+    @println(("Ada", 90).describe()); // Ada then 90
+}
+```
+
+Tuples of up to 8 items already implement `Display`, `Eq` and `Ord` when their
+items do, so `(1, 9) < (2, 0)` is `true` and a list of pairs has `contains`.
+
 ## Builtin Traits
 
 These traits are always in scope:
@@ -159,8 +181,8 @@ fun main(): unit {
 Printing a list, an array or a tuple writes each item with its own `Display`,
 however deeply they are nested. An item without a `Display` impl is printed as
 it always was. A list or array has its own `Display` when its items do, so
-`$"{scores}"` and `scores.to_string()` write `[90, 85, 70]`. Interpolation still
-doesn't accept a tuple.
+`$"{scores}"` and `scores.to_string()` write `[90, 85, 70]`. A tuple does the
+same, as in `$"{pair}"`.
 
 ```krb
 fun main(): unit {
@@ -312,10 +334,10 @@ A primitive type can fill a bounded parameter when it implements the trait:
 `T: Add` is. A primitive without the impl is an error, such as a string where
 `T: Ord` is expected.
 
-A list, array or tuple can't fill a bounded parameter yet, because none of them
-has trait impls. `announce([90, 85, 70])` is the error `[i64; 3] doesn't
-implement Display, required by T.`, even though `@println` can print it. Put the
-bound on the items instead:
+A list, array or tuple can fill a bounded parameter when its items meet the
+trait too. `announce([90, 85, 70])` and `announce((1, "a"))` work where
+`T: Display` is expected, and a list of structs without `Display` is an error.
+A function can also put the bound on the items:
 
 ```
 fun show_all[T: Display](items: [T]): string {

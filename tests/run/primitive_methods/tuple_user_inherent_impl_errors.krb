@@ -1,0 +1,5 @@
+impl[A, B] (A, B) {
+    pub fun first(self): A = self.0;
+}
+
+fun main(): unit {}

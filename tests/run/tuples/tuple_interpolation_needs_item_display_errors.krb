@@ -1,0 +1,8 @@
+struct Cell {
+    pub var row: i64;
+}
+
+fun main(): unit {
+    let t = (1, Cell { row: 1 });
+    @println($"{t}");
+}

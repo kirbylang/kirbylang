@@ -1,0 +1,5 @@
+impl[A, B] Describe for ((A, B), A) {
+    fun describe(self): string = "nested";
+}
+
+fun main(): unit {}

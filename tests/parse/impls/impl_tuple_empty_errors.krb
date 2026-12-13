@@ -1,0 +1,5 @@
+impl[A] Describe for () {
+    fun describe(self): string = "none";
+}
+
+fun main(): unit {}

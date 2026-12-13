@@ -213,9 +213,14 @@ function can't be compared. Each item is compared the way
 parameter. Items are compared from the first, and stop at the first unequal pair.
 Each side is evaluated once.
 
-A tuple implements no traits, so it can't be interpolated into a string or fill a
-parameter with a bound such as `T: Eq`, and has no `equals` method. A list or
-array item is compared with the item's `Eq`.
+A tuple of up to 8 items implements `Display`, `Eq` and `Ord` when each of its
+items does. `to_string()` and interpolation write it as `(1, a)`, with a one item
+tuple as `(1,)`. `equals`, `cmp`, `<`, `>`, `<=` and `>=` compare the items from
+the first, and the first item that differs decides. A tuple can fill a parameter
+with a bound such as `T: Eq` and can be an item of a list, so
+`[(1, 2), (3, 4)].contains((3, 4))` is `true`. A tuple with an item that has no
+impl is an error that names the item, as in `Can't use '<' on (i64, Cell): Cell
+doesn't implement Ord.`. A tuple of 9 or more items has no methods.
 
 A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See [Destructuring](#destructuring).
 
@@ -645,6 +650,20 @@ belongs to a block and a list can have several blocks. A trait impl can have
 bounds too, as in `impl[T: Eq] Eq for [T]`. Its supertrait impl has to cover
 every list the impl does, so `impl[T: Ord] Ord for [T]` is met by
 `impl[T: Eq] Eq for [T]`, because `T: Ord` gives `Eq`.
+
+#### Impls For Tuples
+
+A tuple is written in an impl with one type parameter for each item, in order,
+and a one item tuple keeps its comma: `impl[A, B] Describe for (A, B)` and
+`impl[A] Describe for (A,)`. Each size is its own impl, up to 8 items, because
+`(A, B)` and `(A, B, C)` are different types. The standard library writes
+`Display`, `Eq` and `Ord` for each size. A user file can implement a trait it
+declares for a tuple, with bounds as in `impl[A: Display, B: Display] Describe
+for (A, B)`, and gets the same errors as for a list for a block without a trait
+and for a built-in trait. The items have to be distinct type parameters, so
+`impl[A] Describe for (A, A)` and `impl[A] Describe for (A, i64)` are errors,
+and so is a tuple of more than 8 items. A trait is implemented once for each
+size.
 
 A list or array can fill a type parameter bounded by a trait when an impl exists
 and its item type meets that impl's bounds, however deeply the lists are nested.

@@ -1,0 +1,2 @@
+(impl ()
+(fun main () : unit (block))

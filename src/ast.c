@@ -502,7 +502,16 @@ static void printNode(StrBuf *sb, AstNode *node) {
 
     if (node->as.impl.targetKind != IMPL_TARGET_NAME) {
       // A rejected impl has no names to print
-      if (node->as.impl.itemName.length == 0) {
+      if (node->as.impl.targetKind == IMPL_TARGET_TUPLE &&
+          node->as.impl.tupleItemCount > 0) {
+        sb_append(sb, "(");
+        for (int i = 0; i < node->as.impl.tupleItemCount; i++) {
+          if (i > 0)
+            sb_append(sb, ", ");
+          sb_append_token(sb, node->as.impl.tupleItems[i]);
+        }
+        sb_append(sb, node->as.impl.tupleItemCount == 1 ? ",)" : ")");
+      } else if (node->as.impl.itemName.length == 0) {
         sb_append_token(sb, node->as.impl.targetName);
       } else {
         sb_append(sb, "[");

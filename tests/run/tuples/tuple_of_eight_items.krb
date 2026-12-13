@@ -1,0 +1,11 @@
+fun main(): unit {
+    let a = (1, 2, 3, 4, 5, 6, 7, 8);
+    let b = (1, 2, 3, 4, 5, 6, 7, 9);
+
+    @println(a.to_string());
+    @println(a.equals(b));
+    @println(a.cmp(b));
+    @println(b.cmp(a));
+    @println(a.cmp(a));
+    @println(a < b);
+}

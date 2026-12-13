@@ -1,0 +1,113 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   15 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 'Ada'
+0002    | OP_CONSTANT         1 '90'
+0004    | OP_TUPLE            2
+0006    4 OP_GET_GLOBAL       2 '@println'
+0008    | OP_GET_GLOBAL       3 'tuple2.Display.to_string'
+0010    | OP_GET_LOCAL        1
+0012    | OP_CALL             1
+0014    | OP_CALL             1
+0016    | OP_POP
+0017    5 OP_GET_GLOBAL       2 '@println'
+0019    | OP_GET_GLOBAL       4 'tuple1.Display.to_string'
+0021    | OP_CONSTANT         5 '1'
+0023    | OP_TUPLE            1
+0025    | OP_CALL             1
+0027    | OP_CALL             1
+0029    | OP_POP
+0030    6 OP_GET_GLOBAL       2 '@println'
+0032    | OP_GET_GLOBAL       6 'tuple2.Eq.equals'
+0034    | OP_GET_LOCAL        1
+0036    | OP_CONSTANT         0 'Ada'
+0038    | OP_CONSTANT         1 '90'
+0040    | OP_TUPLE            2
+0042    | OP_CALL             2
+0044    | OP_CALL             1
+0046    | OP_POP
+0047    7 OP_GET_GLOBAL       2 '@println'
+0049    | OP_GET_GLOBAL       7 'tuple2.Ord.cmp'
+0051    | OP_CONSTANT         5 '1'
+0053    | OP_CONSTANT         8 '9'
+0055    | OP_TUPLE            2
+0057    | OP_CONSTANT         9 '2'
+0059    | OP_CONSTANT        10 '0'
+0061    | OP_TUPLE            2
+0063    | OP_CALL             2
+0065    | OP_CALL             1
+0067    | OP_POP
+0068    8 OP_GET_GLOBAL       2 '@println'
+0070    | OP_GET_GLOBAL       7 'tuple2.Ord.cmp'
+0072    | OP_CONSTANT         5 '1'
+0074    | OP_CONSTANT         8 '9'
+0076    | OP_TUPLE            2
+0078    | OP_CONSTANT         5 '1'
+0080    | OP_CONSTANT         8 '9'
+0082    | OP_TUPLE            2
+0084    | OP_CALL             2
+0086    | OP_CALL             1
+0088    | OP_POP
+0089    9 OP_GET_GLOBAL       2 '@println'
+0091    | OP_GET_GLOBAL       7 'tuple2.Ord.cmp'
+0093    | OP_CONSTANT         5 '1'
+0095    | OP_CONSTANT        11 '10'
+0097    | OP_TUPLE            2
+0099    | OP_CONSTANT         5 '1'
+0101    | OP_CONSTANT         8 '9'
+0103    | OP_TUPLE            2
+0105    | OP_CALL             2
+0107    | OP_CALL             1
+0109    | OP_POP
+0110   10 OP_GET_GLOBAL       2 '@println'
+0112    | OP_CONSTANT         5 '1'
+0114    | OP_CONSTANT         8 '9'
+0116    | OP_TUPLE            2
+0118    | OP_CONSTANT         9 '2'
+0120    | OP_CONSTANT        10 '0'
+0122    | OP_TUPLE            2
+0124    | OP_INVOKE        (1 args)   12 'Ord.cmp'
+0127    | OP_CONSTANT        10 '0'
+0129    | OP_LESS
+0130    | OP_CALL             1
+0132    | OP_POP
+0133   11 OP_GET_GLOBAL       2 '@println'
+0135    | OP_CONSTANT         5 '1'
+0137    | OP_CONSTANT         8 '9'
+0139    | OP_TUPLE            2
+0141    | OP_CONSTANT         5 '1'
+0143    | OP_CONSTANT        11 '10'
+0145    | OP_TUPLE            2
+0147    | OP_INVOKE        (1 args)   12 'Ord.cmp'
+0150    | OP_CONSTANT        10 '0'
+0152    | OP_LESS
+0153    | OP_NOT
+0154    | OP_CALL             1
+0156    | OP_POP
+0157   12 OP_GET_GLOBAL       2 '@println'
+0159    | OP_GET_GLOBAL      13 'tuple3.Display.to_string'
+0161    | OP_CONSTANT         5 '1'
+0163    | OP_CONSTANT        14 'a'
+0165    | OP_TRUE
+0166    | OP_TUPLE            3
+0168    | OP_CALL             1
+0170    | OP_CALL             1
+0172    | OP_POP
+0173   13 OP_GET_GLOBAL       2 '@println'
+0175    | OP_GET_GLOBAL      15 'array.join'
+0177    | OP_CONSTANT         5 '1'
+0179    | OP_CONSTANT         9 '2'
+0181    | OP_TUPLE            2
+0183    | OP_CONSTANT        16 '3'
+0185    | OP_CONSTANT        17 '4'
+0187    | OP_TUPLE            2
+0189    | OP_ARRAY            2
+0191    | OP_CONSTANT        18 ' | '
+0193    | OP_CALL             2
+0195    | OP_CALL             1
+0197    | OP_POP
+0198   14 OP_NIL
+0199    | OP_RETURN

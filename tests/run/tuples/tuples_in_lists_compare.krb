@@ -1,0 +1,14 @@
+fun main(): unit {
+    let scores: [(string, i64)] = [("Ada", 90), ("Bob", 72)];
+    let same: [(string, i64)] = [("Ada", 90), ("Bob", 72)];
+    let shorter: [(string, i64)] = [("Ada", 90)];
+    let ranks: [(i64, i64)] = [(1, 5), (2, 7)];
+    let later: [(i64, i64)] = [(1, 5), (3, 0)];
+
+    @println(scores.contains(("Bob", 72)));
+    @println(scores.contains(("Bob", 90)));
+    @println(scores.index_of(("Bob", 72)));
+    @println(scores == same);
+    @println(scores != shorter);
+    @println(ranks < later);
+}

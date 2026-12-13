@@ -1,0 +1,5 @@
+impl[A, B] Describe for (Box[A], B) {
+    fun describe(self): string = "boxed";
+}
+
+fun main(): unit {}
