@@ -91,6 +91,11 @@ struct Type {
       // as `i64` in `impl Source[i64] for Counter`. The array is NULL when no
       // impl has any, and so is the entry for an impl without any.
       Type ***implementedTraitArgs;
+      // For each of `implementedTraits`, the type parameters of the generic
+      // impl that wrote it, with the bounds it put on them, as `T: Display` in
+      // `impl[T: Display] Display for Box[T]`. NULL when no impl is generic,
+      // and the entry is NULL for one that isn't.
+      Type ***implementedTraitParams;
       // How many type parameters `struct Box[T]` declares. 0 if none.
       int genericParamCount;
       // The declaration's parameter types, in order, which hold the bounds of
@@ -302,9 +307,20 @@ void typeStructMarkTraitImplemented(Type *type, InternedName traitName);
 // for a trait without any.
 void typeStructMarkTraitImplementedWithArgs(Type *type, InternedName traitName,
                                             Type **args);
+// Like typeStructMarkTraitImplementedWithArgs, for an impl on a generic
+// struct. `params` are the impl's own type parameters, one for each of the
+// struct's, in order.
+void typeStructMarkTraitImplementedGeneric(Type *type, InternedName traitName,
+                                           Type **args, Type **params);
+// The parameters of the generic impl of `traitName`, or NULL when the impl
+// isn't generic
+Type **typeStructTraitImplParams(Type *type, InternedName traitName);
 bool typeStructImplementsTrait(Type *type, InternedName traitName);
-// The arguments the impl of `traitName` gave it, or NULL when it has none
-Type **typeStructTraitImplArgs(Type *type, InternedName traitName);
+// The arguments the impl of `traitName` gave it, or NULL when it has none. For
+// an instance such as `Box[i64]` they have its type arguments put in.
+// `argCount` is how many parameters the trait has.
+Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
+                               int argCount);
 
 void typeTraitSetMethods(Type *type, UninternedTypeMember *staticMethods,
                          int staticMethodCount,

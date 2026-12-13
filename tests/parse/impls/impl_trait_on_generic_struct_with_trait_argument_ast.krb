@@ -1,0 +1,9 @@
+struct Box[T] { pub var value: T; }
+
+trait Source[U] {
+  fun next(self): U;
+}
+
+impl[T] Source[T] for Box[T] {
+  pub fun next(self): T = self.value;
+}

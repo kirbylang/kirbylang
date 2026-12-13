@@ -1,0 +1,3 @@
+(struct Box[T] (pub-field value : T))
+(trait Source[U] (method next (self) : U))
+(impl[T] Source[T] for Box[T] (pub-method next))

@@ -1,0 +1,20 @@
+// A bound that names a type of the same file, in a prefixed file
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Book {
+    pub var title: string;
+}
+
+struct Shelf {}
+
+impl Source[Book] for Shelf {
+    pub fun next(self): Book = Book { title: "Dune" };
+}
+
+fun read[S: Source[Book]](source: S): string = source.next().title;
+
+fun run(): unit {
+    @println(read(Shelf {}));
+}

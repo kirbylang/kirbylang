@@ -1,0 +1,5 @@
+struct Pair[A, B] { pub var first: A; pub var second: B; }
+
+impl[A, B] Display for Pair[B, A] {
+  pub fun to_string(self): string = "Pair";
+}

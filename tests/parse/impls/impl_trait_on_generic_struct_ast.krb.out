@@ -1,0 +1,2 @@
+(struct Box[T] (pub-field value : T))
+(impl[T:Display] Display for Box[T] (pub-method to_string))

@@ -593,6 +593,9 @@ typedef enum {
 
 typedef struct {
   ImplTargetKind targetKind;
+  /** Whether the impl lists its type parameters after `impl`, as in
+   * `impl[T: Display] Display for Box[T]`. */
+  bool hasHeader;
   /**
    * The type's name, or the `[` token for a list or array target.
    */

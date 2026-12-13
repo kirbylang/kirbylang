@@ -147,6 +147,33 @@ fun main(): unit {
 Tuples of up to 8 items already implement `Display`, `Eq` and `Ord` when their
 items do, so `(1, 9) < (2, 0)` is `true` and a list of pairs has `contains`.
 
+### Traits On Generic Structs
+
+A generic struct can implement a trait. Write the struct's type parameters after `impl`, with
+the bounds the impl needs, and repeat them on the struct in the same order:
+
+```krb
+struct Box[T] {
+    pub var value: T;
+}
+
+impl[T: Display] Display for Box[T] {
+    pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+
+fun main(): unit {
+    @println(Box { value: 1 }.to_string()); // Box(1)
+}
+```
+
+The struct needs no bound. `Box[Point]` has `to_string` only if `Point` implements `Display`.
+Calling it on one that doesn't is `Can't call 'to_string' on Box[Point]: Point doesn't implement
+Display, required by T.`. A trait with parameters works too: `impl[T] Source[T] for Box[T]`.
+
+Not supported yet: an impl for some arguments only, such as `impl Display for Box[string]`.
+Leaving out the parameters, as in `impl Display for Box`, is
+`'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.`
+
 ## Traits With Type Parameters
 
 A trait can have type parameters. Write them after the trait's name, and use them in the

@@ -20,16 +20,11 @@
 
 ## Next
 
-- A trait can have type parameters, as in `trait Source[T] { fun next(self): T; }`, and an impl gives it arguments, as in `impl Source[i64] for Counter`. This works for structs, enums, primitive types, lists, arrays and tuples (`impl[T, const N] Source[T] for [T; N]`).
-  - The method signatures in the trait can use the parameters, and an impl's methods have to match the trait with the arguments put in. `Source.next(counter)` works too.
-  - A wrong number of arguments is `'Source' takes 1 type argument(s), but this impl gives 0.`. Arguments for a trait without parameters are `'Describe' has no type parameters, so it takes no arguments.`
-  - A bound on a function or method gives the trait its arguments: `fun total[S: Source[i64]](source: S): i64`. The type has to implement the trait with those arguments, or it is `Counter implements Source[i64], not Source[string], required by S.` An argument can name another parameter, so a call of `fun first[T, S: Source[T]](source: S): T` works out `T` from the impl, and the body calls `source.next()` as a `T`.
-  - A bound gives as many arguments as the trait has parameters: `'Source' takes 1 type argument(s), but this bound gives 0.` A trait with parameters can only be a parameter's bound once.
-  - Not supported yet: a type implementing the same trait with more than one set of arguments, bounds on a trait's parameters, a bound with arguments on a struct, a type alias or an impl (`A bound with type arguments isn't supported here yet. Only a function or method can have one.`) and a trait with parameters as a supertrait.
-  - `krb parse` prints them as `(trait Source[T] ...)` and `(impl Source[i64] for Counter ...)`.
-  - A library file with a prefix gets its trait arguments renamed like any other type name.
-  - **Breaking:** `impl Describe[i64] for Counter` was accepted and the `[i64]` was ignored. The brackets now hold the trait's arguments, so it is the error `'Describe' has no type parameters, so it takes no arguments.`
-  - VS Code extension: highlight the trait in `impl Source[i64] for Counter`.
+- A trait can have type parameters, as in `trait Source[T] { fun next(self): T; }`, and an impl gives it arguments, as in `impl Source[i64] for Counter`. This works for structs, enums, primitive types, lists, arrays and tuples.
+  - A bound can give the trait its arguments, as in `fun total[S: Source[i64]](source: S): i64`. An argument can be another parameter, as in `fun first[T, S: Source[T]](source: S): T`, and a call works out `T` from the impl.
+  - **Breaking:** `impl Describe[i64] for Counter` was accepted and the `[i64]` was ignored. It is now an error, because the brackets hold the trait's arguments.
+  - Not supported yet: implementing one trait more than once with different arguments, bounds on a trait's parameters, a bound with arguments on a struct, alias or impl, and a trait with parameters as a supertrait.
+- A generic struct can implement a trait, with the bounds on the impl: `impl[T: Display] Display for Box[T]`. `Box[Point]` has the trait's methods only if `Point` meets the bounds. An impl for only some arguments, such as `impl Display for Box[string]`, isn't supported yet.
 - Tuples can have `impl` blocks in the standard library, which implements `Display`, `Eq` and `Ord` for tuples of up to 8 items
   - An impl names each item with its own type parameter, as in `impl[A: Eq, B: Eq] Eq for (A, B)`, and a one item tuple keeps its comma: `impl[A: Eq] Eq for (A,)`.
   - `Eq`: `equals` works, and a list of tuples has `==`, `contains` and `index_of` (they were errors).

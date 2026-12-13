@@ -2416,6 +2416,42 @@ static int parseTraitArguments(Parser *p, AstNode **buf) {
   return count;
 }
 
+// Reads the `[T, U]` after a struct's name in `impl[T, U] Trait for Box[T, U]`.
+// The names have to be the impl's own parameters, in the same order, because
+// the impl covers every argument of the struct.
+static void parseStructImplArguments(Parser *p, Token *target,
+                                     const Token *params, int paramCount) {
+  int count = 0;
+
+  if (match(p, TOKEN_LEFT_BRACKET)) {
+    do {
+      Token arg = p->current;
+      consume(p, TOKEN_IDENTIFIER, "Expect type parameter name.");
+
+      if (p->panicMode)
+        return;
+
+      if (count >= paramCount || arg.length != params[count].length ||
+          memcmp(arg.start, params[count].start, (size_t)arg.length) != 0) {
+        parse_error_at(p, &arg,
+                       "A struct's impl takes the impl's type parameters in "
+                       "order, as in 'impl[T] Display for Box[T]'.");
+        return;
+      }
+
+      count++;
+    } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
+
+    consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after type parameters.");
+  }
+
+  if (!p->panicMode && count != paramCount) {
+    parse_error_at(p, target,
+                   "A struct's impl takes the impl's type parameters in "
+                   "order, as in 'impl[T] Display for Box[T]'.");
+  }
+}
+
 static const char *structImplParamsMessage =
     "A struct's impl takes its type parameters from the struct, as in "
     "'impl Box[T]'.";
@@ -2436,8 +2472,11 @@ static AstNode *implDeclaration(Parser *p) {
   Token targetName = {0};
   AstNode *traitArgBuf[255];
   int traitArgCount = 0;
+  bool hasHeader = false;
+  bool isStructTarget = false;
 
   if (check(p, TOKEN_LEFT_BRACKET)) {
+    hasHeader = true;
     // `impl[T] [T]`: only lists and arrays declare parameters here
     Token bracket = p->current;
 
@@ -2471,8 +2510,11 @@ static AstNode *implDeclaration(Parser *p) {
 
       bool hasFor = match(p, TOKEN_FOR);
 
-      if (!hasFor ||
-          !(check(p, TOKEN_LEFT_BRACKET) || check(p, TOKEN_LEFT_PAREN))) {
+      isStructTarget = hasFor && check(p, TOKEN_IDENTIFIER) &&
+                       !isPrimitiveImplTarget(&p->current);
+
+      if (!hasFor || !(isStructTarget || check(p, TOKEN_LEFT_BRACKET) ||
+                       check(p, TOKEN_LEFT_PAREN))) {
         parse_error_at(p, &bracket,
                        isPrimitiveImplTarget(hasFor ? &p->current : &traitName)
                            ? "An impl for a built-in type has no type "
@@ -2482,7 +2524,12 @@ static AstNode *implDeclaration(Parser *p) {
       }
     }
 
-    if (match(p, TOKEN_LEFT_PAREN)) {
+    if (isStructTarget) {
+      consume(p, TOKEN_IDENTIFIER, "Expect struct name after 'for'.");
+      targetName = p->previous;
+      parseStructImplArguments(p, &targetName, genericParamBuf,
+                               genericParamCount);
+    } else if (match(p, TOKEN_LEFT_PAREN)) {
       targetName = p->previous;
       targetKind = IMPL_TARGET_TUPLE;
       tupleItems = parseImplTupleTarget(p, &targetName, &tupleItemCount);
@@ -2622,12 +2669,13 @@ static AstNode *implDeclaration(Parser *p) {
     node->as.impl.genericParams = NULL;
   }
   node->as.impl.genericParamCount = genericParamCount;
+  node->as.impl.hasHeader = hasHeader;
   node->as.impl.genericIsConst =
-      targetKind == IMPL_TARGET_NAME
+      targetKind == IMPL_TARGET_NAME && !hasHeader
           ? NULL
           : copyGenericIsConst(genericConstBuf, genericParamCount);
   node->as.impl.genericBounds =
-      targetKind == IMPL_TARGET_NAME
+      targetKind == IMPL_TARGET_NAME && !hasHeader
           ? NULL
           : copyGenericBounds(genericBoundBuf, genericParamCount);
   node->as.impl.itemName = itemName;

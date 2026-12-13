@@ -1,0 +1,5 @@
+struct Box[T] { pub var value: T; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box";
+}

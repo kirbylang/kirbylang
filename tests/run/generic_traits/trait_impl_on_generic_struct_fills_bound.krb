@@ -1,0 +1,13 @@
+// A generic struct fills a bound when its impl bounds are met
+struct Box[T] { pub var value: T; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+
+fun show[T: Display](value: T): string = value.to_string();
+
+fun main(): unit {
+  @println(show(Box { value: 1 }));
+  @println(show(Box { value: Box { value: "x" } }));
+}

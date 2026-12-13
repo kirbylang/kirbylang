@@ -341,17 +341,19 @@ static void test_user_code_can_impl_a_list_or_array(void) {
                         "declare 'const' parameters only on an impl");
 
   // Parameters declared after `impl` for a struct are a different mistake
-  const char *structs[] = {
-      "impl[T] Box[T] { }",
-      "impl[T] Display for Box[T] { }",
-  };
+  ParseResult result = parseText("impl[T] Box[T] { }", false);
+  assert(strstr(result.errors, "A struct's impl takes its type parameters "
+                               "from the struct") != NULL);
+  freeResult(&result);
 
-  for (size_t i = 0; i < sizeof(structs) / sizeof(structs[0]); i++) {
-    ParseResult result = parseText(structs[i], false);
-    assert(strstr(result.errors, "A struct's impl takes its type parameters "
-                                 "from the struct") != NULL);
-    freeResult(&result);
-  }
+  // A trait impl on a generic struct takes them there, in the struct's order
+  result = parseText("impl[T] Display for Box[T] { }", false);
+  assert(strlen(result.errors) == 0);
+  freeResult(&result);
+
+  result = parseText("impl[A, B] Display for Box[B, A] { }", false);
+  assert(strstr(result.errors, "in order") != NULL);
+  freeResult(&result);
 }
 
 static void test_user_code_can_impl_structs(void) {

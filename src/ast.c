@@ -491,7 +491,8 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "(impl");
 
     // A list or array impl's own parameters, such as `[T const N]`
-    if (node->as.impl.targetKind != IMPL_TARGET_NAME &&
+    if ((node->as.impl.targetKind != IMPL_TARGET_NAME ||
+         node->as.impl.hasHeader) &&
         node->as.impl.genericParamCount > 0) {
       sb_append(sb, "[");
       for (int i = 0; i < node->as.impl.genericParamCount; i++) {

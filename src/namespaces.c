@@ -343,8 +343,12 @@ static void walkAll(Walker *w, AstNode **nodes, int count) {
 
 static void walkBounds(Walker *w, GenericBounds *bounds, int count) {
   for (int i = 0; bounds != NULL && i < count; i++) {
-    for (int j = 0; j < bounds[i].count; j++)
+    for (int j = 0; j < bounds[i].count; j++) {
       useType(w, &bounds[i].traits[j]);
+
+      if (bounds[i].traitArgCounts != NULL)
+        walkAll(w, bounds[i].traitArgs[j], bounds[i].traitArgCounts[j]);
+    }
   }
 }
 
@@ -534,6 +538,7 @@ static void walk(Walker *w, AstNode *node) {
   case NODE_IMPL: {
     ImplNode *impl = &node->as.impl;
     declareTypeLocals(w, impl->genericParams, impl->genericParamCount);
+    walkBounds(w, impl->genericBounds, impl->genericParamCount);
 
     if (impl->targetKind == IMPL_TARGET_NAME)
       useType(w, &impl->targetName);

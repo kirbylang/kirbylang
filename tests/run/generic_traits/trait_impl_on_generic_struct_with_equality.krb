@@ -1,0 +1,12 @@
+// Eq on a generic struct gives ==
+struct Box[T] { pub var value: T; }
+
+impl[T: Eq] Eq for Box[T] {
+  pub fun equals(self, other: Self): bool = self.value == other.value;
+}
+
+fun main(): unit {
+  @println(Box { value: 1 } == Box { value: 1 });
+  @println(Box { value: 1 } == Box { value: 2 });
+  @println(Box { value: "a" } != Box { value: "b" });
+}

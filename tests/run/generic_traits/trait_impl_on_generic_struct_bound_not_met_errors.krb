@@ -1,0 +1,11 @@
+// A struct whose argument has no Display has no to_string
+struct Box[T] { pub var value: T; }
+struct Point { pub var x: i64; }
+
+impl[T: Display] Display for Box[T] {
+  pub fun to_string(self): string = "Box";
+}
+
+fun main(): unit {
+  @println(Box { value: Point { x: 1 } }.to_string());
+}

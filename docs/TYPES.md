@@ -292,7 +292,22 @@ In a type, `Self[T]` is the struct with arguments and a plain `Self` is
 `Box[T]`. In an expression, `Self` and `Box` are the struct itself, and a
 call or literal works out the arguments.
 
-`impl Trait for` a generic struct isn't supported yet.
+A trait impl for a generic struct lists its type parameters after `impl`, and
+puts its bounds there. The struct itself needs no bound:
+
+```
+impl[T: Display] Display for Box[T] {
+    pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+```
+
+The names after the struct are the impl's parameters, in the struct's order, and
+the impl covers every argument. `Box[i64]` has `to_string` because `i64` has
+`Display`, and `Box[Point]` doesn't when `Point` has none: calling it is `Can't
+call 'to_string' on Box[Point]: Point doesn't implement Display, required by T.`,
+and `Box[Point]` doesn't fill a `Display` bound. An impl for only some arguments,
+as in `impl Display for Box[string]`, isn't supported. A struct implements a
+trait once, whatever the bounds. The struct's own bounds apply to the impl too.
 
 A call can't be given type arguments, so `identity[i64](3)` is an error. The
 arguments fill the type parameters, or the type the result is used as does, as
