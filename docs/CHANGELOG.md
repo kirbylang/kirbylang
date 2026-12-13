@@ -20,6 +20,7 @@
 
 ## Next
 
+- A variant built in an `if`/`else` branch, a `match` arm or a block's last value takes its type arguments from the expected type, so `fun f(): Result[i64, string] = match (ok) { true => Result::Ok(1), false => Result::Err("no") };` works without a typed variable
 - `Result[T, E]`, with variants `Err(E)` and `Ok(T)`
 - **Breaking:** `@argv` returns an `Option[string]`
 - `??` works on an `Option[T]`: `pages ?? 0` is the held value, or the fallback when the `Option` is `None`. The fallback has to be a `T`, and the result is a `T`. The fallback only runs when it is needed, and `a ?? b ?? 0` on Options gives the first one that holds a value. `??` on `nil` works as before.

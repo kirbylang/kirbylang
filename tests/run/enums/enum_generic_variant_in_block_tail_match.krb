@@ -1,0 +1,14 @@
+// A match at the end of a function body takes the variant's type arguments from the return type
+fun firstWord(words: [string]): Option[string] {
+    let count = words.len();
+
+    match (count) {
+        0 => Option::None,
+        _ => Option::Some(words[0]),
+    }
+}
+
+fun main(): unit {
+    @println(firstWord(["tea", "coffee"]) ?? "nothing");
+    @println(firstWord([]) ?? "nothing");
+}

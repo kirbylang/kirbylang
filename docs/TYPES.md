@@ -438,7 +438,9 @@ type, they come from the values: `Reading::Value("sunny")` is a `Reading[string]
 and `Measurement::Sample { amount: 12.5, symbol: "mm" }` fills each parameter from its
 field. When a type argument can't be known, such as the one in `Reading::Missing`
 with nowhere to take it from, the error is `Can't tell the type arguments of
-'Reading'. Give the variable a type, such as 'Reading[i64]'.` A function call
+'Reading'. Give the variable a type, such as 'Reading[i64]'.` The type reaches
+through `if`/`else` branches, `match` arms and a block's last value, so a function
+declared to return `Reading[f64]` can build its variants in them. A function call
 doesn't wait for its other arguments: in `valueOr(Reading::Missing, "unknown")`
 the first argument is built before `"unknown"` is read, so give it a type first.
 

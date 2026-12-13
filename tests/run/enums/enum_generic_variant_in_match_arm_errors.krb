@@ -1,0 +1,12 @@
+// A variant in a match arm is checked against the declared return type
+type Stock = Result[i64, string];
+
+fun remaining(shelf: i64, ordered: i64): Stock =
+    match (shelf >= ordered) {
+        true => Result::Ok("plenty"),
+        false => Result::Err("not enough on the shelf"),
+    };
+
+fun main(): unit {
+    remaining(10, 4);
+}
