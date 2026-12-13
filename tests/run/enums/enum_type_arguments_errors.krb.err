@@ -1,0 +1,5 @@
+[line 30] Error at 'Option': 'Option' takes 1 type argument(s), got 2.
+[line 32] Error at 'Result': 'Result' takes 2 type argument(s), got 1.
+[line 15] Error: Expected Option[string], got Option[i64]. 'wrongReturn' returns Option[string].
+[line 19] Error: Expected Option[string], got Option[i64]. Argument 1 of 'takesStrings' takes Option[string].
+[line 27] Error: Expected Option[string], got Option[i64]. 'wrongInference' returns Option[string].

@@ -1,9 +1,0 @@
-// Type arguments can't be written after a generic enum's name yet
-enum Option[T] {
-  None,
-  Some(T),
-}
-
-fun main(): unit {
-  let count: Option[i64] = Option::None;
-}

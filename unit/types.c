@@ -791,6 +791,92 @@ static void test_type_data_is_read_through_the_kind(void) {
   assert(stopsTheProgram(readStructDataOfNumber));
 }
 
+// `enum Option[T]` with a variant that holds a `T`
+static Type *makeOption(void) {
+  Token variants[] = {tokenFromCString("None"), tokenFromCString("Some")};
+  Type *option = typeEnum(tokenFromCString("Option"), variants, 2);
+  typeDeclaredSetGenericParamCount(option, 1);
+  return option;
+}
+
+static Type *optionOf(Type *option, Type *arg) {
+  return typeEnumInstance(option, &arg, 1);
+}
+
+static void test_enum_instances_are_walked_like_struct_instances(void) {
+  Type *option = makeOption();
+  Type *param = typeGenericParam(tokenFromCString("T"), 0, false);
+  Type *opaque = typeGenericParam(tokenFromCString("T"), 0, true);
+  Type *second = typeGenericParam(tokenFromCString("U"), 2, false);
+  Type *f64 = typeF64();
+
+  assert(typeContainsNever(optionOf(option, typeNever())));
+  assert(!typeContainsNever(optionOf(option, f64)));
+  assert(typeContainsNever(optionOf(option, optionOf(option, typeNever()))));
+
+  assert(typeFindGenericParam(optionOf(option, param), 0) == param);
+  assert(typeFindGenericParam(optionOf(option, param), 1) == NULL);
+  assert(typeFindGenericParam(optionOf(option, optionOf(option, param)), 0) ==
+         param);
+
+  assert(typeGenericParamCount(optionOf(option, f64)) == 0);
+  assert(typeGenericParamCount(optionOf(option, param)) == 1);
+  assert(typeGenericParamCount(optionOf(option, second)) == 3);
+
+  assert(typeIsFullyKnown(optionOf(option, f64)));
+  assert(!typeIsFullyKnown(optionOf(option, NULL)));
+  assert(!typeIsFullyKnown(optionOf(option, optionOf(option, NULL))));
+
+  assert(!typeHasOpaqueGenericParam(optionOf(option, param)));
+  assert(typeHasOpaqueGenericParam(optionOf(option, opaque)));
+  assert(typeHasOpaqueGenericParam(optionOf(option, optionOf(option, opaque))));
+
+  Type *bindings[1] = {NULL};
+  typeBindGenericParams(optionOf(option, param), optionOf(option, f64),
+                        bindings, 1);
+  assert(bindings[0] == f64);
+
+  Type *other =
+      typeEnum(tokenFromCString("Maybe"), (Token[]){tokenFromCString("A")}, 1);
+  typeDeclaredSetGenericParamCount(other, 1);
+  Type *unfilled[1] = {NULL};
+  typeBindGenericParams(optionOf(option, param), optionOf(other, f64), unfilled,
+                        1);
+  assert(unfilled[0] == NULL);
+
+  Type *filled[1] = {typeString()};
+  Type *replaced =
+      typeSubstituteGenericParams(optionOf(option, param), filled, 1);
+  assert(typesEqual(replaced, optionOf(option, typeString())));
+  assert(typeGenerics(replaced)->typeConstructor == option);
+  assert(typeIsEnum(replaced));
+}
+
+static void test_enum_instances_compare_by_arguments(void) {
+  Type *option = makeOption();
+  Type *f64 = typeF64();
+
+  assert(typesEqual(optionOf(option, f64), optionOf(option, f64)));
+  assert(!typesEqual(optionOf(option, f64), optionOf(option, typeString())));
+  assert(typeAccepts(optionOf(option, f64), optionOf(option, f64)));
+  assert(!typeAccepts(optionOf(option, f64), optionOf(option, typeString())));
+  assert(strcmp(typeToString(optionOf(option, f64)), "Option[f64]") == 0);
+  assert(strcmp(typeToString(optionOf(option, optionOf(option, f64))),
+                "Option[Option[f64]]") == 0);
+}
+
+static void test_enum_instance_gives_the_declarations_data(void) {
+  Type *option = makeOption();
+  Type *instance = optionOf(option, typeF64());
+
+  assert(typeEnumData(instance)->variantCount == 2);
+  assert(typeDeclaration(instance) == option);
+  assert(typeDeclaredIsGeneric(option));
+  assert(!typeDeclaredIsGeneric(instance));
+  assert(
+      internedNamesEqual(typeDeclaredName(instance), typeDeclaredName(option)));
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -828,6 +914,9 @@ int main(void) {
   test_enum_unresolved_members_flag();
   test_type_data_is_read_through_the_kind();
   test_struct_and_enum_hold_their_own_generic_part();
+  test_enum_instances_are_walked_like_struct_instances();
+  test_enum_instances_compare_by_arguments();
+  test_enum_instance_gives_the_declarations_data();
 
   typesFreeAll();
 

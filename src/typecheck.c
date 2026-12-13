@@ -1387,16 +1387,7 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
     return typchkInstantiateGenericAlias(env, t, alias);
   }
 
-  if (typeIsEnum(declaration) &&
-      typeGenerics(declaration)->genericParamCount > 0) {
-    typchkErrorAtTokenFmt(&t->name,
-                          "Type arguments on the enum '%.*s' aren't supported "
-                          "yet.",
-                          t->name.length, t->name.start);
-    return NULL;
-  }
-
-  if (!typeStructIsGeneric(declaration)) {
+  if (!typeDeclaredIsGeneric(declaration)) {
     typchkErrorAtTokenFmt(&t->name, "'%.*s' doesn't take type arguments.",
                           t->name.length, t->name.start);
     return NULL;
@@ -1421,12 +1412,12 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
       return NULL; // already reported below the recursive call
   }
 
-  if (!typchkTypeArgsMeetBounds(env, typeStructData(declaration)->name,
+  if (!typchkTypeArgsMeetBounds(env, typeDeclaredName(declaration),
                                 typeGenerics(declaration)->genericParams,
                                 typeArgs, t->genericArgCount, &t->name, NULL))
     return NULL;
 
-  return typeStructInstance(declaration, typeArgs, t->genericArgCount);
+  return typeDeclaredInstance(declaration, typeArgs, t->genericArgCount);
 }
 
 // The `const` parameter named as an array's length, such as the `N` of
@@ -1621,9 +1612,7 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
 
   Type *declaredType = typchkTypeEnvLookupDeclared(env, t->name);
   if (declaredType != NULL) {
-    if (typeStructIsGeneric(declaredType) ||
-        (typeIsEnum(declaredType) &&
-         typeGenerics(declaredType)->genericParamCount > 0)) {
+    if (typeDeclaredIsGeneric(declaredType)) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
                             t->name.length, t->name.start,
                             typeGenerics(declaredType)->genericParamCount);
