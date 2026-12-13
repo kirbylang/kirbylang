@@ -52,5 +52,5 @@
 0022    | OP_CLOSE_BLOCK_EXPR    1
 0024    | OP_RETURN
 panic: Trying to unwrap error on Result::Ok
-[line 1542] in unwrap_err()
+[line 1548] in unwrap_err()
 [line 15] in main()
