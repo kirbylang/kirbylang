@@ -721,7 +721,7 @@ static void test_enum_unresolved_members_flag(void) {
   assert(!typeDeclaredHasUnresolvedMembers(typeF64()));
 }
 
-// True if `check` stops the program with an assertion failure
+// True if `check` stops the program with an abort
 static bool stopsTheProgram(void (*check)(void)) {
   fflush(stdout);
   fflush(stderr);
@@ -766,11 +766,9 @@ static void test_type_data_is_read_through_the_kind(void) {
   typeStructData(point)->genericParamCount = 3;
   assert(typeDeclaredGenericParamCount(point) == 3);
 
-#ifndef NDEBUG
   assert(stopsTheProgram(readEnumDataOfStruct));
   assert(stopsTheProgram(readStructDataOfEnum));
   assert(stopsTheProgram(readStructDataOfNumber));
-#endif
 }
 
 int main(void) {

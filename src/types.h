@@ -1,9 +1,10 @@
 #ifndef kirby_types_h
 #define kirby_types_h
 
-#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 #include "number_kind.h"
 #include "stringset.h"
@@ -206,25 +207,35 @@ struct Type {
 };
 
 // The data of a struct or an enum type. A different kind of type has other data
-// in the same memory, so these stop the program in a debug build when the type
+// in the same memory, so these stop the program, in every build, when the type
 // is not of the kind asked for.
+static inline void typeRequireKind(const Type *type, TypeKind kind,
+                                   const char *name) {
+  if (type->kind == kind)
+    return;
+
+  fprintf(stderr, "Internal error: read %s data of a type of kind %d.\n", name,
+          (int)type->kind);
+  abort();
+}
+
 static inline StructData *typeStructDataMutable(Type *type) {
-  assert(type->kind == TYPE_STRUCT);
+  typeRequireKind(type, TYPE_STRUCT, "struct");
   return &type->as.structPayload;
 }
 
 static inline const StructData *typeStructDataConst(const Type *type) {
-  assert(type->kind == TYPE_STRUCT);
+  typeRequireKind(type, TYPE_STRUCT, "struct");
   return &type->as.structPayload;
 }
 
 static inline EnumData *typeEnumDataMutable(Type *type) {
-  assert(type->kind == TYPE_ENUM);
+  typeRequireKind(type, TYPE_ENUM, "enum");
   return &type->as.enumPayload;
 }
 
 static inline const EnumData *typeEnumDataConst(const Type *type) {
-  assert(type->kind == TYPE_ENUM);
+  typeRequireKind(type, TYPE_ENUM, "enum");
   return &type->as.enumPayload;
 }
 
