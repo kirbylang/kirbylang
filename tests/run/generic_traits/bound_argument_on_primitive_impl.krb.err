@@ -10,7 +10,7 @@
 0014    | OP_RETURN
 == twice ==
 0000   10 OP_GET_LOCAL        1
-0002    | OP_INVOKE        (0 args)    0 'Source.next'
+0002    | OP_INVOKE        (0 args)    0 'Source[i64].next'
 0005    | OP_CONSTANT         1 '2'
 0007    | OP_MULTIPLY
 0008    | OP_RETURN

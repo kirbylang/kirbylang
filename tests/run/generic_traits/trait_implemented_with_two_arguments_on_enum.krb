@@ -1,0 +1,24 @@
+// An enum can implement a generic trait more than once too
+trait Source[T] {
+    fun next(self): T;
+}
+
+enum Light {
+    Red,
+    Green,
+}
+
+impl Source[i64] for Light {
+    pub fun next(self): i64 = 1;
+}
+
+impl Source[bool] for Light {
+    pub fun next(self): bool = true;
+}
+
+fun main(): unit {
+    let light = Light::Red;
+
+    @println(Source::[i64].next(light));
+    @println(Source::[bool].next(light));
+}

@@ -629,14 +629,43 @@ Type **typeStructTraitImplParams(Type *type, InternedName traitName) {
                    traitName);
 }
 
-Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
-                               int argCount) {
+int typeStructTraitImplCount(Type *type, InternedName traitName) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return 0;
+
+  Type *declaration = typeStructDeclaration(type);
+  int count = 0;
+
+  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
+    if (internedNamesEqual(declaration->as.struct_.implementedTraits[i],
+                           traitName))
+      count++;
+  }
+
+  return count;
+}
+
+Type **typeStructTraitImplArgsAt(Type *type, InternedName traitName, int index,
+                                 int argCount) {
   if (type == NULL || type->kind != TYPE_STRUCT)
     return NULL;
 
   Type *declaration = typeStructDeclaration(type);
-  Type **args = implEntry(
-      declaration, declaration->as.struct_.implementedTraitArgs, traitName);
+  Type **args = NULL;
+  int seen = 0;
+
+  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
+    if (!internedNamesEqual(declaration->as.struct_.implementedTraits[i],
+                            traitName))
+      continue;
+
+    if (seen++ == index) {
+      args = declaration->as.struct_.implementedTraitArgs == NULL
+                 ? NULL
+                 : declaration->as.struct_.implementedTraitArgs[i];
+      break;
+    }
+  }
 
   if (args == NULL || type->as.struct_.typeConstructor == NULL)
     return args;
@@ -651,6 +680,11 @@ Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
   }
 
   return result;
+}
+
+Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
+                               int argCount) {
+  return typeStructTraitImplArgsAt(type, traitName, 0, argCount);
 }
 
 bool typeStructImplementsTrait(Type *type, InternedName traitName) {

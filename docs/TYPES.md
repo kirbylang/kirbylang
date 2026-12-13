@@ -980,6 +980,22 @@ with parameters can only be a bound once for a parameter. A bound with arguments
 alias or impl is the error `A bound with type arguments isn't supported here yet. Only a function or
 method can have one.`
 
+A struct or enum can implement a trait with parameters more than once when the arguments differ, as in
+`impl Source[i64] for Counter` together with `impl Source[string] for Counter`. The same arguments
+twice is `'Counter' already implements 'Source[i64]'.` A method call that could use more than one is
+the error `Method 'next' is in both Source[i64] and Source[string]. Call it as 'Source::[i64].next(value)'.`,
+and `Source::[i64].next(counter)` picks one. A bound with arguments such as `S: Source[i64]` picks the
+impl with those arguments. A bound that leaves them open, such as `S: Source[T]`, can't be filled by a
+type with several impls, because the generic body can't tell which to run. Two impls can't both give a
+static method of one name, since no value picks between them. A generic struct's impl covers every
+argument, so it can't have a second impl of the same trait. Lists, arrays, tuples and primitives
+implement a trait once.
+
+At run time an impl for known types names its methods `Source[i64].next`, which also becomes
+`Source.next` if no other impl has it. An impl that leaves the arguments open, as in
+`impl[T] Source[T] for Box[T]`, has only `Source.next`, and a call that asks for `Source[i64].next`
+falls back to it.
+
 The type parameters of a trait:
 
 - can't have bounds: `trait Source[T: Display]` is a parse error
@@ -1007,9 +1023,8 @@ has the supertrait `Eq`.
 #### Limitations
 
 - Traits can be implemented for structs, enums, `string`, `bool`, `unit` and the number kinds. Only the standard library can implement a builtin trait for a type that isn't a struct, and only it can implement them for lists and arrays when the trait is a builtin one
-- A generic struct can't implement a trait
-- A type can implement a trait once, so a trait with parameters has one set of arguments for each type
-- A trait with type parameters can't be a bound (`fun draw[S: Source](source: S)` is an error) or a supertrait
+- A struct or enum can implement a trait with type parameters once for each set of arguments. Any other type, and a generic struct, implements a trait once
+- A trait with type parameters can't be a supertrait, and its parameters can't have bounds
 - If a struct's impl block implements a method of the same name as a trait, `value.method()` calls the struct's own method. Use `Trait.method(value)` to call the trait's version, see [Calling A Trait's Method By Name](#calling-a-traits-method-by-name).
 - Two traits can give one type instance methods of the same name. A call such as `value.label()` is then the error `Method 'label' is in both Named and Titled. Call it as 'Named.label(value)'.`, unless the type has its own method of that name. Two traits can't give one type static methods of the same name, and a name can't be both an instance method and a static method on one type. Both are compile errors.
 

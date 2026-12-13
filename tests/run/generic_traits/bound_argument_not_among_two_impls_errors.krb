@@ -1,0 +1,22 @@
+// The bound's arguments have to match one of the impls
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var n: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.n;
+}
+
+impl Source[string] for Counter {
+    pub fun next(self): string = "a";
+}
+
+fun flag[S: Source[bool]](source: S): bool = source.next();
+
+fun main(): unit {
+    @println(flag(Counter { n: 7 }));
+}

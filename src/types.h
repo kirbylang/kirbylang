@@ -316,8 +316,15 @@ void typeStructMarkTraitImplementedGeneric(Type *type, InternedName traitName,
 // isn't generic
 Type **typeStructTraitImplParams(Type *type, InternedName traitName);
 bool typeStructImplementsTrait(Type *type, InternedName traitName);
-// The arguments the impl of `traitName` gave it, or NULL when it has none. For
-// an instance such as `Box[i64]` they have its type arguments put in.
+// How many impls of `traitName` the struct has. A trait with type parameters
+// can be implemented once for each set of arguments.
+int typeStructTraitImplCount(Type *type, InternedName traitName);
+// The arguments the impl number `index` (counting from 0) of `traitName` gave
+// it, as typeStructTraitImplArgs reads them.
+Type **typeStructTraitImplArgsAt(Type *type, InternedName traitName, int index,
+                                 int argCount);
+// The arguments the first impl of `traitName` gave it, or NULL when it has
+// none. For an instance such as `Box[i64]` they have its type arguments put in.
 // `argCount` is how many parameters the trait has.
 Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
                                int argCount);

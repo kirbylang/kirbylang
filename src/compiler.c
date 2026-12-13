@@ -2598,8 +2598,12 @@ static void compileImplDecl(AstNode *node) {
       // Also stored under the trait's name, which no method of the struct
       // can take
       emitBytes(OP_TRAIT_METHOD, constant);
-      emitByte(traitMethodConstant(impl->traitName.start,
-                                   impl->traitName.length, method->name.start,
+      const char *trait =
+          impl->traitKey != NULL ? impl->traitKey : impl->traitName.start;
+      int traitLength = impl->traitKey != NULL ? (int)strlen(impl->traitKey)
+                                               : impl->traitName.length;
+
+      emitByte(traitMethodConstant(trait, traitLength, method->name.start,
                                    method->name.length));
     } else {
       emitBytes(OP_METHOD, constant);

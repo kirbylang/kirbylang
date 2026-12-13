@@ -1,0 +1,18 @@
+// Two impls with the same arguments are an error
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var n: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.n;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = 0;
+}
+
+fun main(): unit {}

@@ -1,0 +1,18 @@
+// A bound with arguments finds the impl of a generic struct, which covers every argument
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Box[T] {
+    pub var value: T;
+}
+
+impl[T] Source[T] for Box[T] {
+    pub fun next(self): T = self.value;
+}
+
+fun total[S: Source[i64]](source: S): i64 = source.next() + source.next();
+
+fun main(): unit {
+    @println(total(Box { value: 21 }));
+}

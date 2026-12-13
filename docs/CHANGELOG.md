@@ -23,8 +23,11 @@
 - A trait can have type parameters, as in `trait Source[T] { fun next(self): T; }`, and an impl gives it arguments, as in `impl Source[i64] for Counter`. This works for structs, enums, primitive types, lists, arrays and tuples.
   - A bound can give the trait its arguments, as in `fun total[S: Source[i64]](source: S): i64`. An argument can be another parameter, as in `fun first[T, S: Source[T]](source: S): T`, and a call works out `T` from the impl.
   - **Breaking:** `impl Describe[i64] for Counter` was accepted and the `[i64]` was ignored. It is now an error, because the brackets hold the trait's arguments.
-  - Not supported yet: implementing one trait more than once with different arguments, bounds on a trait's parameters, a bound with arguments on a struct, alias or impl, and a trait with parameters as a supertrait.
+  - Not supported yet: bounds on a trait's parameters, a bound with arguments on a struct, alias or impl, and a trait with parameters as a supertrait.
 - A trait call can name the trait's arguments after `::`, as in `Source::[i64].next(counter)`. The type has to implement the trait with those arguments.
+- A struct or enum can implement a trait with type parameters once for each set of arguments, as in `impl Source[i64] for Counter` with `impl Source[string] for Counter`. A call that could use either is an error that shows the `Source::[i64].next(counter)` form, and a bound such as `S: Source[i64]` picks the impl.
+  - Lists, arrays, tuples, primitives and generic structs still implement a trait once.
+  - A trait's methods are named with the arguments in bytecode, as `Source[i64].next`.
 - A generic struct can implement a trait, with the bounds on the impl: `impl[T: Display] Display for Box[T]`. `Box[Point]` has the trait's methods only if `Point` meets the bounds. An impl for only some arguments, such as `impl Display for Box[string]`, isn't supported yet.
 - Tuples can have `impl` blocks in the standard library, which implements `Display`, `Eq` and `Ord` for tuples of up to 8 items
   - An impl names each item with its own type parameter, as in `impl[A: Eq, B: Eq] Eq for (A, B)`, and a one item tuple keeps its comma: `impl[A: Eq] Eq for (A,)`.

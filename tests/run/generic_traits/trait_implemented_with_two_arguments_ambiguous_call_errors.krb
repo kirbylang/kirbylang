@@ -1,0 +1,22 @@
+// A call that doesn't say which impl is an error that shows how
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var n: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.n;
+}
+
+impl Source[string] for Counter {
+    pub fun next(self): string = "a";
+}
+
+fun main(): unit {
+    let c = Counter { n: 7 };
+
+    @println(c.next());
+}

@@ -13,7 +13,7 @@
 0022    | OP_POP
 0023   12 OP_GET_GLOBAL       4 'shop::Shelf'
 0025   13 OP_CLOSURE          6 <fn next>
-0027    | OP_TRAIT_METHOD     5 'next'    7 'shop::Source.next'
+0027    | OP_TRAIT_METHOD     5 'next'    7 'shop::Source[shop::Book].next'
 0030   14 OP_POP
 0031   21 OP_NIL
 0032    | OP_RETURN
