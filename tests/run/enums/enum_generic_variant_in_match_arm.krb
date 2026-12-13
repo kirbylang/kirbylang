@@ -1,0 +1,19 @@
+// A match arm takes the type arguments of a variant from the declared return type
+type Stock = Result[i64, string];
+
+fun remaining(shelf: i64, ordered: i64): Stock =
+    match (shelf >= ordered) {
+        true => Result::Ok(shelf - ordered),
+        false => Result::Err("not enough on the shelf"),
+    };
+
+fun describe(stock: Stock): string =
+    match (stock) {
+        Result::Ok(left) => $"{left} left",
+        Result::Err(reason) => reason,
+    };
+
+fun main(): unit {
+    @println(describe(remaining(10, 4)));
+    @println(describe(remaining(3, 4)));
+}

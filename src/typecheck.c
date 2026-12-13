@@ -598,6 +598,10 @@ struct TypeEnv {
   // The type a variant or a variant literal is checked against, which fills
   // the type arguments of a generic enum. Taken by the check that reads it.
   Type *_variantExpected;
+  // The type an if, match or block is expected to produce, passed on to its
+  // branches so variants in them can fill their type arguments. Taken by the
+  // check that reads it.
+  Type *_branchExpected;
   // Set while the value of a variable whose written type already failed is
   // checked, so a type argument it can't tell isn't reported a second time
   bool _annotationFailed;
@@ -1696,7 +1700,9 @@ static Type *typchkInferBlock(TypeEnv *env, AstNode *node);
 static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
                             Type **actualOut, Reason reason);
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
-                                      Type *expectedValueType, Reason reason);
+                                      Type *expectedValueType, Reason reason,
+                                      Type *valueHint);
+static Type *typchkInferHinted(TypeEnv *env, AstNode *node, Type *hint);
 static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
                                       Type *expected, Reason reason);
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
@@ -2379,6 +2385,10 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
   if (node->kind == NODE_VARIANT ||
       (node->kind == NODE_STRUCT_INIT && node->as.structInit.variant != NULL))
     env->_variantExpected = expected;
+
+  if (node->kind == NODE_IF || node->kind == NODE_MATCH ||
+      node->kind == NODE_BLOCK)
+    env->_branchExpected = expected;
 
   Type *actual = typchkInfer(env, node);
 
@@ -6629,6 +6639,9 @@ static bool typchkAlwaysJumps(TypeEnv *env, AstNode *node) {
 // Infer the type of an if expression. A diverging branch doesn't affect it.
 static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   IfNode *i = &node->as.if_;
+  Type *hint = env->_branchExpected;
+  env->_branchExpected = NULL;
+
   typchkCheck(env, i->condition,
               typeBool()); // reported if wrong; still proceed
 
@@ -6641,12 +6654,12 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   if (thenIsNeverType)
     typchkCheckStmt(env, i->thenBranch);
   else
-    thenType = typchkInfer(env, i->thenBranch);
+    thenType = typchkInferHinted(env, i->thenBranch, hint);
 
   if (elseIsNeverType)
     typchkCheckStmt(env, i->elseBranch);
   else if (i->elseBranch != NULL)
-    elseType = typchkInfer(env, i->elseBranch);
+    elseType = typchkInferHinted(env, i->elseBranch, hint);
 
   // A call in a branch can only be known to never finish once it is typed
   thenIsNeverType = thenIsNeverType || typchkAlwaysJumps(env, i->thenBranch);
@@ -7540,6 +7553,9 @@ static void typchkCheckMatchCoverage(AstNode *node, Type *valueType,
 // that leave the function or loop don't affect the type.
 static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
   MatchNode *m = &node->as.match_;
+  Type *hint = env->_branchExpected;
+  env->_branchExpected = NULL;
+
   Type *valueType = typchkInfer(env, m->value);
 
   Type **armTypes = (Type **)calloc((size_t)m->armCount, sizeof(Type *));
@@ -7562,7 +7578,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
       typchkCheckStmt(env, body);
       anyNever = true;
     } else {
-      armTypes[i] = typchkInfer(env, body);
+      armTypes[i] = typchkInferHinted(env, body, hint);
 
       if (typchkAlwaysJumps(env, body)) {
         // A call in the arm can only be known to never finish once it is typed
@@ -7622,7 +7638,8 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
 }
 
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
-                                      Type *expectedValueType, Reason reason) {
+                                      Type *expectedValueType, Reason reason,
+                                      Type *valueHint) {
   typchkTypeEnvBeginScope(env);
 
   for (int i = 0; i < block->count; i++) {
@@ -7664,7 +7681,7 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
                      ? actual
                      : expectedValueType;
     } else {
-      result = typchkInfer(env, block->value);
+      result = typchkInferHinted(env, block->value, valueHint);
     }
   } else {
     // No trailing value -- always unit. A declared return type can
@@ -7679,8 +7696,40 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
 
 // Infer the type of a block expression
 static Type *typchkInferBlock(TypeEnv *env, AstNode *node) {
+  Type *hint = env->_branchExpected;
+  env->_branchExpected = NULL;
+
   return typchkCheckBlockContents(env, &node->as.block,
-                                  /*expectedValueType=*/NULL, NO_REASON);
+                                  /*expectedValueType=*/NULL, NO_REASON, hint);
+}
+
+// Infers `node` after telling it the type it is expected to have. A variant
+// takes its type arguments from it, and the branches of an if or match pass it
+// on. The type is not enforced here.
+static Type *typchkInferHinted(TypeEnv *env, AstNode *node, Type *hint) {
+  if (hint != NULL) {
+    switch (node->kind) {
+    case NODE_IF:
+    case NODE_MATCH:
+    case NODE_BLOCK:
+      env->_branchExpected = hint;
+      break;
+    case NODE_CALL:
+      env->_callExpected = hint;
+      break;
+    case NODE_VARIANT:
+      env->_variantExpected = hint;
+      break;
+    case NODE_STRUCT_INIT:
+      if (node->as.structInit.variant != NULL)
+        env->_variantExpected = hint;
+      break;
+    default:
+      break;
+    }
+  }
+
+  return typchkInfer(env, node);
 }
 
 static bool typchkCheckIfBlockAlwaysReturns(TypeEnv *env, BlockNode *block);
@@ -7884,7 +7933,8 @@ static Type *typchkCheckOrInferLambda(
                          : typchkInfer(env, fn->exprBody);
   } else {
     bodyResultType =
-        typchkCheckBlockContents(env, &fn->body, targetReturnType, bodyReason);
+        typchkCheckBlockContents(env, &fn->body, targetReturnType, bodyReason,
+                                 /*valueHint=*/NULL);
   }
 
   typchkTypeEnvSetCurrentReturnType(env, previousReturnType);
@@ -7987,7 +8037,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
       typchkInfer(env, fn->exprBody);
   } else {
     typchkCheckBlockContents(env, &fn->body, returnsNever ? NULL : returnType,
-                             returns);
+                             returns, /*valueHint=*/NULL);
   }
 
   daaCheckFn(fn);
