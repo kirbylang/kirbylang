@@ -507,7 +507,7 @@
     "body": [
       "@prompt(${1:message})$0"
     ],
-    "description": "Print a message, then read a line of input from stdin"
+    "description": "Print a message, then read a line of input from stdin as an Option[string]"
   },
   "Native: @stdin": {
     "prefix": "@stdin",

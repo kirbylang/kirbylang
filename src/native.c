@@ -913,19 +913,8 @@ static Value arrToListNative(VM *vm, int argCount, Value *args) {
 }
 
 static Value stdinNative(VM *vm, int argCount, Value *args) {
-  if (argCount > 1) {
-    assertArgCount(vm, "@stdin", 1, argCount);
-  }
-
-  if (argCount == 1) {
-    if (!IS_STRING(args[0])) {
-      runtimeError(vm, "input() argument must be a string.");
-      return NIL_VAL;
-    }
-    ObjString *prompt = AS_STRING(args[0]);
-    fwrite(prompt->chars, sizeof(char), prompt->length, stdout);
-    fflush(stdout);
-  }
+  assertArgCount(vm, "@stdin", 0, argCount);
+  (void)args;
 
   const size_t MAX_INPUT_BYTES = 1024 * 1024 * 5; // 5 MB cap
 
@@ -959,31 +948,21 @@ static Value stdinNative(VM *vm, int argCount, Value *args) {
     buffer[length++] = (char)c;
   }
 
-  if (c == EOF && length == 0) {
-    FREE_ARRAY(vm->gc, char, buffer, capacity);
-    return NIL_VAL;
-  }
-
   buffer[length] = '\0';
 
   return OBJ_VAL(takeString(vm->gc, buffer, length));
 }
 
-static Value promptNative(VM *vm, int argCount, Value *args) {
-  if (argCount > 1) {
-    assertArgCount(vm, "@prompt", 1, argCount);
-    assertArgIsString(vm, "@prompt", args, 0);
-  }
+static Value optionSome(VM *vm, Value value);
+static Value optionNone(VM *vm);
 
-  if (argCount == 1) {
-    if (!IS_STRING(args[0])) {
-      runtimeError(vm, "prompt() argument must be a string.");
-      return NIL_VAL;
-    }
-    ObjString *prompt = AS_STRING(args[0]);
-    fwrite(prompt->chars, sizeof(char), prompt->length, stdout);
-    fflush(stdout);
-  }
+static Value promptNative(VM *vm, int argCount, Value *args) {
+  assertArgCount(vm, "@prompt", 1, argCount);
+  assertArgIsString(vm, "@prompt", args, 0);
+
+  ObjString *message = AS_STRING(args[0]);
+  fwrite(message->chars, sizeof(char), message->length, stdout);
+  fflush(stdout);
 
   const size_t MAX_INPUT_BYTES = 1024 * 1024; // 1 MB cap
 
@@ -1019,12 +998,12 @@ static Value promptNative(VM *vm, int argCount, Value *args) {
 
   if (c == EOF && length == 0) {
     FREE_ARRAY(vm->gc, char, buffer, capacity);
-    return NIL_VAL;
+    return optionNone(vm);
   }
 
   buffer[length] = '\0';
 
-  return OBJ_VAL(takeString(vm->gc, buffer, length));
+  return optionSome(vm, OBJ_VAL(takeString(vm->gc, buffer, length)));
 }
 
 // Builds a variant of an enum that the standard library declares, such as

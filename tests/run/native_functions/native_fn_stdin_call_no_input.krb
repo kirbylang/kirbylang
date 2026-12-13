@@ -1,0 +1,6 @@
+// With nothing sent to the program, @stdin gives an empty string
+fun main(): unit {
+    let text: string = @stdin();
+
+    @println($"Read {text.len()} characters");
+}

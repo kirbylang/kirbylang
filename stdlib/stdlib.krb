@@ -1425,6 +1425,7 @@ native fun @panic(message: string): never;
 native fun @parse_float(text: string): f64;
 native fun @parse_int(text: string): i64;
 native fun @pow(base: f64, exponent: f64): f64;
+native fun @prompt(message: string): Option[string];
 native fun @rand(): f64;
 native fun @rand01(): f64;
 native fun @rand_between(min: i64, max: i64): i64;
@@ -1432,6 +1433,7 @@ native fun @read_file_to_string(path: string): string;
 native fun @round(value: f64): f64;
 native fun @setenv(name: string, value: string): unit;
 native fun @sqrt(value: f64): f64;
+native fun @stdin(): string;
 native fun @str_concat(parts: [string]): string;
 native fun @str_contains(text: string, part: string): bool;
 native fun @str_ends_with(text: string, suffix: string): bool;
@@ -1477,6 +1479,12 @@ impl Option[T] {
             Option::None => @panic("Tryung to unwrap Option::None"),
         };
     
+    pub fun expect(self, message: string): T =
+        match (self) {
+            Option::Some(value) => value,
+            Option::None => @panic(message),
+        };
+
     pub fun unwrap_or(self, default: T): T =
         match (self) {
             Option::Some(value) => value,

@@ -1,0 +1,23 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    7 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_GET_GLOBAL       0 '@stdin'
+0002    | OP_CALL             0
+0004    5 OP_GET_GLOBAL       1 '@println'
+0006    | OP_GET_GLOBAL       2 '@str_concat'
+0008    | OP_CONSTANT         3 'Read '
+0010    | OP_GET_GLOBAL       4 '@number_to_string'
+0012    | OP_GET_GLOBAL       5 'string.len'
+0014    | OP_GET_LOCAL        1
+0016    | OP_CALL             1
+0018    | OP_CALL             1
+0020    | OP_CONSTANT         6 ' characters'
+0022    | OP_LIST             3
+0024    | OP_CALL             1
+0026    | OP_CALL             1
+0028    | OP_POP
+0029    6 OP_NIL
+0030    | OP_RETURN

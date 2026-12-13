@@ -1,3 +1,7 @@
-fun main(): unit { var text = @prompt();
-
-@println("Hello " + text); }
+// The typed line comes back as a Some, after the question is shown
+fun main(): unit {
+    match (@prompt("Name: ")) {
+        Option::Some(name) => @println("Hello " + name),
+        Option::None => @println("Nobody there"),
+    }
+}

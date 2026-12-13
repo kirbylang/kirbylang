@@ -83,7 +83,7 @@ Interpolated strings are prefixed with `$` and use `{expr}` for interpolated val
 
 ```kirby
 fun main(): unit {
-    let name: string = @prompt("Name? ");
+    let name: string = @prompt("Name? ") ?? "";
 
     @println($"Hello {name}");
 }

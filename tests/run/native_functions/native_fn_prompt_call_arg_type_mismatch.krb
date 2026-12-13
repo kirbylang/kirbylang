@@ -1,0 +1,6 @@
+// The text @prompt shows has to be a string
+fun main(): unit {
+    let name = @prompt(42) ?? "nobody";
+
+    @println(name);
+}

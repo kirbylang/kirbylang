@@ -514,23 +514,36 @@ fun main(): unit {
 
 #### `@prompt`
 
-Read in text from `stdin` until a newline (NL) is encountered. An optional message can be passed as well.
+Show a message, then read in text from `stdin` until a newline (NL) is encountered. Pass `""` to show no message. It returns an `Option[string]`: `Some` with the text, or `None` when the input has ended before anything was read. A blank line is `Some("")`.
 
 ```kirby
 fun main(): unit {
-    var name = @prompt("Name: ");
+    let name = @prompt("Name: ").unwrap_or("Default Name");
 
     @println("Hello " + name);
 }
 ```
 
-#### `@stdin`
-
-Read in text from `stdin` until the end of file (EOF) is encountered.
+To stop reading when the input ends, match on the result:
 
 ```kirby
 fun main(): unit {
-    var text = @stdin();
+    while (true) {
+        match (@prompt("> ")) {
+            Option::Some(line) => @println(line),
+            Option::None => { break; },
+        }
+    }
+}
+```
+
+#### `@stdin`
+
+Read in text from `stdin` until the end of file (EOF) is encountered. It takes no arguments and returns an empty string when nothing was sent.
+
+```kirby
+fun main(): unit {
+    let text = @stdin();
 }
 ```
 
