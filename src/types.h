@@ -15,6 +15,7 @@ typedef enum {
   TYPE_STRING,
   TYPE_NUMBER,
   TYPE_STRUCT,
+  TYPE_ENUM,
   TYPE_FN,
   TYPE_LIST,
   TYPE_ARRAY,
@@ -67,6 +68,32 @@ typedef enum {
   ENUM_EQ_NO,
 } EnumEq;
 
+// The methods a struct or an enum got from its `impl` blocks, and the traits
+// those blocks implement
+typedef struct {
+  TypeMember *staticMethods;
+  int staticMethodCount;
+  bool *staticMethodIsPublic;
+  TypeMember *instanceMethods;
+  int instanceMethodCount;
+  bool *instanceMethodIsPublic;
+  TypeMember *traitInstanceMethods;
+  int traitInstanceMethodCount;
+  TypeMember *traitStaticMethods;
+  int traitStaticMethodCount;
+  InternedName *implementedTraits;
+  int implementedTraitCount;
+  // For each of `implementedTraits`, the arguments its impl gave the trait,
+  // as `i64` in `impl Source[i64] for Counter`. The array is NULL when no
+  // impl has any, and so is the entry for an impl without any.
+  Type ***implementedTraitArgs;
+  // For each of `implementedTraits`, the type parameters of the generic
+  // impl that wrote it, with the bounds it put on them, as `T: Display` in
+  // `impl[T: Display] Display for Box[T]`. NULL when no impl is generic,
+  // and the entry is NULL for one that isn't.
+  Type ***implementedTraitParams;
+} TypeMethods;
+
 struct Type {
   TypeKind kind;
   union {
@@ -75,27 +102,7 @@ struct Type {
       InternedName name;
       TypeMember *fields;
       int fieldCount;
-      TypeMember *staticMethods;
-      int staticMethodCount;
-      bool *staticMethodIsPublic;
-      TypeMember *instanceMethods;
-      int instanceMethodCount;
-      bool *instanceMethodIsPublic;
-      TypeMember *traitInstanceMethods;
-      int traitInstanceMethodCount;
-      TypeMember *traitStaticMethods;
-      int traitStaticMethodCount;
-      InternedName *implementedTraits;
-      int implementedTraitCount;
-      // For each of `implementedTraits`, the arguments its impl gave the trait,
-      // as `i64` in `impl Source[i64] for Counter`. The array is NULL when no
-      // impl has any, and so is the entry for an impl without any.
-      Type ***implementedTraitArgs;
-      // For each of `implementedTraits`, the type parameters of the generic
-      // impl that wrote it, with the bounds it put on them, as `T: Display` in
-      // `impl[T: Display] Display for Box[T]`. NULL when no impl is generic,
-      // and the entry is NULL for one that isn't.
-      Type ***implementedTraitParams;
+      TypeMethods methods;
       // How many type parameters `struct Box[T]` declares. 0 if none.
       int genericParamCount;
       // The declaration's parameter types, in order, which hold the bounds of
@@ -110,8 +117,15 @@ struct Type {
       Type *typeConstructor;
       Type **typeArgs;
       int typeArgCount;
-      // An enum is a struct with no fields and a fixed set of variants
-      bool isEnum;
+      // True if any field/method failed to resolve for any reason
+      // (missing annotation, unknown type, etc)
+      bool hasUnresolvedMembers;
+    } struct_;
+    // Nominal Equality
+    struct {
+      InternedName name;
+      TypeMethods methods;
+      // The variants in the order they are declared
       InternedName *variants;
       int variantCount;
       // True if the variants have numbers, which can be cast to
@@ -123,10 +137,9 @@ struct Type {
       VariantValues *variantValues;
       // The checker's answer about whether the enum gets an `equals`
       EnumEq eq;
-      // True if any field/method failed to resolve for any reason
-      // (missing annotation, unknown type, etc)
+      // True if any method failed to resolve for any reason
       bool hasUnresolvedMembers;
-    } struct_;
+    } enum_;
     // Structural Equality
     struct {
       Type **paramTypes;
@@ -251,6 +264,10 @@ Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount);
 // `variants` has `count` names, all different
 Type *typeEnum(Token name, const Token *variants, int count);
 bool typeIsEnum(const Type *type);
+// A struct or an enum: the types a program declares, which take `impl` blocks
+bool typeIsDeclared(const Type *type);
+// The name of a struct or an enum
+InternedName typeDeclaredName(const Type *type);
 bool typeEnumHasVariant(const Type *type, Token name);
 // The position of a variant in the enum's declaration, or -1
 int typeEnumVariantIndex(const Type *type, Token name);
@@ -288,46 +305,47 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
 
 void typeStructSetFields(Type *type, UninternedTypeMember *fields,
                          int fieldCount);
-void typeStructAddStaticMethod(Type *type, Token name, Type *methodType,
-                               bool isPublic);
-void typeStructAddInstanceMethod(Type *type, Token name, Type *methodType,
+void typeDeclaredAddStaticMethod(Type *type, Token name, Type *methodType,
                                  bool isPublic);
+void typeDeclaredAddInstanceMethod(Type *type, Token name, Type *methodType,
+                                   bool isPublic);
 // `hasSelf` picks which of traitInstanceMethods/traitStaticMethods the
 // method is stored in -- see the field's doc comment above.
-void typeStructAddTraitMethod(Type *type, InternedName trait, Token name,
-                              Type *methodType, bool hasSelf);
+void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
+                                Type *methodType, bool hasSelf);
 
 // Records that `type` has an `impl Trait for` block, where `traitName` is
 // the trait's interned name. Used for flat coherence checking (has this
 // (trait, type) pair already been implemented?) and for checking whether a
 // type implements a given trait (e.g. `==` requiring Eq).
-void typeStructMarkTraitImplemented(Type *type, InternedName traitName);
-// Like typeStructMarkTraitImplemented, and records the arguments the impl gave
-// the trait. `args` has one type for each of the trait's parameters, or is NULL
-// for a trait without any.
-void typeStructMarkTraitImplementedWithArgs(Type *type, InternedName traitName,
-                                            Type **args);
-// Like typeStructMarkTraitImplementedWithArgs, for an impl on a generic
+void typeDeclaredMarkTraitImplemented(Type *type, InternedName traitName);
+// Like typeDeclaredMarkTraitImplemented, and records the arguments the impl
+// gave the trait. `args` has one type for each of the trait's parameters, or is
+// NULL for a trait without any.
+void typeDeclaredMarkTraitImplementedWithArgs(Type *type,
+                                              InternedName traitName,
+                                              Type **args);
+// Like typeDeclaredMarkTraitImplementedWithArgs, for an impl on a generic
 // struct. `params` are the impl's own type parameters, one for each of the
 // struct's, in order.
-void typeStructMarkTraitImplementedGeneric(Type *type, InternedName traitName,
-                                           Type **args, Type **params);
+void typeDeclaredMarkTraitImplementedGeneric(Type *type, InternedName traitName,
+                                             Type **args, Type **params);
 // The parameters of the generic impl of `traitName`, or NULL when the impl
 // isn't generic
-Type **typeStructTraitImplParams(Type *type, InternedName traitName);
-bool typeStructImplementsTrait(Type *type, InternedName traitName);
+Type **typeDeclaredTraitImplParams(Type *type, InternedName traitName);
+bool typeDeclaredImplementsTrait(Type *type, InternedName traitName);
 // How many impls of `traitName` the struct has. A trait with type parameters
 // can be implemented once for each set of arguments.
-int typeStructTraitImplCount(Type *type, InternedName traitName);
+int typeDeclaredTraitImplCount(Type *type, InternedName traitName);
 // The arguments the impl number `index` (counting from 0) of `traitName` gave
-// it, as typeStructTraitImplArgs reads them.
-Type **typeStructTraitImplArgsAt(Type *type, InternedName traitName, int index,
-                                 int argCount);
+// it, as typeDeclaredTraitImplArgs reads them.
+Type **typeDeclaredTraitImplArgsAt(Type *type, InternedName traitName,
+                                   int index, int argCount);
 // The arguments the first impl of `traitName` gave it, or NULL when it has
 // none. For an instance such as `Box[i64]` they have its type arguments put in.
 // `argCount` is how many parameters the trait has.
-Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
-                               int argCount);
+Type **typeDeclaredTraitImplArgs(Type *type, InternedName traitName,
+                                 int argCount);
 
 void typeTraitSetMethods(Type *type, UninternedTypeMember *staticMethods,
                          int staticMethodCount,
@@ -398,6 +416,9 @@ Type *typeEraseGenericParams(Type *type);
 // Records how many type parameters a struct declaration has.
 void typeStructSetGenericParamCount(Type *type, int count);
 
+// How many type parameters a struct declares. An enum and NULL give 0.
+int typeDeclaredGenericParamCount(const Type *type);
+
 // True for a struct declared with type parameters, such as `Box` in
 // `struct Box[T]`, and false for an instance such as `Box[f64]`.
 bool typeStructIsGeneric(Type *type);
@@ -411,39 +432,42 @@ Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount);
 // The declaration a struct type comes from: `Box` for `Box[f64]`, and the
 // type itself for a declaration or a struct that isn't generic.
 Type *typeStructDeclaration(Type *type);
+// The declaration of a struct or an enum: for an instance such as `Box[f64]`
+// the generic struct, and for any other struct or enum the type itself.
+Type *typeDeclaration(Type *type);
 
 // Marks a struct as having one or more fields/methods that failed to
 // resolve for any reason. See the hasUnresolvedMembers field's doc
 // comment above for why this exists.
-void typeStructMarkUnresolvedMembers(Type *type);
-bool typeStructHasUnresolvedMembers(Type *type);
+void typeDeclaredMarkUnresolvedMembers(Type *type);
+bool typeDeclaredHasUnresolvedMembers(Type *type);
 
 // Returns bool if two types are equal
 bool typesEqual(const Type *a, const Type *b);
 
 // Returns NULL if `type` isn't TYPE_STRUCT or has no field with this name.
 Type *typeStructFieldLookup(Type *type, Token fieldName);
-Type *typeStructInstanceMethodLookup(Type *type, Token methodName);
-Type *typeStructStaticMethodLookup(Type *type, Token methodName);
-Type *typeStructTraitInstanceMethodLookup(Type *type, Token methodName);
-Type *typeStructTraitStaticMethodLookup(Type *type, Token methodName);
+Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName);
+Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName);
+Type *typeDeclaredTraitInstanceMethodLookup(Type *type, Token methodName);
+Type *typeDeclaredTraitStaticMethodLookup(Type *type, Token methodName);
 // The instance method of this name that `trait` gave the struct, or NULL
-Type *typeStructTraitMethodOf(Type *type, InternedName trait, Token methodName,
-                              bool hasSelf);
+Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
+                                Token methodName, bool hasSelf);
 // How many traits gave the struct an instance method of this name. Writes the
 // first two to `first` and `second`.
 // The instance methods named `methodName` that traits gave the struct, with
 // the run-time name of the impl each came from. At most `max` are written to
 // `keys` and `methods`, and the number found is returned.
-int typeStructTraitInstanceMethodCandidates(Type *type, Token methodName,
-                                            InternedName *keys, Type **methods,
-                                            int max);
-int typeStructTraitInstanceMethodTraits(Type *type, Token methodName,
-                                        InternedName *first,
-                                        InternedName *second);
+int typeDeclaredTraitInstanceMethodCandidates(Type *type, Token methodName,
+                                              InternedName *keys,
+                                              Type **methods, int max);
+int typeDeclaredTraitInstanceMethodTraits(Type *type, Token methodName,
+                                          InternedName *first,
+                                          InternedName *second);
 
-bool typeStructInstanceMethodIsPublic(Type *type, Token methodName);
-bool typeStructStaticMethodIsPublic(Type *type, Token methodName);
+bool typeDeclaredInstanceMethodIsPublic(Type *type, Token methodName);
+bool typeDeclaredStaticMethodIsPublic(Type *type, Token methodName);
 
 // Returns NULL if `type` isn't TYPE_TRAIT or has no required method with
 // this name in the given category.

@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -403,28 +404,37 @@ Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount) {
 }
 
 Type *typeEnum(Token name, const Token *variants, int count) {
-  Type *type = typeStruct(name, NULL, 0);
-  type->as.struct_.isEnum = true;
-  type->as.struct_.variants =
+  Type *type = allocType(TYPE_ENUM);
+  type->as.enum_.name = internTokenName(name);
+  type->as.enum_.variants =
       (InternedName *)typesAllocRaw((size_t)count * sizeof(InternedName));
-  type->as.struct_.variantCount = count;
+  type->as.enum_.variantCount = count;
 
   for (int i = 0; i < count; i++)
-    type->as.struct_.variants[i] = internTokenName(variants[i]);
+    type->as.enum_.variants[i] = internTokenName(variants[i]);
 
   return type;
 }
 
 bool typeIsEnum(const Type *type) {
-  return type != NULL && type->kind == TYPE_STRUCT && type->as.struct_.isEnum;
+  return type != NULL && type->kind == TYPE_ENUM;
+}
+
+bool typeIsDeclared(const Type *type) {
+  return type != NULL && (type->kind == TYPE_STRUCT || type->kind == TYPE_ENUM);
+}
+
+InternedName typeDeclaredName(const Type *type) {
+  assert(typeIsDeclared(type));
+  return type->kind == TYPE_ENUM ? type->as.enum_.name : type->as.struct_.name;
 }
 
 int typeEnumVariantIndex(const Type *type, Token name) {
   if (!typeIsEnum(type))
     return -1;
 
-  for (int i = 0; i < type->as.struct_.variantCount; i++) {
-    if (internedNameEqualsToken(type->as.struct_.variants[i], name))
+  for (int i = 0; i < type->as.enum_.variantCount; i++) {
+    if (internedNameEqualsToken(type->as.enum_.variants[i], name))
       return i;
   }
 
@@ -436,20 +446,20 @@ bool typeEnumHasVariant(const Type *type, Token name) {
 }
 
 void typeEnumSetVariantValues(Type *type, VariantValues *values) {
-  type->as.struct_.variantValues = values;
+  type->as.enum_.variantValues = values;
 }
 
 bool typeEnumHasValues(const Type *type) {
-  return typeIsEnum(type) && type->as.struct_.variantValues != NULL;
+  return typeIsEnum(type) && type->as.enum_.variantValues != NULL;
 }
 
 const VariantValues *typeEnumVariantValues(const Type *type, Token name) {
   if (!typeEnumHasValues(type))
     return NULL;
 
-  for (int i = 0; i < type->as.struct_.variantCount; i++) {
-    if (internedNameEqualsToken(type->as.struct_.variants[i], name)) {
-      const VariantValues *values = &type->as.struct_.variantValues[i];
+  for (int i = 0; i < type->as.enum_.variantCount; i++) {
+    if (internedNameEqualsToken(type->as.enum_.variants[i], name)) {
+      const VariantValues *values = &type->as.enum_.variantValues[i];
       return values->count > 0 ? values : NULL;
     }
   }
@@ -526,148 +536,168 @@ void typeStructSetFields(Type *type, UninternedTypeMember *fields,
   type->as.struct_.fieldCount = fieldCount;
 }
 
-void typeStructAddStaticMethod(Type *type, Token name, Type *methodType,
-                               bool isPublic) {
-  appendMemberWithVisibility(
-      &type->as.struct_.staticMethods, &type->as.struct_.staticMethodIsPublic,
-      &type->as.struct_.staticMethodCount, name, methodType, isPublic);
+// The methods and trait impls of a struct or an enum, or NULL for any other
+// type. A generic struct's instance has none of its own, so it gives its
+// declaration's.
+static TypeMethods *typeMethodsOf(Type *type) {
+  if (type == NULL)
+    return NULL;
+
+  if (type->kind == TYPE_ENUM)
+    return &type->as.enum_.methods;
+
+  if (type->kind == TYPE_STRUCT)
+    return &typeStructDeclaration(type)->as.struct_.methods;
+
+  return NULL;
 }
 
-void typeStructAddInstanceMethod(Type *type, Token name, Type *methodType,
+void typeDeclaredAddStaticMethod(Type *type, Token name, Type *methodType,
                                  bool isPublic) {
-  appendMemberWithVisibility(&type->as.struct_.instanceMethods,
-                             &type->as.struct_.instanceMethodIsPublic,
-                             &type->as.struct_.instanceMethodCount, name,
-                             methodType, isPublic);
+  TypeMethods *methods = typeMethodsOf(type);
+  appendMemberWithVisibility(
+      &methods->staticMethods, &methods->staticMethodIsPublic,
+      &methods->staticMethodCount, name, methodType, isPublic);
 }
 
-void typeStructAddTraitMethod(Type *type, InternedName trait, Token name,
-                              Type *methodType, bool hasSelf) {
-  TypeMember **members = hasSelf ? &type->as.struct_.traitInstanceMethods
-                                 : &type->as.struct_.traitStaticMethods;
-  int *count = hasSelf ? &type->as.struct_.traitInstanceMethodCount
-                       : &type->as.struct_.traitStaticMethodCount;
+void typeDeclaredAddInstanceMethod(Type *type, Token name, Type *methodType,
+                                   bool isPublic) {
+  TypeMethods *methods = typeMethodsOf(type);
+  appendMemberWithVisibility(
+      &methods->instanceMethods, &methods->instanceMethodIsPublic,
+      &methods->instanceMethodCount, name, methodType, isPublic);
+}
+
+void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
+                                Type *methodType, bool hasSelf) {
+  TypeMethods *methods = typeMethodsOf(type);
+  TypeMember **members =
+      hasSelf ? &methods->traitInstanceMethods : &methods->traitStaticMethods;
+  int *count = hasSelf ? &methods->traitInstanceMethodCount
+                       : &methods->traitStaticMethodCount;
 
   appendMember(members, count, name, methodType);
   (*members)[*count - 1].trait = trait;
 }
 
-void typeStructMarkTraitImplemented(Type *type, InternedName traitName) {
-  typeStructMarkTraitImplementedWithArgs(type, traitName, NULL);
+void typeDeclaredMarkTraitImplemented(Type *type, InternedName traitName) {
+  typeDeclaredMarkTraitImplementedWithArgs(type, traitName, NULL);
 }
 
-void typeStructMarkTraitImplementedWithArgs(Type *type, InternedName traitName,
-                                            Type **args) {
-  typeStructMarkTraitImplementedGeneric(type, traitName, args, NULL);
+void typeDeclaredMarkTraitImplementedWithArgs(Type *type,
+                                              InternedName traitName,
+                                              Type **args) {
+  typeDeclaredMarkTraitImplementedGeneric(type, traitName, args, NULL);
 }
 
-void typeStructMarkTraitImplementedGeneric(Type *type, InternedName traitName,
-                                           Type **args, Type **params) {
-  int oldCount = type->as.struct_.implementedTraitCount;
+void typeDeclaredMarkTraitImplementedGeneric(Type *type, InternedName traitName,
+                                             Type **args, Type **params) {
+  TypeMethods *methods = typeMethodsOf(type);
+  int oldCount = methods->implementedTraitCount;
   int newCount = oldCount + 1;
   InternedName *newList =
       (InternedName *)typesAllocRaw(newCount * sizeof(InternedName));
 
   if (oldCount > 0) {
-    memcpy(newList, type->as.struct_.implementedTraits,
+    memcpy(newList, methods->implementedTraits,
            (size_t)oldCount * sizeof(InternedName));
   }
 
-  if (args != NULL || type->as.struct_.implementedTraitArgs != NULL) {
+  if (args != NULL || methods->implementedTraitArgs != NULL) {
     Type ***newArgs = (Type ***)typesAllocRaw(newCount * sizeof(Type **));
     memset(newArgs, 0, (size_t)newCount * sizeof(Type **));
 
-    if (type->as.struct_.implementedTraitArgs != NULL) {
-      memcpy(newArgs, type->as.struct_.implementedTraitArgs,
+    if (methods->implementedTraitArgs != NULL) {
+      memcpy(newArgs, methods->implementedTraitArgs,
              (size_t)oldCount * sizeof(Type **));
     }
 
     newArgs[newCount - 1] = args;
-    type->as.struct_.implementedTraitArgs = newArgs;
+    methods->implementedTraitArgs = newArgs;
   }
 
-  if (params != NULL || type->as.struct_.implementedTraitParams != NULL) {
+  if (params != NULL || methods->implementedTraitParams != NULL) {
     Type ***newParams = (Type ***)typesAllocRaw(newCount * sizeof(Type **));
     memset(newParams, 0, (size_t)newCount * sizeof(Type **));
 
-    if (type->as.struct_.implementedTraitParams != NULL) {
-      memcpy(newParams, type->as.struct_.implementedTraitParams,
+    if (methods->implementedTraitParams != NULL) {
+      memcpy(newParams, methods->implementedTraitParams,
              (size_t)oldCount * sizeof(Type **));
     }
 
     newParams[newCount - 1] = params;
-    type->as.struct_.implementedTraitParams = newParams;
+    methods->implementedTraitParams = newParams;
   }
 
   newList[newCount - 1] = traitName;
-  type->as.struct_.implementedTraits = newList;
-  type->as.struct_.implementedTraitCount = newCount;
+  methods->implementedTraits = newList;
+  methods->implementedTraitCount = newCount;
 }
 
 // The entry of `table` for `traitName`, where `table` runs parallel to the
-// declaration's implemented traits
-static Type **implEntry(Type *declaration, Type ***table,
+// implemented traits
+static Type **implEntry(const TypeMethods *methods, Type ***table,
                         InternedName traitName) {
   if (table == NULL)
     return NULL;
 
-  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
-    if (internedNamesEqual(declaration->as.struct_.implementedTraits[i],
-                           traitName))
+  for (int i = 0; i < methods->implementedTraitCount; i++) {
+    if (internedNamesEqual(methods->implementedTraits[i], traitName))
       return table[i];
   }
 
   return NULL;
 }
 
-Type **typeStructTraitImplParams(Type *type, InternedName traitName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type **typeDeclaredTraitImplParams(Type *type, InternedName traitName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
 
-  Type *declaration = typeStructDeclaration(type);
-  return implEntry(declaration, declaration->as.struct_.implementedTraitParams,
-                   traitName);
+  return implEntry(methods, methods->implementedTraitParams, traitName);
 }
 
-int typeStructTraitImplCount(Type *type, InternedName traitName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+int typeDeclaredTraitImplCount(Type *type, InternedName traitName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return 0;
 
-  Type *declaration = typeStructDeclaration(type);
   int count = 0;
 
-  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
-    if (internedNamesEqual(declaration->as.struct_.implementedTraits[i],
-                           traitName))
+  for (int i = 0; i < methods->implementedTraitCount; i++) {
+    if (internedNamesEqual(methods->implementedTraits[i], traitName))
       count++;
   }
 
   return count;
 }
 
-Type **typeStructTraitImplArgsAt(Type *type, InternedName traitName, int index,
-                                 int argCount) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type **typeDeclaredTraitImplArgsAt(Type *type, InternedName traitName,
+                                   int index, int argCount) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
 
-  Type *declaration = typeStructDeclaration(type);
   Type **args = NULL;
   int seen = 0;
 
-  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
-    if (!internedNamesEqual(declaration->as.struct_.implementedTraits[i],
-                            traitName))
+  for (int i = 0; i < methods->implementedTraitCount; i++) {
+    if (!internedNamesEqual(methods->implementedTraits[i], traitName))
       continue;
 
     if (seen++ == index) {
-      args = declaration->as.struct_.implementedTraitArgs == NULL
+      args = methods->implementedTraitArgs == NULL
                  ? NULL
-                 : declaration->as.struct_.implementedTraitArgs[i];
+                 : methods->implementedTraitArgs[i];
       break;
     }
   }
 
-  if (args == NULL || type->as.struct_.typeConstructor == NULL)
+  if (args == NULL || type->kind != TYPE_STRUCT ||
+      type->as.struct_.typeConstructor == NULL)
     return args;
 
   // `impl[T] Source[T] for Box[T]` seen from `Box[i64]` gives `Source[i64]`
@@ -682,18 +712,19 @@ Type **typeStructTraitImplArgsAt(Type *type, InternedName traitName, int index,
   return result;
 }
 
-Type **typeStructTraitImplArgs(Type *type, InternedName traitName,
-                               int argCount) {
-  return typeStructTraitImplArgsAt(type, traitName, 0, argCount);
+Type **typeDeclaredTraitImplArgs(Type *type, InternedName traitName,
+                                 int argCount) {
+  return typeDeclaredTraitImplArgsAt(type, traitName, 0, argCount);
 }
 
-bool typeStructImplementsTrait(Type *type, InternedName traitName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+bool typeDeclaredImplementsTrait(Type *type, InternedName traitName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return false;
-  Type *declaration = typeStructDeclaration(type);
-  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
-    if (internedNamesEqual(declaration->as.struct_.implementedTraits[i],
-                           traitName))
+
+  for (int i = 0; i < methods->implementedTraitCount; i++) {
+    if (internedNamesEqual(methods->implementedTraits[i], traitName))
       return true;
   }
   return false;
@@ -1268,6 +1299,12 @@ void typeStructSetGenericParamCount(Type *type, int count) {
   type->as.struct_.genericParamCount = count;
 }
 
+int typeDeclaredGenericParamCount(const Type *type) {
+  return type != NULL && type->kind == TYPE_STRUCT
+             ? type->as.struct_.genericParamCount
+             : 0;
+}
+
 bool typeStructIsGeneric(Type *type) {
   return type != NULL && type->kind == TYPE_STRUCT &&
          type->as.struct_.genericParamCount > 0;
@@ -1294,27 +1331,43 @@ Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount) {
 }
 
 Type *typeStructDeclaration(Type *type) {
+  assert(type->kind == TYPE_STRUCT);
   return type->as.struct_.typeConstructor != NULL
              ? type->as.struct_.typeConstructor
              : type;
 }
 
+Type *typeDeclaration(Type *type) {
+  assert(typeIsDeclared(type));
+  return type->kind == TYPE_STRUCT ? typeStructDeclaration(type) : type;
+}
+
 // A member found on a declaration, as seen from `type`: for an instance such
 // as `Box[f64]`, its type arguments stand in for the declaration's parameters.
 static Type *instantiateMember(Type *type, Type *member) {
-  if (member == NULL || type->as.struct_.typeConstructor == NULL)
+  if (member == NULL || type->kind != TYPE_STRUCT ||
+      type->as.struct_.typeConstructor == NULL)
     return member;
 
   return typeSubstituteGenericParams(member, type->as.struct_.typeArgs,
                                      type->as.struct_.typeArgCount);
 }
 
-void typeStructMarkUnresolvedMembers(Type *type) {
-  type->as.struct_.hasUnresolvedMembers = true;
+void typeDeclaredMarkUnresolvedMembers(Type *type) {
+  if (type->kind == TYPE_ENUM)
+    type->as.enum_.hasUnresolvedMembers = true;
+  else
+    type->as.struct_.hasUnresolvedMembers = true;
 }
 
-bool typeStructHasUnresolvedMembers(Type *type) {
-  return type != NULL && type->kind == TYPE_STRUCT &&
+bool typeDeclaredHasUnresolvedMembers(Type *type) {
+  if (type == NULL)
+    return false;
+
+  if (type->kind == TYPE_ENUM)
+    return type->as.enum_.hasUnresolvedMembers;
+
+  return type->kind == TYPE_STRUCT &&
          typeStructDeclaration(type)->as.struct_.hasUnresolvedMembers;
 }
 
@@ -1348,6 +1401,10 @@ bool typesEqual(const Type *a, const Type *b) {
         return false;
     }
     return true;
+
+  case TYPE_ENUM:
+    // Nominal Equality
+    return internedNamesEqual(a->as.enum_.name, b->as.enum_.name);
 
   case TYPE_TRAIT:
     // Nominal Equality
@@ -1408,24 +1465,26 @@ Type *typeStructFieldLookup(Type *type, Token fieldName) {
                          declaration->as.struct_.fieldCount, fieldName));
 }
 
-Type *typeStructInstanceMethodLookup(Type *type, Token methodName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
-  Type *declaration = typeStructDeclaration(type);
-  return instantiateMember(
-      type,
-      memberLookup(declaration->as.struct_.instanceMethods,
-                   declaration->as.struct_.instanceMethodCount, methodName));
+
+  return instantiateMember(type, memberLookup(methods->instanceMethods,
+                                              methods->instanceMethodCount,
+                                              methodName));
 }
 
-Type *typeStructStaticMethodLookup(Type *type, Token methodName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
-  Type *declaration = typeStructDeclaration(type);
-  return instantiateMember(
-      type,
-      memberLookup(declaration->as.struct_.staticMethods,
-                   declaration->as.struct_.staticMethodCount, methodName));
+
+  return instantiateMember(type, memberLookup(methods->staticMethods,
+                                              methods->staticMethodCount,
+                                              methodName));
 }
 
 static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,
@@ -1438,60 +1497,61 @@ static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,
   return false;
 }
 
-bool typeStructInstanceMethodIsPublic(Type *type, Token methodName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+bool typeDeclaredInstanceMethodIsPublic(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return false;
 
-  Type *declaration = typeStructDeclaration(type);
-  return memberIsPublicLookup(declaration->as.struct_.instanceMethods,
-                              declaration->as.struct_.instanceMethodIsPublic,
-                              declaration->as.struct_.instanceMethodCount,
-                              methodName);
+  return memberIsPublicLookup(methods->instanceMethods,
+                              methods->instanceMethodIsPublic,
+                              methods->instanceMethodCount, methodName);
 }
 
-bool typeStructStaticMethodIsPublic(Type *type, Token methodName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+bool typeDeclaredStaticMethodIsPublic(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return false;
 
-  Type *declaration = typeStructDeclaration(type);
-  return memberIsPublicLookup(declaration->as.struct_.staticMethods,
-                              declaration->as.struct_.staticMethodIsPublic,
-                              declaration->as.struct_.staticMethodCount,
-                              methodName);
+  return memberIsPublicLookup(methods->staticMethods,
+                              methods->staticMethodIsPublic,
+                              methods->staticMethodCount, methodName);
 }
 
-Type *typeStructTraitInstanceMethodLookup(Type *type, Token methodName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type *typeDeclaredTraitInstanceMethodLookup(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
 
-  Type *declaration = typeStructDeclaration(type);
-  return instantiateMember(
-      type, memberLookup(declaration->as.struct_.traitInstanceMethods,
-                         declaration->as.struct_.traitInstanceMethodCount,
-                         methodName));
+  return instantiateMember(type, memberLookup(methods->traitInstanceMethods,
+                                              methods->traitInstanceMethodCount,
+                                              methodName));
 }
 
-Type *typeStructTraitStaticMethodLookup(Type *type, Token methodName) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type *typeDeclaredTraitStaticMethodLookup(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
 
-  Type *declaration = typeStructDeclaration(type);
-  return instantiateMember(
-      type,
-      memberLookup(declaration->as.struct_.traitStaticMethods,
-                   declaration->as.struct_.traitStaticMethodCount, methodName));
+  return instantiateMember(type, memberLookup(methods->traitStaticMethods,
+                                              methods->traitStaticMethodCount,
+                                              methodName));
 }
 
-Type *typeStructTraitMethodOf(Type *type, InternedName trait, Token methodName,
-                              bool hasSelf) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
+                                Token methodName, bool hasSelf) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return NULL;
 
-  Type *declaration = typeStructDeclaration(type);
-  TypeMember *members = hasSelf ? declaration->as.struct_.traitInstanceMethods
-                                : declaration->as.struct_.traitStaticMethods;
-  int count = hasSelf ? declaration->as.struct_.traitInstanceMethodCount
-                      : declaration->as.struct_.traitStaticMethodCount;
+  TypeMember *members =
+      hasSelf ? methods->traitInstanceMethods : methods->traitStaticMethods;
+  int count = hasSelf ? methods->traitInstanceMethodCount
+                      : methods->traitStaticMethodCount;
 
   for (int i = 0; i < count; i++) {
     if (internedNamesEqual(members[i].trait, trait) &&
@@ -1502,17 +1562,18 @@ Type *typeStructTraitMethodOf(Type *type, InternedName trait, Token methodName,
   return NULL;
 }
 
-int typeStructTraitInstanceMethodCandidates(Type *type, Token methodName,
-                                            InternedName *keys, Type **methods,
-                                            int max) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+int typeDeclaredTraitInstanceMethodCandidates(Type *type, Token methodName,
+                                              InternedName *keys,
+                                              Type **methods, int max) {
+  TypeMethods *declared = typeMethodsOf(type);
+
+  if (declared == NULL)
     return 0;
 
-  Type *declaration = typeStructDeclaration(type);
   int found = 0;
 
-  for (int i = 0; i < declaration->as.struct_.traitInstanceMethodCount; i++) {
-    TypeMember *member = &declaration->as.struct_.traitInstanceMethods[i];
+  for (int i = 0; i < declared->traitInstanceMethodCount; i++) {
+    TypeMember *member = &declared->traitInstanceMethods[i];
 
     if (!internedNameEqualsToken(member->name, methodName))
       continue;
@@ -1528,17 +1589,18 @@ int typeStructTraitInstanceMethodCandidates(Type *type, Token methodName,
   return found;
 }
 
-int typeStructTraitInstanceMethodTraits(Type *type, Token methodName,
-                                        InternedName *first,
-                                        InternedName *second) {
-  if (type == NULL || type->kind != TYPE_STRUCT)
+int typeDeclaredTraitInstanceMethodTraits(Type *type, Token methodName,
+                                          InternedName *first,
+                                          InternedName *second) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
     return 0;
 
-  Type *declaration = typeStructDeclaration(type);
   int found = 0;
 
-  for (int i = 0; i < declaration->as.struct_.traitInstanceMethodCount; i++) {
-    TypeMember *member = &declaration->as.struct_.traitInstanceMethods[i];
+  for (int i = 0; i < methods->traitInstanceMethodCount; i++) {
+    TypeMember *member = &methods->traitInstanceMethods[i];
 
     if (!internedNameEqualsToken(member->name, methodName))
       continue;
@@ -1637,6 +1699,10 @@ static void appendTypeName(StrBuf *sb, Type *type) {
       sb_append(sb, type->as.number.kind == NUMBER_KIND_COUNT
                         ? "number"
                         : numberKindInfo(type->as.number.kind)->name);
+    break;
+  case TYPE_ENUM:
+    sb_appendf(sb, "%.*s", type->as.enum_.name.length,
+               internedNameChars(type->as.enum_.name));
     break;
   case TYPE_STRUCT:
     sb_appendf(sb, "%.*s", type->as.struct_.name.length,

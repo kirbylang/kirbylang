@@ -1,0 +1,19 @@
+// Errors name an enum inside the types that hold it
+enum Color { Red }
+
+enum Shade { Dark }
+
+struct Box[T] { pub value: T; }
+
+fun take_list(colors: [Color]): unit {}
+
+fun take_pair(pair: (Color, i64)): unit {}
+
+fun take_fn(f: fun (Color) => Shade): unit {}
+
+fun main(): unit {
+    let boxed: Box[Color] = Box { value: Shade::Dark };
+    take_list([Shade::Dark]);
+    take_pair((Shade::Dark, 1));
+    take_fn(fun(c: Color): Color { c });
+}

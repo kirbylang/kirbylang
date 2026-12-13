@@ -41,7 +41,11 @@ void typchkTypeEnvDeclare(TypeEnv *env, Token name, Type *type);
 // Returns NULL if not found in type env
 Type *typchkTypeEnvLookup(TypeEnv *env, Token name);
 
-void typchkTypeEnvRegisterStruct(TypeEnv *env, Token name, Type *type);
+// Structs and enums share one namespace
+void typchkTypeEnvRegisterDeclared(TypeEnv *env, Token name, Type *type);
+// The struct or enum called `name`, or NULL
+Type *typchkTypeEnvLookupDeclared(TypeEnv *env, Token name);
+// Like typchkTypeEnvLookupDeclared, but NULL for an enum
 Type *typchkTypeEnvLookupStruct(TypeEnv *env, Token name);
 
 void typchkTypeEnvRegisterFunction(TypeEnv *env, Token name, Type *type);

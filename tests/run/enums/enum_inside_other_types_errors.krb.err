@@ -1,0 +1,4 @@
+[line 15] Error: Expected Color, got Shade. 'T' is Color in Box[T].
+[line 16] Error: Expected Color, got Shade. Argument 1 of 'take_list' takes [Color].
+[line 17] Error: Expected Color, got Shade. Argument 1 of 'take_pair' takes (Color, i64).
+[line 18] Error: Expected fun (Color) => Shade, got fun (Color) => Color. Argument 1 of 'take_fn' takes fun (Color) => Shade.

@@ -279,21 +279,22 @@ static void test_struct_method_lookup(void) {
   UninternedTypeMember fields[] = {{tokenFromCString("balance"), typeF64()}};
 
   Type *accountStruct = typeStruct(tokenFromCString("Account"), fields, 1);
-  typeStructAddStaticMethod(accountStruct, tokenFromCString("new"), newAccount,
-                            /*isPublic=*/true);
-  typeStructAddInstanceMethod(accountStruct, tokenFromCString("deposit"),
-                              deposit, /*isPublic=*/true);
+  typeDeclaredAddStaticMethod(accountStruct, tokenFromCString("new"),
+                              newAccount,
+                              /*isPublic=*/true);
+  typeDeclaredAddInstanceMethod(accountStruct, tokenFromCString("deposit"),
+                                deposit, /*isPublic=*/true);
 
   // Instance methods and static methods live in separate lookups --
   // a static method isn't found via the instance lookup and vice versa.
-  assert(typeStructInstanceMethodLookup(
+  assert(typeDeclaredInstanceMethodLookup(
              accountStruct, tokenFromCString("deposit")) == deposit);
-  assert(typeStructInstanceMethodLookup(accountStruct,
-                                        tokenFromCString("new")) == NULL);
-  assert(typeStructStaticMethodLookup(accountStruct, tokenFromCString("new")) ==
-         newAccount);
-  assert(typeStructStaticMethodLookup(accountStruct,
-                                      tokenFromCString("deposit")) == NULL);
+  assert(typeDeclaredInstanceMethodLookup(accountStruct,
+                                          tokenFromCString("new")) == NULL);
+  assert(typeDeclaredStaticMethodLookup(accountStruct,
+                                        tokenFromCString("new")) == newAccount);
+  assert(typeDeclaredStaticMethodLookup(accountStruct,
+                                        tokenFromCString("deposit")) == NULL);
 
   // Fields stay in their own lookup, unaffected by methods existing now.
   assert(typeStructFieldLookup(accountStruct, tokenFromCString("balance")) ==
@@ -303,9 +304,9 @@ static void test_struct_method_lookup(void) {
 
   // Non-struct types and NULL still return NULL, not crash, for both new
   // lookups too.
-  assert(typeStructInstanceMethodLookup(typeF64(), tokenFromCString("x")) ==
+  assert(typeDeclaredInstanceMethodLookup(typeF64(), tokenFromCString("x")) ==
          NULL);
-  assert(typeStructStaticMethodLookup(NULL, tokenFromCString("x")) == NULL);
+  assert(typeDeclaredStaticMethodLookup(NULL, tokenFromCString("x")) == NULL);
 }
 
 static void test_incremental_struct_construction(void) {
@@ -326,74 +327,74 @@ static void test_incremental_struct_methods_across_multiple_calls(void) {
   Type *counter = typeStruct(tokenFromCString("Counter"), NULL, 0);
 
   Type *newType = typeFunction(NULL, 0, counter);
-  typeStructAddStaticMethod(counter, tokenFromCString("new"), newType,
-                            /*isPublic=*/true);
+  typeDeclaredAddStaticMethod(counter, tokenFromCString("new"), newType,
+                              /*isPublic=*/true);
 
   Type *getType = typeFunction(NULL, 0, typeF64());
-  typeStructAddInstanceMethod(counter, tokenFromCString("get"), getType,
-                              /*isPublic=*/true);
+  typeDeclaredAddInstanceMethod(counter, tokenFromCString("get"), getType,
+                                /*isPublic=*/true);
 
   Type *incParams[] = {typeF64()};
   Type *incType = typeFunction(incParams, 1, typeUnit());
-  typeStructAddInstanceMethod(counter, tokenFromCString("increment"), incType,
-                              /*isPublic=*/false);
+  typeDeclaredAddInstanceMethod(counter, tokenFromCString("increment"), incType,
+                                /*isPublic=*/false);
 
-  assert(typeStructStaticMethodLookup(counter, tokenFromCString("new")) ==
+  assert(typeDeclaredStaticMethodLookup(counter, tokenFromCString("new")) ==
          newType);
-  assert(typeStructInstanceMethodLookup(counter, tokenFromCString("get")) ==
+  assert(typeDeclaredInstanceMethodLookup(counter, tokenFromCString("get")) ==
          getType);
-  assert(typeStructInstanceMethodLookup(
+  assert(typeDeclaredInstanceMethodLookup(
              counter, tokenFromCString("increment")) == incType);
   // Adding instance methods didn't disturb the static one, or vice versa.
-  assert(typeStructStaticMethodLookup(counter, tokenFromCString("get")) ==
+  assert(typeDeclaredStaticMethodLookup(counter, tokenFromCString("get")) ==
          NULL);
-  assert(typeStructInstanceMethodLookup(counter, tokenFromCString("new")) ==
+  assert(typeDeclaredInstanceMethodLookup(counter, tokenFromCString("new")) ==
          NULL);
   // Visibility travels with the right method, not just whichever was
   // added most recently.
-  assert(typeStructStaticMethodIsPublic(counter, tokenFromCString("new")));
-  assert(typeStructInstanceMethodIsPublic(counter, tokenFromCString("get")));
-  assert(!typeStructInstanceMethodIsPublic(counter,
-                                           tokenFromCString("increment")));
+  assert(typeDeclaredStaticMethodIsPublic(counter, tokenFromCString("new")));
+  assert(typeDeclaredInstanceMethodIsPublic(counter, tokenFromCString("get")));
+  assert(!typeDeclaredInstanceMethodIsPublic(counter,
+                                             tokenFromCString("increment")));
 }
 
 static void test_struct_trait_method_lookup_is_separate_from_instance(void) {
   // Methods from `impl Trait for X` land in a different array than
   // `impl X` methods, so coherence checking can tell which impl block a
-  // method came from -- see typeStructAddTraitMethod's doc comment.
+  // method came from -- see typeDeclaredAddTraitMethod's doc comment.
   // Also split by hasSelf, same as the struct's own static/instance
   // methods, so a static trait method (e.g. Default.default()) can't be
   // called as if it were an instance method or vice versa.
   Type *accountStruct = typeStruct(tokenFromCString("Account"), NULL, 0);
 
   Type *toStringType = typeFunction(NULL, 0, typeString());
-  typeStructAddTraitMethod(accountStruct, (InternedName){0},
-                           tokenFromCString("to_string"), toStringType,
-                           /*hasSelf=*/true);
+  typeDeclaredAddTraitMethod(accountStruct, (InternedName){0},
+                             tokenFromCString("to_string"), toStringType,
+                             /*hasSelf=*/true);
 
   Type *defaultType = typeFunction(NULL, 0, typeF64());
-  typeStructAddTraitMethod(accountStruct, (InternedName){0},
-                           tokenFromCString("default"), defaultType,
-                           /*hasSelf=*/false);
+  typeDeclaredAddTraitMethod(accountStruct, (InternedName){0},
+                             tokenFromCString("default"), defaultType,
+                             /*hasSelf=*/false);
 
-  assert(typeStructTraitInstanceMethodLookup(
+  assert(typeDeclaredTraitInstanceMethodLookup(
              accountStruct, tokenFromCString("to_string")) == toStringType);
-  assert(typeStructTraitStaticMethodLookup(
+  assert(typeDeclaredTraitStaticMethodLookup(
              accountStruct, tokenFromCString("default")) == defaultType);
 
   // Not visible via the plain instance-method lookup.
-  assert(typeStructInstanceMethodLookup(accountStruct,
-                                        tokenFromCString("to_string")) == NULL);
-
-  // Not visible via the other trait-method category.
-  assert(typeStructTraitStaticMethodLookup(
+  assert(typeDeclaredInstanceMethodLookup(
              accountStruct, tokenFromCString("to_string")) == NULL);
 
-  assert(typeStructTraitInstanceMethodLookup(
+  // Not visible via the other trait-method category.
+  assert(typeDeclaredTraitStaticMethodLookup(
+             accountStruct, tokenFromCString("to_string")) == NULL);
+
+  assert(typeDeclaredTraitInstanceMethodLookup(
              accountStruct, tokenFromCString("default")) == NULL);
-  assert(typeStructTraitInstanceMethodLookup(
+  assert(typeDeclaredTraitInstanceMethodLookup(
              typeF64(), tokenFromCString("to_string")) == NULL);
-  assert(typeStructTraitInstanceMethodLookup(
+  assert(typeDeclaredTraitInstanceMethodLookup(
              NULL, tokenFromCString("to_string")) == NULL);
 }
 
@@ -405,21 +406,21 @@ static void test_struct_trait_coherence_bookkeeping(void) {
 
   Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
 
-  assert(!typeStructImplementsTrait(point, display));
-  assert(!typeStructImplementsTrait(point, eq));
+  assert(!typeDeclaredImplementsTrait(point, display));
+  assert(!typeDeclaredImplementsTrait(point, eq));
 
-  typeStructMarkTraitImplemented(point, display);
+  typeDeclaredMarkTraitImplemented(point, display);
 
-  assert(typeStructImplementsTrait(point, display));
-  assert(!typeStructImplementsTrait(point, eq)); // only Display so far
+  assert(typeDeclaredImplementsTrait(point, display));
+  assert(!typeDeclaredImplementsTrait(point, eq)); // only Display so far
 
-  typeStructMarkTraitImplemented(point, eq);
+  typeDeclaredMarkTraitImplemented(point, eq);
 
-  assert(typeStructImplementsTrait(point, display));
-  assert(typeStructImplementsTrait(point, eq));
+  assert(typeDeclaredImplementsTrait(point, display));
+  assert(typeDeclaredImplementsTrait(point, eq));
 
-  assert(!typeStructImplementsTrait(NULL, display));
-  assert(!typeStructImplementsTrait(typeF64(), display));
+  assert(!typeDeclaredImplementsTrait(NULL, display));
+  assert(!typeDeclaredImplementsTrait(typeF64(), display));
 }
 
 static void test_trait_construction_and_method_lookup(void) {
@@ -558,6 +559,163 @@ static void test_never_fits_every_type_and_nothing_fits_never(void) {
   assert(!typeAccepts(typeNever(), typeF64()));
 }
 
+static Type *makeColor(void) {
+  Token variants[] = {tokenFromCString("Red"), tokenFromCString("Green")};
+  return typeEnum(tokenFromCString("Color"), variants, 2);
+}
+
+static void test_enum_is_its_own_kind(void) {
+  Type *color = makeColor();
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+
+  assert(color->kind == TYPE_ENUM);
+  assert(point->kind == TYPE_STRUCT);
+
+  assert(typeIsEnum(color));
+  assert(!typeIsEnum(point));
+  assert(!typeIsEnum(typeF64()));
+  assert(!typeIsEnum(NULL));
+
+  assert(typeIsDeclared(color));
+  assert(typeIsDeclared(point));
+  assert(!typeIsDeclared(typeF64()));
+  assert(!typeIsDeclared(NULL));
+
+  InternedName name = typeDeclaredName(color);
+  assert(name.length == 5 && memcmp(internedNameChars(name), "Color", 5) == 0);
+
+  assert(typeDeclaration(color) == color);
+  assert(typeDeclaration(point) == point);
+
+  // An enum has no fields and no type parameters
+  assert(typeStructFieldLookup(color, tokenFromCString("Red")) == NULL);
+  assert(!typeStructIsGeneric(color));
+  assert(typeDeclaredGenericParamCount(color) == 0);
+  assert(typeDeclaredGenericParamCount(NULL) == 0);
+}
+
+static void test_enum_variants(void) {
+  Type *color = makeColor();
+
+  assert(typeEnumVariantIndex(color, tokenFromCString("Red")) == 0);
+  assert(typeEnumVariantIndex(color, tokenFromCString("Green")) == 1);
+  assert(typeEnumVariantIndex(color, tokenFromCString("Blue")) == -1);
+  assert(typeEnumHasVariant(color, tokenFromCString("Green")));
+  assert(!typeEnumHasVariant(color, tokenFromCString("Blue")));
+
+  // A struct has no variants, even one named like a variant
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+  assert(typeEnumVariantIndex(point, tokenFromCString("Red")) == -1);
+  assert(!typeEnumHasValues(color));
+}
+
+static void test_enum_equality_and_name_are_nominal(void) {
+  Type *color = makeColor();
+  Token otherVariants[] = {tokenFromCString("Cyan")};
+  Type *colorAgain = typeEnum(tokenFromCString("Color"), otherVariants, 1);
+  Type *shade = typeEnum(tokenFromCString("Shade"), otherVariants, 1);
+  Type *colorStruct = typeStruct(tokenFromCString("Color"), NULL, 0);
+
+  assert(typesEqual(color, colorAgain)); // same name, variants ignored
+  assert(!typesEqual(color, shade));
+  assert(!typesEqual(color, colorStruct)); // a struct is not an enum
+
+  assert(strcmp(typeToString(color), "Color") == 0);
+  assert(strcmp(typeToString(shade), "Shade") == 0);
+}
+
+static void test_enum_method_lookup(void) {
+  Type *color = makeColor();
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+
+  Type *noParams[] = {NULL};
+  Type *first = typeFunction(noParams, 0, typeF64());
+  Type *make = typeFunction(noParams, 0, color);
+
+  typeDeclaredAddInstanceMethod(color, tokenFromCString("first"), first,
+                                /*isPublic=*/false);
+  typeDeclaredAddStaticMethod(color, tokenFromCString("make"), make,
+                              /*isPublic=*/true);
+
+  assert(typeDeclaredInstanceMethodLookup(color, tokenFromCString("first")) ==
+         first);
+  assert(typeDeclaredInstanceMethodLookup(color, tokenFromCString("make")) ==
+         NULL);
+  assert(typeDeclaredStaticMethodLookup(color, tokenFromCString("make")) ==
+         make);
+  assert(typeDeclaredStaticMethodLookup(color, tokenFromCString("first")) ==
+         NULL);
+
+  assert(!typeDeclaredInstanceMethodIsPublic(color, tokenFromCString("first")));
+  assert(typeDeclaredStaticMethodIsPublic(color, tokenFromCString("make")));
+
+  // The methods belong to the enum, not to a struct with the same name
+  assert(typeDeclaredInstanceMethodLookup(point, tokenFromCString("first")) ==
+         NULL);
+}
+
+static void test_enum_trait_bookkeeping(void) {
+  InternedName display = internTokenName(tokenFromCString("Display"));
+  InternedName source = internTokenName(tokenFromCString("Source"));
+  Type *color = makeColor();
+
+  assert(!typeDeclaredImplementsTrait(color, display));
+  assert(typeDeclaredTraitImplCount(color, display) == 0);
+
+  typeDeclaredMarkTraitImplemented(color, display);
+
+  assert(typeDeclaredImplementsTrait(color, display));
+  assert(!typeDeclaredImplementsTrait(color, source));
+  assert(typeDeclaredTraitImplCount(color, display) == 1);
+
+  // An enum can implement a trait once for each set of arguments
+  Type *asI64[] = {typeNumber(NUMBER_KIND_I64)};
+  Type *asString[] = {typeString()};
+  typeDeclaredMarkTraitImplementedWithArgs(color, source, asI64);
+  typeDeclaredMarkTraitImplementedWithArgs(color, source, asString);
+
+  assert(typeDeclaredTraitImplCount(color, source) == 2);
+  assert(typeDeclaredTraitImplArgsAt(color, source, 0, 1)[0] ==
+         typeNumber(NUMBER_KIND_I64));
+  assert(typeDeclaredTraitImplArgsAt(color, source, 1, 1)[0] == typeString());
+  assert(typeDeclaredTraitImplArgs(color, display, 0) == NULL);
+
+  Type *noParams[] = {NULL};
+  Type *next = typeFunction(noParams, 0, typeNumber(NUMBER_KIND_I64));
+  typeDeclaredAddTraitMethod(color, source, tokenFromCString("next"), next,
+                             /*hasSelf=*/true);
+
+  assert(typeDeclaredTraitInstanceMethodLookup(
+             color, tokenFromCString("next")) == next);
+  assert(typeDeclaredTraitStaticMethodLookup(color, tokenFromCString("next")) ==
+         NULL);
+  assert(typeDeclaredTraitMethodOf(color, source, tokenFromCString("next"),
+                                   /*hasSelf=*/true) == next);
+  assert(typeDeclaredTraitMethodOf(color, display, tokenFromCString("next"),
+                                   /*hasSelf=*/true) == NULL);
+
+  InternedName first, second;
+  assert(typeDeclaredTraitInstanceMethodTraits(color, tokenFromCString("next"),
+                                               &first, &second) == 1);
+}
+
+static void test_enum_unresolved_members_flag(void) {
+  Type *color = makeColor();
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+
+  assert(!typeDeclaredHasUnresolvedMembers(color));
+  typeDeclaredMarkUnresolvedMembers(color);
+  assert(typeDeclaredHasUnresolvedMembers(color));
+
+  // Marking the enum leaves a struct alone
+  assert(!typeDeclaredHasUnresolvedMembers(point));
+  typeDeclaredMarkUnresolvedMembers(point);
+  assert(typeDeclaredHasUnresolvedMembers(point));
+
+  assert(!typeDeclaredHasUnresolvedMembers(NULL));
+  assert(!typeDeclaredHasUnresolvedMembers(typeF64()));
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -587,6 +745,12 @@ int main(void) {
   test_trait_supertrait_and_unresolved_flag();
   test_self_placeholder_is_singleton_and_always_equal();
   test_substitute_self_replaces_placeholder();
+  test_enum_is_its_own_kind();
+  test_enum_variants();
+  test_enum_equality_and_name_are_nominal();
+  test_enum_method_lookup();
+  test_enum_trait_bookkeeping();
+  test_enum_unresolved_members_flag();
 
   typesFreeAll();
 

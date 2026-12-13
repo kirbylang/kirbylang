@@ -1,0 +1,50 @@
+// An enum can be a type argument, a list item, a tuple item, a field, a function
+// parameter and an alias target, and those types compare by the enum's name
+enum Color { Red, Green }
+
+enum Shade { Light, Dark }
+
+type Hue = Color;
+
+struct Box[T] { pub value: T; }
+
+struct Swatch { pub color: Color; }
+
+impl Display for Color {
+    fun to_string(self): string {
+        if (self == Color::Red) "red" else "green"
+    }
+}
+
+fun first_of(colors: [Color]): Color {
+    colors[0]
+}
+
+fun swap(pair: (Color, i64)): (i64, Color) {
+    (pair.1, pair.0)
+}
+
+fun apply(f: fun (Color) => Color, c: Color): Color {
+    f(c)
+}
+
+fun main(): unit {
+    let boxed: Box[Color] = Box { value: Color::Green };
+    @println(boxed.value);
+
+    let swatch = Swatch { color: Color::Red };
+    @println(swatch.color);
+
+    @println(first_of([Color::Green, Color::Red]));
+
+    let swapped = swap((Color::Red, 4));
+    @println(swapped.1);
+
+    let hue: Hue = Color::Green;
+    @println(hue == Color::Green);
+
+    @println(apply(fun(c: Color): Color { Color::Green }, Color::Red));
+
+    let shades: [Shade] = [Shade::Dark];
+    @println(shades.len());
+}

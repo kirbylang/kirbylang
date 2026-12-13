@@ -527,9 +527,9 @@ struct TypeEnv {
   int scopeCount;
   int scopeCapacity;
 
-  TypeEnvBinding *structs;
-  int structCount;
-  int structCapacity;
+  TypeEnvBinding *declared;
+  int declaredCount;
+  int declaredCapacity;
 
   TypeEnvBinding *functions;
   int functionCount;
@@ -642,7 +642,7 @@ void typchkTypeEnvDestroy(TypeEnv *env) {
     free(env->scopes[i].bindings);
   }
   free(env->scopes);
-  free(env->structs);
+  free(env->declared);
   free(env->functions);
   free(env->aliases);
   free(env->traits);
@@ -694,13 +694,18 @@ Type *typchkTypeEnvLookup(TypeEnv *env, Token name) {
   return NULL;
 }
 
-void typchkTypeEnvRegisterStruct(TypeEnv *env, Token name, Type *type) {
-  bindingArrayWrite(&env->structs, &env->structCount, &env->structCapacity,
+void typchkTypeEnvRegisterDeclared(TypeEnv *env, Token name, Type *type) {
+  bindingArrayWrite(&env->declared, &env->declaredCount, &env->declaredCapacity,
                     name, type);
 }
 
+Type *typchkTypeEnvLookupDeclared(TypeEnv *env, Token name) {
+  return bindingArrayLookup(env->declared, env->declaredCount, name);
+}
+
 Type *typchkTypeEnvLookupStruct(TypeEnv *env, Token name) {
-  return bindingArrayLookup(env->structs, env->structCount, name);
+  Type *type = typchkTypeEnvLookupDeclared(env, name);
+  return type != NULL && type->kind == TYPE_STRUCT ? type : NULL;
 }
 
 void typchkTypeEnvRegisterFunction(TypeEnv *env, Token name, Type *type) {
@@ -891,6 +896,9 @@ static void typchkLeaveGenericParams(TypeEnv *env, int previousCount) {
 // stand for in order.
 static void typchkInheritStructBounds(Type *structType, Type **implParams,
                                       int count) {
+  if (structType->kind != TYPE_STRUCT)
+    return;
+
   Type **structParams = structType->as.struct_.genericParams;
 
   if (structParams == NULL)
@@ -974,19 +982,19 @@ static bool typchkValueHasEq(Type *type) {
     return true;
   }
 
-  if (type->kind != TYPE_STRUCT)
+  if (!typeIsDeclared(type))
     return false;
 
-  return typeStructImplementsTrait(type,
-                                   internTokenName(tokenFromCString("Eq"))) ||
+  return typeDeclaredImplementsTrait(type,
+                                     internTokenName(tokenFromCString("Eq"))) ||
          typchkEnumHasDefaultEq(type);
 }
 
 // The first value of an enum that can't be compared, or false when they all
 // can. Gives the variant and the value's type.
 static bool typchkEnumEqBlocker(const Type *type, int *variant, Type **value) {
-  for (int i = 0; i < type->as.struct_.variantCount; i++) {
-    const VariantValues *values = &type->as.struct_.variantValues[i];
+  for (int i = 0; i < type->as.enum_.variantCount; i++) {
+    const VariantValues *values = &type->as.enum_.variantValues[i];
 
     for (int j = 0; j < values->count; j++) {
       if (!typchkValueHasEq(values->types[j])) {
@@ -1007,7 +1015,7 @@ typedef struct {
 } EnumEqGroup;
 
 static bool typchkEnumEqKnown(const Type *type) {
-  return type->as.struct_.eq != ENUM_EQ_UNKNOWN;
+  return type->as.enum_.eq != ENUM_EQ_UNKNOWN;
 }
 
 // Adds an enum with values that has no answer yet to the group, and assumes
@@ -1019,7 +1027,7 @@ static void typchkEnumEqGroupAdd(EnumEqGroup *group, Type *type) {
                                     (size_t)group->capacity * sizeof(Type *));
   }
 
-  type->as.struct_.eq = ENUM_EQ_ASSUMED;
+  type->as.enum_.eq = ENUM_EQ_ASSUMED;
   group->items[group->count++] = type;
 }
 
@@ -1037,7 +1045,8 @@ static void typchkEnumEqGroupAddHeldBy(EnumEqGroup *group, Type *type) {
   }
 
   if (!typeEnumHasValues(type) || typchkEnumEqKnown(type) ||
-      typeStructImplementsTrait(type, internTokenName(tokenFromCString("Eq"))))
+      typeDeclaredImplementsTrait(type,
+                                  internTokenName(tokenFromCString("Eq"))))
     return;
 
   typchkEnumEqGroupAdd(group, type);
@@ -1061,8 +1070,8 @@ static bool typchkSettleEnumEq(Type *root) {
   for (int i = 0; i < group.count; i++) {
     const Type *type = group.items[i];
 
-    for (int j = 0; j < type->as.struct_.variantCount; j++) {
-      const VariantValues *values = &type->as.struct_.variantValues[j];
+    for (int j = 0; j < type->as.enum_.variantCount; j++) {
+      const VariantValues *values = &type->as.enum_.variantValues[j];
 
       for (int k = 0; k < values->count; k++)
         typchkEnumEqGroupAddHeldBy(&group, values->types[k]);
@@ -1079,23 +1088,23 @@ static bool typchkSettleEnumEq(Type *root) {
       int variant;
       Type *value;
 
-      if (type->as.struct_.eq == ENUM_EQ_ASSUMED &&
+      if (type->as.enum_.eq == ENUM_EQ_ASSUMED &&
           typchkEnumEqBlocker(type, &variant, &value)) {
-        type->as.struct_.eq = ENUM_EQ_NO;
+        type->as.enum_.eq = ENUM_EQ_NO;
         changed = true;
       }
     }
   } while (changed);
 
-  bool comparable = root->as.struct_.eq != ENUM_EQ_NO;
+  bool comparable = root->as.enum_.eq != ENUM_EQ_NO;
 
   for (int i = 0; i < group.count; i++) {
     Type *type = group.items[i];
 
     if (!typchkEqKeepAnswers)
-      type->as.struct_.eq = ENUM_EQ_UNKNOWN;
-    else if (type->as.struct_.eq == ENUM_EQ_ASSUMED)
-      type->as.struct_.eq = ENUM_EQ_YES;
+      type->as.enum_.eq = ENUM_EQ_UNKNOWN;
+    else if (type->as.enum_.eq == ENUM_EQ_ASSUMED)
+      type->as.enum_.eq = ENUM_EQ_YES;
   }
 
   free(group.items);
@@ -1113,7 +1122,7 @@ static bool typchkEnumHasDefaultEq(const Type *type) {
     return true;
 
   if (typchkEnumEqKnown(type))
-    return type->as.struct_.eq != ENUM_EQ_NO;
+    return type->as.enum_.eq != ENUM_EQ_NO;
 
   return typchkSettleEnumEq((Type *)type);
 }
@@ -1126,7 +1135,7 @@ static void typchkReportMissingEq(Token *op, Type *type, Type *shown) {
   Type *value;
 
   if (typeIsEnum(type) && typchkEnumEqBlocker(type, &variant, &value)) {
-    InternedName name = type->as.struct_.variants[variant];
+    InternedName name = type->as.enum_.variants[variant];
 
     typchkErrorAtTokenFmt(
         op,
@@ -1148,8 +1157,8 @@ static void typchkReportMissingEq(Token *op, Type *type, Type *shown) {
 // values and no `impl Eq`
 static bool typchkEnumComparesByIdentity(Type *type) {
   return typeIsEnum(type) && !typeEnumHasValues(type) &&
-         !typeStructImplementsTrait(type,
-                                    internTokenName(tokenFromCString("Eq")));
+         !typeDeclaredImplementsTrait(type,
+                                      internTokenName(tokenFromCString("Eq")));
 }
 
 // Whether values of `type` have the methods of a trait. A struct needs an
@@ -1169,9 +1178,10 @@ static bool typchkFirstUnmetBound(TypeEnv *env, Type *param, Type *arg,
 static bool typchkStructImplBoundsMet(TypeEnv *env, Type *type,
                                       InternedName trait, int *unmetIndex,
                                       InternedName *unmetBound) {
-  Type **params = typeStructTraitImplParams(type, trait);
+  Type **params = typeDeclaredTraitImplParams(type, trait);
 
-  if (params == NULL || type->as.struct_.typeConstructor == NULL)
+  if (params == NULL || type->kind != TYPE_STRUCT ||
+      type->as.struct_.typeConstructor == NULL)
     return true;
 
   int count = type->as.struct_.typeArgCount;
@@ -1209,7 +1219,7 @@ static bool typchkTypeImplementsTrait(TypeEnv *env, Type *type,
     return true;
 
   if (type == NULL || type->kind != TYPE_GENERIC_PARAM) {
-    return typeStructImplementsTrait(type, traitName) &&
+    return typeDeclaredImplementsTrait(type, traitName) &&
            (type->kind != TYPE_STRUCT ||
             typchkStructImplBoundsMet(env, type, traitName, NULL, NULL));
   }
@@ -1359,7 +1369,7 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
       return NULL;
     }
   } else {
-    declaration = typchkTypeEnvLookupStruct(env, t->name);
+    declaration = typchkTypeEnvLookupDeclared(env, t->name);
   }
 
   if (declaration == NULL) {
@@ -1600,7 +1610,7 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
                                                : typeSelfPlaceholder();
   }
 
-  Type *structType = typchkTypeEnvLookupStruct(env, t->name);
+  Type *structType = typchkTypeEnvLookupDeclared(env, t->name);
   if (structType != NULL) {
     if (typeStructIsGeneric(structType)) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
@@ -1682,7 +1692,7 @@ static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type);
 static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern);
 static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node);
-static bool typchkStructMembersUnreliable(Type *type);
+static bool typchkMembersUnreliable(Type *type);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
 static Type *typchkPrimitiveTypeNamed(const Token *name);
 static bool typchkIsGenericNonNative(Type *type);
@@ -1695,7 +1705,7 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
                                          Type *expected);
 static Type *typchkAliasedType(TypeEnv *env, Token name, int firstIndex,
                                Type ***params, int *count);
-static Token typchkStructNameToken(const Type *structType, int line);
+static Token typchkDeclaredNameToken(const Type *structType, int line);
 static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                                        Type *declared);
 static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
@@ -2348,7 +2358,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
         typchkStructInitDeclaration(env, &node->as.structInit, expected);
 
     if (declaration != NULL && declaration == typeStructDeclaration(expected) &&
-        !typchkStructMembersUnreliable(declaration))
+        !typchkMembersUnreliable(declaration))
       return typchkCheckGenericStructInit(env, node, expected, reason);
   }
 
@@ -2384,9 +2394,9 @@ bool typchkCheck(TypeEnv *env, AstNode *node, Type *expected) {
   return typchkCheckInto(env, node, expected, NULL, NO_REASON);
 }
 
-// True if the struct's members couldn't be type checked
-static bool typchkStructMembersUnreliable(Type *type) {
-  return typeStructHasUnresolvedMembers(type);
+// True if the struct's or enum's members couldn't be type checked
+static bool typchkMembersUnreliable(Type *type) {
+  return typeDeclaredHasUnresolvedMembers(type);
 }
 
 // The reason for a value given to a field of `owner`, whose type there is
@@ -2506,7 +2516,7 @@ static bool typchkPairNumberType(TypeEnv *env, AstNode *value, Type **type,
 // Whether an operator can work on `type` through a trait, rather than as a
 // built-in: a struct, or a generic parameter.
 static bool typchkIsTraitOperand(Type *type) {
-  return type->kind == TYPE_STRUCT || type->kind == TYPE_GENERIC_PARAM;
+  return typeIsDeclared(type) || type->kind == TYPE_GENERIC_PARAM;
 }
 
 // Checks that `type` implements the trait of `entry`, which `-a` or `a + b`
@@ -2612,6 +2622,7 @@ static DisplayPlan *newDisplayPlan(DisplayPlanKind kind, int itemCount) {
 static DisplayPlan *typchkDisplayPlan(TypeEnv *env, Type *type) {
   switch (type->kind) {
   case TYPE_STRUCT:
+  case TYPE_ENUM:
   case TYPE_GENERIC_PARAM:
     return typeImplementsDisplay(env, type)
                ? newDisplayPlan(DISPLAY_PLAN_DISPLAY, 0)
@@ -2880,9 +2891,9 @@ static Type *typchkCheckBinaryOperands(TypeEnv *env, AstNode *node,
     if (typchkEnumComparesByIdentity(leftType))
       return typeBool();
 
-    if (leftType->kind == TYPE_STRUCT &&
-        !typeStructImplementsTrait(leftType,
-                                   internTokenName(tokenFromCString("Eq"))) &&
+    if (typeIsDeclared(leftType) &&
+        !typeDeclaredImplementsTrait(leftType,
+                                     internTokenName(tokenFromCString("Eq"))) &&
         !typchkEnumHasDefaultEq(leftType)) {
       typchkReportMissingEq(&b->op, leftType, shownLeft);
       return NULL;
@@ -2977,11 +2988,11 @@ static bool typchkEnumNumberFits(EnumNumber value, NumberKind kind) {
 // number, whichever variant the value is
 static Type *typchkCheckEnumCast(CastNode *c, Type *source, Type *target) {
   // typeToString reuses its buffer
-  InternedName enumName = source->as.struct_.name;
+  InternedName enumName = typeDeclaredName(source);
   int length = enumName.length;
   const char *chars = internedNameChars(enumName);
 
-  if (!source->as.struct_.hasNumbers) {
+  if (!source->as.enum_.hasNumbers) {
     typchkErrorAtTokenFmt(
         &c->as, "Can't cast %.*s to %s, as '%.*s' has no numbers.", length,
         chars, typeToStringUnbound(target), length, chars);
@@ -2998,13 +3009,13 @@ static Type *typchkCheckEnumCast(CastNode *c, Type *source, Type *target) {
   }
 
   NumberKind kind = target->as.number.kind;
-  const EnumNumber *numbers = source->as.struct_.numbers;
+  const EnumNumber *numbers = source->as.enum_.numbers;
 
-  for (int i = 0; numbers != NULL && i < source->as.struct_.variantCount; i++) {
+  for (int i = 0; numbers != NULL && i < source->as.enum_.variantCount; i++) {
     if (typchkEnumNumberFits(numbers[i], kind))
       continue;
 
-    InternedName variant = source->as.struct_.variants[i];
+    InternedName variant = source->as.enum_.variants[i];
     typchkErrorAtTokenFmt(
         &c->as, "Can't cast %.*s to %s, as %.*s::%.*s is %s%llu.", length,
         chars, numberKindInfo(kind)->name, length, chars, variant.length,
@@ -3416,13 +3427,13 @@ static bool typchkTraitImplArgs(TypeEnv *env, Type *type, InternedName trait,
     return typchkTypeImplementsTrait(env, type, trait);
   }
 
-  if (type->kind == TYPE_STRUCT) {
+  if (typeIsDeclared(type)) {
     Type *traitType = typchkTypeEnvLookupTrait(env, internedNameToToken(trait));
     int argCount =
         traitType == NULL ? 0 : typeTraitGenericParamCount(traitType);
 
-    *args = typeStructTraitImplArgs(type, trait, argCount);
-    return typeStructImplementsTrait(type, trait);
+    *args = typeDeclaredTraitImplArgs(type, trait, argCount);
+    return typeDeclaredImplementsTrait(type, trait);
   }
 
   const char *owner = typchkPrimitiveOwner(type);
@@ -3472,8 +3483,8 @@ static bool typchkTraitImplArgs(TypeEnv *env, Type *type, InternedName trait,
 
 // How many impls of `trait` the type has. Only a struct can have several.
 static int typchkTraitImplCount(TypeEnv *env, Type *type, InternedName trait) {
-  if (type != NULL && type->kind == TYPE_STRUCT)
-    return typeStructTraitImplCount(type, trait);
+  if (typeIsDeclared(type))
+    return typeDeclaredTraitImplCount(type, trait);
 
   Type **args;
   return typchkTraitImplArgs(env, type, trait, &args) ? 1 : 0;
@@ -3482,11 +3493,11 @@ static int typchkTraitImplCount(TypeEnv *env, Type *type, InternedName trait) {
 // The arguments of the type's impl number `index` of `trait`
 static Type **typchkTraitImplArgsAt(TypeEnv *env, Type *type,
                                     InternedName trait, int index) {
-  if (type != NULL && type->kind == TYPE_STRUCT) {
+  if (typeIsDeclared(type)) {
     Type *traitType = typchkTypeEnvLookupTrait(env, internedNameToToken(trait));
     int argCount =
         traitType == NULL ? 0 : typeTraitGenericParamCount(traitType);
-    return typeStructTraitImplArgsAt(type, trait, index, argCount);
+    return typeDeclaredTraitImplArgsAt(type, trait, index, argCount);
   }
 
   Type **args = NULL;
@@ -3783,8 +3794,8 @@ static bool typchkImplHasArgs(TypeEnv *env, Type *type, Type *trait,
   int count = typeTraitGenericParamCount(trait);
   Type **have = NULL;
 
-  // A struct picks among its impls when the method is looked up
-  if (type->kind == TYPE_STRUCT)
+  // A struct or an enum picks among its impls when the method is looked up
+  if (typeIsDeclared(type))
     return true;
 
   if (!typchkTraitImplArgs(env, type, name, &have) || have == NULL)
@@ -3958,17 +3969,16 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   Type *objectType = typchkInfer(env, get->object);
   typchkMuteDepth--;
 
-  if (objectType == NULL || objectType->kind != TYPE_STRUCT ||
-      typchkStructMembersUnreliable(objectType) ||
+  if (!typeIsDeclared(objectType) || typchkMembersUnreliable(objectType) ||
       typeStructFieldLookup(objectType, get->name) != NULL ||
-      typeStructInstanceMethodLookup(objectType, get->name) != NULL)
+      typeDeclaredInstanceMethodLookup(objectType, get->name) != NULL)
     return false;
 
   enum { MAX_IMPLS = 16 };
   InternedName keys[MAX_IMPLS];
   Type *methods[MAX_IMPLS];
-  int found = typeStructTraitInstanceMethodCandidates(objectType, get->name,
-                                                      keys, methods, MAX_IMPLS);
+  int found = typeDeclaredTraitInstanceMethodCandidates(
+      objectType, get->name, keys, methods, MAX_IMPLS);
 
   if (found < 2 || found > MAX_IMPLS)
     return false;
@@ -4837,7 +4847,8 @@ static void typchkMarkViaTrait(GetNode *get, InternedName trait) {
 // Records that a callee is a member of a generic struct, declared as `declared`
 static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                                        Type *declared) {
-  if (objectType->as.struct_.typeArgCount > 0)
+  if (objectType->kind == TYPE_STRUCT &&
+      objectType->as.struct_.typeArgCount > 0)
     env->_member =
         (Reason){.declared = declared,
                  .owner = objectType,
@@ -4958,11 +4969,11 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
     return typchkUsePrimitiveMethod(env, method, objectType, &get->name);
   }
 
-  if (objectType->kind == TYPE_STRUCT &&
+  if (typeIsDeclared(objectType) &&
       typchkTypeImplementsTrait(env, objectType, traitName) &&
-      typeStructImplementsTrait(objectType, traitName)) {
+      typeDeclaredImplementsTrait(objectType, traitName)) {
     int paramCount = typeTraitGenericParamCount(trait);
-    int impls = typeStructTraitImplCount(objectType, traitName);
+    int impls = typeDeclaredTraitImplCount(objectType, traitName);
     Type **have = NULL;
     int pick = 0;
 
@@ -4971,7 +4982,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 
       for (int i = 0; i < impls; i++) {
         Type **other =
-            typeStructTraitImplArgsAt(objectType, traitName, i, paramCount);
+            typeDeclaredTraitImplArgsAt(objectType, traitName, i, paramCount);
         bool same = given != NULL && other != NULL;
 
         for (int k = 0; same && k < paramCount; k++)
@@ -4989,7 +5000,7 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
           char one[96];
           typchkTraitWithArgsText(
               traitName,
-              typeStructTraitImplArgsAt(objectType, traitName, i, paramCount),
+              typeDeclaredTraitImplArgsAt(objectType, traitName, i, paramCount),
               paramCount, one, sizeof(one));
           used += (size_t)snprintf(listed + used, sizeof(listed) - used, "%s%s",
                                    i == 0 ? "" : " and ", one);
@@ -5015,12 +5026,12 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
       }
     }
 
-    have = typeStructTraitImplArgsAt(objectType, traitName, pick, paramCount);
+    have = typeDeclaredTraitImplArgsAt(objectType, traitName, pick, paramCount);
     InternedName key = typchkImplKey(traitName, have, paramCount);
 
     typchkMarkViaTrait(get, key);
-    return typeStructTraitMethodOf(objectType, key, get->name,
-                                   /*hasSelf=*/true);
+    return typeDeclaredTraitMethodOf(objectType, key, get->name,
+                                     /*hasSelf=*/true);
   }
 
   // The `equals` an enum has without an `impl Eq`
@@ -5057,7 +5068,7 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
       return NULL;
     }
   } else {
-    type = typchkTypeEnvLookupStruct(env, *owner);
+    type = typchkTypeEnvLookupDeclared(env, *owner);
 
     if (type == NULL) {
       Type **params;
@@ -5087,7 +5098,7 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  variant->enumName = typchkStructNameToken(type, owner->line);
+  variant->enumName = typchkDeclaredNameToken(type, owner->line);
   return type;
 }
 
@@ -5366,7 +5377,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       bool isSelf = tokenTextEquals(objIdentifier, "Self");
       Type *structType = isSelf
                              ? typchkTypeEnvGetImplTargetType(env)
-                             : typchkTypeEnvLookupStruct(env, *objIdentifier);
+                             : typchkTypeEnvLookupDeclared(env, *objIdentifier);
 
       if (structType == NULL) {
         Type *primitive = NULL;
@@ -5386,7 +5397,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         Type *target =
             typchkAliasedType(env, *objIdentifier, 0, &params, &count);
 
-        if (target != NULL && target->kind != TYPE_STRUCT) {
+        if (target != NULL && !typeIsDeclared(target)) {
           if (typchkPrimitiveOwner(target) != NULL)
             return typchkInferPrimitiveStaticGet(env, get, target);
 
@@ -5397,19 +5408,19 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         }
 
         if (target != NULL) {
-          Type *declaration = typeStructDeclaration(target);
+          Type *declaration = typeDeclaration(target);
 
           // Number a generic alias's parameters after the struct's and the
           // method's own, so they stay apart
-          int first = declaration->as.struct_.genericParamCount;
+          int first = typeDeclaredGenericParamCount(declaration);
           int used = typeGenericParamCount(
-              typeStructStaticMethodLookup(declaration, get->name));
+              typeDeclaredStaticMethodLookup(declaration, get->name));
 
           structType =
               typchkAliasedType(env, *objIdentifier,
                                 used > first ? used : first, &params, &count);
           get->object->as.variable.structName =
-              typchkStructNameToken(declaration, objIdentifier->line);
+              typchkDeclaredNameToken(declaration, objIdentifier->line);
         }
       }
 
@@ -5419,14 +5430,16 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       if (structType != NULL) {
-        if (typchkStructMembersUnreliable(structType))
+        if (typchkMembersUnreliable(structType))
           return NULL;
 
-        Type *methodType = typeStructStaticMethodLookup(structType, get->name);
+        Type *methodType =
+            typeDeclaredStaticMethodLookup(structType, get->name);
         bool isOwnMethod = methodType != NULL;
 
         if (methodType == NULL) {
-          methodType = typeStructTraitStaticMethodLookup(structType, get->name);
+          methodType =
+              typeDeclaredTraitStaticMethodLookup(structType, get->name);
         }
 
         if (methodType == NULL && typeEnumHasVariant(structType, get->name)) {
@@ -5446,11 +5459,12 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
         // Trait methods are always public; only an own (plain-impl)
         // method can be private.
-        bool isPrivate = !typeStructStaticMethodIsPublic(structType, get->name);
+        bool isPrivate =
+            !typeDeclaredStaticMethodIsPublic(structType, get->name);
 
         if (isOwnMethod && isPrivate &&
             typchkTypeEnvGetImplTargetType(env) !=
-                typeStructDeclaration(structType)) {
+                typeDeclaration(structType)) {
           typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
                                 get->name.length, get->name.start,
                                 typeToStringUnbound(structType));
@@ -5462,8 +5476,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         if (isOwnMethod && typeGenericParamCount(structType) == 0)
           typchkRememberStructMember(
               env, structType,
-              typeStructStaticMethodLookup(typeStructDeclaration(structType),
-                                           get->name));
+              typeDeclaredStaticMethodLookup(typeDeclaration(structType),
+                                             get->name));
 
         return methodType;
       }
@@ -5572,8 +5586,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
     }
   }
 
-  // The object's type isn't a struct
-  if (objectType->kind != TYPE_STRUCT) {
+  // The object's type isn't a struct or an enum
+  if (!typeIsDeclared(objectType)) {
     typchkErrorAtTokenFmt(&get->name, "Can't access '.%.*s' on a %s.",
                           get->name.length, get->name.start,
                           typeToStringUnbound(objectType));
@@ -5581,7 +5595,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   }
 
   // There was an error performing typechecking on object
-  if (typchkStructMembersUnreliable(objectType))
+  if (typchkMembersUnreliable(objectType))
     return NULL; // already reported once
 
   // Look up struct fields first
@@ -5594,34 +5608,32 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   }
 
   // Then look up struct methods
-  Type *methodType = typeStructInstanceMethodLookup(objectType, get->name);
+  Type *methodType = typeDeclaredInstanceMethodLookup(objectType, get->name);
   if (methodType != NULL) {
-    if (!typeStructInstanceMethodIsPublic(objectType, get->name) &&
-        typchkTypeEnvGetImplTargetType(env) !=
-            typeStructDeclaration(objectType)) {
+    if (!typeDeclaredInstanceMethodIsPublic(objectType, get->name) &&
+        typchkTypeEnvGetImplTargetType(env) != typeDeclaration(objectType)) {
       typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
                             get->name.length, get->name.start,
                             typeToStringUnbound(objectType));
       return NULL;
     }
-    typchkRememberStructMember(
-        env, objectType,
-        typeStructInstanceMethodLookup(typeStructDeclaration(objectType),
-                                       get->name));
+    typchkRememberStructMember(env, objectType,
+                               typeDeclaredInstanceMethodLookup(
+                                   typeDeclaration(objectType), get->name));
     return methodType;
   }
 
   // Then look up methods that came from an `impl Trait for X` block
   InternedName first, second;
 
-  if (typeStructTraitInstanceMethodTraits(objectType, get->name, &first,
-                                          &second) > 1) {
+  if (typeDeclaredTraitInstanceMethodTraits(objectType, get->name, &first,
+                                            &second) > 1) {
     typchkErrorAmbiguousMethod(&get->name, first, second);
     return NULL;
   }
 
   Type *traitMethodType =
-      typeStructTraitInstanceMethodLookup(objectType, get->name);
+      typeDeclaredTraitInstanceMethodLookup(objectType, get->name);
   if (traitMethodType != NULL) {
     int unmet;
     InternedName unmetBound;
@@ -5631,7 +5643,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       char text[256];
       typchkUnmetBoundText(objectType->as.struct_.typeArgs[unmet], unmetBound,
                            text, sizeof(text));
-      InternedName param = typeStructTraitImplParams(objectType, first)[unmet]
+      InternedName param = typeDeclaredTraitImplParams(objectType, first)[unmet]
                                ->as.genericParam.name;
 
       typchkErrorAtTokenFmt(
@@ -5648,7 +5660,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   if (typchkEnumHasDefaultEq(objectType) &&
       tokenTextEquals(&get->name, "equals") &&
-      !typeStructImplementsTrait(objectType, eq)) {
+      !typeDeclaredImplementsTrait(objectType, eq)) {
     Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(eq));
     typchkMarkViaTrait(get, eq);
     return typeSubstituteSelf(typeTraitInstanceMethodLookup(trait, get->name),
@@ -5656,17 +5668,19 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   }
 
   // Then check for accidental static method access
-  Type *staticMethodType = typeStructStaticMethodLookup(objectType, get->name);
+  Type *staticMethodType =
+      typeDeclaredStaticMethodLookup(objectType, get->name);
   if (staticMethodType == NULL) {
-    staticMethodType = typeStructTraitStaticMethodLookup(objectType, get->name);
+    staticMethodType =
+        typeDeclaredTraitStaticMethodLookup(objectType, get->name);
   }
   if (staticMethodType != NULL) {
     typchkErrorAtTokenFmt(&get->name,
                           "'%.*s' is a static method. Access it on '%.*s' "
                           "instead of an instance.",
                           get->name.length, get->name.start,
-                          objectType->as.struct_.name.length,
-                          internedNameChars(objectType->as.struct_.name));
+                          typeDeclaredName(objectType).length,
+                          internedNameChars(typeDeclaredName(objectType)));
     return NULL;
   }
 
@@ -5699,7 +5713,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   if (s->object->kind == NODE_VARIABLE &&
       typchkTypeEnvLookup(env, s->object->as.variable.name) == NULL &&
       typeEnumHasVariant(
-          typchkTypeEnvLookupStruct(env, s->object->as.variable.name),
+          typchkTypeEnvLookupDeclared(env, s->object->as.variable.name),
           s->name)) {
     typchkErrorAtTokenFmt(&s->name,
                           "'%.*s' is a variant and can't be assigned.",
@@ -5715,8 +5729,8 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  // Check attempts to set fields on a none struct
-  if (objectType->kind != TYPE_STRUCT) {
+  // Check attempts to set fields on a type that isn't a struct or an enum
+  if (!typeIsDeclared(objectType)) {
     typchkErrorAtTokenFmt(&s->name, "Can't set '.%.*s' on a %s.",
                           s->name.length, s->name.start,
                           typeToStringUnbound(objectType));
@@ -5724,7 +5738,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   }
 
   // There was an error performing typechecking on object
-  if (typchkStructMembersUnreliable(objectType)) {
+  if (typchkMembersUnreliable(objectType)) {
     typchkInfer(env, s->value); // still walk for internal errors
     return NULL;
   }
@@ -5794,7 +5808,7 @@ static bool typchkNamesAType(TypeEnv *env, AstNode *node) {
 
   return typchkPrimitiveTypeNamed(&name) != NULL ||
          typchkIsTypeParameter(env, name) ||
-         typchkTypeEnvLookupStruct(env, name) != NULL ||
+         typchkTypeEnvLookupDeclared(env, name) != NULL ||
          typchkAliasedType(env, name, 0, &params, &count) != NULL;
 }
 
@@ -5914,10 +5928,10 @@ static Type *typchkAliasedType(TypeEnv *env, Token name, int firstIndex,
   return typeSubstituteGenericParams(alias->target, fresh, alias->paramCount);
 }
 
-// A copy of the struct's name for the compiler, which outlives the checker's
-// name storage.
-static Token typchkStructNameToken(const Type *structType, int line) {
-  InternedName name = structType->as.struct_.name;
+// A copy of a struct's or an enum's name for the compiler, which outlives the
+// checker's name storage.
+static Token typchkDeclaredNameToken(const Type *structType, int line) {
+  InternedName name = typeDeclaredName(structType);
   char *chars = (char *)astAllocRaw((size_t)name.length + 1);
   memcpy(chars, internedNameChars(name), (size_t)name.length);
   chars[name.length] = '\0';
@@ -5942,14 +5956,14 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
   if (typchkIsTypeParameter(env, si->name))
     return NULL;
 
-  Type *declaration = typchkTypeEnvLookupStruct(env, si->name);
+  Type *declaration = typchkTypeEnvLookupDeclared(env, si->name);
   if (declaration != NULL)
     return declaration;
 
   Type **params;
   int count;
   Type *target = typchkAliasedType(env, si->name, 0, &params, &count);
-  if (target == NULL || target->kind != TYPE_STRUCT)
+  if (target == NULL || !typeIsDeclared(target))
     return NULL;
 
   // The arguments the alias fixes have to agree with the expected ones
@@ -5967,8 +5981,8 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
       return NULL;
   }
 
-  si->structName = typchkStructNameToken(expected, si->name.line);
-  return typeStructDeclaration(target);
+  si->structName = typchkDeclaredNameToken(expected, si->name.line);
+  return typeDeclaration(target);
 }
 
 // Infers the type arguments of a literal from its fields, such as for
@@ -6114,22 +6128,22 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
       return NULL;
     }
 
-    structType = typchkTypeEnvLookupStruct(env, si->name);
+    structType = typchkTypeEnvLookupDeclared(env, si->name);
 
     if (structType == NULL) {
       Type *target =
           typchkAliasedType(env, si->name, 0, &aliasParams, &aliasParamCount);
 
-      if (target != NULL && target->kind != TYPE_STRUCT) {
+      if (target != NULL && !typeIsDeclared(target)) {
         typchkErrorAtTokenFmt(&si->name, "'%.*s' isn't a struct.",
                               si->name.length, si->name.start);
         return NULL;
       }
 
       if (target != NULL) {
-        structType = typeStructDeclaration(target);
-        si->structName = typchkStructNameToken(structType, si->name.line);
-        if (target->as.struct_.typeArgCount > 0)
+        structType = typeDeclaration(target);
+        si->structName = typchkDeclaredNameToken(structType, si->name.line);
+        if (target->kind == TYPE_STRUCT && target->as.struct_.typeArgCount > 0)
           aliased = target;
       }
     }
@@ -6149,7 +6163,7 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
-  if (typchkStructMembersUnreliable(structType)) {
+  if (typchkMembersUnreliable(structType)) {
     for (int i = 0; i < si->fieldCount; i++) {
       typchkInfer(env, si->fields[i].value); // still walk for internal errors
     }
@@ -6812,7 +6826,7 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch);
 // own enum refers back to the shape being built.
 static const MatchShape *typchkMatchEnumShape(Type *type,
                                               MatchScratch *scratch) {
-  int count = type->as.struct_.variantCount;
+  int count = type->as.enum_.variantCount;
   MatchShape *shape =
       (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
   int *counts = (int *)typchkScratchAlloc(scratch, (size_t)count, sizeof(int));
@@ -6825,7 +6839,7 @@ static const MatchShape *typchkMatchEnumShape(Type *type,
   scratch->buildingShapes[scratch->buildingCount++] = shape;
 
   for (int i = 0; i < count && supported; i++) {
-    VariantValues *values = &type->as.struct_.variantValues[i];
+    VariantValues *values = &type->as.enum_.variantValues[i];
     const MatchShape **parts = (const MatchShape **)typchkScratchAlloc(
         scratch, (size_t)values->count, sizeof(const MatchShape *));
 
@@ -6859,8 +6873,7 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
   if (type->kind == TYPE_BOOL)
     return &boolShape;
 
-  if (type->kind == TYPE_STRUCT &&
-      (!typeIsEnum(type) || typeEnumHasValues(type))) {
+  if (type->kind == TYPE_STRUCT || typeEnumHasValues(type)) {
     for (int i = 0; i < scratch->buildingCount; i++) {
       if (typesEqual(scratch->building[i], type))
         return scratch->buildingShapes[i];
@@ -6878,7 +6891,7 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
         (MatchShape *)typchkScratchAlloc(scratch, 1, sizeof(MatchShape));
 
     variants->kind = MATCH_SHAPE_VARIANTS;
-    variants->variantCount = type->as.struct_.variantCount;
+    variants->variantCount = type->as.enum_.variantCount;
     return variants;
   }
 
@@ -6895,10 +6908,10 @@ static const MatchShape *typchkMatchShape(Type *type, MatchScratch *scratch) {
 
     for (int i = 0; i < count; i++)
       partTypes[i] = type->as.array.elementType;
-  } else if (type->kind == TYPE_STRUCT && !typeIsEnum(type)) {
+  } else if (type->kind == TYPE_STRUCT) {
     Type *declaration = typeStructDeclaration(type);
 
-    if (typchkStructMembersUnreliable(type))
+    if (typchkMembersUnreliable(type))
       return NULL;
 
     count = declaration->as.struct_.fieldCount;
@@ -6971,8 +6984,8 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
     if (!typeIsEnum(type))
       return false;
 
-    for (int i = 0; i < type->as.struct_.variantCount; i++) {
-      if (!internedNameEqualsToken(type->as.struct_.variants[i], name))
+    for (int i = 0; i < type->as.enum_.variantCount; i++) {
+      if (!internedNameEqualsToken(type->as.enum_.variants[i], name))
         continue;
 
       out->kind = MATCH_PATTERN_VARIANT;
@@ -6981,7 +6994,7 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
       if (!typeEnumHasValues(type))
         return pv->itemCount == 0;
 
-      const VariantValues *values = &type->as.struct_.variantValues[i];
+      const VariantValues *values = &type->as.enum_.variantValues[i];
 
       if (values->count != pv->itemCount || pv->positions == NULL) {
         // A variant that holds no values has no brackets
@@ -7114,8 +7127,7 @@ static bool typchkBuildMatchPattern(AstNode *pattern, Type *type,
   case NODE_PATTERN_STRUCT: {
     PatternStructNode *ps = &pattern->as.patternStruct;
 
-    if (type->kind != TYPE_STRUCT || typeIsEnum(type) ||
-        typchkStructMembersUnreliable(type))
+    if (type->kind != TYPE_STRUCT || typchkMembersUnreliable(type))
       return false;
 
     Type *declaration = typeStructDeclaration(type);
@@ -7185,13 +7197,13 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
   } else if (witness->kind == MATCH_WITNESS_BOOL) {
     sb_append(sb, witness->boolean ? "true" : "false");
   } else if (witness->kind == MATCH_WITNESS_VARIANT) {
-    InternedName variant = type->as.struct_.variants[witness->variant];
+    InternedName variant = type->as.enum_.variants[witness->variant];
 
     sb_appendf(sb, "%s::%.*s", typeToStringUnbound(type), variant.length,
                internedNameChars(variant));
 
     if (witness->fieldCount > 0) {
-      VariantValues *values = &type->as.struct_.variantValues[witness->variant];
+      VariantValues *values = &type->as.enum_.variantValues[witness->variant];
 
       sb_append(sb, values->names != NULL ? " { " : "(");
 
@@ -7913,21 +7925,21 @@ static Type *typchkPatternStructDeclaration(TypeEnv *env,
       return NULL;
     }
 
-    structType = typchkTypeEnvLookupStruct(env, ps->name);
+    structType = typchkTypeEnvLookupDeclared(env, ps->name);
 
     if (structType == NULL) {
       Type **params;
       int count;
       Type *target = typchkAliasedType(env, ps->name, 0, &params, &count);
 
-      if (target != NULL && target->kind != TYPE_STRUCT) {
+      if (target != NULL && !typeIsDeclared(target)) {
         typchkErrorAtTokenFmt(&ps->name, "'%.*s' isn't a struct.",
                               ps->name.length, ps->name.start);
         return NULL;
       }
 
       if (target != NULL)
-        structType = typeStructDeclaration(target);
+        structType = typeDeclaration(target);
     }
   }
 
@@ -8013,7 +8025,7 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
     return;
   }
 
-  if (typchkStructMembersUnreliable(valueType)) {
+  if (typchkMembersUnreliable(valueType)) {
     typchkDeclarePatternUnknown(env, node);
     return;
   }
@@ -8484,7 +8496,7 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
   if (ok) {
     typeStructSetFields(structType, fields, struct_->fieldCount);
   } else {
-    typeStructMarkUnresolvedMembers(structType);
+    typeDeclaredMarkUnresolvedMembers(structType);
   }
 }
 
@@ -8496,9 +8508,9 @@ typchkTupleComparison(TypeEnv *env, Token *op, Type *compared, Type *tuple);
 // compares each value. After every impl is registered, since a value can have
 // an `impl Eq`.
 static void typchkPlanEnumEquals(TypeEnv *env, EnumNode *enum_) {
-  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+  Type *type = typchkTypeEnvLookupDeclared(env, enum_->name);
 
-  if (!typeIsEnum(type) || type->as.struct_.variantCount != enum_->variantCount)
+  if (!typeIsEnum(type) || type->as.enum_.variantCount != enum_->variantCount)
     return;
 
   if (!typeEnumHasValues(type)) {
@@ -8508,14 +8520,14 @@ static void typchkPlanEnumEquals(TypeEnv *env, EnumNode *enum_) {
 
   InternedName eq = internTokenName(tokenFromCString("Eq"));
 
-  if (!typchkEnumHasDefaultEq(type) || typeStructImplementsTrait(type, eq))
+  if (!typchkEnumHasDefaultEq(type) || typeDeclaredImplementsTrait(type, eq))
     return;
 
   enum_->generateEquals = true;
 
   for (int i = 0; i < enum_->variantCount; i++) {
     EnumVariantNode *variant = &enum_->variants[i];
-    const VariantValues *values = &type->as.struct_.variantValues[i];
+    const VariantValues *values = &type->as.enum_.variantValues[i];
 
     if (values->count == 0)
       continue;
@@ -8540,10 +8552,10 @@ static void typchkPlanEnumEquals(TypeEnv *env, EnumNode *enum_) {
 }
 
 static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
-  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+  Type *type = typchkTypeEnvLookupDeclared(env, enum_->name);
 
   // A repeated variant or a taken name was already reported
-  if (!typeIsEnum(type) || type->as.struct_.variantCount != enum_->variantCount)
+  if (!typeIsEnum(type) || type->as.enum_.variantCount != enum_->variantCount)
     return;
 
   bool hasValues = false;
@@ -8724,30 +8736,27 @@ static void typchkCheckTraitSupertraitCycle(TypeEnv *env, AstNode *node) {
 // Resolves an impl block's target name to the concrete struct directly, or
 // through a type alias. NULL if the name doesn't name either
 static Type *typchkResolveImplTarget(TypeEnv *env, Token name) {
-  Type *type = typchkTypeEnvLookupStruct(env, name);
+  Type *type = typchkTypeEnvLookupDeclared(env, name);
   if (type != NULL)
     return type;
 
   type = typchkTypeEnvLookupAlias(env, name);
 
   // An alias of `Box[i64]` names the declaration, not the instance
-  return (type != NULL && type->kind == TYPE_STRUCT)
-             ? typeStructDeclaration(type)
-             : NULL;
+  return typeIsDeclared(type) ? typeDeclaration(type) : NULL;
 }
 
-// True if the struct has a method of this name, from any impl, in the
+// True if the struct or enum has a method of this name, from any impl, in the
 // category opposite to `hasSelf`. An instance method and a static method
 // share one namespace at run time, so a name can't be both
-static bool typchkStructHasOtherCategory(Type *structType, Token name,
-                                         bool hasSelf) {
+static bool typchkHasOtherCategory(Type *structType, Token name, bool hasSelf) {
   if (hasSelf) {
-    return typeStructStaticMethodLookup(structType, name) != NULL ||
-           typeStructTraitStaticMethodLookup(structType, name) != NULL;
+    return typeDeclaredStaticMethodLookup(structType, name) != NULL ||
+           typeDeclaredTraitStaticMethodLookup(structType, name) != NULL;
   }
 
-  return typeStructInstanceMethodLookup(structType, name) != NULL ||
-         typeStructTraitInstanceMethodLookup(structType, name) != NULL;
+  return typeDeclaredInstanceMethodLookup(structType, name) != NULL ||
+         typeDeclaredTraitInstanceMethodLookup(structType, name) != NULL;
 }
 
 static void typchkErrorInstanceAndStatic(Token *name, Token *typeName) {
@@ -9057,9 +9066,9 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
     return;
   }
 
-  resolvedImplTargetsRecord(node, targetType->as.struct_.name);
+  resolvedImplTargetsRecord(node, typeDeclaredName(targetType));
 
-  int declaredCount = targetType->as.struct_.genericParamCount;
+  int declaredCount = typeDeclaredGenericParamCount(targetType);
 
   if (declaredCount > 0 && !impl->hasHeader) {
     typchkErrorAtTokenFmt(
@@ -9117,13 +9126,13 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
   InternedName key = typchkImplKey(traitName, traitArgs, traitParamCount);
   bool repeated = false;
 
-  if (typeStructTraitImplCount(targetType, traitName) > 0)
+  if (typeDeclaredTraitImplCount(targetType, traitName) > 0)
     env->hasSeveralImpls = true;
 
   // A trait with type parameters can be implemented again with other arguments
-  for (int i = 0; i < typeStructTraitImplCount(targetType, traitName); i++) {
+  for (int i = 0; i < typeDeclaredTraitImplCount(targetType, traitName); i++) {
     Type **other =
-        typeStructTraitImplArgsAt(targetType, traitName, i, traitParamCount);
+        typeDeclaredTraitImplArgsAt(targetType, traitName, i, traitParamCount);
     bool same = declaredCount == 0 && traitParamCount > 0 && other != NULL;
 
     for (int k = 0; same && k < traitParamCount; k++)
@@ -9169,7 +9178,7 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
     // Two traits can share an instance method's name. A static method has no
     // value to pick the trait by, so its name has to be one trait's alone
-    if (typeStructTraitStaticMethodLookup(targetType, method->name) != NULL &&
+    if (typeDeclaredTraitStaticMethodLookup(targetType, method->name) != NULL &&
         !method->hasSelf) {
       typchkErrorAtTokenFmt(&method->name,
                             "'%.*s' is already provided to '%.*s' by another "
@@ -9180,8 +9189,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
       continue;
     }
 
-    if (typeStructTraitMethodOf(targetType, key, method->name,
-                                method->hasSelf) != NULL) {
+    if (typeDeclaredTraitMethodOf(targetType, key, method->name,
+                                  method->hasSelf) != NULL) {
       typchkErrorAtTokenFmt(&method->name,
                             "'%.*s' is already declared in this impl.",
                             method->name.length, method->name.start);
@@ -9189,15 +9198,14 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
       continue;
     }
 
-    if (typchkStructHasOtherCategory(targetType, method->name,
-                                     method->hasSelf)) {
+    if (typchkHasOtherCategory(targetType, method->name, method->hasSelf)) {
       typchkErrorInstanceAndStatic(&method->name, &impl->targetName);
       ok = false;
       continue;
     }
 
-    typeStructAddTraitMethod(targetType, key, method->name, concreteMethodType,
-                             method->hasSelf);
+    typeDeclaredAddTraitMethod(targetType, key, method->name,
+                               concreteMethodType, method->hasSelf);
   }
 
   typchkTypeEnvSetImplTargetType(env, NULL);
@@ -9212,8 +9220,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
   if (!ok)
     return;
 
-  typeStructMarkTraitImplementedGeneric(targetType, traitName, traitArgs,
-                                        implParams);
+  typeDeclaredMarkTraitImplementedGeneric(targetType, traitName, traitArgs,
+                                          implParams);
 
   // The compiler names the impl's methods by the key when it isn't the trait
   if (!internedNamesEqual(key, traitName)) {
@@ -9264,7 +9272,7 @@ static void typchkCheckTraitSupertraitSatisfied(TypeEnv *env, AstNode *node) {
             ? typchkListFillsTrait(env, registered->receiver, supertraitName)
             : typchkPrimitiveImplements(env, owner, supertraitName);
   } else {
-    if (!typeStructImplementsTrait(targetType, traitName))
+    if (!typeDeclaredImplementsTrait(targetType, traitName))
       return;
 
     implementsSupertrait =
@@ -9625,9 +9633,9 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
     return;
   }
 
-  resolvedImplTargetsRecord(node, structType->as.struct_.name);
+  resolvedImplTargetsRecord(node, typeDeclaredName(structType));
 
-  int declaredCount = structType->as.struct_.genericParamCount;
+  int declaredCount = typeDeclaredGenericParamCount(structType);
 
   if (impl->genericParamCount != declaredCount) {
     typchkErrorAtTokenFmt(&impl->targetName,
@@ -9635,7 +9643,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
                           "declares %d.",
                           impl->targetName.length, impl->targetName.start,
                           declaredCount, impl->genericParamCount);
-    typeStructMarkUnresolvedMembers(structType);
+    typeDeclaredMarkUnresolvedMembers(structType);
     return;
   }
 
@@ -9663,7 +9671,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
     Type *methodType = typchkResolveFunctionSignature(env, method);
 
     if (methodType == NULL) {
-      typeStructMarkUnresolvedMembers(structType); // error already reported
+      typeDeclaredMarkUnresolvedMembers(structType); // error already reported
       continue;
     }
 
@@ -9672,8 +9680,8 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
 
     Type *existing =
         method->hasSelf
-            ? typeStructInstanceMethodLookup(structType, method->name)
-            : typeStructStaticMethodLookup(structType, method->name);
+            ? typeDeclaredInstanceMethodLookup(structType, method->name)
+            : typeDeclaredStaticMethodLookup(structType, method->name);
     if (existing != NULL) {
       typchkErrorAtTokenFmt(&method->name,
                             "'%.*s' is already declared on '%.*s'.",
@@ -9682,18 +9690,17 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       continue;
     }
 
-    if (typchkStructHasOtherCategory(structType, method->name,
-                                     method->hasSelf)) {
+    if (typchkHasOtherCategory(structType, method->name, method->hasSelf)) {
       typchkErrorInstanceAndStatic(&method->name, &impl->targetName);
       continue;
     }
 
     if (method->hasSelf) {
-      typeStructAddInstanceMethod(structType, method->name, methodType,
-                                  method->isPublic);
+      typeDeclaredAddInstanceMethod(structType, method->name, methodType,
+                                    method->isPublic);
     } else {
-      typeStructAddStaticMethod(structType, method->name, methodType,
-                                method->isPublic);
+      typeDeclaredAddStaticMethod(structType, method->name, methodType,
+                                  method->isPublic);
     }
   }
 
@@ -9796,8 +9803,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   }
 
   // Inside a generic impl, each parameter is one fixed type
-  int declaredCount =
-      structType != NULL ? structType->as.struct_.genericParamCount : 0;
+  int declaredCount = typeDeclaredGenericParamCount(structType);
   bool isGenericImpl =
       declaredCount > 0 && impl->genericParamCount == declaredCount;
   Type **fixedParams = NULL;
@@ -9828,12 +9834,12 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
             impl->traitKey != NULL
                 ? internTokenName(tokenFromCString(impl->traitKey))
                 : internTokenName(impl->traitName);
-        methodType = typeStructTraitMethodOf(structType, implName, method->name,
-                                             method->hasSelf);
+        methodType = typeDeclaredTraitMethodOf(structType, implName,
+                                               method->name, method->hasSelf);
       } else if (method->hasSelf) {
-        methodType = typeStructInstanceMethodLookup(structType, method->name);
+        methodType = typeDeclaredInstanceMethodLookup(structType, method->name);
       } else {
-        methodType = typeStructStaticMethodLookup(structType, method->name);
+        methodType = typeDeclaredStaticMethodLookup(structType, method->name);
       }
     }
 
@@ -9896,8 +9902,8 @@ static void typchkRegisterEnum(TypeEnv *env, EnumNode *enum_) {
     }
   }
 
-  typchkTypeEnvRegisterStruct(env, enum_->name,
-                              typeEnum(enum_->name, names, count));
+  typchkTypeEnvRegisterDeclared(env, enum_->name,
+                                typeEnum(enum_->name, names, count));
 }
 
 // Reads the whole number written after a variant's `=`
@@ -10090,20 +10096,20 @@ static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
   for (int i = 0; i < enum_->variantCount; i++)
     hasNumbers = hasNumbers || enum_->variants[i].value != NULL;
 
-  Type *type = typchkTypeEnvLookupStruct(env, enum_->name);
+  Type *type = typchkTypeEnvLookupDeclared(env, enum_->name);
 
   // A repeated variant or a taken name was already reported
   if (!hasNumbers || !typeIsEnum(type) ||
-      type->as.struct_.variantCount != enum_->variantCount)
+      type->as.enum_.variantCount != enum_->variantCount)
     return;
 
-  type->as.struct_.hasNumbers = true;
+  type->as.enum_.hasNumbers = true;
 
   EnumNumber *numbers = (EnumNumber *)typesAllocRaw(
       (size_t)enum_->variantCount * sizeof(EnumNumber));
 
   if (typchkEnumNumbers(env, enum_, numbers))
-    type->as.struct_.numbers = numbers;
+    type->as.enum_.numbers = numbers;
 }
 
 // Checks one unit. The traits the standard library declares are builtin, so a
@@ -10133,7 +10139,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
 
       typeStructSetGenericParamCount(placeholder, sn->genericParamCount);
 
-      typchkTypeEnvRegisterStruct(env, sn->name, placeholder);
+      typchkTypeEnvRegisterDeclared(env, sn->name, placeholder);
     } else if (program[i]->kind == NODE_ENUM) {
       typchkRegisterEnum(env, &program[i]->as.enum_);
     }
