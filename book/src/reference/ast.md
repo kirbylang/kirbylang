@@ -669,10 +669,16 @@ typedef struct {
 typedef struct {
   Token *traits;
   int count;
+  /** For each trait, the arguments written after it, as `T` in
+   * `S: Source[T]`. NULL when no trait of the parameter has arguments. */
+  struct AstNode ***traitArgs;
+  /** How many arguments each trait has. NULL when `traitArgs` is. */
+  int *traitArgCounts;
 } GenericBounds;
 ```
 
-`krb parse` prints a bound after its parameter, as `T:Display+Eq`. Functions,
+`krb parse` prints a bound after its parameter, as `T:Display+Eq` or
+`S:Source[T]`. Functions,
 structs and type aliases have bounds. An `impl` doesn't: a struct's impl takes
 them from its struct, and a list or array impl has none.
 

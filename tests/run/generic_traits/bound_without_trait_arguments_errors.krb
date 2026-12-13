@@ -1,4 +1,4 @@
-// A bound can't name a generic trait yet
+// A bound has to give a generic trait its arguments
 trait Source[T] {
     fun next(self): T;
 }

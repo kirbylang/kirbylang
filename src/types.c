@@ -553,6 +553,11 @@ void typeStructAddTraitMethod(Type *type, InternedName trait, Token name,
 }
 
 void typeStructMarkTraitImplemented(Type *type, InternedName traitName) {
+  typeStructMarkTraitImplementedWithArgs(type, traitName, NULL);
+}
+
+void typeStructMarkTraitImplementedWithArgs(Type *type, InternedName traitName,
+                                            Type **args) {
   int newCount = type->as.struct_.implementedTraitCount + 1;
   InternedName *newList =
       (InternedName *)typesAllocRaw(newCount * sizeof(InternedName));
@@ -563,9 +568,40 @@ void typeStructMarkTraitImplemented(Type *type, InternedName traitName) {
                sizeof(InternedName));
   }
 
+  if (args != NULL || type->as.struct_.implementedTraitArgs != NULL) {
+    Type ***newArgs = (Type ***)typesAllocRaw(newCount * sizeof(Type **));
+    memset(newArgs, 0, (size_t)newCount * sizeof(Type **));
+
+    if (type->as.struct_.implementedTraitArgs != NULL) {
+      memcpy(newArgs, type->as.struct_.implementedTraitArgs,
+             (size_t)type->as.struct_.implementedTraitCount * sizeof(Type **));
+    }
+
+    newArgs[newCount - 1] = args;
+    type->as.struct_.implementedTraitArgs = newArgs;
+  }
+
   newList[newCount - 1] = traitName;
   type->as.struct_.implementedTraits = newList;
   type->as.struct_.implementedTraitCount = newCount;
+}
+
+Type **typeStructTraitImplArgs(Type *type, InternedName traitName) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return NULL;
+
+  Type *declaration = typeStructDeclaration(type);
+
+  if (declaration->as.struct_.implementedTraitArgs == NULL)
+    return NULL;
+
+  for (int i = 0; i < declaration->as.struct_.implementedTraitCount; i++) {
+    if (internedNamesEqual(declaration->as.struct_.implementedTraits[i],
+                           traitName))
+      return declaration->as.struct_.implementedTraitArgs[i];
+  }
+
+  return NULL;
 }
 
 bool typeStructImplementsTrait(Type *type, InternedName traitName) {
@@ -684,6 +720,11 @@ Type *typeGenericParam(Token name, int index, bool isOpaque) {
 }
 
 void typeGenericParamAddBound(Type *param, InternedName traitName) {
+  typeGenericParamAddBoundWithArgs(param, traitName, NULL, 0);
+}
+
+void typeGenericParamAddBoundWithArgs(Type *param, InternedName traitName,
+                                      Type **args, int argCount) {
   int count = param->as.genericParam.boundCount;
 
   for (int i = 0; i < count; i++) {
@@ -698,8 +739,44 @@ void typeGenericParamAddBound(Type *param, InternedName traitName) {
     traits[i] = param->as.genericParam.boundTraits[i];
 
   traits[count] = traitName;
+
+  // The argument arrays exist once any bound has arguments
+  if (argCount > 0 || param->as.genericParam.boundArgs != NULL) {
+    Type ***allArgs =
+        (Type ***)typesAllocRaw((size_t)(count + 1) * sizeof(Type **));
+    int *counts = (int *)typesAllocRaw((size_t)(count + 1) * sizeof(int));
+
+    for (int i = 0; i < count; i++) {
+      allArgs[i] = param->as.genericParam.boundArgs == NULL
+                       ? NULL
+                       : param->as.genericParam.boundArgs[i];
+      counts[i] = param->as.genericParam.boundArgCounts == NULL
+                      ? 0
+                      : param->as.genericParam.boundArgCounts[i];
+    }
+
+    allArgs[count] = argCount > 0 ? args : NULL;
+    counts[count] = argCount;
+    param->as.genericParam.boundArgs = allArgs;
+    param->as.genericParam.boundArgCounts = counts;
+  }
+
   param->as.genericParam.boundTraits = traits;
   param->as.genericParam.boundCount = count + 1;
+}
+
+Type **typeGenericParamBoundArgs(const Type *param, int index) {
+  if (param->as.genericParam.boundArgs == NULL)
+    return NULL;
+
+  return param->as.genericParam.boundArgs[index];
+}
+
+int typeGenericParamBoundArgCount(const Type *param, int index) {
+  if (param->as.genericParam.boundArgCounts == NULL)
+    return 0;
+
+  return param->as.genericParam.boundArgCounts[index];
 }
 
 Type *typeFindGenericParam(Type *type, int index) {

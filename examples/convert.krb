@@ -28,9 +28,7 @@ impl From[string] for Color {
         };
 }
 
-fun to_string[T: Into[string]](value: T): string {
-    value.into()
-}
+fun to_string[T: Into[string]](value: T): string = value.into();
 
 fun main(): unit {
     let color = Color.from("red");

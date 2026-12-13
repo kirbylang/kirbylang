@@ -1,0 +1,10 @@
+// A parameter with Source[T] can't be passed where Source[i64] is wanted
+trait Source[T] {
+    fun next(self): T;
+}
+
+fun inner[S: Source[i64]](source: S): i64 = source.next();
+
+fun outer[T, S: Source[T]](source: S): i64 = inner(source);
+
+fun main(): unit {}

@@ -1,0 +1,8 @@
+// A bound's argument has to be a known type
+trait Source[T] {
+    fun next(self): T;
+}
+
+fun first[S: Source[Missing]](source: S): i64 = 0;
+
+fun main(): unit {}

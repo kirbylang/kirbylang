@@ -96,6 +96,7 @@ static AstNode *cast_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *struct_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *varDeclaration(Parser *p, bool isMutable);
 static AstNode *parseType(Parser *p);
+static int parseTraitArguments(Parser *p, AstNode **buf);
 
 static void advance(Parser *parser) {
   parser->previous = parser->current;
@@ -1988,17 +1989,39 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
           parse_error(p, noBoundsMessage);
 
         Token traitBuf[256];
+        AstNode **argsBuf[256];
+        int argCountBuf[256];
         int traitCount = 0;
+        bool anyArgs = false;
 
         do {
           consume(p, TOKEN_IDENTIFIER,
                   traitCount == 0 ? "Expect trait name after ':'."
                                   : "Expect trait name after '+'.");
 
+          Token traitToken = p->previous;
+          AstNode *argBuf[255];
+          int argCount = 0;
+
+          if (check(p, TOKEN_LEFT_BRACKET))
+            argCount = parseTraitArguments(p, argBuf);
+
           if (traitCount >= 255) {
             error_at_current(p, "Can't have more than 255 bounds.");
           } else {
-            traitBuf[traitCount++] = p->previous;
+            traitBuf[traitCount] = traitToken;
+            argCountBuf[traitCount] = argCount;
+            argsBuf[traitCount] = NULL;
+
+            if (argCount > 0) {
+              argsBuf[traitCount] =
+                  (AstNode **)astAllocRaw((size_t)argCount * sizeof(AstNode *));
+              memcpy(argsBuf[traitCount], argBuf,
+                     (size_t)argCount * sizeof(AstNode *));
+              anyArgs = true;
+            }
+
+            traitCount++;
           }
         } while (match(p, TOKEN_PLUS));
 
@@ -2007,6 +2030,17 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
               (Token *)astAllocRaw((size_t)traitCount * sizeof(Token));
           memcpy(bounds.traits, traitBuf, (size_t)traitCount * sizeof(Token));
           bounds.count = traitCount;
+
+          if (anyArgs) {
+            bounds.traitArgs = (AstNode ***)astAllocRaw((size_t)traitCount *
+                                                        sizeof(AstNode **));
+            bounds.traitArgCounts =
+                (int *)astAllocRaw((size_t)traitCount * sizeof(int));
+            memcpy(bounds.traitArgs, argsBuf,
+                   (size_t)traitCount * sizeof(AstNode **));
+            memcpy(bounds.traitArgCounts, argCountBuf,
+                   (size_t)traitCount * sizeof(int));
+          }
         }
       }
 

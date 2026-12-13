@@ -73,6 +73,13 @@ typedef struct AstNode AstNode;
 typedef struct {
   Token *traits;
   int count;
+  /**
+   * The type nodes written after each trait, as `T` in `S: Source[T]`: one
+   * array for each trait and the counts to go with them. Both are NULL when no
+   * trait of the parameter has arguments.
+   */
+  struct AstNode ***traitArgs;
+  int *traitArgCounts;
 } GenericBounds;
 
 void print_ast(StrBuf *sb, AstNode *ast);

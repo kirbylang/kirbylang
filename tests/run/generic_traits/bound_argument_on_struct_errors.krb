@@ -1,0 +1,10 @@
+// A struct's bound can't have arguments yet
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Holder[S: Source[i64]] {
+    pub var source: S;
+}
+
+fun main(): unit {}

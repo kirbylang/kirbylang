@@ -151,11 +151,25 @@ static void sb_append_token(StrBuf *sb, Token t) {
   sb->data[sb->len] = '\0';
 }
 
-// Writes `:Display+Eq`, or nothing for a parameter without bounds.
+// Writes `:Display+Eq` or `:Source[T]`, or nothing for a parameter without
+// bounds.
 static void appendGenericBounds(StrBuf *sb, GenericBounds *bounds) {
   for (int i = 0; i < bounds->count; i++) {
     sb_append(sb, i == 0 ? ":" : "+");
     sb_append_token(sb, bounds->traits[i]);
+
+    int argCount =
+        bounds->traitArgCounts == NULL ? 0 : bounds->traitArgCounts[i];
+
+    if (argCount > 0) {
+      sb_append(sb, "[");
+      for (int j = 0; j < argCount; j++) {
+        if (j > 0)
+          sb_append(sb, " ");
+        printNode(sb, bounds->traitArgs[i][j]);
+      }
+      sb_append(sb, "]");
+    }
   }
 }
 

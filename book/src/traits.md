@@ -184,14 +184,37 @@ A trait with parameters can be implemented for structs, enums, `string`, `bool`,
 number types, lists, arrays and tuples. In an impl for a list or array, an argument can be the item type:
 `impl[T, const N] Source[T] for [T; N]`.
 
+### Bounds With Arguments
+
+A bound on a function gives the trait its arguments, in the same brackets:
+
+```krb
+fun total[S: Source[i64]](source: S): i64 = source.next() + source.next();
+```
+
+The type has to implement the trait with those arguments. `Counter` above implements
+`Source[i64]`, so `total(Counter { count: 7 })` is 14. A type that implements `Source[string]`
+instead is the error `Counter implements Source[string], not Source[i64], required by S.`
+
+An argument can be another type parameter. A call fills it in from the impl:
+
+```krb
+fun first[T, S: Source[T]](source: S): T = source.next();
+```
+
+`first(Counter { count: 7 })` is an `i64`, because `Counter` implements `Source[i64]`.
+
+A bound gives all of the trait's arguments, so `S: Source` is the error
+`'Source' takes 1 type argument(s), but this bound gives 0.`
+
 Not supported yet:
 
 - A type can implement a trait once, so `impl Source[i64] for Counter` and
   `impl Source[string] for Counter` together are an error.
 - A trait's parameters can't have bounds, as in `trait Source[T: Display]`.
-- A trait with parameters can't be a type parameter's bound or another trait's super trait.
-  `fun draw[S: Source](source: S)` is the error `'Source' has type parameters, and a bound can't
-  give it arguments yet.`
+- A trait with parameters can't be another trait's super trait.
+- A struct, type alias or impl can't have a bound with arguments, as in `struct Holder[S: Source[i64]]`.
+  Only a function or method can.
 
 ## Builtin Traits
 

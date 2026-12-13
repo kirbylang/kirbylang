@@ -1,0 +1,25 @@
+// A bound's argument can be another type parameter, which the impl then fills in
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+struct Greeter {}
+
+impl Source[string] for Greeter {
+    pub fun next(self): string = "hello";
+}
+
+fun first[T, S: Source[T]](source: S): T = source.next();
+
+fun main(): unit {
+    @println(first(Counter { count: 7 }));
+    @println(first(Greeter {}));
+}

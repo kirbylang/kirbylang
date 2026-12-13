@@ -1,0 +1,8 @@
+// A type alias's bound can't have arguments yet
+trait Source[T] {
+    fun next(self): T;
+}
+
+type Wrapped[S: Source[i64]] = [S];
+
+fun main(): unit {}

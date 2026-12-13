@@ -1,0 +1,23 @@
+// A parameter can have a bound with arguments next to a plain one
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+impl Display for Counter {
+    pub fun to_string(self): string = "counter";
+}
+
+fun describe[S: Source[i64] + Display](source: S): string =
+    source.to_string() + " " + source.next().to_string();
+
+fun main(): unit {
+    @println(describe(Counter { count: 7 }));
+}

@@ -1,0 +1,17 @@
+// A list impl's arguments are filled in from the list's item type
+trait Source[T] {
+    fun next(self): T;
+}
+
+impl[T] Source[T] for [T] {
+    pub fun next(self): T = self[0];
+}
+
+fun first[T, S: Source[T]](source: S): T = source.next();
+
+fun main(): unit {
+    let numbers: [i64] = [3, 4];
+    let words: [string] = ["a", "b"];
+    @println(first(numbers));
+    @println(first(words));
+}

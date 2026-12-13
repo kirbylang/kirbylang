@@ -1,0 +1,20 @@
+// A bound is met by a parameter that has the same bound
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var count: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.count;
+}
+
+fun inner[S: Source[i64]](source: S): i64 = source.next();
+
+fun outer[S: Source[i64]](source: S): i64 = inner(source) + 1;
+
+fun main(): unit {
+    @println(outer(Counter { count: 7 }));
+}

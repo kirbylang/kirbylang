@@ -87,6 +87,10 @@ struct Type {
       int traitStaticMethodCount;
       InternedName *implementedTraits;
       int implementedTraitCount;
+      // For each of `implementedTraits`, the arguments its impl gave the trait,
+      // as `i64` in `impl Source[i64] for Counter`. The array is NULL when no
+      // impl has any, and so is the entry for an impl without any.
+      Type ***implementedTraitArgs;
       // How many type parameters `struct Box[T]` declares. 0 if none.
       int genericParamCount;
       // The declaration's parameter types, in order, which hold the bounds of
@@ -154,6 +158,11 @@ struct Type {
       // through the type environment.
       InternedName *boundTraits;
       int boundCount;
+      // The arguments each bound gives its trait, as `T` in `S: Source[T]`:
+      // one array for each of `boundTraits`, with its length in
+      // `boundArgCounts`. Both are NULL when no bound has arguments.
+      Type ***boundArgs;
+      int *boundArgCounts;
     } genericParam;
     struct {
       InternedName name;
@@ -288,7 +297,14 @@ void typeStructAddTraitMethod(Type *type, InternedName trait, Token name,
 // (trait, type) pair already been implemented?) and for checking whether a
 // type implements a given trait (e.g. `==` requiring Eq).
 void typeStructMarkTraitImplemented(Type *type, InternedName traitName);
+// Like typeStructMarkTraitImplemented, and records the arguments the impl gave
+// the trait. `args` has one type for each of the trait's parameters, or is NULL
+// for a trait without any.
+void typeStructMarkTraitImplementedWithArgs(Type *type, InternedName traitName,
+                                            Type **args);
 bool typeStructImplementsTrait(Type *type, InternedName traitName);
+// The arguments the impl of `traitName` gave it, or NULL when it has none
+Type **typeStructTraitImplArgs(Type *type, InternedName traitName);
 
 void typeTraitSetMethods(Type *type, UninternedTypeMember *staticMethods,
                          int staticMethodCount,
@@ -315,6 +331,16 @@ Type *typeGenericParam(Token name, int index, bool isOpaque);
 // Requires any type that fills `param` to implement the trait too. A trait
 // already required is ignored.
 void typeGenericParamAddBound(Type *param, InternedName traitName);
+
+// Like typeGenericParamAddBound, for a bound with arguments such as
+// `Source[i64]`. `args` has `argCount` types. A trait that is already a bound
+// is ignored, whatever its arguments.
+void typeGenericParamAddBoundWithArgs(Type *param, InternedName traitName,
+                                      Type **args, int argCount);
+
+// The arguments of the bound at `index`, or NULL when it has none
+Type **typeGenericParamBoundArgs(const Type *param, int index);
+int typeGenericParamBoundArgCount(const Type *param, int index);
 
 // The first generic parameter with this index found inside `type`, or NULL.
 // Opaque parameters don't count.

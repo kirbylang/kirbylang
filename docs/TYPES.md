@@ -951,6 +951,17 @@ in is `'next' doesn't match trait 'Source': expected fun () => i64, got fun () =
 `Source.next(counter)` calls the method of the impl the value's type has. The parameters are
 numbered from 0 in the order they are written, as a generic struct's are.
 
+A bound can give a trait its arguments, `S: Source[i64]`, on a function or method. Each argument is
+a type that can name any parameter of the same list. A type meets the bound when it implements the
+trait with arguments equal to those, so `Counter` with only `impl Source[string]` is `Counter
+implements Source[string], not Source[i64], required by S.` In a call, a parameter only a bound
+names is filled in from the impl: `fun first[T, S: Source[T]](source: S): T` called with a `Counter`
+that implements `Source[i64]` makes `T` an `i64`. Inside the body, a method of the bound is read with
+the arguments put in. A bound has to give as many arguments as the trait has parameters, and a trait
+with parameters can only be a bound once for a parameter. A bound with arguments on a struct, type
+alias or impl is the error `A bound with type arguments isn't supported here yet. Only a function or
+method can have one.`
+
 The type parameters of a trait:
 
 - can't have bounds: `trait Source[T: Display]` is a parse error

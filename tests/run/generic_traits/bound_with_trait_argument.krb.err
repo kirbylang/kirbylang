@@ -1,0 +1,40 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn total>
+0002    | OP_DEFINE_GLOBAL    0 'total'
+0004   18 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    6 OP_STRUCT           4 'Counter'
+0010    | OP_DEFINE_GLOBAL    4 'Counter'
+0012    | OP_GET_GLOBAL       4 'Counter'
+0014    7 OP_NIL
+0015    | OP_FIELD            5 'count' public mutable
+0019    8 OP_POP
+0020   10 OP_GET_GLOBAL       4 'Counter'
+0022   11 OP_CLOSURE          7 <fn next>
+0024    | OP_TRAIT_METHOD     6 'next'    8 'Source.next'
+0027   12 OP_POP
+0028   19 OP_NIL
+0029    | OP_RETURN
+== total ==
+0000   14 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'Source.next'
+0005    | OP_GET_LOCAL        1
+0007    | OP_INVOKE        (0 args)    0 'Source.next'
+0010    | OP_ADD
+0011    | OP_RETURN
+== main ==
+0000   17 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'total'
+0004    | OP_GET_GLOBAL       2 'Counter'
+0006    | OP_CONSTANT         3 'count'
+0008    | OP_CONSTANT         4 '7'
+0010    | OP_STRUCT_INIT      1
+0012    | OP_CALL             1
+0014    | OP_CALL             1
+0016    | OP_POP
+0017   18 OP_NIL
+0018    | OP_RETURN
+== next ==
+0000   11 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'count'
+0004    | OP_RETURN
