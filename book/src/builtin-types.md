@@ -780,26 +780,20 @@ pair, is an error before the program runs.
 
 ### Comparing Tuples
 
-`==` and `!=` compare two tuples item by item. `<`, `>`, `<=` and `>=` look at
-the first item, and move to the next one only when the first items are equal.
+`==` is `true` when every item is equal, and != when any item differs. `<` finds the first pair of items that differ, and that pair decides. The items after it aren't looked at. `>`, `<=` and `>=` work the same way.
 
 ```kirby
 fun main(): unit {
-    let robot = (3, 3);
+    let pair = (3, 3);
 
-    @println(robot == (3, 3)); // true
-    @println(robot != (0, 0)); // true
-    @println(robot < (3, 4)); // true, the first items match and 3 < 4
-    @println(robot > (2, 9)); // true, 3 > 2 decides
+    @println(pair == (3, 3)); // true
+    @println(pair != (0, 0)); // true
+    @println(pair < (3, 4)); // true, the first items match and 3 < 4
+    @println(pair > (2, 9)); // true, 3 > 2 decides
 }
 ```
 
-Every item's type has to implement [`Eq`](#builtin-traits) for `==`, and `Ord`
-for `<`. A tuple with an item that doesn't is an error that names the item:
-`Can't use '<' on (i64, string): string doesn't implement Ord.`
-
-Numbers in a tuple literal take the other side's types, so with
-`let cell: (u8, i64) = (1, 2);` the comparison `cell == (1, 2)` needs no suffix.
+Comparing requires the tuples' items to implement `Eq` for `==` and `!=`, `Ord` for `<`, `>`, `<=`, and `>=`.
 
 ### Printing Tuples
 
