@@ -3,42 +3,42 @@
 0002    | OP_DEFINE_GLOBAL    0 'status'
 0004   57 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008    3 OP_STRUCT           4 'Color'
+0008    3 OP_ENUM             4 'Color'
 0010    | OP_DEFINE_GLOBAL    4 'Color'
 0012    | OP_CLOSURE          5 <fn installMethods>
 0014    | OP_CALL             0
 0016    | OP_POP
-0017    5 OP_STRUCT           6 'Status'
+0017    5 OP_ENUM             6 'Status'
 0019    | OP_DEFINE_GLOBAL    6 'Status'
 0021   10 OP_CLOSURE          7 <fn installMethods>
 0023    | OP_CALL             0
 0025    | OP_POP
-0026   12 OP_STRUCT           8 'Size'
+0026   12 OP_ENUM             8 'Size'
 0028    | OP_DEFINE_GLOBAL    8 'Size'
 0030    | OP_CLOSURE          9 <fn installMethods>
 0032    | OP_CALL             0
 0034    | OP_POP
-0035   14 OP_STRUCT          10 'Sign'
+0035   14 OP_ENUM            10 'Sign'
 0037    | OP_DEFINE_GLOBAL   10 'Sign'
 0039    | OP_CLOSURE         11 <fn installMethods>
 0041    | OP_CALL             0
 0043    | OP_POP
-0044   16 OP_STRUCT          12 'Around'
+0044   16 OP_ENUM            12 'Around'
 0046    | OP_DEFINE_GLOBAL   12 'Around'
 0048    | OP_CLOSURE         13 <fn installMethods>
 0050    | OP_CALL             0
 0052    | OP_POP
-0053   18 OP_STRUCT          14 'Wide'
+0053   18 OP_ENUM            14 'Wide'
 0055    | OP_DEFINE_GLOBAL   14 'Wide'
 0057    | OP_CLOSURE         15 <fn installMethods>
 0059    | OP_CALL             0
 0061    | OP_POP
-0062   20 OP_STRUCT          16 'Huge'
+0062   20 OP_ENUM            16 'Huge'
 0064    | OP_DEFINE_GLOBAL   16 'Huge'
 0066    | OP_CLOSURE         17 <fn installMethods>
 0068    | OP_CALL             0
 0070    | OP_POP
-0071   24 OP_STRUCT          18 'Aliased'
+0071   24 OP_ENUM            18 'Aliased'
 0073    | OP_DEFINE_GLOBAL   18 'Aliased'
 0075    | OP_CLOSURE         19 <fn installMethods>
 0077    | OP_CALL             0

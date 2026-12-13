@@ -12,6 +12,7 @@ typedef struct VM VM;
 #define OBJ_TYPE(value) (AS_OBJ(value)->type)
 
 #define IS_STRUCT(value) isObjType(value, OBJ_STRUCT)
+#define IS_ENUM(value) isObjType(value, OBJ_ENUM)
 #define IS_INSTANCE(value) isObjType(value, OBJ_INSTANCE)
 #define IS_BOUND_METHOD(value) isObjType(value, OBJ_BOUND_METHOD)
 #define IS_STRING(value) isObjType(value, OBJ_STRING)
@@ -24,6 +25,7 @@ typedef struct VM VM;
 #define IS_VARIANT(value) isObjType(value, OBJ_VARIANT)
 
 #define AS_STRUCT(value) ((ObjStruct *)AS_OBJ(value))
+#define AS_ENUM(value) ((ObjEnum *)AS_OBJ(value))
 #define AS_INSTANCE(value) ((ObjInstance *)AS_OBJ(value))
 #define AS_BOUND_METHOD(value) ((ObjBoundMethod *)AS_OBJ(value))
 #define AS_STRING(value) ((ObjString *)AS_OBJ(value))
@@ -49,6 +51,7 @@ typedef enum {
   OBJ_ARRAY,
   OBJ_VARIANT,
   OBJ_TUPLE,
+  OBJ_ENUM,
 } ObjType;
 
 struct Obj {
@@ -112,11 +115,11 @@ typedef struct {
   ObjUpvalue **upvalues;
   int upvalueCount;
   /**
-   * The struct this closure is allowed to see the private members of, or NULL
-   * for closures compiled outside any `impl` block. Set when the method is
-   * bound by OP_METHOD, and inherited by nested closures/lambdas.
+   * The struct or enum this closure is allowed to see the private members of,
+   * or NULL for closures compiled outside any `impl` block. Set when the method
+   * is bound by OP_METHOD, and inherited by nested closures/lambdas.
    */
-  struct ObjStruct *owner;
+  Obj *owner;
 } ObjClosure;
 
 struct ObjVariant;
@@ -140,16 +143,22 @@ typedef struct ObjStruct {
   int fieldCount;
   bool fieldPublic[256];
   bool fieldMutable[256];
-  // An enum's variants in the order they are declared. Empty for a struct
+} ObjStruct;
+
+typedef struct ObjEnum {
+  Obj obj;
+  ObjString *name;
+  Table methods;
+  // The variants in the order they are declared
   VariantInfo *variants;
   int variantCount;
   int variantCapacity;
-} ObjStruct;
+} ObjEnum;
 
 // A variant of an enum. A variant with values is made each time it is built.
 typedef struct ObjVariant {
   Obj obj;
-  ObjStruct *enum_;
+  ObjEnum *enum_;
   // Its position in the enum's declaration, and in `enum_->variants`
   uint16_t index;
   uint8_t valueCount;
@@ -206,6 +215,18 @@ bool structFieldSlot(ObjStruct *struct_, ObjString *name, int *slot);
 ObjString *structFieldName(ObjStruct *struct_, int slot);
 
 /**
+ * Allocate a new enum with no variants
+ */
+ObjEnum *newEnum(GC *gc, ObjString *name);
+
+/**
+ * The name and the methods of a struct or an enum, the objects an `impl`
+ * block can add methods to. `declaration` must be one of the two.
+ */
+ObjString *declarationName(const Obj *declaration);
+Table *declarationMethods(Obj *declaration);
+
+/**
  * Allocate a new closure
  */
 ObjClosure *newClosure(GC *gc, ObjFunction *function);
@@ -229,9 +250,9 @@ ObjInstance *newInstance(GC *gc, ObjStruct *struct_);
 ObjNative *newNative(GC *gc, NativeFn function);
 // Declares the next variant of an enum. One that holds no values gets its
 // shared object. The enum has to be reachable by the garbage collector.
-void enumAddVariant(GC *gc, ObjStruct *enum_, ObjString *name, int valueCount);
+void enumAddVariant(GC *gc, ObjEnum *enum_, ObjString *name, int valueCount);
 // A variant of the enum, with its values set to nil
-ObjVariant *newVariant(GC *gc, ObjStruct *enum_, int index, int valueCount);
+ObjVariant *newVariant(GC *gc, ObjEnum *enum_, int index, int valueCount);
 ObjString *variantName(const ObjVariant *variant);
 // nil when the variant has no number
 Value variantNumber(const ObjVariant *variant);

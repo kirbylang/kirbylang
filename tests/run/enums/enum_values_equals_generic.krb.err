@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'count_equal'
 0012   37 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
-0016    2 OP_STRUCT           8 'Reply'
+0016    2 OP_ENUM             8 'Reply'
 0018    | OP_DEFINE_GLOBAL    8 'Reply'
 0020    6 OP_CLOSURE          9 <fn installMethods>
 0022    | OP_CALL             0

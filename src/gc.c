@@ -91,9 +91,15 @@ static void blackenObject(GC *gc, Obj *object) {
     markObject(gc, (Obj *)struct_->name);
     markTable(gc, &struct_->methods);
     markTable(gc, &struct_->fields);
+    break;
+  }
+  case OBJ_ENUM: {
+    ObjEnum *enum_ = (ObjEnum *)object;
+    markObject(gc, (Obj *)enum_->name);
+    markTable(gc, &enum_->methods);
 
-    for (int i = 0; i < struct_->variantCount; i++) {
-      VariantInfo *info = &struct_->variants[i];
+    for (int i = 0; i < enum_->variantCount; i++) {
+      VariantInfo *info = &enum_->variants[i];
       markObject(gc, (Obj *)info->name);
       markObject(gc, (Obj *)info->shared);
       markValue(gc, info->number);
@@ -191,8 +197,14 @@ static void freeObject(GC *gc, Obj *object) {
     ObjStruct *struct_ = (ObjStruct *)object;
     freeTable(gc, &struct_->methods);
     freeTable(gc, &struct_->fields);
-    FREE_ARRAY(gc, VariantInfo, struct_->variants, struct_->variantCapacity);
     FREE(gc, ObjStruct, object);
+    break;
+  }
+  case OBJ_ENUM: {
+    ObjEnum *enum_ = (ObjEnum *)object;
+    freeTable(gc, &enum_->methods);
+    FREE_ARRAY(gc, VariantInfo, enum_->variants, enum_->variantCapacity);
+    FREE(gc, ObjEnum, object);
     break;
   }
   case OBJ_INSTANCE: {

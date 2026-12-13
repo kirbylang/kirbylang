@@ -1,0 +1,10 @@
+// An enum's name is not a struct, and its variants are variants
+enum Mode { Fast }
+
+struct Point { x: i64; }
+
+fun main(): unit {
+    @println(@typeof(Mode));
+    @println(@typeof(Point));
+    @println(@typeof(Mode::Fast));
+}

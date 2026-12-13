@@ -204,6 +204,8 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return simpleInstruction("OP_CLOSE_UPVALUE", offset);
   case OP_STRUCT:
     return constantInstruction("OP_STRUCT", chunk, offset);
+  case OP_ENUM:
+    return constantInstruction("OP_ENUM", chunk, offset);
   case OP_GET_PROPERTY:
     return constantInstruction("OP_GET_PROPERTY", chunk, offset);
   case OP_SET_PROPERTY:

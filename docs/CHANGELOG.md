@@ -20,6 +20,7 @@
 
 ## Next
 
+- An enum is no longer a kind of struct at run time. `@typeof(Color)` gives `enum` for an enum's name, where it gave `struct`. The bytecode listing of a declaration shows `OP_ENUM` where it showed `OP_STRUCT`, and compiled units from an earlier version are refused.
 - A trait can have type parameters, as in `trait Source[T] { fun next(self): T; }`, and an impl gives it arguments, as in `impl Source[i64] for Counter`. This works for structs, enums, primitive types, lists, arrays and tuples.
   - A bound can give the trait its arguments, as in `fun total[S: Source[i64]](source: S): i64`. An argument can be another parameter, as in `fun first[T, S: Source[T]](source: S): T`, and a call works out `T` from the impl.
   - **Breaking:** `impl Describe[i64] for Counter` was accepted and the `[i64]` was ignored. It is now an error, because the brackets hold the trait's arguments.

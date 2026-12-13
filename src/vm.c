@@ -250,19 +250,19 @@ static bool callValue(Value callee, int argCount) {
   return false;
 }
 
-// The struct whose private members the currently executing code may touch, or
-// NULL at the top level / inside a plain function.
-static ObjStruct *currentOwner(void) {
+// The struct or enum whose private members the currently executing code may
+// touch, or NULL at the top level / inside a plain function.
+static Obj *currentOwner(void) {
   if (vm.frameCount == 0)
     return NULL;
 
   return vm.frames[vm.frameCount - 1].closure->owner;
 }
 
-// Visibility is per-struct, not per-instance: a method of struct T may read the
+// Visibility is per-type, not per-instance: a method of struct T may read the
 // private fields of any T struct, not only its own `self`.
-static bool canAccess(ObjStruct *struct_, bool isPublic) {
-  return isPublic || currentOwner() == struct_;
+static bool canAccess(Obj *declaration, bool isPublic) {
+  return isPublic || currentOwner() == declaration;
 }
 
 // A trait's method is named `Source[i64].next` when the impl gave the trait
@@ -304,18 +304,20 @@ static ObjString *withoutTraitArguments(ObjString *name) {
 // The method with the name, or the one for the trait without its arguments:
 // generic code names `Source[i64].next`, while an impl that leaves the
 // arguments open, as `impl[T] Source[T] for Box[T]`, has `Source.next`.
-static bool findMethod(ObjStruct *struct_, ObjString *name, Value *method) {
-  if (tableGet(&struct_->methods, name, method))
+static bool findMethod(Obj *declaration, ObjString *name, Value *method) {
+  Table *methods = declarationMethods(declaration);
+
+  if (tableGet(methods, name, method))
     return true;
 
   ObjString *plain = withoutTraitArguments(name);
-  return plain != NULL && tableGet(&struct_->methods, plain, method);
+  return plain != NULL && tableGet(methods, plain, method);
 }
 
-static bool invokeFromStruct(ObjStruct *struct_, ObjString *name,
-                             int argCount) {
+static bool invokeFromDeclaration(Obj *declaration, ObjString *name,
+                                  int argCount) {
   Value method;
-  if (!findMethod(struct_, name, &method)) {
+  if (!findMethod(declaration, name, &method)) {
     runtimeError(&vm, "Undefined property '%s'.", name->chars);
     return false;
   }
@@ -324,22 +326,22 @@ static bool invokeFromStruct(ObjStruct *struct_, ObjString *name,
     runtimeError(&vm,
                  "'%s' is a static method. Call it on '%s' instead of on an "
                  "instance.",
-                 name->chars, struct_->name->chars);
+                 name->chars, declarationName(declaration)->chars);
     return false;
   }
 
-  if (!canAccess(struct_, AS_CLOSURE(method)->function->isPublic)) {
+  if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
     runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                 struct_->name->chars);
+                 declarationName(declaration)->chars);
     return false;
   }
 
   return call(AS_CLOSURE(method), argCount);
 }
 
-static bool invokeStatic(ObjStruct *struct_, ObjString *name, int argCount) {
+static bool invokeStatic(Obj *declaration, ObjString *name, int argCount) {
   Value method;
-  if (!tableGet(&struct_->methods, name, &method)) {
+  if (!tableGet(declarationMethods(declaration), name, &method)) {
     runtimeError(&vm, "Undefined property '%s'.", name->chars);
     return false;
   }
@@ -348,13 +350,13 @@ static bool invokeStatic(ObjStruct *struct_, ObjString *name, int argCount) {
     runtimeError(&vm,
                  "'%s' is an instance method and needs an instance of '%s' to "
                  "be called on.",
-                 name->chars, struct_->name->chars);
+                 name->chars, declarationName(declaration)->chars);
     return false;
   }
 
-  if (!canAccess(struct_, AS_CLOSURE(method)->function->isPublic)) {
+  if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
     runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                 struct_->name->chars);
+                 declarationName(declaration)->chars);
     return false;
   }
 
@@ -474,15 +476,16 @@ static bool invokeNumber(ObjString *name, int argCount) {
 static bool invoke(ObjString *name, int argCount) {
   Value caller = peekStack(argCount);
 
-  if (IS_STRUCT(caller)) {
-    return invokeStatic(AS_STRUCT(caller), name, argCount);
+  if (IS_STRUCT(caller) || IS_ENUM(caller)) {
+    return invokeStatic(AS_OBJ(caller), name, argCount);
   }
 
   if (IS_NUMBER(caller))
     return invokeNumber(name, argCount);
 
   if (IS_VARIANT(caller))
-    return invokeFromStruct(AS_VARIANT(caller)->enum_, name, argCount);
+    return invokeFromDeclaration((Obj *)AS_VARIANT(caller)->enum_, name,
+                                 argCount);
 
   if (IS_BOOL(caller))
     return invokePrimitiveMethod("bool", name, argCount);
@@ -516,10 +519,11 @@ static bool invoke(ObjString *name, int argCount) {
   int slot;
 
   if (structFieldSlot(instance->struct_, name, &slot)) {
-    if (!canAccess(instance->struct_, instance->struct_->fieldPublic[slot])) {
+    if (!canAccess((Obj *)instance->struct_,
+                   instance->struct_->fieldPublic[slot])) {
       Value method;
       if (tableGet(&instance->struct_->methods, name, &method))
-        return invokeFromStruct(instance->struct_, name, argCount);
+        return invokeFromDeclaration((Obj *)instance->struct_, name, argCount);
 
       runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
                    instance->struct_->name->chars);
@@ -542,7 +546,7 @@ static bool invoke(ObjString *name, int argCount) {
     return callValue(fieldValue, argCount);
   }
 
-  return invokeFromStruct(instance->struct_, name, argCount);
+  return invokeFromDeclaration((Obj *)instance->struct_, name, argCount);
 }
 
 typedef enum {
@@ -554,9 +558,9 @@ typedef enum {
   BIND_ERROR,
 } BindResult;
 
-static BindResult bindMethod(ObjStruct *struct_, ObjString *name) {
+static BindResult bindMethod(Obj *declaration, ObjString *name) {
   Value method;
-  if (!tableGet(&struct_->methods, name, &method)) {
+  if (!tableGet(declarationMethods(declaration), name, &method)) {
     return BIND_NOT_FOUND;
   }
 
@@ -564,13 +568,13 @@ static BindResult bindMethod(ObjStruct *struct_, ObjString *name) {
     runtimeError(&vm,
                  "'%s' is a static method. Access it on '%s' instead of on an "
                  "instance.",
-                 name->chars, struct_->name->chars);
+                 name->chars, declarationName(declaration)->chars);
     return BIND_ERROR;
   }
 
-  if (!canAccess(struct_, AS_CLOSURE(method)->function->isPublic)) {
+  if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
     runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                 struct_->name->chars);
+                 declarationName(declaration)->chars);
     return BIND_ERROR;
   }
 
@@ -621,35 +625,36 @@ static bool defineMethod(ObjString *name, ObjString *qualifiedName) {
   Value method = peekStack(0);
   Value target = peekStack(1);
 
-  if (!IS_STRUCT(target)) {
-    runtimeError(&vm, "Only structs can have implementations");
+  if (!IS_STRUCT(target) && !IS_ENUM(target)) {
+    runtimeError(&vm, "Only structs and enums can have implementations");
     return false;
   }
 
-  ObjStruct *struct_ = AS_STRUCT(target);
+  Obj *declaration = AS_OBJ(target);
+  Table *methods = declarationMethods(declaration);
 
   // Membership is recorded per closure rather than per function so that a
   // struct declared inside a function (a fresh ObjStruct on every call) still
   // pairs with the closures created alongside it.
-  AS_CLOSURE(method)->owner = struct_;
+  AS_CLOSURE(method)->owner = declaration;
 
   Value existing;
 
   // A trait method takes the plain name only if no other method has it
-  if (qualifiedName == NULL || !tableGet(&struct_->methods, name, &existing))
-    tableSet(vm.gc, &struct_->methods, name, method);
+  if (qualifiedName == NULL || !tableGet(methods, name, &existing))
+    tableSet(vm.gc, methods, name, method);
 
   if (qualifiedName != NULL)
-    tableSet(vm.gc, &struct_->methods, qualifiedName, method);
+    tableSet(vm.gc, methods, qualifiedName, method);
 
   // `Source[i64].next` is also `Source.next` when no other impl has taken it,
   // for generic code that can't name the arguments
   ObjString *plain =
       qualifiedName == NULL ? NULL : withoutTraitArguments(qualifiedName);
 
-  if (plain != NULL && !tableGet(&struct_->methods, plain, &existing)) {
+  if (plain != NULL && !tableGet(methods, plain, &existing)) {
     pushOnStack(OBJ_VAL(plain));
-    tableSet(vm.gc, &struct_->methods, plain, method);
+    tableSet(vm.gc, methods, plain, method);
     popFromStack();
   }
 
@@ -1167,6 +1172,9 @@ static InterpretResult run(void) {
     case OP_STRUCT:
       pushOnStack(OBJ_VAL(newStruct(vm.gc, READ_STRING())));
       break;
+    case OP_ENUM:
+      pushOnStack(OBJ_VAL(newEnum(vm.gc, READ_STRING())));
+      break;
     case OP_STRUCT_INIT: {
       int fieldCount = READ_BYTE();
       // [ Point ][ y ][ 20.000000 ][ x ][ 10.000000 ]
@@ -1206,7 +1214,7 @@ static InterpretResult run(void) {
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        if (!canAccess(struct_, struct_->fieldPublic[slot])) {
+        if (!canAccess((Obj *)struct_, struct_->fieldPublic[slot])) {
           runtimeError(&vm, "Field '%s' is private to '%s'.", field->chars,
                        struct_->name->chars);
           return INTERPRET_RUNTIME_ERROR;
@@ -1235,13 +1243,13 @@ static InterpretResult run(void) {
       break;
     }
     case OP_GET_PROPERTY: {
-      if (IS_STRUCT(peekStack(0))) {
-        ObjStruct *struct_ = AS_STRUCT(peekStack(0));
+      if (IS_STRUCT(peekStack(0)) || IS_ENUM(peekStack(0))) {
+        Obj *declaration = AS_OBJ(peekStack(0));
         ObjString *name = READ_STRING();
 
         Value method;
 
-        if (!tableGet(&struct_->methods, name, &method)) {
+        if (!tableGet(declarationMethods(declaration), name, &method)) {
           runtimeError(&vm, "Undefined property '%s'.", name->chars);
           return INTERPRET_RUNTIME_ERROR;
         }
@@ -1250,17 +1258,17 @@ static InterpretResult run(void) {
           runtimeError(&vm,
                        "'%s' is an instance method and needs an instance of "
                        "'%s' to be called on.",
-                       name->chars, struct_->name->chars);
+                       name->chars, declarationName(declaration)->chars);
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        if (!canAccess(struct_, AS_CLOSURE(method)->function->isPublic)) {
+        if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
           runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                       struct_->name->chars);
+                       declarationName(declaration)->chars);
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        popFromStack(); // struct
+        popFromStack(); // struct or enum
         pushOnStack(method);
         break;
       }
@@ -1273,7 +1281,7 @@ static InterpretResult run(void) {
       }
 
       if (IS_VARIANT(peekStack(0))) {
-        ObjStruct *enum_ = AS_VARIANT(peekStack(0))->enum_;
+        Obj *enum_ = (Obj *)AS_VARIANT(peekStack(0))->enum_;
         ObjString *name = READ_STRING();
         BindResult bound = bindMethod(enum_, name);
 
@@ -1299,7 +1307,7 @@ static InterpretResult run(void) {
       if (structFieldSlot(instance->struct_, name, &slot)) {
         Value shadowed;
 
-        if (!canAccess(instance->struct_,
+        if (!canAccess((Obj *)instance->struct_,
                        instance->struct_->fieldPublic[slot]) &&
             !tableGet(&instance->struct_->methods, name, &shadowed)) {
           runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
@@ -1307,7 +1315,7 @@ static InterpretResult run(void) {
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        if (canAccess(instance->struct_,
+        if (canAccess((Obj *)instance->struct_,
                       instance->struct_->fieldPublic[slot])) {
           Value value = instance->fields[slot];
 
@@ -1317,7 +1325,7 @@ static InterpretResult run(void) {
         }
       }
 
-      switch (bindMethod(instance->struct_, name)) {
+      switch (bindMethod((Obj *)instance->struct_, name)) {
       case BIND_OK:
         break;
       case BIND_ERROR:
@@ -1345,7 +1353,8 @@ static InterpretResult run(void) {
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      if (!canAccess(instance->struct_, instance->struct_->fieldPublic[slot])) {
+      if (!canAccess((Obj *)instance->struct_,
+                     instance->struct_->fieldPublic[slot])) {
         runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
                      instance->struct_->name->chars);
         return INTERPRET_RUNTIME_ERROR;
@@ -1405,26 +1414,26 @@ static InterpretResult run(void) {
       ObjString *name = READ_STRING();
       int valueCount = READ_BYTE();
 
-      if (!IS_STRUCT(peekStack(0))) {
+      if (!IS_ENUM(peekStack(0))) {
         runtimeError(&vm, "Variant declaration outside enum.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      enumAddVariant(vm.gc, AS_STRUCT(peekStack(0)), name, valueCount);
+      enumAddVariant(vm.gc, AS_ENUM(peekStack(0)), name, valueCount);
       break;
     }
     case OP_GET_VARIANT: {
       int index = READ_SHORT();
       frame->ip++; // the name, which is only for listings
 
-      if (!IS_STRUCT(peekStack(0)) ||
-          index >= AS_STRUCT(peekStack(0))->variantCount ||
-          AS_STRUCT(peekStack(0))->variants[index].shared == NULL) {
+      if (!IS_ENUM(peekStack(0)) ||
+          index >= AS_ENUM(peekStack(0))->variantCount ||
+          AS_ENUM(peekStack(0))->variants[index].shared == NULL) {
         runtimeError(&vm, "Undefined variant.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      Value variant = OBJ_VAL(AS_STRUCT(peekStack(0))->variants[index].shared);
+      Value variant = OBJ_VAL(AS_ENUM(peekStack(0))->variants[index].shared);
       popFromStack(); // enum
       pushOnStack(variant);
       break;
@@ -1434,16 +1443,16 @@ static InterpretResult run(void) {
       frame->ip++; // the name, which is only for listings
       int count = READ_BYTE();
 
-      if (!IS_STRUCT(peekStack(count)) ||
-          index >= AS_STRUCT(peekStack(count))->variantCount ||
-          AS_STRUCT(peekStack(count))->variants[index].valueCount != count) {
+      if (!IS_ENUM(peekStack(count)) ||
+          index >= AS_ENUM(peekStack(count))->variantCount ||
+          AS_ENUM(peekStack(count))->variants[index].valueCount != count) {
         runtimeError(&vm, "Undefined variant.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
       // The enum and values stay on the stack until the variant holds them
       ObjVariant *variant =
-          newVariant(vm.gc, AS_STRUCT(peekStack(count)), index, count);
+          newVariant(vm.gc, AS_ENUM(peekStack(count)), index, count);
 
       for (int i = 0; i < count; i++)
         variant->values[i] = peekStack(count - 1 - i);
@@ -1456,13 +1465,13 @@ static InterpretResult run(void) {
       int index = READ_SHORT();
       frame->ip++; // the name, which is only for listings
 
-      if (!IS_STRUCT(peekStack(1)) || !IS_NUMBER(peekStack(0)) ||
-          index >= AS_STRUCT(peekStack(1))->variantCount) {
+      if (!IS_ENUM(peekStack(1)) || !IS_NUMBER(peekStack(0)) ||
+          index >= AS_ENUM(peekStack(1))->variantCount) {
         runtimeError(&vm, "Undefined variant.");
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      AS_STRUCT(peekStack(1))->variants[index].number = popFromStack();
+      AS_ENUM(peekStack(1))->variants[index].number = popFromStack();
       break;
     }
     case OP_METHOD: {

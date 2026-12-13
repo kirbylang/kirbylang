@@ -2529,7 +2529,7 @@ static void compileEnumDecl(AstNode *node) {
   addImmutableBinding(&en->name);
   declareVariable(&en->name, /*isMutable=*/false);
 
-  emitBytes(OP_STRUCT, nameConstant);
+  emitBytes(OP_ENUM, nameConstant);
   defineVariable(nameConstant);
 
   for (int first = 0; first < en->variantCount;

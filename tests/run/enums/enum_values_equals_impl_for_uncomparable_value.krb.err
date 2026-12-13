@@ -7,7 +7,7 @@
 0010    3 OP_NIL
 0011    | OP_FIELD            3 'id' public mutable
 0015    4 OP_POP
-0016    6 OP_STRUCT           4 'Resource'
+0016    6 OP_ENUM             4 'Resource'
 0018    | OP_DEFINE_GLOBAL    4 'Resource'
 0020    9 OP_CLOSURE          5 <fn installMethods>
 0022    | OP_CALL             0

@@ -1,0 +1,21 @@
+// An enum takes no type parameters, in an impl header or as type arguments
+enum Color { Red, Green }
+
+impl Color[T] {
+    pub fun first(self): i64 {
+        1
+    }
+}
+
+impl[T] Display for Color[T] {
+    fun to_string(self): string {
+        "color"
+    }
+}
+
+type Hue = Color;
+
+fun main(): unit {
+    let tinted: Color[i64] = Color::Red;
+    let alias: Hue[i64] = Color::Green;
+}
