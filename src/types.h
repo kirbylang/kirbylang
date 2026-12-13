@@ -494,7 +494,7 @@ bool typeHasOpaqueGenericParam(const Type *type);
 Type *typeEraseGenericParams(Type *type);
 
 // Records how many type parameters a struct declaration has.
-void typeStructSetGenericParamCount(Type *type, int count);
+void typeDeclaredSetGenericParamCount(Type *type, int count);
 
 // How many type parameters a struct declares. An enum and NULL give 0.
 int typeDeclaredGenericParamCount(const Type *type);
@@ -504,7 +504,7 @@ int typeDeclaredGenericParamCount(const Type *type);
 bool typeStructIsGeneric(Type *type);
 
 // Records the parameter types of a generic struct's declaration.
-void typeStructSetGenericParams(Type *type, Type **params);
+void typeDeclaredSetGenericParams(Type *type, Type **params);
 
 // `Box[f64]`: the declaration `base` with these type arguments.
 Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount);

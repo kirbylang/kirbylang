@@ -1,0 +1,4 @@
+[line 2] Error at 'T': Generic parameter 'T' is already declared.
+[line 6] Error at 'Nope': Unknown trait 'Nope'.
+[line 11] Error at 'U': Unknown type.
+[line 20] Error at 'Option': 'Option' needs 1 type argument(s).

@@ -1,0 +1,21 @@
+// The type parameters of an enum follow the rules of a struct's
+enum Twice[T, T] {
+  Both(T),
+}
+
+enum Bounded[T: Nope] {
+  Holds(T),
+}
+
+enum Stray[T] {
+  Holds(U),
+}
+
+enum Option[T] {
+  None,
+  Some(T),
+}
+
+fun main(): unit {
+  let missing: Option = Option::None;
+}

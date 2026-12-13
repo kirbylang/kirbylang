@@ -1,0 +1,48 @@
+== <script> ==
+0000   16 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_ENUM             2 'Option'
+0006    | OP_DEFINE_GLOBAL    2 'Option'
+0008    5 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013    7 OP_ENUM             4 'Result'
+0015    | OP_DEFINE_GLOBAL    4 'Result'
+0017    | OP_CLOSURE          5 <fn installMethods>
+0019    | OP_CALL             0
+0021    | OP_POP
+0022    9 OP_ENUM             6 'Labeled'
+0024    | OP_DEFINE_GLOBAL    6 'Labeled'
+0026   12 OP_CLOSURE          7 <fn installMethods>
+0028    | OP_CALL             0
+0030    | OP_POP
+0031   17 OP_NIL
+0032    | OP_RETURN
+== main ==
+0000   15 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'declared'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007   16 OP_NIL
+0008    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'Option'
+0002    3 OP_VARIANT          1 'None' (0 values)
+0005    4 OP_VARIANT          2 'Some' (1 values)
+0008    5 OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN
+== installMethods ==
+0000    7 OP_GET_GLOBAL       0 'Result'
+0002    | OP_VARIANT          1 'Ok' (1 values)
+0005    | OP_VARIANT          2 'Err' (1 values)
+0008    | OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN
+== installMethods ==
+0000    9 OP_GET_GLOBAL       0 'Labeled'
+0002   10 OP_VARIANT          1 'Plain' (0 values)
+0005   11 OP_VARIANT          2 'Pair' (2 values)
+0008   12 OP_POP
+0009    | OP_NIL
+0010    | OP_RETURN

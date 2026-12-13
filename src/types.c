@@ -1304,7 +1304,7 @@ Type *typeEraseGenericParams(Type *type) {
   return substituteGenericParams(type, NULL, 0, true);
 }
 
-void typeStructSetGenericParamCount(Type *type, int count) {
+void typeDeclaredSetGenericParamCount(Type *type, int count) {
   typeGenerics(type)->genericParamCount = count;
 }
 
@@ -1319,7 +1319,7 @@ bool typeStructIsGeneric(Type *type) {
          typeGenerics(type)->genericParamCount > 0;
 }
 
-void typeStructSetGenericParams(Type *type, Type **params) {
+void typeDeclaredSetGenericParams(Type *type, Type **params) {
   typeGenerics(type)->genericParams = params;
 }
 

@@ -1387,6 +1387,15 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
     return typchkInstantiateGenericAlias(env, t, alias);
   }
 
+  if (typeIsEnum(declaration) &&
+      typeGenerics(declaration)->genericParamCount > 0) {
+    typchkErrorAtTokenFmt(&t->name,
+                          "Type arguments on the enum '%.*s' aren't supported "
+                          "yet.",
+                          t->name.length, t->name.start);
+    return NULL;
+  }
+
   if (!typeStructIsGeneric(declaration)) {
     typchkErrorAtTokenFmt(&t->name, "'%.*s' doesn't take type arguments.",
                           t->name.length, t->name.start);
@@ -1612,7 +1621,9 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
 
   Type *declaredType = typchkTypeEnvLookupDeclared(env, t->name);
   if (declaredType != NULL) {
-    if (typeStructIsGeneric(declaredType)) {
+    if (typeStructIsGeneric(declaredType) ||
+        (typeIsEnum(declaredType) &&
+         typeGenerics(declaredType)->genericParamCount > 0)) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
                             t->name.length, t->name.start,
                             typeGenerics(declaredType)->genericParamCount);
@@ -8571,6 +8582,16 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
   if (!hasValues)
     return;
 
+  // A generic enum's values are written with its parameters in scope
+  int previousCount = env->_genericParamCount;
+  Type **params = typeGenerics(type)->genericParams;
+
+  for (int i = 0; params != NULL && i < enum_->genericParamCount; i++) {
+    bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
+                      &env->_genericParamCapacity, enum_->genericParams[i],
+                      params[i]);
+  }
+
   VariantValues *values = (VariantValues *)typesAllocRaw(
       (size_t)enum_->variantCount * sizeof(VariantValues));
 
@@ -8598,6 +8619,7 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
     }
   }
 
+  typchkLeaveGenericParams(env, previousCount);
   typeEnumSetVariantValues(type, values);
 }
 
@@ -9910,8 +9932,9 @@ static void typchkRegisterEnum(TypeEnv *env, EnumNode *enum_) {
     }
   }
 
-  typchkTypeEnvRegisterDeclared(env, enum_->name,
-                                typeEnum(enum_->name, names, count));
+  Type *type = typeEnum(enum_->name, names, count);
+  typeDeclaredSetGenericParamCount(type, enum_->genericParamCount);
+  typchkTypeEnvRegisterDeclared(env, enum_->name, type);
 }
 
 // Reads the whole number written after a variant's `=`
@@ -10145,7 +10168,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
 
       Type *placeholder = typeStruct(sn->name, NULL, 0);
 
-      typeStructSetGenericParamCount(placeholder, sn->genericParamCount);
+      typeDeclaredSetGenericParamCount(placeholder, sn->genericParamCount);
 
       typchkTypeEnvRegisterDeclared(env, sn->name, placeholder);
     } else if (program[i]->kind == NODE_ENUM) {
@@ -10198,28 +10221,46 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
     }
   }
 
-  // Struct type parameter bounds
+  // Struct and enum type parameter bounds
   //
   // After trait placeholders so a bound can name a trait, before aliases and
   // struct fields so a use of `Box[X]` anywhere can be checked against them.
 
   for (int i = 0; i < count; i++) {
-    if (program[i]->kind != NODE_STRUCT)
+    Type *declared = NULL;
+    Token *genericParams = NULL;
+    GenericBounds *genericBounds = NULL;
+    int genericParamCount = 0;
+
+    if (program[i]->kind == NODE_STRUCT) {
+      StructNode *struct_ = &program[i]->as.struct_;
+      declared = typchkTypeEnvLookupStruct(env, struct_->name);
+      genericParams = struct_->genericParams;
+      genericBounds = struct_->genericBounds;
+      genericParamCount = struct_->genericParamCount;
+    } else if (program[i]->kind == NODE_ENUM) {
+      EnumNode *enum_ = &program[i]->as.enum_;
+      declared = typchkTypeEnvLookupDeclared(env, enum_->name);
+
+      if (!typeIsEnum(declared) ||
+          typeEnumData(declared)->variantCount != enum_->variantCount)
+        continue;
+
+      genericParams = enum_->genericParams;
+      genericBounds = enum_->genericBounds;
+      genericParamCount = enum_->genericParamCount;
+    }
+
+    if (declared == NULL || genericParamCount == 0)
       continue;
 
-    StructNode *struct_ = &program[i]->as.struct_;
-    Type *structType = typchkTypeEnvLookupStruct(env, struct_->name);
-
-    if (structType == NULL || struct_->genericParamCount == 0)
-      continue;
-
-    Type **params = (Type **)typesAllocRaw((size_t)struct_->genericParamCount *
-                                           sizeof(Type *));
+    Type **params =
+        (Type **)typesAllocRaw((size_t)genericParamCount * sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
-        env, struct_->genericParams, struct_->genericBounds,
-        /*isLength=*/NULL, struct_->genericParamCount, 0, false, params, false);
+        env, genericParams, genericBounds,
+        /*isLength=*/NULL, genericParamCount, 0, false, params, false);
     typchkLeaveGenericParams(env, previousCount);
-    typeStructSetGenericParams(structType, params);
+    typeDeclaredSetGenericParams(declared, params);
   }
 
   // Type aliases

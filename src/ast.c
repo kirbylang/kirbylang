@@ -695,6 +695,17 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "(enum ");
     sb_append_token(sb, node->as.enum_.name);
 
+    if (node->as.enum_.genericParamCount > 0) {
+      sb_append(sb, "[");
+      for (int i = 0; i < node->as.enum_.genericParamCount; i++) {
+        if (i > 0)
+          sb_append(sb, " ");
+        sb_append_token(sb, node->as.enum_.genericParams[i]);
+        appendGenericBounds(sb, &node->as.enum_.genericBounds[i]);
+      }
+      sb_append(sb, "]");
+    }
+
     if (node->as.enum_.numberType != NULL) {
       sb_append(sb, " : ");
       printNode(sb, node->as.enum_.numberType);
