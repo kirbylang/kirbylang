@@ -155,16 +155,16 @@ static bool typchkCoversParts(Reason reason) {
 static const char *typchkOwnerDeclarationText(Reason reason) {
   Type *declaration = typeStructDeclaration(reason.owner);
 
-  if (typeStructData(declaration)->genericParams == NULL)
+  if (typeGenerics(declaration)->genericParams == NULL)
     return NULL;
 
   const char *text =
       typchkFormat("%.*s[", typeStructData(declaration)->name.length,
                    internedNameChars(typeStructData(declaration)->name));
 
-  for (int i = 0; i < typeStructData(declaration)->genericParamCount; i++) {
+  for (int i = 0; i < typeGenerics(declaration)->genericParamCount; i++) {
     InternedName name =
-        typeStructData(declaration)->genericParams[i]->as.genericParam.name;
+        typeGenerics(declaration)->genericParams[i]->as.genericParam.name;
 
     text = typchkFormat("%s%s%.*s", text, i > 0 ? ", " : "", name.length,
                         internedNameChars(name));
@@ -178,11 +178,11 @@ static const char *typchkOwnerDeclarationText(Reason reason) {
 static const InternedName *typchkOwnerParamName(Reason reason, int index) {
   Type *declaration = typeStructDeclaration(reason.owner);
 
-  if (typeStructData(declaration)->genericParams == NULL ||
-      index >= typeStructData(declaration)->genericParamCount)
+  if (typeGenerics(declaration)->genericParams == NULL ||
+      index >= typeGenerics(declaration)->genericParamCount)
     return NULL;
 
-  Type *param = typeStructData(declaration)->genericParams[index];
+  Type *param = typeGenerics(declaration)->genericParams[index];
 
   if (param->kind != TYPE_GENERIC_PARAM)
     return NULL;
@@ -391,17 +391,17 @@ static const char *typchkFindFilled(Reason reason, Type *declared,
                             actual->as.function.returnType);
   }
   case TYPE_STRUCT: {
-    int count = typeStructData(declared)->typeArgCount;
+    int count = typeGenerics(declared)->typeArgCount;
 
     if (typeStructDeclaration(declared) != typeStructDeclaration(actual) ||
-        count != typeStructData(expected)->typeArgCount ||
-        count != typeStructData(actual)->typeArgCount)
+        count != typeGenerics(expected)->typeArgCount ||
+        count != typeGenerics(actual)->typeArgCount)
       return NULL;
 
     for (int i = 0; i < count && found == NULL; i++) {
-      found = typchkFindFilled(reason, typeStructData(declared)->typeArgs[i],
-                               typeStructData(expected)->typeArgs[i],
-                               typeStructData(actual)->typeArgs[i]);
+      found = typchkFindFilled(reason, typeGenerics(declared)->typeArgs[i],
+                               typeGenerics(expected)->typeArgs[i],
+                               typeGenerics(actual)->typeArgs[i]);
     }
 
     return found;
@@ -899,7 +899,7 @@ static void typchkInheritStructBounds(Type *declaredType, Type **implParams,
   if (declaredType->kind != TYPE_STRUCT)
     return;
 
-  Type **structParams = typeStructData(declaredType)->genericParams;
+  Type **structParams = typeGenerics(declaredType)->genericParams;
 
   if (structParams == NULL)
     return;
@@ -1181,11 +1181,11 @@ static bool typchkStructImplBoundsMet(TypeEnv *env, Type *type,
   Type **params = typeDeclaredTraitImplParams(type, trait);
 
   if (params == NULL || type->kind != TYPE_STRUCT ||
-      typeStructData(type)->typeConstructor == NULL)
+      typeGenerics(type)->typeConstructor == NULL)
     return true;
 
-  int count = typeStructData(type)->typeArgCount;
-  Type **args = typeStructData(type)->typeArgs;
+  int count = typeGenerics(type)->typeArgCount;
+  Type **args = typeGenerics(type)->typeArgs;
 
   for (int i = 0; i < count; i++) {
     InternedName bound;
@@ -1393,7 +1393,7 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
     return NULL;
   }
 
-  int expected = typeStructData(declaration)->genericParamCount;
+  int expected = typeGenerics(declaration)->genericParamCount;
 
   if (t->genericArgCount != expected) {
     typchkErrorAtTokenFmt(&t->name, "'%.*s' takes %d type argument(s), got %d.",
@@ -1413,7 +1413,7 @@ static Type *typchkResolveGenericInstance(TypeEnv *env, TypeNode *t) {
   }
 
   if (!typchkTypeArgsMeetBounds(env, typeStructData(declaration)->name,
-                                typeStructData(declaration)->genericParams,
+                                typeGenerics(declaration)->genericParams,
                                 typeArgs, t->genericArgCount, &t->name, NULL))
     return NULL;
 
@@ -1615,7 +1615,7 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
     if (typeStructIsGeneric(declaredType)) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
                             t->name.length, t->name.start,
-                            typeStructData(declaredType)->genericParamCount);
+                            typeGenerics(declaredType)->genericParamCount);
       return NULL;
     }
     return declaredType;
@@ -2353,8 +2353,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
 
   if (node->kind == NODE_STRUCT_INIT && expected != NULL &&
       expected->kind == TYPE_STRUCT &&
-      typeStructData(expected)->typeArgCount > 0 &&
-      typeIsFullyKnown(expected)) {
+      typeGenerics(expected)->typeArgCount > 0 && typeIsFullyKnown(expected)) {
     Type *declaration =
         typchkStructInitDeclaration(env, &node->as.structInit, expected);
 
@@ -2419,11 +2418,11 @@ static Reason typchkStructFieldReason(Reason from, Type *owner,
                     .owner = owner,
                     .expected = expected};
 
-  if (typeStructData(owner)->typeArgCount == 0)
+  if (typeGenerics(owner)->typeArgCount == 0)
     return from;
 
   Reason reason = {.owner = owner,
-                   .ownerParamCount = typeStructData(owner)->typeArgCount};
+                   .ownerParamCount = typeGenerics(owner)->typeArgCount};
 
   return typchkReasonFor(reason, declared, expected);
 }
@@ -4850,11 +4849,11 @@ static void typchkMarkViaTrait(GetNode *get, InternedName trait) {
 static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
                                        Type *declared) {
   if (objectType->kind == TYPE_STRUCT &&
-      typeStructData(objectType)->typeArgCount > 0)
+      typeGenerics(objectType)->typeArgCount > 0)
     env->_member =
         (Reason){.declared = declared,
                  .owner = objectType,
-                 .ownerParamCount = typeStructData(objectType)->typeArgCount};
+                 .ownerParamCount = typeGenerics(objectType)->typeArgCount};
 }
 
 // Whether `receiver` meets the bounds of the list or array impl that `method`
@@ -5643,7 +5642,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
     if (!typchkStructImplBoundsMet(env, objectType, first, &unmet,
                                    &unmetBound)) {
       char text[256];
-      typchkUnmetBoundText(typeStructData(objectType)->typeArgs[unmet],
+      typchkUnmetBoundText(typeGenerics(objectType)->typeArgs[unmet],
                            unmetBound, text, sizeof(text));
       InternedName param = typeDeclaredTraitImplParams(objectType, first)[unmet]
                                ->as.genericParam.name;
@@ -6030,7 +6029,7 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
 
   for (int i = 0; i < count && !sawUnknown; i++) {
     // A generic alias can have a parameter its target doesn't use
-    if (bindings[i] == NULL && (typeStructData(pattern)->typeArgCount == 0 ||
+    if (bindings[i] == NULL && (typeGenerics(pattern)->typeArgCount == 0 ||
                                 typeFindGenericParam(pattern, i) != NULL)) {
       typchkErrorAtTokenFmt(
           &si->name,
@@ -6046,7 +6045,7 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
     return NULL;
 
   // The declaration has no arguments yet to put the bindings in
-  if (typeStructData(pattern)->typeArgCount == 0)
+  if (typeGenerics(pattern)->typeArgCount == 0)
     return typeStructInstance(pattern, bindings, count);
 
   return typeSubstituteGenericParams(pattern, bindings, count);
@@ -6092,8 +6091,8 @@ static Type *typchkNeverIfBuiltFromNever(Type *type) {
   if (type == NULL || type->kind != TYPE_STRUCT)
     return type;
 
-  for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
-    Type *arg = typeStructData(type)->typeArgs[i];
+  for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
+    Type *arg = typeGenerics(type)->typeArgs[i];
 
     if (arg != NULL && arg->kind == TYPE_NEVER)
       return typeNever();
@@ -6146,7 +6145,7 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
         declaredType = typeDeclaration(target);
         si->structName = typchkDeclaredNameToken(declaredType, si->name.line);
         if (target->kind == TYPE_STRUCT &&
-            typeStructData(target)->typeArgCount > 0)
+            typeGenerics(target)->typeArgCount > 0)
           aliased = target;
       }
     }
@@ -6186,8 +6185,8 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
 
   if (typeStructIsGeneric(declaredType))
     return typchkNeverIfBuiltFromNever(typchkInferGenericStructInit(
-        env, node, declaredType, typeStructData(declaredType)->genericParams,
-        typeStructData(declaredType)->genericParamCount,
+        env, node, declaredType, typeGenerics(declaredType)->genericParams,
+        typeGenerics(declaredType)->genericParamCount,
         typeStructData(declaredType)->name));
 
   // Missing required fields are a separate runtime-level check, not
@@ -8451,7 +8450,7 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
   int previousCount = env->_genericParamCount;
 
   if (struct_->genericParamCount > 0) {
-    Type **params = typeStructData(structType)->genericParams;
+    Type **params = typeGenerics(structType)->genericParams;
 
     if (params == NULL) {
       params = (Type **)typesAllocRaw((size_t)struct_->genericParamCount *

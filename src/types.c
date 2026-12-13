@@ -248,16 +248,16 @@ bool typeAccepts(const Type *expected, const Type *actual) {
   }
 
   if (expected->kind == TYPE_STRUCT && actual->kind == TYPE_STRUCT &&
-      typeStructData(expected)->typeArgCount > 0) {
+      typeGenerics(expected)->typeArgCount > 0) {
     if (!internedNamesEqual(typeStructData(expected)->name,
                             typeStructData(actual)->name) ||
-        typeStructData(expected)->typeArgCount !=
-            typeStructData(actual)->typeArgCount)
+        typeGenerics(expected)->typeArgCount !=
+            typeGenerics(actual)->typeArgCount)
       return false;
 
-    for (int i = 0; i < typeStructData(expected)->typeArgCount; i++) {
-      if (!itemTypeAccepts(typeStructData(expected)->typeArgs[i],
-                           typeStructData(actual)->typeArgs[i]))
+    for (int i = 0; i < typeGenerics(expected)->typeArgCount; i++) {
+      if (!itemTypeAccepts(typeGenerics(expected)->typeArgs[i],
+                           typeGenerics(actual)->typeArgs[i]))
         return false;
     }
     return true;
@@ -311,8 +311,8 @@ bool typeContainsNever(const Type *type) {
     }
     return false;
   case TYPE_STRUCT:
-    for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
-      if (typeContainsNever(typeStructData(type)->typeArgs[i]))
+    for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
+      if (typeContainsNever(typeGenerics(type)->typeArgs[i]))
         return true;
     }
     return false;
@@ -704,16 +704,16 @@ Type **typeDeclaredTraitImplArgsAt(Type *type, InternedName traitName,
   }
 
   if (args == NULL || type->kind != TYPE_STRUCT ||
-      typeStructData(type)->typeConstructor == NULL)
+      typeGenerics(type)->typeConstructor == NULL)
     return args;
 
   // `impl[T] Source[T] for Box[T]` seen from `Box[i64]` gives `Source[i64]`
-  int count = typeStructData(type)->typeArgCount;
+  int count = typeGenerics(type)->typeArgCount;
   Type **result = (Type **)typesAllocRaw((size_t)argCount * sizeof(Type *));
 
   for (int i = 0; i < argCount; i++) {
     result[i] = typeSubstituteGenericParams(
-        args[i], typeStructData(type)->typeArgs, count);
+        args[i], typeGenerics(type)->typeArgs, count);
   }
 
   return result;
@@ -915,9 +915,9 @@ Type *typeFindGenericParam(Type *type, int index) {
     return typeFindGenericParam(type->as.list.elementType, index);
 
   case TYPE_STRUCT:
-    for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
+    for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
       Type *found =
-          typeFindGenericParam(typeStructData(type)->typeArgs[i], index);
+          typeFindGenericParam(typeGenerics(type)->typeArgs[i], index);
       if (found != NULL)
         return found;
     }
@@ -967,8 +967,8 @@ int typeGenericParamCount(Type *type) {
   case TYPE_STRUCT: {
     int count = 0;
 
-    for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
-      int argCount = typeGenericParamCount(typeStructData(type)->typeArgs[i]);
+    for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
+      int argCount = typeGenericParamCount(typeGenerics(type)->typeArgs[i]);
       if (argCount > count)
         count = argCount;
     }
@@ -1058,14 +1058,13 @@ void typeBindGenericParams(Type *pattern, Type *actual, Type **bindings,
     if (actual->kind != TYPE_STRUCT ||
         !internedNamesEqual(typeStructData(pattern)->name,
                             typeStructData(actual)->name) ||
-        typeStructData(pattern)->typeArgCount !=
-            typeStructData(actual)->typeArgCount)
+        typeGenerics(pattern)->typeArgCount !=
+            typeGenerics(actual)->typeArgCount)
       return;
 
-    for (int i = 0; i < typeStructData(pattern)->typeArgCount; i++) {
-      typeBindGenericParams(typeStructData(pattern)->typeArgs[i],
-                            typeStructData(actual)->typeArgs[i], bindings,
-                            count);
+    for (int i = 0; i < typeGenerics(pattern)->typeArgCount; i++) {
+      typeBindGenericParams(typeGenerics(pattern)->typeArgs[i],
+                            typeGenerics(actual)->typeArgs[i], bindings, count);
     }
     return;
 
@@ -1125,8 +1124,8 @@ bool typeIsFullyKnown(const Type *type) {
     }
     return true;
   case TYPE_STRUCT:
-    for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
-      if (!typeIsFullyKnown(typeStructData(type)->typeArgs[i]))
+    for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
+      if (!typeIsFullyKnown(typeGenerics(type)->typeArgs[i]))
         return false;
     }
     return true;
@@ -1160,8 +1159,8 @@ bool typeHasOpaqueGenericParam(const Type *type) {
     }
     return false;
   case TYPE_STRUCT:
-    for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
-      if (typeHasOpaqueGenericParam(typeStructData(type)->typeArgs[i]))
+    for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
+      if (typeHasOpaqueGenericParam(typeGenerics(type)->typeArgs[i]))
         return true;
     }
     return false;
@@ -1208,7 +1207,7 @@ static Type *substituteGenericParams(Type *type, Type **bindings, int count,
   }
 
   case TYPE_STRUCT: {
-    int argCount = typeStructData(type)->typeArgCount;
+    int argCount = typeGenerics(type)->typeArgCount;
     if (argCount == 0)
       return type;
 
@@ -1216,16 +1215,16 @@ static Type *substituteGenericParams(Type *type, Type **bindings, int count,
     bool changed = false;
 
     for (int i = 0; i < argCount; i++) {
-      typeArgs[i] = substituteGenericParams(typeStructData(type)->typeArgs[i],
+      typeArgs[i] = substituteGenericParams(typeGenerics(type)->typeArgs[i],
                                             bindings, count, eraseEmpty);
-      if (typeArgs[i] != typeStructData(type)->typeArgs[i])
+      if (typeArgs[i] != typeGenerics(type)->typeArgs[i])
         changed = true;
     }
 
     if (!changed)
       return type;
 
-    return typeStructInstance(typeStructData(type)->typeConstructor, typeArgs,
+    return typeStructInstance(typeGenerics(type)->typeConstructor, typeArgs,
                               argCount);
   }
 
@@ -1306,34 +1305,34 @@ Type *typeEraseGenericParams(Type *type) {
 }
 
 void typeStructSetGenericParamCount(Type *type, int count) {
-  typeStructData(type)->genericParamCount = count;
+  typeGenerics(type)->genericParamCount = count;
 }
 
 int typeDeclaredGenericParamCount(const Type *type) {
   return type != NULL && type->kind == TYPE_STRUCT
-             ? typeStructData(type)->genericParamCount
+             ? typeGenerics(type)->genericParamCount
              : 0;
 }
 
 bool typeStructIsGeneric(Type *type) {
   return type != NULL && type->kind == TYPE_STRUCT &&
-         typeStructData(type)->genericParamCount > 0;
+         typeGenerics(type)->genericParamCount > 0;
 }
 
 void typeStructSetGenericParams(Type *type, Type **params) {
-  typeStructData(type)->genericParams = params;
+  typeGenerics(type)->genericParams = params;
 }
 
 Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount) {
   Type *type = allocType(TYPE_STRUCT);
   typeStructData(type)->name = typeStructData(base)->name;
-  typeStructData(type)->typeConstructor = base;
-  typeStructData(type)->typeArgCount = typeArgCount;
+  typeGenerics(type)->typeConstructor = base;
+  typeGenerics(type)->typeArgCount = typeArgCount;
 
   if (typeArgCount > 0) {
-    typeStructData(type)->typeArgs =
+    typeGenerics(type)->typeArgs =
         (Type **)typesAllocRaw((size_t)typeArgCount * sizeof(Type *));
-    memcpy(typeStructData(type)->typeArgs, typeArgs,
+    memcpy(typeGenerics(type)->typeArgs, typeArgs,
            (size_t)typeArgCount * sizeof(Type *));
   }
 
@@ -1342,8 +1341,8 @@ Type *typeStructInstance(Type *base, Type **typeArgs, int typeArgCount) {
 
 Type *typeStructDeclaration(Type *type) {
   assert(type->kind == TYPE_STRUCT);
-  return typeStructData(type)->typeConstructor != NULL
-             ? typeStructData(type)->typeConstructor
+  return typeGenerics(type)->typeConstructor != NULL
+             ? typeGenerics(type)->typeConstructor
              : type;
 }
 
@@ -1356,11 +1355,11 @@ Type *typeDeclaration(Type *type) {
 // as `Box[f64]`, its type arguments stand in for the declaration's parameters.
 static Type *instantiateMember(Type *type, Type *member) {
   if (member == NULL || type->kind != TYPE_STRUCT ||
-      typeStructData(type)->typeConstructor == NULL)
+      typeGenerics(type)->typeConstructor == NULL)
     return member;
 
-  return typeSubstituteGenericParams(member, typeStructData(type)->typeArgs,
-                                     typeStructData(type)->typeArgCount);
+  return typeSubstituteGenericParams(member, typeGenerics(type)->typeArgs,
+                                     typeGenerics(type)->typeArgCount);
 }
 
 void typeDeclaredMarkUnresolvedMembers(Type *type) {
@@ -1403,12 +1402,12 @@ bool typesEqual(const Type *a, const Type *b) {
   case TYPE_STRUCT:
     // Nominal Equality, and the type arguments of an instance
     if (!internedNamesEqual(typeStructData(a)->name, typeStructData(b)->name) ||
-        typeStructData(a)->typeArgCount != typeStructData(b)->typeArgCount)
+        typeGenerics(a)->typeArgCount != typeGenerics(b)->typeArgCount)
       return false;
 
-    for (int i = 0; i < typeStructData(a)->typeArgCount; i++) {
-      if (!typesEqual(typeStructData(a)->typeArgs[i],
-                      typeStructData(b)->typeArgs[i]))
+    for (int i = 0; i < typeGenerics(a)->typeArgCount; i++) {
+      if (!typesEqual(typeGenerics(a)->typeArgs[i],
+                      typeGenerics(b)->typeArgs[i]))
         return false;
     }
     return true;
@@ -1718,12 +1717,12 @@ static void appendTypeName(StrBuf *sb, Type *type) {
   case TYPE_STRUCT:
     sb_appendf(sb, "%.*s", typeStructData(type)->name.length,
                internedNameChars(typeStructData(type)->name));
-    if (typeStructData(type)->typeArgCount > 0) {
+    if (typeGenerics(type)->typeArgCount > 0) {
       sb_append(sb, "[");
-      for (int i = 0; i < typeStructData(type)->typeArgCount; i++) {
+      for (int i = 0; i < typeGenerics(type)->typeArgCount; i++) {
         if (i > 0)
           sb_append(sb, ", ");
-        appendTypeName(sb, typeStructData(type)->typeArgs[i]);
+        appendTypeName(sb, typeGenerics(type)->typeArgs[i]);
       }
       sb_append(sb, "]");
     }

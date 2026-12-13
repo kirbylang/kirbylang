@@ -96,12 +96,9 @@ typedef struct {
   Type ***implementedTraitParams;
 } TypeMethods;
 
-// What a struct type records. Read it with typeStructData.
+// The type parameters a struct or an enum declares, and the type arguments of
+// an instance of one. Read it with typeGenerics.
 typedef struct {
-  InternedName name;
-  TypeMember *fields;
-  int fieldCount;
-  TypeMethods methods;
   // How many type parameters `struct Box[T]` declares. 0 if none.
   int genericParamCount;
   // The declaration's parameter types, in order, which hold the bounds of
@@ -116,6 +113,17 @@ typedef struct {
   Type *typeConstructor;
   Type **typeArgs;
   int typeArgCount;
+} TypeGenerics;
+
+// What a struct type records. Read it with typeStructData.
+typedef struct {
+  InternedName name;
+  TypeMember *fields;
+  int fieldCount;
+  TypeMethods methods;
+  // The type parameters this struct declares and, for an instance, the type
+  // arguments it was given. Read it with typeGenerics.
+  TypeGenerics generics;
   // True if any field/method failed to resolve for any reason
   // (missing annotation, unknown type, etc)
   bool hasUnresolvedMembers;
@@ -125,6 +133,8 @@ typedef struct {
 typedef struct {
   InternedName name;
   TypeMethods methods;
+  // Type parameters and type arguments. Read it with typeGenerics.
+  TypeGenerics generics;
   // The variants in the order they are declared
   InternedName *variants;
   int variantCount;
@@ -247,6 +257,27 @@ static inline const EnumData *typeEnumDataConst(const Type *type) {
   _Generic((type),                                                             \
       const Type *: typeEnumDataConst,                                         \
       Type *: typeEnumDataMutable)(type)
+
+// The generic part of a struct or an enum type. Stops the program, in every
+// build, for a type of any other kind.
+static inline TypeGenerics *typeGenericsMutable(Type *type) {
+  if (type->kind == TYPE_ENUM)
+    return &type->as.enumPayload.generics;
+  typeRequireKind(type, TYPE_STRUCT, "struct");
+  return &type->as.structPayload.generics;
+}
+
+static inline const TypeGenerics *typeGenericsConst(const Type *type) {
+  if (type->kind == TYPE_ENUM)
+    return &type->as.enumPayload.generics;
+  typeRequireKind(type, TYPE_STRUCT, "struct");
+  return &type->as.structPayload.generics;
+}
+
+#define typeGenerics(type)                                                     \
+  _Generic((type),                                                             \
+      const Type *: typeGenericsConst,                                         \
+      Type *: typeGenericsMutable)(type)
 
 void *typesAllocRaw(size_t size);
 void typesFreeAll(void);
