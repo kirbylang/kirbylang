@@ -249,9 +249,11 @@ impl Source[string] for Counter {
 ```
 
 The same arguments twice is `'Counter' already implements 'Source[i64]'.` A call such as
-`counter.next()` can't tell the impls apart, so it is the error `Method 'next' is in both
-Source[i64] and Source[string]. Call it as 'Source::[i64].next(value)'.`. Name the impl with
-`Source::[i64].next(counter)`, or call it through a bound, as in `fun total[S: Source[i64]](s: S)`.
+`counter.next()` picks the impl whose parameters take the arguments, and then the one whose result
+the call is used as, so `let n: i64 = counter.next();` runs `Source[i64]`. When neither decides, it is
+the error `Method 'next' is in both Source[i64] and Source[string]. Call it as
+'Source::[i64].next(value)'.`. Name the impl with `Source::[i64].next(counter)`, or call it through
+a bound, as in `fun total[S: Source[i64]](s: S)`.
 A bound that leaves the arguments open, as in `S: Source[T]`, can't be filled by a type with several
 impls. Two impls can't both give a static method of the same name.
 

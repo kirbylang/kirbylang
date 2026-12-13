@@ -1,0 +1,44 @@
+== <script> ==
+0000   23 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_STRUCT           2 'Maker'
+0006    | OP_DEFINE_GLOBAL    2 'Maker'
+0008    | OP_GET_GLOBAL       2 'Maker'
+0010    | OP_POP
+0011    8 OP_GET_GLOBAL       2 'Maker'
+0013    9 OP_CLOSURE          4 <fn convert>
+0015    | OP_TRAIT_METHOD     3 'convert'    5 'Convert[i64].convert'
+0018   10 OP_POP
+0019   12 OP_GET_GLOBAL       2 'Maker'
+0021   13 OP_CLOSURE          6 <fn convert>
+0023    | OP_TRAIT_METHOD     3 'convert'    7 'Convert[string].convert'
+0026   14 OP_POP
+0027   24 OP_NIL
+0028    | OP_RETURN
+== main ==
+0000   17 OP_GET_GLOBAL       0 'Maker'
+0002    | OP_STRUCT_INIT      0
+0004   18 OP_GET_LOCAL        1
+0006    | OP_CONSTANT         2 '4'
+0008    | OP_INVOKE        (1 args)    1 'Convert[i64].convert'
+0011   19 OP_GET_LOCAL        1
+0013    | OP_CONSTANT         2 '4'
+0015    | OP_INVOKE        (1 args)    3 'Convert[string].convert'
+0018   21 OP_GET_GLOBAL       4 '@println'
+0020    | OP_GET_LOCAL        2
+0022    | OP_CALL             1
+0024    | OP_POP
+0025   22 OP_GET_GLOBAL       4 '@println'
+0027    | OP_GET_LOCAL        3
+0029    | OP_CALL             1
+0031    | OP_POP
+0032   23 OP_NIL
+0033    | OP_RETURN
+== convert ==
+0000    9 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '1'
+0004    | OP_ADD
+0005    | OP_RETURN
+== convert ==
+0000   13 OP_CONSTANT         0 'item'
+0002    | OP_RETURN

@@ -1,0 +1,21 @@
+// The impls take no arguments, so a call with one fits none
+trait Source[T] {
+    fun next(self): T;
+}
+
+struct Counter {
+    pub var n: i64;
+}
+
+impl Source[i64] for Counter {
+    pub fun next(self): i64 = self.n;
+}
+
+impl Source[string] for Counter {
+    pub fun next(self): string = "a";
+}
+
+fun main(): unit {
+    let c = Counter { n: 7 };
+    let n: i64 = c.next(1);
+}

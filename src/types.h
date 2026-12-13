@@ -432,6 +432,12 @@ Type *typeStructTraitMethodOf(Type *type, InternedName trait, Token methodName,
                               bool hasSelf);
 // How many traits gave the struct an instance method of this name. Writes the
 // first two to `first` and `second`.
+// The instance methods named `methodName` that traits gave the struct, with
+// the run-time name of the impl each came from. At most `max` are written to
+// `keys` and `methods`, and the number found is returned.
+int typeStructTraitInstanceMethodCandidates(Type *type, Token methodName,
+                                            InternedName *keys, Type **methods,
+                                            int max);
 int typeStructTraitInstanceMethodTraits(Type *type, Token methodName,
                                         InternedName *first,
                                         InternedName *second);

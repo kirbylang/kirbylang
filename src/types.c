@@ -1502,6 +1502,32 @@ Type *typeStructTraitMethodOf(Type *type, InternedName trait, Token methodName,
   return NULL;
 }
 
+int typeStructTraitInstanceMethodCandidates(Type *type, Token methodName,
+                                            InternedName *keys, Type **methods,
+                                            int max) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return 0;
+
+  Type *declaration = typeStructDeclaration(type);
+  int found = 0;
+
+  for (int i = 0; i < declaration->as.struct_.traitInstanceMethodCount; i++) {
+    TypeMember *member = &declaration->as.struct_.traitInstanceMethods[i];
+
+    if (!internedNameEqualsToken(member->name, methodName))
+      continue;
+
+    if (found < max) {
+      keys[found] = member->trait;
+      methods[found] = instantiateMember(type, member->type);
+    }
+
+    found++;
+  }
+
+  return found;
+}
+
 int typeStructTraitInstanceMethodTraits(Type *type, Token methodName,
                                         InternedName *first,
                                         InternedName *second) {

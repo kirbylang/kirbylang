@@ -549,6 +549,8 @@ struct TypeEnv {
   int primitiveMethodCapacity;
   PrimitiveTraitImpl *primitiveTraitImpls;
   int primitiveTraitImplCount;
+  // Whether any struct has implemented one trait more than once
+  bool hasSeveralImpls;
   int primitiveTraitImplCapacity;
 
   // Generic type aliases such as `type Wrapper[T] = Box[T];`
@@ -1646,6 +1648,7 @@ static bool typchkIsTypeParameter(TypeEnv *env, Token name);
 static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
                                     Token traitToken, Type *objectType,
                                     Type **given);
+static void typchkMarkViaTrait(GetNode *get, InternedName trait);
 static PrimitiveMethod *
 typchkPrimitiveOtherTraitMethod(TypeEnv *env, const PrimitiveMethod *found);
 static void typchkErrorAmbiguousMethod(Token *method, InternedName first,
@@ -3935,6 +3938,156 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
   return true;
 }
 
+// `value.method(args)` where the value's type has the method from several
+// impls of one trait, such as `Source[i64]` and `Source[string]`. The impl is
+// the one whose parameters take the arguments and whose result the call's
+// expected type takes. Returns false when the call isn't one of these.
+// Otherwise `result` is the call's type, or NULL after reporting an error.
+static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
+                                        Type *expected, Type **result) {
+  CallNode *c = &node->as.call;
+  GetNode *get = &c->callee->as.get;
+  *result = NULL;
+
+  if (!env->hasSeveralImpls || get->name.type == TOKEN_NUMBER)
+    return false;
+
+  // The same inference runs again for the call itself, so it isn't reported
+  // twice
+  typchkMuteDepth++;
+  Type *objectType = typchkInfer(env, get->object);
+  typchkMuteDepth--;
+
+  if (objectType == NULL || objectType->kind != TYPE_STRUCT ||
+      typchkStructMembersUnreliable(objectType) ||
+      typeStructFieldLookup(objectType, get->name) != NULL ||
+      typeStructInstanceMethodLookup(objectType, get->name) != NULL)
+    return false;
+
+  enum { MAX_IMPLS = 16 };
+  InternedName keys[MAX_IMPLS];
+  Type *methods[MAX_IMPLS];
+  int found = typeStructTraitInstanceMethodCandidates(objectType, get->name,
+                                                      keys, methods, MAX_IMPLS);
+
+  if (found < 2 || found > MAX_IMPLS)
+    return false;
+
+  // Only impls of one trait are told apart this way. Two traits with a method
+  // of the same name are still ambiguous
+  for (int i = 1; i < found; i++) {
+    const char *a = internedNameChars(keys[0]);
+    const char *b = internedNameChars(keys[i]);
+    int aBase = (int)strcspn(a, "[");
+    int bBase = (int)strcspn(b, "[");
+
+    if (aBase != bBase || strncmp(a, b, (size_t)aBase) != 0)
+      return false;
+  }
+
+  // The object is checked for real now
+  typchkInfer(env, get->object);
+
+  bool keep[MAX_IMPLS];
+  int remaining = 0;
+
+  for (int i = 0; i < found; i++) {
+    keep[i] = methods[i]->kind == TYPE_FN &&
+              methods[i]->as.function.paramCount == c->argCount;
+    remaining += keep[i] ? 1 : 0;
+  }
+
+  // The arguments' own types, which only rule impls out when some remain
+  if (remaining > 1) {
+    typchkMuteDepth++;
+    Type **argTypes =
+        (Type **)typesAllocRaw((size_t)(c->argCount + 1) * sizeof(Type *));
+
+    for (int a = 0; a < c->argCount; a++)
+      argTypes[a] = typchkInfer(env, c->args[a]);
+
+    typchkMuteDepth--;
+
+    bool fits[MAX_IMPLS];
+    int fitting = 0;
+
+    for (int i = 0; i < found; i++) {
+      fits[i] = keep[i];
+
+      for (int a = 0; fits[i] && a < c->argCount; a++) {
+        fits[i] =
+            argTypes[a] == NULL ||
+            typeAccepts(methods[i]->as.function.paramTypes[a], argTypes[a]);
+      }
+
+      fitting += fits[i] ? 1 : 0;
+    }
+
+    if (fitting > 0) {
+      memcpy(keep, fits, sizeof(keep));
+      remaining = fitting;
+    }
+  }
+
+  // The type the result is used as
+  if (remaining > 1 && expected != NULL && typeIsFullyKnown(expected)) {
+    bool fits[MAX_IMPLS];
+    int fitting = 0;
+
+    for (int i = 0; i < found; i++) {
+      fits[i] =
+          keep[i] && typeAccepts(expected, methods[i]->as.function.returnType);
+      fitting += fits[i] ? 1 : 0;
+    }
+
+    if (fitting > 0) {
+      memcpy(keep, fits, sizeof(keep));
+      remaining = fitting;
+    }
+  }
+
+  int first = -1, second = -1;
+
+  for (int i = 0; i < found; i++) {
+    if (!keep[i])
+      continue;
+
+    if (first < 0)
+      first = i;
+    else if (second < 0)
+      second = i;
+  }
+
+  if (first < 0) {
+    typchkErrorAtTokenFmt(&get->name,
+                          "None of the impls with '%.*s' on %s take %d "
+                          "argument(s).",
+                          get->name.length, get->name.start,
+                          typeToStringUnbound(objectType), c->argCount);
+
+    for (int a = 0; a < c->argCount; a++)
+      typchkInfer(env, c->args[a]);
+
+    return true;
+  }
+
+  if (second >= 0) {
+    typchkErrorAmbiguousMethod(&get->name, keys[first], keys[second]);
+
+    for (int a = 0; a < c->argCount; a++)
+      typchkInfer(env, c->args[a]);
+
+    return true;
+  }
+
+  typchkMarkViaTrait(get, keys[first]);
+  env->_member = NO_REASON;
+  env->_callExpected = expected;
+  *result = typchkCheckCallAgainstFunctionType(env, node, methods[first],
+                                               c->args, c->argCount);
+  return true;
+}
+
 static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
   CallNode *c = &node->as.call;
   Type *expected = env->_callExpected;
@@ -3948,6 +4101,9 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
     Type *traitCallType;
 
     if (typchkInferTraitCall(env, node, expected, &traitCallType))
+      return traitCallType;
+
+    if (typchkInferSeveralImplsCall(env, node, expected, &traitCallType))
       return traitCallType;
   }
 
@@ -8960,6 +9116,9 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
   int traitParamCount = typeTraitGenericParamCount(traitType);
   InternedName key = typchkImplKey(traitName, traitArgs, traitParamCount);
   bool repeated = false;
+
+  if (typeStructTraitImplCount(targetType, traitName) > 0)
+    env->hasSeveralImpls = true;
 
   // A trait with type parameters can be implemented again with other arguments
   for (int i = 0; i < typeStructTraitImplCount(targetType, traitName); i++) {

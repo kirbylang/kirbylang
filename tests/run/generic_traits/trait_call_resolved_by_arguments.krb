@@ -1,0 +1,21 @@
+// The argument types pick the impl
+trait Sink[T] {
+    fun put(self, value: T): string;
+}
+
+struct Printer {}
+
+impl Sink[i64] for Printer {
+    pub fun put(self, value: i64): string = "number";
+}
+
+impl Sink[string] for Printer {
+    pub fun put(self, value: string): string = "text";
+}
+
+fun main(): unit {
+    let p = Printer {};
+
+    @println(p.put(1));
+    @println(p.put("x"));
+}
