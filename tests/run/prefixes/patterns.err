@@ -5,7 +5,7 @@
 0006    3 OP_NIL
 0007    | OP_FIELD            1 'pages' public immutable
 0011    4 OP_POP
-0012    6 OP_STRUCT           2 'shop::Order'
+0012    6 OP_ENUM             2 'shop::Order'
 0014    | OP_DEFINE_GLOBAL    2 'shop::Order'
 0016   13 OP_CLOSURE          3 <fn installMethods>
 0018    | OP_CALL             0

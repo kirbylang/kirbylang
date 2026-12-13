@@ -1,7 +1,7 @@
 == <script> ==
 0000   46 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    2 OP_STRUCT           2 'Level'
+0004    2 OP_ENUM             2 'Level'
 0006    | OP_DEFINE_GLOBAL    2 'Level'
 0008    | OP_CLOSURE          3 <fn installMethods>
 0010    | OP_CALL             0
@@ -12,7 +12,7 @@
 0019    5 OP_NIL
 0020    | OP_FIELD            5 'number' public mutable
 0024    6 OP_POP
-0025   13 OP_STRUCT           6 'Item'
+0025   13 OP_ENUM             6 'Item'
 0027    | OP_DEFINE_GLOBAL    6 'Item'
 0029   22 OP_CLOSURE          7 <fn installMethods>
 0031    | OP_CALL             0

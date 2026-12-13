@@ -14,7 +14,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'logger::quote'
 0008   41 OP_CLOSURE          5 <fn logger::send>
 0010    | OP_DEFINE_GLOBAL    4 'logger::send'
-0012    2 OP_STRUCT           6 'logger::Level'
+0012    2 OP_ENUM             6 'logger::Level'
 0014    | OP_DEFINE_GLOBAL    6 'logger::Level'
 0016    5 OP_CLOSURE          7 <fn installMethods>
 0018    | OP_CALL             0

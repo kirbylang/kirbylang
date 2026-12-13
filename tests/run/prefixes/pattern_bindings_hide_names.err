@@ -9,7 +9,7 @@
 0014    3 OP_NIL
 0015    | OP_FIELD            5 'title' public immutable
 0019    4 OP_POP
-0020    6 OP_STRUCT           6 'shop::Order'
+0020    6 OP_ENUM             6 'shop::Order'
 0022    | OP_DEFINE_GLOBAL    6 'shop::Order'
 0024    9 OP_CLOSURE          7 <fn installMethods>
 0026    | OP_CALL             0

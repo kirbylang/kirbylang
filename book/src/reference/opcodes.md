@@ -64,6 +64,7 @@
 |  `59` | `OP_NEW_VARIANT`       | `index` (2 bytes), `name`, `valueCount` | -(n+1) +1  | Pops an enum and the n values of its variant at `index`, and pushes a new variant that holds them. `name` is as in `OP_GET_VARIANT`. |
 |  `60` | `OP_TEST_VARIANT`      | `index` (2 bytes), `name`          |          0 | The variant on top of the stack becomes `true` when it is the variant at `index`, otherwise `false`. `name` is as in `OP_GET_VARIANT`. |
 |  `61` | `OP_GET_VARIANT_VALUE` | `position`                         |          0 | The variant on top of the stack becomes the value it holds at `position`, counting from 0 in declared order.   |
+|  `62` | `OP_ENUM`              | `index`                            |         +1 | Pushes a new enum with no variants. `OP_VARIANT` adds them.                                                    |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

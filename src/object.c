@@ -39,9 +39,6 @@ ObjStruct *newStruct(GC *gc, ObjString *name) {
   struct_->name = name;
   initTable(&struct_->methods);
   initTable(&struct_->fields);
-  struct_->variants = NULL;
-  struct_->variantCount = 0;
-  struct_->variantCapacity = 0;
   struct_->fieldCount = 0;
 
   for (int i = 0; i < 256; i++) {
@@ -49,6 +46,31 @@ ObjStruct *newStruct(GC *gc, ObjString *name) {
   }
 
   return struct_;
+}
+
+ObjEnum *newEnum(GC *gc, ObjString *name) {
+  ObjEnum *enum_ = ALLOCATE_OBJ(gc, ObjEnum, OBJ_ENUM);
+  enum_->name = name;
+  initTable(&enum_->methods);
+  enum_->variants = NULL;
+  enum_->variantCount = 0;
+  enum_->variantCapacity = 0;
+
+  return enum_;
+}
+
+ObjString *declarationName(const Obj *declaration) {
+  if (declaration->type == OBJ_ENUM)
+    return ((const ObjEnum *)declaration)->name;
+
+  return ((const ObjStruct *)declaration)->name;
+}
+
+Table *declarationMethods(Obj *declaration) {
+  if (declaration->type == OBJ_ENUM)
+    return &((ObjEnum *)declaration)->methods;
+
+  return &((ObjStruct *)declaration)->methods;
 }
 
 bool structFieldSlot(ObjStruct *struct_, ObjString *name, int *slot) {
@@ -115,7 +137,7 @@ ObjInstance *newInstance(GC *gc, ObjStruct *struct_) {
   return instance;
 }
 
-ObjVariant *newVariant(GC *gc, ObjStruct *enum_, int index, int valueCount) {
+ObjVariant *newVariant(GC *gc, ObjEnum *enum_, int index, int valueCount) {
   ObjVariant *variant = (ObjVariant *)allocateObject(
       gc, sizeof(ObjVariant) + (size_t)valueCount * sizeof(Value), OBJ_VARIANT);
   variant->enum_ = enum_;
@@ -128,7 +150,7 @@ ObjVariant *newVariant(GC *gc, ObjStruct *enum_, int index, int valueCount) {
   return variant;
 }
 
-void enumAddVariant(GC *gc, ObjStruct *enum_, ObjString *name, int valueCount) {
+void enumAddVariant(GC *gc, ObjEnum *enum_, ObjString *name, int valueCount) {
   if (enum_->variantCount == enum_->variantCapacity) {
     int oldCapacity = enum_->variantCapacity;
     enum_->variantCapacity = GROW_CAPACITY(oldCapacity);
@@ -347,6 +369,10 @@ void objectToString(Value value, char *buffer, size_t size) {
     snprintf(buffer, size, "%s", AS_STRUCT(value)->name->chars);
     break;
   }
+  case OBJ_ENUM: {
+    snprintf(buffer, size, "%s", AS_ENUM(value)->name->chars);
+    break;
+  }
   case OBJ_INSTANCE: {
     snprintf(buffer, size, "%s instance",
              AS_INSTANCE(value)->struct_->name->chars);
@@ -425,6 +451,10 @@ void objectTypeToString(ObjType type, char *buffer, size_t size) {
     snprintf(buffer, size, "struct");
     break;
   }
+  case OBJ_ENUM: {
+    snprintf(buffer, size, "enum");
+    break;
+  }
   case OBJ_INSTANCE: {
     snprintf(buffer, size, "instance");
     break;
@@ -456,6 +486,9 @@ void printObject(Value value) {
   switch (OBJ_TYPE(value)) {
   case OBJ_STRUCT:
     printf("%s", AS_STRUCT(value)->name->chars);
+    break;
+  case OBJ_ENUM:
+    printf("%s", AS_ENUM(value)->name->chars);
     break;
   case OBJ_INSTANCE:
     printf("%s instance", AS_INSTANCE(value)->struct_->name->chars);
@@ -547,6 +580,9 @@ void printObjectToErr(Value value) {
     break;
   case OBJ_STRUCT:
     fprintf(stderr, "%s", AS_STRUCT(value)->name->chars);
+    break;
+  case OBJ_ENUM:
+    fprintf(stderr, "%s", AS_ENUM(value)->name->chars);
     break;
   case OBJ_INSTANCE: {
     char buf[512];

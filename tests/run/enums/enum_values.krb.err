@@ -11,7 +11,7 @@
 0019    6 OP_NIL
 0020    | OP_FIELD            6 'spare' public mutable
 0024    7 OP_POP
-0025   35 OP_STRUCT           7 'Color'
+0025   35 OP_ENUM             7 'Color'
 0027    | OP_DEFINE_GLOBAL    7 'Color'
 0029    | OP_CLOSURE          8 <fn installMethods>
 0031    | OP_CALL             0

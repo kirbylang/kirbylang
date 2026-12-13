@@ -82,6 +82,7 @@ typedef enum {
                    // the one at that index
   OP_GET_VARIANT_VALUE, // 61; operand: position; a variant becomes the value
                         // it holds there
+  OP_ENUM,              // 62; operand: name constant; pushes a new enum
   OP_COUNT,
 } OpCode;
 

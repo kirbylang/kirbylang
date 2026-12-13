@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'right'
 0008   20 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012    2 OP_STRUCT           6 'Shape'
+0012    2 OP_ENUM             6 'Shape'
 0014    | OP_DEFINE_GLOBAL    6 'Shape'
 0016    5 OP_CLOSURE          7 <fn installMethods>
 0018    | OP_CALL             0

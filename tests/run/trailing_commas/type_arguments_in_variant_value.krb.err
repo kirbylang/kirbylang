@@ -7,7 +7,7 @@
 0010    3 OP_NIL
 0011    | OP_FIELD            3 'item' public mutable
 0015    4 OP_POP
-0016    6 OP_STRUCT           4 'Delivery'
+0016    6 OP_ENUM             4 'Delivery'
 0018    | OP_DEFINE_GLOBAL    4 'Delivery'
 0020    8 OP_CLOSURE          5 <fn installMethods>
 0022    | OP_CALL             0

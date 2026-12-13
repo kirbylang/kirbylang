@@ -1,0 +1,31 @@
+// An enum's own methods, and closures inside them, can use its private methods
+enum Door { Open, Shut }
+
+impl Door {
+    fun label(self): string {
+        if (self == Self::Open) "open" else "shut"
+    }
+
+    fun make(): Self {
+        Self::Shut
+    }
+
+    pub fun describe(self): string {
+        self.label()
+    }
+
+    pub fun describe_later(self): string {
+        let later = fun(): string { self.label() };
+        later()
+    }
+
+    pub fun fresh(): string {
+        Self.make().label()
+    }
+}
+
+fun main(): unit {
+    @println(Door::Open.describe());
+    @println(Door::Shut.describe_later());
+    @println(Door.fresh());
+}

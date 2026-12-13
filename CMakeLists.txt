@@ -809,6 +809,23 @@ if(BUILD_TESTS)
         COMMAND kirby-vm-invoke-unit-test
     )
 
+    add_executable(kirby-vm-enum-unit-test
+        unit/vm_enum.c
+    )
+
+    target_link_libraries(kirby-vm-enum-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-vm-enum-unit-test)
+    enable_coverage(kirby-vm-enum-unit-test)
+
+    add_test(
+        NAME kirby-vm-enum-unit-test
+        COMMAND kirby-vm-enum-unit-test
+    )
+
     add_executable(kirby-vm-interpret-main-unit-test
         unit/vm_interpret_main.c
     )

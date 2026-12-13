@@ -11,12 +11,12 @@
 0018    2 OP_NIL
 0019    | OP_FIELD            7 'value' public immutable
 0023    3 OP_POP
-0024   12 OP_STRUCT           8 'Color'
+0024   12 OP_ENUM             8 'Color'
 0026    | OP_DEFINE_GLOBAL    8 'Color'
 0028    | OP_CLOSURE          9 <fn installMethods>
 0030    | OP_CALL             0
 0032    | OP_POP
-0033   14 OP_STRUCT          10 'Size'
+0033   14 OP_ENUM            10 'Size'
 0035    | OP_DEFINE_GLOBAL   10 'Size'
 0037    | OP_CLOSURE         11 <fn installMethods>
 0039    | OP_CALL             0

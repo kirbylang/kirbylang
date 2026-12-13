@@ -1,7 +1,7 @@
 == <script> ==
 0000   24 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_STRUCT           2 'Light'
+0004    6 OP_ENUM             2 'Light'
 0006    | OP_DEFINE_GLOBAL    2 'Light'
 0008    9 OP_CLOSURE          3 <fn installMethods>
 0010    | OP_CALL             0

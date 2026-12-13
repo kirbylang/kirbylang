@@ -1,0 +1,6 @@
+// The bytecode listing of an enum declaration
+enum Mode { Fast, Slow = 3 }
+
+fun main(): unit {
+    @println(Mode::Slow as i64);
+}
