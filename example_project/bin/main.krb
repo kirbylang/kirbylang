@@ -1,6 +1,7 @@
 fun main(): unit {
     for (;;) {
-        let input = @prompt("Echo: ");
+        let input = @prompt("Echo: ")
+            .expect("should have response from user");
 
         if (input == "/exit") {
             break;

@@ -518,7 +518,7 @@ Show a message, then read in text from `stdin` until a newline (NL) is encounter
 
 ```kirby
 fun main(): unit {
-    let name = @prompt("Name: ") ?? "stranger";
+    let name = @prompt("Name: ").unwrap_or("Default Name");
 
     @println("Hello " + name);
 }

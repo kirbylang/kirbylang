@@ -1,8 +1,8 @@
 #!/usr/bin/env krb run
 
 fun main(): unit {
-  var name: string = @prompt("Name: ") ?? "World";
-  var n = @parse_int(@prompt("!#: ") ?? "1");
+  var name: string = @prompt("Name: ").expect("should have response from user");
+  var n = @parse_int(@prompt("!#: ").expect("should have response from user"));
 
   @println($"Hello {name}{"!".repeat(n)}");
 }
