@@ -13,7 +13,10 @@ impl Color {
 }
 
 impl Display for Color {
-    fun to_string(self): string = if (self.is_red()) "red" else "green";
+    fun to_string(self): string = match (self) {
+        Self::Red => "red",
+        Self::Green => "green",
+    };
 }
 
 fun main(): unit {
