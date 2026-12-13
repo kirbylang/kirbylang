@@ -1,6 +1,7 @@
 #ifndef kirby_types_h
 #define kirby_types_h
 
+#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -94,52 +95,57 @@ typedef struct {
   Type ***implementedTraitParams;
 } TypeMethods;
 
+// What a struct type records. Read it with typeStructData.
+typedef struct {
+  InternedName name;
+  TypeMember *fields;
+  int fieldCount;
+  TypeMethods methods;
+  // How many type parameters `struct Box[T]` declares. 0 if none.
+  int genericParamCount;
+  // The declaration's parameter types, in order, which hold the bounds of
+  // `struct Box[T: Display]`. NULL until they are set.
+  Type **genericParams;
+  // For an instance such as `Box[f64]`: the declaration it comes from and
+  // the type arguments. An instance holds no members of its own. Looking
+  // one up finds it on the declaration and substitutes the arguments.
+
+  // The generic struct this is an instance of: `Box` for `Box[f64]`.
+  // NULL if this type is a type constructor, or a struct that isn't generic
+  Type *typeConstructor;
+  Type **typeArgs;
+  int typeArgCount;
+  // True if any field/method failed to resolve for any reason
+  // (missing annotation, unknown type, etc)
+  bool hasUnresolvedMembers;
+} StructData;
+
+// What an enum type records. Read it with typeEnumData.
+typedef struct {
+  InternedName name;
+  TypeMethods methods;
+  // The variants in the order they are declared
+  InternedName *variants;
+  int variantCount;
+  // True if the variants have numbers, which can be cast to
+  bool hasNumbers;
+  // The variants' numbers in order. NULL if one of them is invalid
+  EnumNumber *numbers;
+  // The values each variant holds, in the order of `variants`. NULL until
+  // set, and when no variant holds values.
+  VariantValues *variantValues;
+  // The checker's answer about whether the enum gets an `equals`
+  EnumEq eq;
+  // True if any method failed to resolve for any reason
+  bool hasUnresolvedMembers;
+} EnumData;
+
 struct Type {
   TypeKind kind;
   union {
-    // Nominal Equality
-    struct {
-      InternedName name;
-      TypeMember *fields;
-      int fieldCount;
-      TypeMethods methods;
-      // How many type parameters `struct Box[T]` declares. 0 if none.
-      int genericParamCount;
-      // The declaration's parameter types, in order, which hold the bounds of
-      // `struct Box[T: Display]`. NULL until they are set.
-      Type **genericParams;
-      // For an instance such as `Box[f64]`: the declaration it comes from and
-      // the type arguments. An instance holds no members of its own. Looking
-      // one up finds it on the declaration and substitutes the arguments.
-
-      // The generic struct this is an instance of: `Box` for `Box[f64]`.
-      // NULL if this type is a type constructor, or a struct that isn't generic
-      Type *typeConstructor;
-      Type **typeArgs;
-      int typeArgCount;
-      // True if any field/method failed to resolve for any reason
-      // (missing annotation, unknown type, etc)
-      bool hasUnresolvedMembers;
-    } struct_;
-    // Nominal Equality
-    struct {
-      InternedName name;
-      TypeMethods methods;
-      // The variants in the order they are declared
-      InternedName *variants;
-      int variantCount;
-      // True if the variants have numbers, which can be cast to
-      bool hasNumbers;
-      // The variants' numbers in order. NULL if one of them is invalid
-      EnumNumber *numbers;
-      // The values each variant holds, in the order of `variants`. NULL until
-      // set, and when no variant holds values.
-      VariantValues *variantValues;
-      // The checker's answer about whether the enum gets an `equals`
-      EnumEq eq;
-      // True if any method failed to resolve for any reason
-      bool hasUnresolvedMembers;
-    } enum_;
+    // Read through typeStructData and typeEnumData, which check the kind
+    StructData structPayload;
+    EnumData enumPayload;
     // Structural Equality
     struct {
       Type **paramTypes;
@@ -198,6 +204,38 @@ struct Type {
     } trait_;
   } as;
 };
+
+// The data of a struct or an enum type. A different kind of type has other data
+// in the same memory, so these stop the program in a debug build when the type
+// is not of the kind asked for.
+static inline StructData *typeStructDataMutable(Type *type) {
+  assert(type->kind == TYPE_STRUCT);
+  return &type->as.structPayload;
+}
+
+static inline const StructData *typeStructDataConst(const Type *type) {
+  assert(type->kind == TYPE_STRUCT);
+  return &type->as.structPayload;
+}
+
+static inline EnumData *typeEnumDataMutable(Type *type) {
+  assert(type->kind == TYPE_ENUM);
+  return &type->as.enumPayload;
+}
+
+static inline const EnumData *typeEnumDataConst(const Type *type) {
+  assert(type->kind == TYPE_ENUM);
+  return &type->as.enumPayload;
+}
+
+#define typeStructData(type)                                                   \
+  _Generic((type),                                                             \
+      const Type *: typeStructDataConst,                                       \
+      Type *: typeStructDataMutable)(type)
+#define typeEnumData(type)                                                     \
+  _Generic((type),                                                             \
+      const Type *: typeEnumDataConst,                                         \
+      Type *: typeEnumDataMutable)(type)
 
 void *typesAllocRaw(size_t size);
 void typesFreeAll(void);

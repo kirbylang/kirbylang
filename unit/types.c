@@ -1,5 +1,10 @@
 #include <assert.h>
+#include <signal.h>
+#include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "../src/token.h"
 #include "../src/types.h"
@@ -317,7 +322,7 @@ static void test_incremental_struct_construction(void) {
   UninternedTypeMember fields[] = {{tokenFromCString("next"), node}};
   typeStructSetFields(node, fields, 1);
 
-  assert(node->as.struct_.fieldCount == 1);
+  assert(typeStructData(node)->fieldCount == 1);
   assert(typeStructFieldLookup(node, tokenFromCString("next")) == node);
 }
 
@@ -716,6 +721,58 @@ static void test_enum_unresolved_members_flag(void) {
   assert(!typeDeclaredHasUnresolvedMembers(typeF64()));
 }
 
+// True if `check` stops the program with an assertion failure
+static bool stopsTheProgram(void (*check)(void)) {
+  fflush(stdout);
+  fflush(stderr);
+  pid_t child = fork();
+  assert(child >= 0);
+
+  if (child == 0) {
+    freopen("/dev/null", "w", stderr);
+    check();
+    _exit(0);
+  }
+
+  int status = 0;
+  waitpid(child, &status, 0);
+  return WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT;
+}
+
+static void readEnumDataOfStruct(void) {
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+  (void)typeEnumData(point)->variantCount;
+}
+
+static void readStructDataOfEnum(void) {
+  (void)typeStructData(makeColor())->fieldCount;
+}
+
+static void readStructDataOfNumber(void) {
+  (void)typeStructData(typeF64())->fieldCount;
+}
+
+static void test_type_data_is_read_through_the_kind(void) {
+  Type *color = makeColor();
+  Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+  const Type *constColor = color;
+  const Type *constPoint = point;
+
+  assert(typeEnumData(color)->variantCount == 2);
+  assert(typeEnumData(constColor)->variantCount == 2);
+  assert(typeStructData(point)->fieldCount == 0);
+  assert(typeStructData(constPoint)->fieldCount == 0);
+
+  typeStructData(point)->genericParamCount = 3;
+  assert(typeDeclaredGenericParamCount(point) == 3);
+
+#ifndef NDEBUG
+  assert(stopsTheProgram(readEnumDataOfStruct));
+  assert(stopsTheProgram(readStructDataOfEnum));
+  assert(stopsTheProgram(readStructDataOfNumber));
+#endif
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -751,6 +808,7 @@ int main(void) {
   test_enum_method_lookup();
   test_enum_trait_bookkeeping();
   test_enum_unresolved_members_flag();
+  test_type_data_is_read_through_the_kind();
 
   typesFreeAll();
 
