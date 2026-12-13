@@ -1,0 +1,9 @@
+// A type parameter that no value fills can't be told without a declared type
+enum Outcome[T, E] {
+  Success(T),
+  Failure(E),
+}
+
+fun main(): unit {
+  let upload = Outcome::Success(200);
+}

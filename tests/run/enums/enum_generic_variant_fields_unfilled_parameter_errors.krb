@@ -1,0 +1,8 @@
+// A named-field variant that leaves a type parameter unused can't tell it
+enum Measurement[T, U] {
+  Sample { amount: T },
+}
+
+fun main(): unit {
+  let rainfall = Measurement::Sample { amount: 12 };
+}

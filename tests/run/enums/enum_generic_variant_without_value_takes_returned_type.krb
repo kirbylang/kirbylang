@@ -1,0 +1,19 @@
+// A variant with no value takes its type argument from the function's return type
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun readSensor(connected: bool): Reading[f64] {
+  if (connected) {
+    return Reading::Value(21.5);
+  }
+
+  Reading::Missing
+}
+
+fun main(): unit {
+  let offline = readSensor(false);
+
+  @println("read");
+}

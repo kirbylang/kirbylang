@@ -1,0 +1,11 @@
+// Variants in a list take their type argument from the list's item type
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let morning: [Reading[f64]] = [Reading::Value(18), Reading::Missing];
+
+  @println("listed");
+}

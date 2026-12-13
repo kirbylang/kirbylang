@@ -1,0 +1,13 @@
+// A variant of one enum is not a value of another enum
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+enum Forecast[T] {
+  Value(T),
+}
+
+fun main(): unit {
+  let tomorrow: Forecast[i64] = Reading::Value(1);
+}

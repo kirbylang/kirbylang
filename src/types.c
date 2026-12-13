@@ -462,6 +462,30 @@ bool typeEnumHasValues(const Type *type) {
   return typeIsEnum(type) && typeEnumData(type)->variantValues != NULL;
 }
 
+// The values of a variant as `type` sees them. For an instance such as
+// `Option[f64]`, its type arguments stand in for the declaration's parameters.
+static const VariantValues *
+instantiateVariantValues(const Type *type, const VariantValues *values) {
+  const TypeGenerics *generics = typeGenerics(type);
+
+  if (generics->typeConstructor == NULL)
+    return values;
+
+  VariantValues *instance =
+      (VariantValues *)typesAllocRaw(sizeof(VariantValues));
+  instance->count = values->count;
+  instance->names = values->names;
+  instance->types =
+      (Type **)typesAllocRaw((size_t)values->count * sizeof(Type *));
+
+  for (int i = 0; i < values->count; i++) {
+    instance->types[i] = typeSubstituteGenericParams(
+        values->types[i], generics->typeArgs, generics->typeArgCount);
+  }
+
+  return instance;
+}
+
 const VariantValues *typeEnumVariantValues(const Type *type, Token name) {
   if (!typeEnumHasValues(type))
     return NULL;
@@ -469,7 +493,11 @@ const VariantValues *typeEnumVariantValues(const Type *type, Token name) {
   for (int i = 0; i < typeEnumData(type)->variantCount; i++) {
     if (internedNameEqualsToken(typeEnumData(type)->variants[i], name)) {
       const VariantValues *values = &typeEnumData(type)->variantValues[i];
-      return values->count > 0 ? values : NULL;
+
+      if (values->count == 0)
+        return NULL;
+
+      return instantiateVariantValues(type, values);
     }
   }
 

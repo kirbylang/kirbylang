@@ -1,0 +1,9 @@
+// Variants in one list must hold the same type
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let mixed = [Reading::Value(1), Reading::Value("windy")];
+}

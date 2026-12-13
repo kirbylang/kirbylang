@@ -877,6 +877,82 @@ static void test_enum_instance_gives_the_declarations_data(void) {
       internedNamesEqual(typeDeclaredName(instance), typeDeclaredName(option)));
 }
 
+static VariantValues *gOptionValues;
+
+static Type *makeOptionHoldingT(Type **param) {
+  Type *option = makeOption();
+  *param = typeGenericParam(tokenFromCString("T"), 0, false);
+  gOptionValues = (VariantValues *)calloc(2, sizeof(VariantValues));
+  gOptionValues[1].count = 1;
+  gOptionValues[1].types = (Type **)calloc(1, sizeof(Type *));
+  gOptionValues[1].types[0] = *param;
+  typeEnumSetVariantValues(option, gOptionValues);
+  return option;
+}
+
+static void freeOptionValues(void) {
+  free(gOptionValues[1].types);
+  free(gOptionValues);
+}
+
+static void test_option_of_f64_holds_an_f64_in_some(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *some =
+      typeEnumVariantValues(optionOfF64, tokenFromCString("Some"));
+
+  assert(some->count == 1);
+  assert(some->types[0] == typeF64());
+  freeOptionValues();
+}
+
+static void test_option_declaration_still_holds_its_type_parameter(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  optionOf(option, typeF64());
+
+  const VariantValues *some =
+      typeEnumVariantValues(option, tokenFromCString("Some"));
+
+  assert(some->types[0] == param);
+  freeOptionValues();
+}
+
+static void test_option_of_f64_has_no_value_in_none(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  const VariantValues *none =
+      typeEnumVariantValues(optionOfF64, tokenFromCString("None"));
+
+  assert(none == NULL);
+  freeOptionValues();
+}
+
+static void test_option_of_f64_reports_that_it_has_values(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfF64 = optionOf(option, typeF64());
+
+  assert(typeEnumHasValues(optionOfF64));
+  freeOptionValues();
+}
+
+static void test_option_of_option_holds_the_inner_option_in_some(void) {
+  Type *param;
+  Type *option = makeOptionHoldingT(&param);
+  Type *optionOfOptionOfBool = optionOf(option, optionOf(option, typeBool()));
+
+  const VariantValues *some =
+      typeEnumVariantValues(optionOfOptionOfBool, tokenFromCString("Some"));
+
+  assert(typesEqual(some->types[0], optionOf(option, typeBool())));
+  freeOptionValues();
+}
+
 int main(void) {
   test_primitives_are_singletons();
   test_never_fits_every_type_and_nothing_fits_never();
@@ -917,6 +993,11 @@ int main(void) {
   test_enum_instances_are_walked_like_struct_instances();
   test_enum_instances_compare_by_arguments();
   test_enum_instance_gives_the_declarations_data();
+  test_option_of_f64_holds_an_f64_in_some();
+  test_option_declaration_still_holds_its_type_parameter();
+  test_option_of_f64_has_no_value_in_none();
+  test_option_of_f64_reports_that_it_has_values();
+  test_option_of_option_holds_the_inner_option_in_some();
 
   typesFreeAll();
 

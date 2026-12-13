@@ -1,0 +1,11 @@
+// A whole number written for a Reading[f64] is stored as a decimal
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let temperature: Reading[f64] = Reading::Value(21);
+
+  @println("recorded");
+}

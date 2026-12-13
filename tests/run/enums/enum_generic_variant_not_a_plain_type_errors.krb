@@ -1,0 +1,9 @@
+// A variant of a generic enum is not a plain number
+enum Reading[T] {
+  Missing,
+  Value(T),
+}
+
+fun main(): unit {
+  let count: i64 = Reading::Value(1);
+}

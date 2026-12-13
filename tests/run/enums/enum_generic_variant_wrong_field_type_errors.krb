@@ -1,0 +1,9 @@
+// A field value that doesn't match the declared type argument is rejected
+enum Measurement[T, U] {
+  Empty,
+  Sample { amount: T, symbol: U },
+}
+
+fun main(): unit {
+  let rainfall: Measurement[i64, i64] = Measurement::Sample { amount: 12, symbol: "mm" };
+}
