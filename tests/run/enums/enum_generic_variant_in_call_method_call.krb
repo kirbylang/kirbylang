@@ -1,0 +1,19 @@
+// A method with its own type parameter takes a bare variant's type from another argument
+struct Playlist {
+    pub let title: string;
+}
+
+impl Playlist {
+    pub fun pick_song[T](self, requested: Option[T], fallback: Option[T]): Option[T] =
+        match (requested) {
+            Option::Some(_) => requested,
+            Option::None => fallback,
+        };
+}
+
+fun main(): unit {
+    let road_trip = Playlist { title: "Road trip" };
+    let song = road_trip.pick_song(Option::None, Option::Some("Africa"));
+
+    @println(song ?? "silence");
+}

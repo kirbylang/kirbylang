@@ -1,0 +1,18 @@
+// A static function with its own type parameter takes a bare variant's type from another argument
+struct Shelf {
+    pub let name: string;
+}
+
+impl Shelf {
+    pub fun first_stocked[T](left: Option[T], right: Option[T]): Option[T] =
+        match (left) {
+            Option::Some(_) => left,
+            Option::None => right,
+        };
+}
+
+fun main(): unit {
+    let found = Shelf.first_stocked(Option::None, Option::Some(12));
+
+    @println(found ?? 0);
+}

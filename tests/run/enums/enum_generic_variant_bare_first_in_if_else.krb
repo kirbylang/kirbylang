@@ -1,0 +1,11 @@
+// A branch with no value takes its type from the other branch
+fun main(): unit {
+    let rainy = true;
+    let umbrella = if (rainy) { Option::None } else { Option::Some("blue") };
+
+    let windy = true;
+    let scarf = if (!windy) { Option::None } else if (rainy) { Option::Some("red") } else { Option::None };
+
+    @println(umbrella ?? "none");
+    @println(scarf ?? "none");
+}

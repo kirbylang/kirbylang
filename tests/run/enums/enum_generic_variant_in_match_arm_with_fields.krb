@@ -1,0 +1,18 @@
+// A variant with named fields in a match arm takes its type arguments from the declared return type
+enum Measurement[T] {
+    Empty,
+    Range { low: T, high: T },
+}
+
+fun rainfall(days: i64): Measurement[f64] =
+    match (days) {
+        0 => Measurement::Empty,
+        _ => Measurement::Range { low: 2, high: 12 },
+    };
+
+fun main(): unit {
+    match (rainfall(3)) {
+        Measurement::Range { low, high } => @println(high - low),
+        Measurement::Empty => @println("no rain"),
+    }
+}

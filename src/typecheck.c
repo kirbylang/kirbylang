@@ -4516,6 +4516,37 @@ static void typchkInferFromBounds(TypeEnv *env, Type *calleeType,
 // Checks a call to a function with generic parameters, such as
 // `fun ([T], T) => unit`. Goes through the arguments in order, each checked
 // once. Generic parameters that are never filled are unknown for a native.
+// Whether `node` is a variant written with no values, such as `Option::None`.
+// Its type arguments can only come from somewhere else.
+static bool typchkIsBareVariant(const AstNode *node) {
+  return node->kind == NODE_VARIANT;
+}
+
+// Whether the value of `node` is a variant with no values: written as is, as
+// the last value of a block, or as every branch of an if or match
+static bool typchkEndsInBareVariant(const AstNode *node) {
+  switch (node->kind) {
+  case NODE_BLOCK:
+    return node->as.block.value != NULL &&
+           typchkEndsInBareVariant(node->as.block.value);
+
+  case NODE_IF:
+    return node->as.if_.elseBranch != NULL &&
+           typchkEndsInBareVariant(node->as.if_.thenBranch) &&
+           typchkEndsInBareVariant(node->as.if_.elseBranch);
+
+  case NODE_MATCH:
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      if (!typchkEndsInBareVariant(node->as.match_.arms[i].body))
+        return false;
+    }
+    return node->as.match_.armCount > 0;
+
+  default:
+    return typchkIsBareVariant(node);
+  }
+}
+
 static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
                                     Type *calleeType, int genericCount,
                                     Type *expected, AstNode **args,
@@ -4527,11 +4558,19 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
   bool ok = true;
   bool sawUnknownArg = false;
 
-  for (int i = 0; i < argCount; i++) {
-    if (!typchkUnifyValue(env, args[i], calleeType->as.function.paramTypes[i],
-                          bindings, genericCount, &sawUnknownArg,
-                          typchkArgumentReason(c, member, calleeType, i, true)))
-      ok = false;
+  // A variant with no values needs its type arguments from another argument,
+  // as in `pick(Option::None, Option::Some(3))`, so these are checked last.
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = 0; i < argCount; i++) {
+      if (typchkIsBareVariant(args[i]) != (pass == 1))
+        continue;
+
+      if (!typchkUnifyValue(
+              env, args[i], calleeType->as.function.paramTypes[i], bindings,
+              genericCount, &sawUnknownArg,
+              typchkArgumentReason(c, member, calleeType, i, true)))
+        ok = false;
+    }
   }
 
   if (!ok)
@@ -6209,29 +6248,37 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
   bool ok = true;
   bool sawUnknown = false;
 
-  for (int i = 0; i < si->fieldCount; i++) {
-    StructInitFieldNode *field = &si->fields[i];
-    Type *fieldType = typeStructFieldLookup(pattern, field->name);
+  // A field with no values takes its type from another field, so these are
+  // checked last
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = 0; i < si->fieldCount; i++) {
+      StructInitFieldNode *field = &si->fields[i];
 
-    if (fieldType == NULL) {
-      typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
-                            typeToStringUnbound(pattern), field->name.length,
-                            field->name.start);
-      ok = false;
-      continue;
+      if (typchkIsBareVariant(field->value) != (pass == 1))
+        continue;
+
+      Type *fieldType = typeStructFieldLookup(pattern, field->name);
+
+      if (fieldType == NULL) {
+        typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
+                              typeToStringUnbound(pattern), field->name.length,
+                              field->name.start);
+        ok = false;
+        continue;
+      }
+
+      Reason reason = NO_REASON;
+
+      if (typeGenericParamCount(fieldType) == 0)
+        reason = (Reason){.subject = SUBJECT_LITERAL_FIELD,
+                          .name = &field->name,
+                          .owner = pattern,
+                          .expected = fieldType};
+
+      if (!typchkUnifyValue(env, field->value, fieldType, bindings, count,
+                            &sawUnknown, reason))
+        ok = false;
     }
-
-    Reason reason = NO_REASON;
-
-    if (typeGenericParamCount(fieldType) == 0)
-      reason = (Reason){.subject = SUBJECT_LITERAL_FIELD,
-                        .name = &field->name,
-                        .owner = pattern,
-                        .expected = fieldType};
-
-    if (!typchkUnifyValue(env, field->value, fieldType, bindings, count,
-                          &sawUnknown, reason))
-      ok = false;
   }
 
   if (!ok)
@@ -6437,12 +6484,21 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
 
   // Plain integer elements take the type of the first element that has a number
   // type of its own, so `[1, 2.5]` is an array of f64.
+  // A variant with no values takes its type from another item, so it can't set
+  // the type either.
   int typedIndex = 0;
   for (int i = 0; i < a->count; i++) {
-    if (!typchkIsPlainIntegerArithmetic(a->items[i])) {
+    if (!typchkIsPlainIntegerArithmetic(a->items[i]) &&
+        !typchkIsBareVariant(a->items[i])) {
       typedIndex = i;
       break;
     }
+  }
+
+  bool plainIntegerBefore = false;
+  for (int i = 0; i < typedIndex; i++) {
+    if (typchkIsPlainIntegerArithmetic(a->items[i]))
+      plainIntegerBefore = true;
   }
 
   Type *elementType = typchkInfer(env, a->items[typedIndex]);
@@ -6487,7 +6543,7 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   // them sets the type, and the other item is the one that differs
   int mismatched = -1;
 
-  if (elementType != NULL && firstTyped > 0 && !typeIsNumber(elementType)) {
+  if (elementType != NULL && plainIntegerBefore && !typeIsNumber(elementType)) {
     mismatched = typedIndex;
     Type *i64 = typeNumber(NUMBER_KIND_I64);
     typchkErrorMismatch(a->items[mismatched], NO_REASON, i64, elementType,
@@ -6651,15 +6707,34 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   Type *thenType = NULL;
   Type *elseType = i->elseBranch != NULL ? NULL : typeUnit();
 
+  // With no expected type, a branch that ends in a variant with no values takes
+  // its type from the other branch, so it is typed last.
+  bool thenIsBare = hint == NULL && !thenIsNeverType &&
+                    typchkEndsInBareVariant(i->thenBranch);
+  bool elseIsBare = hint == NULL && !elseIsNeverType && i->elseBranch != NULL &&
+                    typchkEndsInBareVariant(i->elseBranch);
+
   if (thenIsNeverType)
     typchkCheckStmt(env, i->thenBranch);
-  else
+  else if (!thenIsBare)
     thenType = typchkInferHinted(env, i->thenBranch, hint);
 
   if (elseIsNeverType)
     typchkCheckStmt(env, i->elseBranch);
-  else if (i->elseBranch != NULL)
+  else if (i->elseBranch != NULL && !elseIsBare)
     elseType = typchkInferHinted(env, i->elseBranch, hint);
+
+  if (thenIsBare) {
+    bool elseGaveType = i->elseBranch != NULL && elseType != NULL &&
+                        elseType->kind != TYPE_NEVER;
+    thenType =
+        typchkInferHinted(env, i->thenBranch, elseGaveType ? elseType : NULL);
+  }
+
+  if (elseIsBare)
+    elseType = typchkInferHinted(
+        env, i->elseBranch,
+        thenType != NULL && thenType->kind != TYPE_NEVER ? thenType : NULL);
 
   // A call in a branch can only be known to never finish once it is typed
   thenIsNeverType = thenIsNeverType || typchkAlwaysJumps(env, i->thenBranch);
@@ -7564,39 +7639,58 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
   bool anyNever = false;
   int anchor = -1;
 
-  for (int i = 0; i < m->armCount; i++) {
-    AstNode *body = m->arms[i].body;
-    bool hadErrorBefore = hadError;
+  // With no expected type, an arm that ends in a variant with no values takes
+  // its type from another arm, so those arms are typed last.
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = 0; i < m->armCount; i++) {
+      AstNode *body = m->arms[i].body;
+      bool isBare = hint == NULL && typchkEndsInBareVariant(body);
 
-    typchkTypeEnvBeginScope(env);
-    hadError = false;
-    typchkCheckPattern(env, m->arms[i].pattern, valueType);
-    patternOk[i] = !hadError;
-    hadError = hadErrorBefore || hadError;
+      if (isBare != (pass == 1))
+        continue;
 
-    if (typchkAlwaysJumps(env, body)) {
-      typchkCheckStmt(env, body);
-      anyNever = true;
-    } else {
-      armTypes[i] = typchkInferHinted(env, body, hint);
+      Type *armHint = hint;
+
+      for (int j = 0; pass == 1 && j < m->armCount; j++) {
+        if (armTypes[j] != NULL) {
+          armHint = armTypes[j];
+          break;
+        }
+      }
+
+      bool hadErrorBefore = hadError;
+
+      typchkTypeEnvBeginScope(env);
+      hadError = false;
+      typchkCheckPattern(env, m->arms[i].pattern, valueType);
+      patternOk[i] = !hadError;
+      hadError = hadErrorBefore || hadError;
 
       if (typchkAlwaysJumps(env, body)) {
-        // A call in the arm can only be known to never finish once it is typed
-        armTypes[i] = NULL;
+        typchkCheckStmt(env, body);
         anyNever = true;
-      } else if (armTypes[i] == NULL) {
-        known = false;
-      } else if (armTypes[i]->kind == TYPE_NEVER) {
-        // An arm that never finishes has no effect on the type
-        armTypes[i] = NULL;
-        anyNever = true;
-      } else if (anchor < 0 ||
-                 (typchkHasPlainIntegerSource(m->arms[anchor].body) &&
-                  !typchkHasPlainIntegerSource(body)))
-        anchor = i;
-    }
+      } else {
+        armTypes[i] = typchkInferHinted(env, body, armHint);
 
-    typchkTypeEnvEndScope(env);
+        if (typchkAlwaysJumps(env, body)) {
+          // A call in the arm can only be known to never finish once it is
+          // typed
+          armTypes[i] = NULL;
+          anyNever = true;
+        } else if (armTypes[i] == NULL) {
+          known = false;
+        } else if (armTypes[i]->kind == TYPE_NEVER) {
+          // An arm that never finishes has no effect on the type
+          armTypes[i] = NULL;
+          anyNever = true;
+        } else if (anchor < 0 ||
+                   (typchkHasPlainIntegerSource(m->arms[anchor].body) &&
+                    !typchkHasPlainIntegerSource(body)))
+          anchor = i;
+      }
+
+      typchkTypeEnvEndScope(env);
+    }
   }
 
   typchkCheckMatchCoverage(node, valueType, patternOk);

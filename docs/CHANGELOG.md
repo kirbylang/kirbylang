@@ -20,6 +20,7 @@
 
 ## Next
 
+- A variant with no values, such as `Option::None`, takes its type arguments from the other arguments of a generic call, items of a list, fields of a generic struct literal, branches of an `if`/`else` or arms of a `match`: `[Option::None, Option::Some(1)]` needs no type
 - **Breaking:** `@prompt` returns an `Option[string]`, `None` when the input has ended, and needs a message: `@prompt("")` shows none. `@stdin` returns a `string`, empty when nothing was sent, and takes no message
 - A variant built in an `if`/`else` branch, a `match` arm or a block's last value takes its type arguments from the expected type, so `fun f(): Result[i64, string] = match (ok) { true => Result::Ok(1), false => Result::Err("no") };` works without a typed variable
 - `Result[T, E]`, with variants `Err(E)` and `Ok(T)`

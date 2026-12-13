@@ -1,0 +1,12 @@
+// With no value to give the type, a bare variant is still an error in each place
+struct Contact[T] {
+    pub let home: Option[T];
+    pub let work: Option[T];
+}
+
+fun main(): unit {
+    let list = [Option::None, Option::None];
+    let branch = if (true) { Option::None } else { Option::None };
+    let arm = match (1) { 0 => Option::None, _ => Option::None };
+    let contact = Contact { home: Option::None, work: Option::None };
+}

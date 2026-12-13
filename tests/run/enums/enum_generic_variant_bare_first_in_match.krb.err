@@ -1,0 +1,59 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn shelf_for>
+0002    | OP_DEFINE_GLOBAL    0 'shelf_for'
+0004   14 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   15 OP_NIL
+0009    | OP_RETURN
+== shelf_for ==
+0000    3 OP_GET_LOCAL        1
+0002    4 OP_GET_LOCAL        2
+0004    | OP_CONSTANT         0 '0'
+0006    | OP_EQUAL
+0007    | OP_JUMP_IF_FALSE    7 -> 20
+0010    | OP_POP
+0011    | OP_GET_GLOBAL       1 'Option'
+0013    | OP_GET_VARIANT      0 'None'
+0017    | OP_JUMP            17 -> 30
+0020    | OP_POP
+0021    5 OP_GET_GLOBAL       1 'Option'
+0023    | OP_CONSTANT         3 'tea'
+0025    | OP_NEW_VARIANT      1 'Some' (1 values)
+0030    | OP_CLOSE_BLOCK_EXPR    1
+0032    8 OP_GET_LOCAL        2
+0034    | OP_RETURN
+== main ==
+0000   12 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shelf_for'
+0004    | OP_CONSTANT         2 '0'
+0006    | OP_CALL             1
+0008    | OP_GET_LOCAL        2
+0010    | OP_TEST_VARIANT     1 'Some'
+0014    | OP_JUMP_IF_FALSE   14 -> 25
+0017    | OP_POP
+0018    | OP_GET_LOCAL        2
+0020    | OP_GET_VARIANT_VALUE    0
+0022    | OP_JUMP            22 -> 28
+0025    | OP_POP
+0026    | OP_CONSTANT         4 'empty'
+0028    | OP_CLOSE_BLOCK_EXPR    1
+0030    | OP_CALL             1
+0032    | OP_POP
+0033   13 OP_GET_GLOBAL       0 '@println'
+0035    | OP_GET_GLOBAL       1 'shelf_for'
+0037    | OP_CONSTANT         5 '4'
+0039    | OP_CALL             1
+0041    | OP_GET_LOCAL        2
+0043    | OP_TEST_VARIANT     1 'Some'
+0047    | OP_JUMP_IF_FALSE   47 -> 58
+0050    | OP_POP
+0051    | OP_GET_LOCAL        2
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_JUMP            55 -> 61
+0058    | OP_POP
+0059    | OP_CONSTANT         4 'empty'
+0061    | OP_CLOSE_BLOCK_EXPR    1
+0063    | OP_CALL             1
+0065    | OP_POP
+0066   14 OP_NIL
+0067    | OP_RETURN
