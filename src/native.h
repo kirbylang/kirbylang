@@ -16,4 +16,9 @@ extern const int nativeDefinitionCount;
 void defineNative(VM *vm, const char *name, NativeFn function);
 void defineAllNatives(VM *vm);
 
+// The enum the standard library declares for `id`, such as `Option`. The first
+// call finds it in the globals and keeps it. Stops the program if the standard
+// library doesn't declare it.
+ObjEnum *stdlibEnum(VM *vm, StdlibEnumId id);
+
 #endif

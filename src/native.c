@@ -1006,12 +1006,17 @@ static Value promptNative(VM *vm, int argCount, Value *args) {
   return optionSome(vm, OBJ_VAL(takeString(vm->gc, buffer, length)));
 }
 
-// Builds a variant of an enum that the standard library declares, such as
-// Option. The values are kept reachable while the variant is allocated, since
-// they are often new objects.
-static Value stdlibVariant(VM *vm, const char *enumName,
-                           const char *variantName, const Value *values,
-                           int valueCount) {
+// The names the standard library gives the enums in `StdlibEnumId`, in the same
+// order
+static const char *const stdlibEnumNames[STDLIB_ENUM_COUNT] = {
+    [STDLIB_ENUM_OPTION] = "Option",
+};
+
+ObjEnum *stdlibEnum(VM *vm, StdlibEnumId id) {
+  if (vm->stdlibEnums[id] != NULL)
+    return vm->stdlibEnums[id];
+
+  const char *enumName = stdlibEnumNames[id];
   Value declared;
   ObjString *name = copyString(vm->gc, enumName, (int)strlen(enumName));
 
@@ -1020,7 +1025,17 @@ static Value stdlibVariant(VM *vm, const char *enumName,
     exit(EXIT_CODE_RUNTIME_ERR);
   }
 
-  ObjEnum *enum_ = AS_ENUM(declared);
+  vm->stdlibEnums[id] = AS_ENUM(declared);
+  return vm->stdlibEnums[id];
+}
+
+// Builds a variant of an enum that the standard library declares, such as
+// Option. The values are kept reachable while the variant is allocated, since
+// they are often new objects.
+static Value stdlibVariant(VM *vm, StdlibEnumId id, const char *variantName,
+                           const Value *values, int valueCount) {
+  ObjEnum *enum_ = stdlibEnum(vm, id);
+  const char *enumName = stdlibEnumNames[id];
   size_t variantLength = strlen(variantName);
 
   for (int i = 0; i < enum_->variantCount; i++) {
@@ -1053,11 +1068,11 @@ static Value stdlibVariant(VM *vm, const char *enumName,
 }
 
 static Value optionSome(VM *vm, Value value) {
-  return stdlibVariant(vm, "Option", "Some", &value, 1);
+  return stdlibVariant(vm, STDLIB_ENUM_OPTION, "Some", &value, 1);
 }
 
 static Value optionNone(VM *vm) {
-  return stdlibVariant(vm, "Option", "None", NULL, 0);
+  return stdlibVariant(vm, STDLIB_ENUM_OPTION, "None", NULL, 0);
 }
 
 static Value argvNative(VM *vm, int argCount, Value *args) {

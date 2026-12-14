@@ -154,7 +154,100 @@ static void test_collection_keeps_variants(void) {
   freeVM();
 }
 
+static bool heapHolds(Obj *object) {
+  for (Obj *each = vm.gc->objects; each != NULL; each = each->next) {
+    if (each == object)
+      return true;
+  }
+
+  return false;
+}
+
+// Declares an enum with the name the standard library gives `Option`
+static ObjEnum *declareOption(void) {
+  ObjString *name = copyString(vm.gc, "Option", 6);
+  pushOnStack(OBJ_VAL(name));
+  ObjEnum *enum_ = newEnum(vm.gc, name);
+  pushOnStack(OBJ_VAL(enum_));
+
+  ObjString *none = copyString(vm.gc, "None", 4);
+  pushOnStack(OBJ_VAL(none));
+  enumAddVariant(vm.gc, enum_, none, 0);
+  popFromStack();
+
+  ObjString *some = copyString(vm.gc, "Some", 4);
+  pushOnStack(OBJ_VAL(some));
+  enumAddVariant(vm.gc, enum_, some, 1);
+  popFromStack();
+
+  tableSet(vm.gc, &vm.globals, name, OBJ_VAL(enum_));
+
+  popFromStack();
+  popFromStack();
+  return enum_;
+}
+
+static void removeOptionGlobal(void) {
+  ObjString *name = copyString(vm.gc, "Option", 6);
+  pushOnStack(OBJ_VAL(name));
+  assert(tableDelete(&vm.globals, name));
+  popFromStack();
+}
+
+// A native looks `Option` up in the globals once. After that it keeps the enum,
+// even if the global changes.
+static void test_stdlib_enum_is_found_once(void) {
+  initVM(0, NULL);
+
+  ObjEnum *declared = declareOption();
+  assert(stdlibEnum(&vm, STDLIB_ENUM_OPTION) == declared);
+
+  removeOptionGlobal();
+
+  assert(stdlibEnum(&vm, STDLIB_ENUM_OPTION) == declared);
+
+  freeVM();
+}
+
+// The kept enum is a root of the collector, so it stays alive when nothing else
+// refers to it
+static void test_collection_keeps_stdlib_enum(void) {
+  initVM(0, NULL);
+
+  ObjEnum *declared = declareOption();
+  stdlibEnum(&vm, STDLIB_ENUM_OPTION);
+
+  removeOptionGlobal();
+
+  collectGarbage(vm.gc);
+  collectGarbage(vm.gc);
+
+  assert(heapHolds((Obj *)declared));
+  assert(declared->variantCount == 2);
+  assert(declared->name->length == 6);
+
+  freeVM();
+}
+
+// An enum that nothing refers to is freed, so the check above can fail
+static void test_collection_frees_an_unkept_enum(void) {
+  initVM(0, NULL);
+
+  ObjEnum *declared = declareOption();
+
+  removeOptionGlobal();
+
+  collectGarbage(vm.gc);
+
+  assert(!heapHolds((Obj *)declared));
+
+  freeVM();
+}
+
 int main(void) {
+  test_stdlib_enum_is_found_once();
+  test_collection_keeps_stdlib_enum();
+  test_collection_frees_an_unkept_enum();
   test_enum_takes_methods();
   test_struct_takes_methods();
   test_only_structs_and_enums_take_methods();

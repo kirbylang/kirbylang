@@ -18,6 +18,15 @@ typedef struct {
 } CallFrame;
 
 /**
+ * An enum that the standard library declares and natives build values of. See
+ * `stdlibEnum()`.
+ */
+typedef enum {
+  STDLIB_ENUM_OPTION,
+  STDLIB_ENUM_COUNT,
+} StdlibEnumId;
+
+/**
  * Bytecode Virtual Machine
  */
 struct VM {
@@ -37,6 +46,10 @@ struct VM {
   Value *stackTop;
 
   Table globals;
+
+  // The standard library enums that natives build values of, found on first
+  // use. A slot is NULL until then. The collector treats them as roots.
+  ObjEnum *stdlibEnums[STDLIB_ENUM_COUNT];
 
   ObjUpvalue *openUpvalues;
 
