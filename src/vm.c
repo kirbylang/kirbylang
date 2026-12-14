@@ -50,6 +50,9 @@ static void markVMRoots(GC *gc, void *ctx) {
   }
 
   markTable(gc, &vm.globals);
+
+  for (int i = 0; i < STDLIB_ENUM_COUNT; i++)
+    markObject(gc, (Obj *)vm.stdlibEnums[i]);
 }
 
 InterpretResult interpretFunction(ObjFunction *function) {
@@ -152,6 +155,9 @@ void initVM(int argc, char *argv[]) {
   vm.gc->rootMarkerCtx = NULL;
 
   initTable(&vm.globals);
+
+  for (int i = 0; i < STDLIB_ENUM_COUNT; i++)
+    vm.stdlibEnums[i] = NULL;
 
   defineAllNatives(&vm);
 }
