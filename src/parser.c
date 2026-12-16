@@ -3149,7 +3149,7 @@ static void parse_error_at(Parser *p, Token *token, const char *message) {
   p->panicMode = true;
   p->hadError = true;
 
-  fprintf(stderr, "[line %d] Error", token->line);
+  fprintf(stderr, "[line %d] Error", token->line + 1);
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
   } else if (token->type != TOKEN_ERROR) {

@@ -97,7 +97,7 @@ static void writeError(StrBuf *line) {
 static void errorAtToken(const Token *token, const char *message) {
   StrBuf line;
   sb_init(&line);
-  sb_appendf(&line, "[line %d] Error at '%.*s': %s\n", token->line,
+  sb_appendf(&line, "[line %d] Error at '%.*s': %s\n", token->line + 1,
              token->length, token->start, message);
   writeError(&line);
 }
@@ -106,7 +106,7 @@ static void errorAtToken(const Token *token, const char *message) {
 static void errorAtLine(int lineNumber, const char *message) {
   StrBuf line;
   sb_init(&line);
-  sb_appendf(&line, "[line %d] Error: %s\n", lineNumber, message);
+  sb_appendf(&line, "[line %d] Error: %s\n", lineNumber + 1, message);
   writeError(&line);
 }
 

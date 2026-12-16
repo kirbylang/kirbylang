@@ -96,7 +96,8 @@ Token internedNameToToken(InternedName name) {
   token.type = TOKEN_IDENTIFIER;
   token.start = internedNameChars(name);
   token.length = name.length;
-  token.line = 0;
+  token.line = NO_LINE;
+  token.column = NO_COLUMN;
   return token;
 }
 

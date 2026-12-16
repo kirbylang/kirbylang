@@ -7,14 +7,14 @@
 0009    | OP_RETURN
 == main ==
 0000    3 OP_GET_GLOBAL       0 '@println'
-0002    4 OP_GET_GLOBAL       1 '@str_concat'
+0002    | OP_GET_GLOBAL       1 '@str_concat'
 0004    | OP_CONSTANT         2 'Hello
 '
-0006    | OP_GET_GLOBAL       3 'name'
+0006    4 OP_GET_GLOBAL       3 'name'
 0008    | OP_CONSTANT         4 '!'
-0010    | OP_LIST             3
+0010    3 OP_LIST             3
 0012    | OP_CALL             1
 0014    | OP_CALL             1
 0016    | OP_POP
-0017    | OP_UNIT
+0017    4 OP_UNIT
 0018    | OP_RETURN

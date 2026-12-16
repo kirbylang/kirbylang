@@ -34,7 +34,8 @@ typedef struct {
 	TokenType type;
 	const char *start;
 	int length;
-	int line;
+	int line;   // line where the token starts, starts at 0
+	int column; // bytes from the start of that line, starts at 0
 } Token;
 ```
 
@@ -58,7 +59,7 @@ typedef struct {
 |  13 | `TOKEN_STAR`              |             `*` |
 |  14 | `TOKEN_MODULO`            |             `%` |
 |  15 | `TOKEN_COLON_COLON`       |            `::` |
-|  16 | `TOKEN_DOT_DOT`           |             `..` |
+|  16 | `TOKEN_DOT_DOT`           |            `..` |
 |  17 | `TOKEN_BANG`              |             `!` |
 |  18 | `TOKEN_BANG_EQUAL`        |            `!=` |
 |  19 | `TOKEN_EQUAL`             |             `=` |
