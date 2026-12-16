@@ -32,6 +32,7 @@ compiler, and readline (`libreadline-dev`) first.
 | Update snapshots for matching tests          | `just build && ./scripts/tests.sh PATTERN --update`        |
 | Create a new test                            | `just new-test tests/run/dir/name.krb`                     |
 | Unit tests (C, `unit/`)                      | `just unit`                                                |
+| Check that the tests notice a bug            | `./scripts/mutate.sh scripts/mutants/natives.txt`          |
 | All test suites (E2E, packaged, build, unit) | `just verify`                                              |
 | AddressSanitizer build + tests               | `just test-with-memcheck`                                  |
 | Run a file with the debug build              | `./build/debug/kirby-test run file.krb`                    |

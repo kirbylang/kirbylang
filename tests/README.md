@@ -107,13 +107,14 @@ For the path `run/lists/list_index_of.krb`, a pattern would be `list_index_of`.
 
 ### Configuration
 
-| Variable      | Default                     | Description                      |
-| ------------- | --------------------------- | -------------------------------- |
-| `BIN`         | `./build/debug/kirby-test`  | The program the tests run        |
-| `TESTS_DIR`   | `./tests`                   | The folder that holds the tests  |
-| `JOBS`        | The number of CPUs          | How many tests run at a time     |
-| `DIFF_LINES`  | `30`, or `0` in CI          | Lines shown per diff. `0` is all |
-| `FAILURE_LOG` | `./build/test-failures.log` | Where whole diffs are saved      |
+| Variable       | Default                     | Description                      |
+| -------------- | --------------------------- | -------------------------------- |
+| `BIN`          | `./build/debug/kirby-test`  | The program the tests run        |
+| `TESTS_DIR`    | `./tests`                   | The folder that holds the tests  |
+| `JOBS`         | The number of CPUs          | How many tests run at a time     |
+| `TEST_TIMEOUT` | `0`, no limit               | Seconds a test may run           |
+| `DIFF_LINES`   | `30`, or `0` in CI          | Lines shown per diff. `0` is all |
+| `FAILURE_LOG`  | `./build/test-failures.log` | Where whole diffs are saved      |
 
 The `.err` snapshots hold the bytecode listing, so `BIN` must be a build that
 prints it, such as `kirby-test`. The release build `krb` does not.
@@ -142,6 +143,17 @@ To run one test at a time:
 
 ```shell
 ./scripts/tests.sh --jobs 1
+```
+
+### Timeout
+
+A test that never ends keeps the whole run waiting. `--timeout N` fails a test
+that runs longer than `N` seconds, with `TIMED OUT`, and never saves its output
+with `--update`. It needs the `timeout` command (`gtimeout` from coreutils on
+macOS). It is off by default.
+
+```shell
+./scripts/tests.sh --timeout 30
 ```
 
 Press Ctrl-C to stop a run. It names the tests that were still running, which is

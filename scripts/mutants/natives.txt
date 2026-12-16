@@ -1,0 +1,168 @@
+# Deliberate bugs in the natives that return an `Option` or a `Result`, and in
+# the list methods built on them. Run: ./scripts/mutate.sh scripts/mutants/natives.txt
+
+=== getenv always None
+file: src/native.c
+tests: native_fn_getenv
+--- old
+  if (env_value == NULL)
+    return optionNone(vm);
+--- new
+  if (true || env_value == NULL)
+    return optionNone(vm);
+
+=== setenv ignores failure
+file: src/native.c
+tests: native_fn_setenv
+--- old
+  if (result != 0)
+    return resultErr
+--- new
+  if (result == 12345)
+    return resultErr
+
+=== pop does not remove
+file: src/native.c
+tests: list_pop
+--- old
+  list->count--;
+
+  return optionSome(vm, value);
+--- new
+  return optionSome(vm, value);
+
+=== pop empty check off
+file: src/native.c
+tests: list_pop
+--- old
+  if (list->count == 0)
+    return optionNone(vm);
+
+  Value value = list->values[list->count - 1];
+--- new
+  if (list->count == 99)
+    return optionNone(vm);
+
+  Value value = list->values[list->count - 1];
+
+=== list_index_of off by one
+file: src/native.c
+tests: list_index_of
+--- old
+optionSome(vm, NUMBER_I64_VAL(i))
+--- new
+optionSome(vm, NUMBER_I64_VAL(i + 1))
+
+=== str_index_of none check
+file: src/native.c
+tests: str_index_of
+--- old
+  if (index < 0)
+    return optionNone(vm);
+--- new
+  if (index < -5)
+    return optionNone(vm);
+
+=== parse_int range check off
+file: src/native.c
+tests: native_fn_parse_int
+--- old
+  if (errno == ERANGE)
+    return parseFailure
+--- new
+  if (errno == 99999)
+    return parseFailure
+
+=== parse_float range check off
+file: src/native.c
+tests: native_fn_parse_float
+--- old
+errno == ERANGE && isinf(value)
+--- new
+false
+
+=== read folder check off
+file: src/native.c
+tests: native_fn_read_file_to_string
+--- old
+stat(path, &info) == 0 && S_ISDIR(info.st_mode)
+--- new
+false
+
+=== read size limit
+file: src/native.c
+tests: native_fn_read_file_to_string
+--- old
+size >= INT_MAX
+--- new
+size >= LONG_MAX
+
+=== write close failure ignored
+file: src/native.c
+--- old
+fclose(file) != 0 && written
+--- new
+fclose(file) == 12345 && written
+
+=== write failure ignored
+file: src/native.c
+--- old
+bool written = fwrite(text, 1, length, file) == length;
+--- new
+bool written = (fwrite(text, 1, length, file), true);
+
+=== Err built as Ok
+file: src/native.c
+tests: native_fn_
+--- old
+stdlibVariant(vm, STDLIB_ENUM_RESULT, "Err", &error, 1)
+--- new
+stdlibVariant(vm, STDLIB_ENUM_RESULT, "Ok", &error, 1)
+
+=== parse_int ok wrapped as err
+file: src/native.c
+tests: native_fn_parse_int
+--- old
+return resultOk(vm, NUMBER_I64_VAL((int64_t)value));
+--- new
+return resultOk(vm, NUMBER_I64_VAL((int64_t)value + 1));
+
+=== stdlib contains inverted
+file: stdlib/stdlib.krb
+tests: list_contains
+--- old
+self.index_of(item).is_some()
+--- new
+self.index_of(item).is_none()
+
+=== stdlib index_of off by one
+file: stdlib/stdlib.krb
+tests: list_index_of
+--- old
+return Option::Some(i);
+--- new
+return Option::Some(i + 1);
+
+=== stdlib index_of never none
+file: stdlib/stdlib.krb
+tests: list_index_of
+--- old
+        return Option::None;
+    }
+}
+
+impl[T: Eq] Eq for [T]
+--- new
+        return Option::Some(0);
+    }
+}
+
+impl[T: Eq] Eq for [T]
+
+=== stdlib pop method always None
+file: stdlib/stdlib.krb
+tests: list_pop list_methods
+--- old
+    pub fun pop(self): Option[T] = @list_pop(self);
+--- new
+    pub fun pop(self): Option[T] = Option::None;

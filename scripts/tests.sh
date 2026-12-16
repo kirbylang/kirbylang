@@ -33,6 +33,7 @@ fi
 UPDATE=0
 VERBOSE=0
 JOBS="${JOBS:-}"
+TEST_TIMEOUT="${TEST_TIMEOUT:-0}"
 FILTERS=()
 
 usage() {
@@ -43,6 +44,8 @@ Runs the tests whose name contains any pattern, or all of them.
 
   -v, --verbose   list every test, passing ones too, and show whole diffs
   -j, --jobs N    run N tests at a time (default: one per CPU, or $JOBS)
+      --timeout N fail a test that runs longer than N seconds (default: no
+                  limit, or $TEST_TIMEOUT). Needs `timeout` or `gtimeout`
       --update    rewrite the snapshots and list the ones that changed
   -h, --help      show this help
 USAGE
@@ -66,6 +69,17 @@ while [[ $# -gt 0 ]]; do
             ;;
         --jobs=*)
             JOBS="${1#--jobs=}"
+            ;;
+        --timeout)
+            if [[ $# -lt 2 ]]; then
+                echo "$1 needs a number of seconds" >&2
+                exit 1
+            fi
+            TEST_TIMEOUT="$2"
+            shift
+            ;;
+        --timeout=*)
+            TEST_TIMEOUT="${1#--timeout=}"
             ;;
         -j*)
             JOBS="${1#-j}"
@@ -92,6 +106,22 @@ fi
 if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
     echo "The number of jobs must be 1 or more, not '$JOBS'" >&2
     exit 1
+fi
+
+if [[ ! "$TEST_TIMEOUT" =~ ^[0-9]+$ ]]; then
+    echo "The timeout must be a number of seconds, not '$TEST_TIMEOUT'" >&2
+    exit 1
+fi
+
+TIMEOUT_BIN=""
+
+if [[ $TEST_TIMEOUT -gt 0 ]]; then
+    TIMEOUT_BIN=$(command -v timeout || command -v gtimeout || true)
+
+    if [[ -z "$TIMEOUT_BIN" ]]; then
+        echo "--timeout needs the 'timeout' command (or 'gtimeout' from coreutils)" >&2
+        exit 1
+    fi
 fi
 
 if [[ ! "$DIFF_LINES" =~ ^[0-9]+$ ]]; then
@@ -336,6 +366,10 @@ run_one() {
 
     run_cmd=( "$BIN" ${args[@]+"${args[@]}"} )
 
+    if [[ $TEST_TIMEOUT -gt 0 ]]; then
+        run_cmd=( "$TIMEOUT_BIN" "$TEST_TIMEOUT" "${run_cmd[@]}" )
+    fi
+
     if [[ -f "$env_file" ]]; then
         run_cmd=( bash -c '
             set -a
@@ -354,6 +388,16 @@ run_one() {
     fi
     exit_code=$?
     set -e
+
+    # `timeout` exits with 124 when it stops the program. Nothing is compared
+    # or updated, so --update can't save the output of a program that was cut
+    # short.
+    if [[ $TEST_TIMEOUT -gt 0 && $exit_code -eq 124 ]]; then
+        fail_check "TIMED OUT after ${TEST_TIMEOUT}s"
+        echo "TIMED OUT after ${TEST_TIMEOUT}s" >>"$report"
+        echo "$passed $failed $skipped $segfaulted $reasons" >"$RESULTS/$index.status"
+        return
+    fi
 
     if [[ -f "$NORMALIZE_FILE" ]]; then
         for output in "$actual_out" "$actual_err"; do
