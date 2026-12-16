@@ -20,6 +20,7 @@
 
 ## Next
 
+- **Breaking:** Remove `nil` from the language
 - **Breaking:** If expressions without an else can't be used as the last line expression of a function (implicit return)
 - **Breaking:** Fix bugs around `??` and `!` which now require `Option[T]` and `bool` respectively
 - **Breaking:** Several gaps in the definite assignment analysis fixed
