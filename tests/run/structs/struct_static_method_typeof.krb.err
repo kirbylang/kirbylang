@@ -9,7 +9,7 @@
 0013    4 OP_CLOSURE          4 <fn hello>
 0015    | OP_METHOD           3 'hello'
 0017    5 OP_POP
-0018    8 OP_NIL
+0018    8 OP_UNIT
 0019    | OP_RETURN
 == main ==
 0000    7 OP_GET_GLOBAL       0 '@println'
@@ -19,8 +19,8 @@
 0008    | OP_CALL             1
 0010    | OP_CALL             1
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == hello ==
-0000    4 OP_NIL
+0000    4 OP_UNIT
 0001    | OP_RETURN

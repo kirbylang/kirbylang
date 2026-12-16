@@ -73,7 +73,6 @@ static CompiledUnit *newSampleUnit(void) {
                 (CompiledConst){.kind = CONST_BOOL, .as.boolean = true});
   cuAddConstant(script,
                 (CompiledConst){.kind = CONST_BOOL, .as.boolean = false});
-  cuAddConstant(script, (CompiledConst){.kind = CONST_NIL});
   cuAddConstant(script,
                 (CompiledConst){.kind = CONST_STRING,
                                 .as.string = {.offset = hello, .length = 5}});
@@ -164,8 +163,6 @@ static void assertUnitsEqual(const CompiledUnit *a, const CompiledUnit *b) {
         break;
       case CONST_BOOL:
         assert(p->as.boolean == q->as.boolean);
-        break;
-      case CONST_NIL:
         break;
       case CONST_STRING:
         assert(p->as.string.offset == q->as.string.offset);
@@ -341,8 +338,8 @@ static void testRejectsHugeCountsWithoutAllocatingThem(void) {
 static void testRejectsStringConstantOutsideTheBlob(void) {
   CompiledUnit *original = newSampleUnit();
   CompiledFn *script = cuGetFnByIndex(original, 0);
-  script->constants[9].as.string.offset = original->strings.arenaLen;
-  script->constants[9].as.string.length = 1;
+  script->constants[8].as.string.offset = original->strings.arenaLen;
+  script->constants[8].as.string.length = 1;
 
   StrBuf bytes = encode(original);
   assertRejected(&bytes, UNIT_DECODE_INVALID);
@@ -354,7 +351,7 @@ static void testRejectsStringConstantOutsideTheBlob(void) {
 static void testRejectsNegativeStringLength(void) {
   CompiledUnit *original = newSampleUnit();
   CompiledFn *script = cuGetFnByIndex(original, 0);
-  script->constants[9].as.string.length = -1;
+  script->constants[8].as.string.length = -1;
 
   StrBuf bytes = encode(original);
   assertRejected(&bytes, UNIT_DECODE_INVALID);
@@ -366,7 +363,7 @@ static void testRejectsNegativeStringLength(void) {
 static void testRejectsFunctionConstantOutOfRange(void) {
   CompiledUnit *original = newSampleUnit();
   CompiledFn *script = cuGetFnByIndex(original, 0);
-  script->constants[11].as.functionIndex = original->functionCount;
+  script->constants[10].as.functionIndex = original->functionCount;
 
   StrBuf bytes = encode(original);
   assertRejected(&bytes, UNIT_DECODE_INVALID);

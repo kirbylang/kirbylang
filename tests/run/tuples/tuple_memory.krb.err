@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'make'
 0004   16 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   17 OP_NIL
+0008   17 OP_UNIT
 0009    | OP_RETURN
 == make ==
 0000    2 OP_GET_GLOBAL       0 '@str_concat'
@@ -56,11 +56,11 @@
 0053   10 OP_GET_LOCAL        3
 0055    | OP_SET_LOCAL        1
 0057    | OP_POP
-0058   11 OP_NIL
+0058   11 OP_UNIT
 0059    | OP_CLOSE_BLOCK_EXPR    0
 0061    | OP_JUMP            61 -> 66
 0064    | OP_POP
-0065    | OP_NIL
+0065    | OP_UNIT
 0066    | OP_POP
 0067   12 OP_POP
 0068    | OP_LOOP            68 -> 20
@@ -77,5 +77,5 @@
 0088    | OP_GET_TUPLE_ITEM    1
 0090    | OP_CALL             1
 0092    | OP_POP
-0093   16 OP_NIL
+0093   16 OP_UNIT
 0094    | OP_RETURN

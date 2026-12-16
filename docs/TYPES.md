@@ -16,8 +16,6 @@ Literal values have primitive types.
 | `unit`                    | `()`               |
 | `never`                   | none               |
 
-`nil` is also a value. It can't be written as a type.
-
 `never` is the type of an expression that never finishes. See [Never](#never).
 
 `expr as Type` converts a number to another number type. A value that doesn't fit
@@ -717,7 +715,7 @@ The standard library implements these traits:
 | signed integers, `f64`, `f32` | `Neg`                                                                |
 | `string`                      | `Display`, `Eq`, `Default`, `Add`                                    |
 | `bool`                        | `Display`, `Eq`, `Default`                                           |
-| `unit`                        | `Display` (`nil`), `Eq`, `Ord`, `Default`                            |
+| `unit`                        | `Display` (`()`), `Eq`, `Ord`, `Default`                            |
 
 Only the standard library can implement these, so `impl Display for i64` in a
 user file is the error `Only the standard library can implement 'Display' for

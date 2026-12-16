@@ -839,7 +839,7 @@ impl Default for bool {
 }
 
 impl Display for unit {
-    fun to_string(self): string = "nil";
+    fun to_string(self): string = "()";
 }
 
 impl Eq for unit {

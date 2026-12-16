@@ -4,15 +4,14 @@
 0004    6 OP_STRUCT           2 'Counter'
 0006    | OP_DEFINE_GLOBAL    2 'Counter'
 0008    | OP_GET_GLOBAL       2 'Counter'
-0010    7 OP_NIL
-0011    | OP_FIELD            3 'count' public mutable
-0015    8 OP_POP
-0016   10 OP_GET_GLOBAL       2 'Counter'
-0018   11 OP_CLOSURE          5 <fn next>
-0020    | OP_TRAIT_METHOD     4 'next'    6 'Source[i64].next'
-0023   12 OP_POP
-0024   17 OP_NIL
-0025    | OP_RETURN
+0010    7 OP_FIELD            3 'count' public mutable
+0014    8 OP_POP
+0015   10 OP_GET_GLOBAL       2 'Counter'
+0017   11 OP_CLOSURE          5 <fn next>
+0019    | OP_TRAIT_METHOD     4 'next'    6 'Source[i64].next'
+0022   12 OP_POP
+0023   17 OP_UNIT
+0024    | OP_RETURN
 == main ==
 0000   15 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'Counter'
@@ -22,7 +21,7 @@
 0010    | OP_INVOKE        (0 args)    4 'Source[i64].next'
 0013    | OP_CALL             1
 0015    | OP_POP
-0016   16 OP_NIL
+0016   16 OP_UNIT
 0017    | OP_RETURN
 == next ==
 0000   11 OP_GET_LOCAL        0

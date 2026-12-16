@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'make_pair'
 0004   11 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   12 OP_NIL
+0008   12 OP_UNIT
 0009    | OP_RETURN
 == make_pair ==
 0000    3 OP_GET_GLOBAL       0 '@println'
@@ -21,5 +21,5 @@
 0006    | OP_CONSTANT         2 'done'
 0008    | OP_CALL             1
 0010    | OP_POP
-0011   11 OP_NIL
+0011   11 OP_UNIT
 0012    | OP_RETURN

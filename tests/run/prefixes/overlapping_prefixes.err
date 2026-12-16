@@ -6,7 +6,7 @@
 0008    3 OP_CLOSURE          3 <fn installMethods>
 0010    | OP_CALL             0
 0012    | OP_POP
-0013    8 OP_NIL
+0013    8 OP_UNIT
 0014    | OP_RETURN
 == app::name ==
 0000    6 OP_CONSTANT         0 'app'
@@ -17,7 +17,7 @@
 0005    3 OP_CLOSURE          2 <fn equals>
 0007    | OP_METHOD           3 'Eq.equals'
 0009    | OP_POP
-0010    | OP_NIL
+0010    | OP_UNIT
 0011    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
@@ -27,7 +27,7 @@
 == <script> ==
 0000    3 OP_CLOSURE          1 <fn app::shop::name>
 0002    | OP_DEFINE_GLOBAL    0 'app::shop::name'
-0004    4 OP_NIL
+0004    4 OP_UNIT
 0005    | OP_RETURN
 == app::shop::name ==
 0000    2 OP_CONSTANT         0 'shop'
@@ -35,7 +35,7 @@
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_NIL
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@println'
@@ -56,5 +56,5 @@
 0032    | OP_EQUAL
 0033    | OP_CALL             1
 0035    | OP_POP
-0036    5 OP_NIL
+0036    5 OP_UNIT
 0037    | OP_RETURN

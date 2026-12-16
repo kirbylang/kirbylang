@@ -6,18 +6,17 @@
 0008    2 OP_STRUCT           4 'shop::Book'
 0010    | OP_DEFINE_GLOBAL    4 'shop::Book'
 0012    | OP_GET_GLOBAL       4 'shop::Book'
-0014    3 OP_NIL
-0015    | OP_FIELD            5 'title' public immutable
-0019    4 OP_POP
-0020    6 OP_ENUM             6 'shop::Order'
-0022    | OP_DEFINE_GLOBAL    6 'shop::Order'
-0024    9 OP_CLOSURE          7 <fn installMethods>
-0026    | OP_CALL             0
-0028    | OP_POP
-0029   11 OP_CONSTANT         9 'file'
-0031    | OP_DEFINE_GLOBAL    8 'shop::title'
-0033   25 OP_NIL
-0034    | OP_RETURN
+0014    3 OP_FIELD            5 'title' public immutable
+0018    4 OP_POP
+0019    6 OP_ENUM             6 'shop::Order'
+0021    | OP_DEFINE_GLOBAL    6 'shop::Order'
+0023    9 OP_CLOSURE          7 <fn installMethods>
+0025    | OP_CALL             0
+0027    | OP_POP
+0028   11 OP_CONSTANT         9 'file'
+0030    | OP_DEFINE_GLOBAL    8 'shop::title'
+0032   25 OP_UNIT
+0033    | OP_RETURN
 == shop::from_struct ==
 0000   14 OP_GET_LOCAL        1
 0002   15 OP_GET_LOCAL        2
@@ -57,7 +56,7 @@
 0008    9 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    7 OP_GET_LOCAL        0
@@ -82,7 +81,7 @@
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_NIL
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@println'
@@ -109,5 +108,5 @@
 0045    | OP_CALL             1
 0047    | OP_CALL             1
 0049    | OP_POP
-0050    5 OP_NIL
+0050    5 OP_UNIT
 0051    | OP_RETURN

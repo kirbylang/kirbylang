@@ -91,7 +91,6 @@ struct AstNode {
 
 ```c
 typedef enum {
-  LITERAL_NIL,
   LITERAL_UNIT,
   LITERAL_BOOL,
   LITERAL_NUMBER,
@@ -1089,7 +1088,7 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |   5 | `NODE_ASSIGN`         |
 |   6 | `NODE_AND`            |
 |   7 | `NODE_OR`             |
-|   8 | `NODE_NULLISH`        |
+|   8 | `NODE_OR_ELSE`        |
 |   9 | `NODE_CALL`           |
 |  10 | `NODE_GET`            |
 |  11 | `NODE_SET`            |

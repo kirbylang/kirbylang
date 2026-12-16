@@ -18,7 +18,7 @@ typedef enum {
   NODE_ASSIGN,
   NODE_AND,
   NODE_OR,
-  NODE_NULLISH,
+  NODE_OR_ELSE,
   NODE_CALL,
   NODE_GET,
   NODE_SET,
@@ -85,7 +85,6 @@ typedef struct {
 void print_ast(StrBuf *sb, AstNode *ast);
 
 typedef enum {
-  LITERAL_NIL,
   LITERAL_UNIT,
   LITERAL_BOOL,
   LITERAL_NUMBER,

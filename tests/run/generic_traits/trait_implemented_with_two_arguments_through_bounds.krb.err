@@ -8,19 +8,18 @@
 0012    6 OP_STRUCT           6 'Counter'
 0014    | OP_DEFINE_GLOBAL    6 'Counter'
 0016    | OP_GET_GLOBAL       6 'Counter'
-0018    7 OP_NIL
-0019    | OP_FIELD            7 'n' public mutable
-0023    8 OP_POP
-0024   10 OP_GET_GLOBAL       6 'Counter'
-0026   11 OP_CLOSURE          9 <fn next>
-0028    | OP_TRAIT_METHOD     8 'next'   10 'Source[i64].next'
-0031   12 OP_POP
-0032   14 OP_GET_GLOBAL       6 'Counter'
-0034   15 OP_CLOSURE         11 <fn next>
-0036    | OP_TRAIT_METHOD     8 'next'   12 'Source[string].next'
-0039   16 OP_POP
-0040   28 OP_NIL
-0041    | OP_RETURN
+0018    7 OP_FIELD            7 'n' public mutable
+0022    8 OP_POP
+0023   10 OP_GET_GLOBAL       6 'Counter'
+0025   11 OP_CLOSURE          9 <fn next>
+0027    | OP_TRAIT_METHOD     8 'next'   10 'Source[i64].next'
+0030   12 OP_POP
+0031   14 OP_GET_GLOBAL       6 'Counter'
+0033   15 OP_CLOSURE         11 <fn next>
+0035    | OP_TRAIT_METHOD     8 'next'   12 'Source[string].next'
+0038   16 OP_POP
+0039   28 OP_UNIT
+0040    | OP_RETURN
 == number ==
 0000   18 OP_GET_LOCAL        1
 0002    | OP_INVOKE        (0 args)    0 'Source[i64].next'
@@ -46,7 +45,7 @@
 0025    | OP_CALL             1
 0027    | OP_CALL             1
 0029    | OP_POP
-0030   27 OP_NIL
+0030   27 OP_UNIT
 0031    | OP_RETURN
 == next ==
 0000   11 OP_GET_LOCAL        0

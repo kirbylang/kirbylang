@@ -10,7 +10,7 @@
 0015   13 OP_CLOSURE          5 <fn text>
 0017    | OP_METHOD           4 'text'
 0019   14 OP_POP
-0020   23 OP_NIL
+0020   23 OP_UNIT
 0021    | OP_RETURN
 == main ==
 0000   17 OP_GET_GLOBAL       0 'Caption'
@@ -28,14 +28,14 @@
 0029    | OP_INVOKE        (0 args)    5 'text'
 0032    | OP_CALL             1
 0034    | OP_POP
-0035   22 OP_NIL
+0035   22 OP_UNIT
 0036    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Caption'
 0002    3 OP_VARIANT          1 'Blank' (0 values)
 0005    4 OP_VARIANT          2 'Shown' (1 values)
 0008    5 OP_POP
-0009    | OP_NIL
+0009    | OP_UNIT
 0010    | OP_RETURN
 == text ==
 0000    9 OP_GET_LOCAL        0

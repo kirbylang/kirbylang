@@ -200,7 +200,7 @@ static TypeEnv *checkProgram(const char *source) {
 static void test_literals(void) {
   typchkResetError();
   TypeEnv *env = checkProgram("var a = 5; var b = \"hi\"; var c = true; "
-                              "var d = nil;");
+                              "var d = ();");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("a")) ==
          typeNumber(NUMBER_KIND_I64));
@@ -321,7 +321,7 @@ static void test_and_or_mismatched_type_errors(void) {
   typchkResetError();
 }
 
-static void test_nullish_on_value_that_is_not_an_option_errors(void) {
+static void test_or_else_on_value_that_is_not_an_option_errors(void) {
   typchkResetError();
   TypeEnv *env = checkProgram("var x = \"held\" ?? \"fallback\";");
   assert(typchkHadError());
@@ -1725,7 +1725,7 @@ int main(void) {
   test_and_or_produce_bool();
   test_and_or_non_bool_operand_errors();
   test_and_or_mismatched_type_errors();
-  test_nullish_on_value_that_is_not_an_option_errors();
+  test_or_else_on_value_that_is_not_an_option_errors();
   test_function_call_checked();
   test_function_call_wrong_arg_type_errors();
   test_function_call_wrong_arity_errors();

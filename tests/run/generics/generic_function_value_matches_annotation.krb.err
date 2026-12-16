@@ -15,7 +15,7 @@
 0026    | OP_DEFINE_GLOBAL   10 'h'
 0028   16 OP_GET_GLOBAL       4 'head'
 0030    | OP_DEFINE_GLOBAL   11 'k'
-0032   22 OP_NIL
+0032   22 OP_UNIT
 0033    | OP_RETURN
 == id ==
 0000    2 OP_GET_LOCAL        1
@@ -56,5 +56,5 @@
 0043    | OP_CALL             1
 0045    | OP_CALL             1
 0047    | OP_POP
-0048    | OP_NIL
+0048    | OP_UNIT
 0049    | OP_RETURN

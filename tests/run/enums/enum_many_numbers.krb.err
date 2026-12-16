@@ -21,7 +21,7 @@
 0033    | OP_CLOSURE          8 <fn installMethods>
 0035    | OP_CALL             0
 0037    | OP_POP
-0038  611 OP_NIL
+0038  611 OP_UNIT
 0039    | OP_RETURN
 == main ==
 0000  606 OP_GET_GLOBAL       0 '@println'
@@ -48,7 +48,7 @@
 0047    | OP_CAST          u16
 0049    | OP_CALL             1
 0051    | OP_POP
-0052  610 OP_NIL
+0052  610 OP_UNIT
 0053    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Big'
@@ -355,7 +355,7 @@
 0902  603 OP_CLOSURE        201 <fn equals>
 0904    | OP_METHOD         202 'Eq.equals'
 0906    | OP_POP
-0907    | OP_NIL
+0907    | OP_UNIT
 0908    | OP_RETURN
 == equals ==
 0000  603 OP_GET_LOCAL        0
@@ -665,7 +665,7 @@
 0896    | OP_CONSTANT       200 '199'
 0898    | OP_VARIANT_NUMBER  199 'V199'
 0902  603 OP_POP
-0903    | OP_NIL
+0903    | OP_UNIT
 0904    | OP_RETURN
 == installMethods ==
 0000  603 OP_GET_GLOBAL       0 'Big'
@@ -970,7 +970,7 @@
 0896    | OP_CONSTANT       200 '299'
 0898    | OP_VARIANT_NUMBER  299 'V299'
 0902  603 OP_POP
-0903    | OP_NIL
+0903    | OP_UNIT
 0904    | OP_RETURN
 == installMethods ==
 0000  603 OP_GET_GLOBAL       0 'Big'
@@ -1275,7 +1275,7 @@
 0896    | OP_CONSTANT       200 '399'
 0898    | OP_VARIANT_NUMBER  399 'V399'
 0902  603 OP_POP
-0903    | OP_NIL
+0903    | OP_UNIT
 0904    | OP_RETURN
 == installMethods ==
 0000  603 OP_GET_GLOBAL       0 'Big'
@@ -1580,7 +1580,7 @@
 0896    | OP_CONSTANT       200 '499'
 0898    | OP_VARIANT_NUMBER  499 'V499'
 0902  603 OP_POP
-0903    | OP_NIL
+0903    | OP_UNIT
 0904    | OP_RETURN
 == installMethods ==
 0000  603 OP_GET_GLOBAL       0 'Big'
@@ -1885,5 +1885,5 @@
 0896    | OP_CONSTANT       200 '599'
 0898    | OP_VARIANT_NUMBER  599 'V599'
 0902  603 OP_POP
-0903    | OP_NIL
+0903    | OP_UNIT
 0904    | OP_RETURN

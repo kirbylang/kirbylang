@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'later'
 0012   12 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
-0016   13 OP_NIL
+0016   13 OP_UNIT
 0017    | OP_RETURN
 == show ==
 0000    1 OP_GET_LOCAL        1
@@ -67,5 +67,5 @@
 0073    | OP_CALL             2
 0075    | OP_CALL             1
 0077    | OP_POP
-0078   12 OP_NIL
+0078   12 OP_UNIT
 0079    | OP_RETURN

@@ -4,11 +4,10 @@
 0004    1 OP_STRUCT           2 'Box'
 0006    | OP_DEFINE_GLOBAL    2 'Box'
 0008    | OP_GET_GLOBAL       2 'Box'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' public immutable
-0015    3 OP_POP
-0016   14 OP_NIL
-0017    | OP_RETURN
+0010    2 OP_FIELD            3 'value' public immutable
+0014    3 OP_POP
+0015   14 OP_UNIT
+0016    | OP_RETURN
 == main ==
 0000    6 OP_GET_GLOBAL       0 'Box'
 0002    | OP_CONSTANT         1 'value'
@@ -28,7 +27,7 @@
 0028    | OP_GET_LOCAL        2
 0030    | OP_CALL             1
 0032    | OP_POP
-0033   13 OP_NIL
+0033   13 OP_UNIT
 0034    | OP_RETURN
 == lambda0x1 ==
 0000    7 OP_GET_UPVALUE      0
@@ -36,5 +35,5 @@
 0004    | OP_ADD
 0005    | OP_SET_UPVALUE      0
 0007    | OP_POP
-0008    | OP_NIL
+0008    | OP_UNIT
 0009    | OP_RETURN

@@ -1,7 +1,7 @@
 == <script> ==
 0000    7 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    8 OP_NIL
+0004    8 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    3 OP_CONSTANT         0 '7'
@@ -13,7 +13,7 @@
 0012    | OP_CONSTANT         2 'not reached'
 0014    | OP_CALL             1
 0016    | OP_POP
-0017    7 OP_NIL
+0017    7 OP_UNIT
 0018    | OP_RETURN
 Expected a list with at least 2 items, got a list with 1 item.
 [line 4] in main()

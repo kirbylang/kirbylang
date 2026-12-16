@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'count'
 0012    5 OP_CONSTANT         7 'Kirby'
 0014    | OP_DEFINE_GLOBAL    6 'name'
-0016   12 OP_NIL
+0016   12 OP_UNIT
 0017    | OP_RETURN
 == add ==
 0000    7 OP_GET_LOCAL        1
@@ -30,5 +30,5 @@
 0022    | OP_CALL             2
 0024    | OP_CALL             1
 0026    | OP_POP
-0027    | OP_NIL
+0027    | OP_UNIT
 0028    | OP_RETURN

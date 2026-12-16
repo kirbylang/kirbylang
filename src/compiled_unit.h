@@ -8,7 +8,6 @@
 typedef enum {
   CONST_NUMBER,
   CONST_BOOL,
-  CONST_NIL,
   CONST_STRING,   // a slice into CompiledUnit.strings
   CONST_FUNCTION, // an index into CompiledUnit.functions
 } CompiledConstKind;

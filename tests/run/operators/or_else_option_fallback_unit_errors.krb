@@ -1,0 +1,6 @@
+// `()` is not a fallback for an Option[i64]
+fun main(): unit {
+  let pages: Option[i64] = Option::None;
+
+  @println(pages ?? ());
+}

@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'max'
 0008    2 OP_CONSTANT         5 '9223372036854775807'
 0010    | OP_DEFINE_GLOBAL    4 'half'
-0012   14 OP_NIL
+0012   14 OP_UNIT
 0013    | OP_RETURN
 == main ==
 0000    3 OP_GET_GLOBAL       0 '@println'
@@ -60,5 +60,5 @@
 0088    | OP_CAST          i64
 0090    | OP_CALL             1
 0092    | OP_POP
-0093    | OP_NIL
+0093    | OP_UNIT
 0094    | OP_RETURN

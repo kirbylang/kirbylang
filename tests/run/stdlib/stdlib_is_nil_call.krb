@@ -1,5 +1,0 @@
-fun main(): unit { @println(@is_nil(nil));
-@println(@is_nil("Hello"));
-@println(@is_nil(12345));
-@println(@is_nil(@ceil));
-@println(@is_nil(true)); }

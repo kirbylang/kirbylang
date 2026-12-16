@@ -161,8 +161,8 @@ void valueToString(Value value, char *buffer, size_t size) {
   case VAL_BOOL:
     snprintf(buffer, size, "%s", AS_BOOL(value) ? "true" : "false");
     break;
-  case VAL_NIL:
-    snprintf(buffer, size, "nil");
+  case VAL_UNIT:
+    snprintf(buffer, size, "()");
     break;
   case VAL_NUMBER:
     formatNumber(value.as.number.kind, value.as.number.as, buffer, size);
@@ -179,8 +179,8 @@ void valueTypeToString(Value value, char *buffer, size_t size) {
   case VAL_BOOL:
     snprintf(buffer, size, "bool");
     break;
-  case VAL_NIL:
-    snprintf(buffer, size, "nil");
+  case VAL_UNIT:
+    snprintf(buffer, size, "()");
     break;
   case VAL_NUMBER:
     snprintf(buffer, size, "%s", numberKindInfo(value.as.number.kind)->name);
@@ -221,7 +221,7 @@ bool valuesEqual(Value a, Value b) {
   switch (a.type) {
   case VAL_BOOL:
     return AS_BOOL(a) == AS_BOOL(b);
-  case VAL_NIL:
+  case VAL_UNIT:
     return true;
   case VAL_NUMBER:
     // Different number kinds never compare equal; the type checker keeps them

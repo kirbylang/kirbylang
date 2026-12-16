@@ -100,9 +100,6 @@ void astFreeAll(void) {
 
 static void printAstLiteral(StrBuf *sb, LiteralNode *lit) {
   switch (lit->kind) {
-  case LITERAL_NIL:
-    sb_append(sb, "nil");
-    break;
   case LITERAL_UNIT:
     sb_append(sb, "()");
     break;
@@ -246,7 +243,7 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, ")");
     break;
 
-  case NODE_NULLISH:
+  case NODE_OR_ELSE:
     sb_append(sb, "(?? ");
     printNode(sb, node->as.logical.left);
     sb_append(sb, " ");

@@ -1,7 +1,7 @@
 == <script> ==
 0000    8 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    9 OP_NIL
+0004    9 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 'Date'
@@ -37,5 +37,5 @@
 0061    | OP_INVOKE        (0 args)    9 'get_second'
 0064    | OP_CALL             1
 0066    | OP_POP
-0067    | OP_NIL
+0067    | OP_UNIT
 0068    | OP_RETURN

@@ -12,25 +12,22 @@
 0020    2 OP_STRUCT          10 'Box'
 0022    | OP_DEFINE_GLOBAL   10 'Box'
 0024    | OP_GET_GLOBAL      10 'Box'
-0026    3 OP_NIL
-0027    | OP_FIELD           11 'item' public mutable
-0031    4 OP_POP
-0032    6 OP_STRUCT          12 'Pair'
-0034    | OP_DEFINE_GLOBAL   12 'Pair'
-0036    | OP_GET_GLOBAL      12 'Pair'
-0038    7 OP_NIL
-0039    | OP_FIELD           13 'left' public mutable
-0043    8 OP_NIL
-0044    | OP_FIELD           14 'right' public mutable
-0048    9 OP_POP
-0049   33 OP_NIL
-0050    | OP_RETURN
+0026    3 OP_FIELD           11 'item' public mutable
+0030    4 OP_POP
+0031    6 OP_STRUCT          12 'Pair'
+0033    | OP_DEFINE_GLOBAL   12 'Pair'
+0035    | OP_GET_GLOBAL      12 'Pair'
+0037    7 OP_FIELD           13 'left' public mutable
+0041    8 OP_FIELD           14 'right' public mutable
+0045    9 OP_POP
+0046   33 OP_UNIT
+0047    | OP_RETURN
 == fail ==
 0000   12 OP_GET_GLOBAL       0 '@panic'
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
 0006    | OP_POP
-0007   13 OP_NIL
+0007   13 OP_UNIT
 0008    | OP_RETURN
 == pick ==
 0000   16 OP_GET_LOCAL        1
@@ -105,5 +102,5 @@
 0019    | OP_GET_PROPERTY     4 'right'
 0021    | OP_CALL             1
 0023    | OP_POP
-0024   32 OP_NIL
+0024   32 OP_UNIT
 0025    | OP_RETURN

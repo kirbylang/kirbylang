@@ -4,13 +4,11 @@
 0004    1 OP_STRUCT           2 'Point'
 0006    | OP_DEFINE_GLOBAL    2 'Point'
 0008    | OP_GET_GLOBAL       2 'Point'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'x' public immutable
-0015    3 OP_NIL
-0016    | OP_FIELD            4 'y' public immutable
-0020    4 OP_POP
-0021   13 OP_NIL
-0022    | OP_RETURN
+0010    2 OP_FIELD            3 'x' public immutable
+0014    3 OP_FIELD            4 'y' public immutable
+0018    4 OP_POP
+0019   13 OP_UNIT
+0020    | OP_RETURN
 == main ==
 0000    7 OP_CONSTANT         0 '1'
 0002    8 OP_GET_GLOBAL       1 'Point'
@@ -31,5 +29,5 @@
 0030    | OP_GET_PROPERTY     3 'y'
 0032    | OP_CALL             1
 0034    | OP_POP
-0035   12 OP_NIL
+0035   12 OP_UNIT
 0036    | OP_RETURN

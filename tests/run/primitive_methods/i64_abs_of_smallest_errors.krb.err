@@ -1,7 +1,7 @@
 == <script> ==
 0000    4 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    5 OP_NIL
+0004    5 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_CONSTANT         0 '-9223372036854775807'
@@ -13,7 +13,7 @@
 0011    | OP_CALL             1
 0013    | OP_CALL             1
 0015    | OP_POP
-0016    4 OP_NIL
+0016    4 OP_UNIT
 0017    | OP_RETURN
 Integer overflow: -(-9223372036854775808) doesn't fit in i64, which holds -9223372036854775808 to 9223372036854775807.
 [line 332] in abs()

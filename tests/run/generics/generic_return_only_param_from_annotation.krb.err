@@ -6,19 +6,18 @@
 0008    1 OP_STRUCT           4 'Stack'
 0010    | OP_DEFINE_GLOBAL    4 'Stack'
 0012    | OP_GET_GLOBAL       4 'Stack'
-0014    2 OP_NIL
-0015    | OP_FIELD            5 'items' private mutable
-0019    3 OP_POP
-0020    5 OP_GET_GLOBAL       4 'Stack'
-0022    6 OP_CLOSURE          7 <fn new>
-0024    | OP_METHOD           6 'new'
-0026   10 OP_CLOSURE          9 <fn push>
-0028    | OP_METHOD           8 'push'
-0030   12 OP_CLOSURE         11 <fn len>
-0032    | OP_METHOD          10 'len'
-0034   13 OP_POP
-0035   25 OP_NIL
-0036    | OP_RETURN
+0014    2 OP_FIELD            5 'items' private mutable
+0018    3 OP_POP
+0019    5 OP_GET_GLOBAL       4 'Stack'
+0021    6 OP_CLOSURE          7 <fn new>
+0023    | OP_METHOD           6 'new'
+0025   10 OP_CLOSURE          9 <fn push>
+0027    | OP_METHOD           8 'push'
+0029   12 OP_CLOSURE         11 <fn len>
+0031    | OP_METHOD          10 'len'
+0033   13 OP_POP
+0034   25 OP_UNIT
+0035    | OP_RETURN
 == empty ==
 0000   15 OP_LIST             0
 0002    | OP_RETURN
@@ -51,7 +50,7 @@
 0050    | OP_GET_INDEX
 0051    | OP_CALL             1
 0053    | OP_POP
-0054    | OP_NIL
+0054    | OP_UNIT
 0055    | OP_RETURN
 == new ==
 0000    6 OP_GET_GLOBAL       0 'Stack'
@@ -66,7 +65,7 @@
 0006    | OP_GET_LOCAL        1
 0008    | OP_CALL             2
 0010    | OP_POP
-0011   10 OP_NIL
+0011   10 OP_UNIT
 0012    | OP_RETURN
 == len ==
 0000   12 OP_GET_GLOBAL       0 '@list_len'

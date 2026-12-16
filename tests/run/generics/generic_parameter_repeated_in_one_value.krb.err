@@ -20,13 +20,11 @@
 0036    4 OP_STRUCT          18 'Two'
 0038    | OP_DEFINE_GLOBAL   18 'Two'
 0040    | OP_GET_GLOBAL      18 'Two'
-0042    5 OP_NIL
-0043    | OP_FIELD           19 'first' public immutable
-0047    6 OP_NIL
-0048    | OP_FIELD           20 'second' public immutable
-0052    7 OP_POP
-0053   45 OP_NIL
-0054    | OP_RETURN
+0042    5 OP_FIELD           19 'first' public immutable
+0046    6 OP_FIELD           20 'second' public immutable
+0050    7 OP_POP
+0051   45 OP_UNIT
+0052    | OP_RETURN
 == second_item ==
 0000    9 OP_GET_LOCAL        1
 0002    | OP_GET_TUPLE_ITEM    1
@@ -45,7 +43,7 @@
 0002    | OP_GET_TUPLE_ITEM    1
 0004    | OP_RETURN
 == two_lists ==
-0000   13 OP_NIL
+0000   13 OP_UNIT
 0001    | OP_RETURN
 == pass_on ==
 0000   15 OP_GET_GLOBAL       0 'second_item'
@@ -136,7 +134,7 @@
 0136    | OP_CALL             1
 0138    | OP_CALL             1
 0140    | OP_POP
-0141   44 OP_NIL
+0141   44 OP_UNIT
 0142    | OP_RETURN
 == lambda0x1 ==
 0000   29 OP_GET_LOCAL        1

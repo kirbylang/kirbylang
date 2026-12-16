@@ -8,7 +8,7 @@
 0012    7 OP_CLOSURE          5 <fn installMethods>
 0014    | OP_CALL             0
 0016    | OP_POP
-0017   28 OP_NIL
+0017   28 OP_UNIT
 0018    | OP_RETURN
 == show ==
 0000   10 OP_GET_LOCAL        1
@@ -168,7 +168,7 @@
 0126    | OP_CALL             1
 0128    | OP_CALL             1
 0130    | OP_POP
-0131   27 OP_NIL
+0131   27 OP_UNIT
 0132    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Token'
@@ -179,7 +179,7 @@
 0014    7 OP_CLOSURE          5 <fn equals>
 0016    | OP_METHOD           6 'Eq.equals'
 0018    | OP_POP
-0019    | OP_NIL
+0019    | OP_UNIT
 0020    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0

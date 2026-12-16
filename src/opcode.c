@@ -7,7 +7,7 @@
 static const OpInfo opInfos[OP_COUNT] = {
     // isKnownOp, operandBytes, stackEffect, countOperand, perCount
     [OP_CONSTANT] = {true, 1, 1, -1, 0},
-    [OP_NIL] = {true, 0, 1, -1, 0},
+    [OP_UNIT] = {true, 0, 1, -1, 0},
     [OP_TRUE] = {true, 0, 1, -1, 0},
     [OP_FALSE] = {true, 0, 1, -1, 0},
     [OP_ADD] = {true, 0, -1, -1, 0},
@@ -42,7 +42,7 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_STRUCT] = {true, 1, 1, -1, 0},
     // The struct and a name and value per field become the instance.
     [OP_STRUCT_INIT] = {true, 1, 0, 0, -2},
-    [OP_FIELD] = {true, 3, -1, -1, 0},
+    [OP_FIELD] = {true, 3, 0, -1, 0},
     [OP_GET_PROPERTY] = {true, 1, 0, -1, 0},
     [OP_SET_PROPERTY] = {true, 1, -1, -1, 0},
     [OP_METHOD] = {true, 1, -1, -1, 0},

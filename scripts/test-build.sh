@@ -74,8 +74,8 @@ EOF
 cat >args.krb <<'EOF'
 fun main(): unit {
     @println(@argc());
-    @println(@argv(1) ?? "nil");
-    @println(@argv(2) ?? "nil");
+    @println(@argv(1) ?? "none");
+    @println(@argv(2) ?? "none");
 }
 EOF
 
@@ -101,7 +101,7 @@ cp hello elsewhere/moved
 capture bash -c 'cd elsewhere && PATH=/usr/bin:/bin ./moved'
 check "runs after being moved, without krb" "Hello, packaged world!" "$out"
 
-printf 'fun main(): unit { @println(@argv(0) ?? "nil"); }\n' >zero.krb
+printf 'fun main(): unit { @println(@argv(0) ?? "none"); }\n' >zero.krb
 capture "$BIN" build zero.krb -o ./zero-app
 capture ./zero-app
 check "@argv(0) is the program, as it was typed" "./zero-app" "$out"
@@ -117,7 +117,7 @@ echo "Building over a program that exists"
 
 capture "$BIN" build args.krb -o hello
 capture ./hello a
-check "replaces it" $'2\na\nnil' "$out"
+check "replaces it" $'2\na\nnone' "$out"
 
 echo
 echo "Choosing the runtime"

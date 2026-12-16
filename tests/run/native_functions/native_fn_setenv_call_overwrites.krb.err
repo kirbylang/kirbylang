@@ -1,7 +1,7 @@
 == <script> ==
 0000    7 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    8 OP_NIL
+0004    8 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@setenv'
@@ -30,5 +30,5 @@
 0046    | OP_INVOKE        (0 args)    6 'Display.to_string'
 0049    | OP_CALL             1
 0051    | OP_POP
-0052    7 OP_NIL
+0052    7 OP_UNIT
 0053    | OP_RETURN

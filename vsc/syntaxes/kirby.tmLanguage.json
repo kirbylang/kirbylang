@@ -262,7 +262,7 @@
     },
     "constants": {
       "name": "constant.language.krb",
-      "match": "\\b(true|false|nil|Self)\\b"
+      "match": "\\b(true|false|Self)\\b"
     },
     "natives": {
       "match": "(@)([A-Za-z_][A-Za-z0-9_]*\\b)",
@@ -456,7 +456,7 @@
           "match": "\\.\\."
         },
         {
-          "name": "keyword.operator.nullish.krb",
+          "name": "keyword.operator.or-else.krb",
           "match": "\\?\\?"
         },
         {

@@ -1661,7 +1661,7 @@ static Type *typchkInferCast(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node);
 static Type *typchkInferAssign(TypeEnv *env, AstNode *node);
 static Type *typchkInferLogical(TypeEnv *env, AstNode *node);
-static Type *typchkInferNullish(TypeEnv *env, AstNode *node);
+static Type *typchkInferOrElse(TypeEnv *env, AstNode *node);
 static Type *typchkInferCall(TypeEnv *env, AstNode *node);
 static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
                                                 Type *calleeType,
@@ -2251,8 +2251,8 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
   case NODE_AND:
   case NODE_OR:
     return typchkInferLogical(env, node);
-  case NODE_NULLISH:
-    return typchkInferNullish(env, node);
+  case NODE_OR_ELSE:
+    return typchkInferOrElse(env, node);
   case NODE_CALL:
     return typchkInferCall(env, node);
   case NODE_GET:
@@ -2460,7 +2460,6 @@ static Reason typchkStructFieldReason(Reason from, Type *owner,
 static Type *typchkInferLiteral(AstNode *node) {
   LiteralNode *lit = &node->as.literal;
   switch (lit->kind) {
-  case LITERAL_NIL:
   case LITERAL_UNIT:
     return typeUnit();
   case LITERAL_BOOL:
@@ -3101,7 +3100,8 @@ static bool chooseStringConversion(TypeEnv *env, Type *type,
     *conversion = STRING_CONVERSION_NUMBER;
   } else if (typesEqual(type, typeBool())) {
     *conversion = STRING_CONVERSION_BOOL;
-  } else if (typeImplementsDisplay(env, type)) {
+  } else if (typchkTypeMeetsBound(
+                 env, type, internTokenName(tokenFromCString("Display")))) {
     *conversion = STRING_CONVERSION_DISPLAY;
   } else {
     return false;
@@ -3724,7 +3724,7 @@ static int typchkVariantPosition(const Type *enumType, const char *name) {
 
 // Infer the type of `??`. The left side is an Option[T], the fallback is a T
 // and so is the result.
-static Type *typchkInferNullish(TypeEnv *env, AstNode *node) {
+static Type *typchkInferOrElse(TypeEnv *env, AstNode *node) {
   LogicalNode *l = &node->as.logical; // reuses LogicalNode, like compiler.c
   Type *left = typchkInfer(env, l->left);
 

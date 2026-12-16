@@ -1,0 +1,26 @@
+// A unit value is written `()`, on its own or inside another value
+fun send(name: string): Result[unit, string] {
+    if (name == "") {
+        return Result::Err("the file has no name");
+    }
+
+    Result::Ok(())
+}
+
+fun describe[T: Display](value: T): string = $"got {value.to_string()}";
+
+fun main(): unit {
+    let done = ();
+
+    @println(done);
+    @println(done.to_string());
+    @println(describe(done));
+    @println(send("notes.txt"));
+    @println([done, done]);
+    @println(("notes.txt", done));
+
+    @println(@typeof(done));
+    @println(@typeof(@println("sent")));
+    @println(@is(done, "()"));
+    @println(@is(done, "unit"));
+}

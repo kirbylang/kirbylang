@@ -1,7 +1,7 @@
 == <script> ==
 0000   14 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004   15 OP_NIL
+0004   15 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_CONSTANT         0 'Ada'
@@ -85,5 +85,5 @@
 0154    | OP_LESS
 0155    | OP_CALL             1
 0157    | OP_POP
-0158   14 OP_NIL
+0158   14 OP_UNIT
 0159    | OP_RETURN

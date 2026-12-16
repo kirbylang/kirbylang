@@ -11,14 +11,14 @@
 0018    | OP_DEFINE_GLOBAL    8 'only_never'
 0020   30 OP_CLOSURE         11 <fn main>
 0022    | OP_DEFINE_GLOBAL   10 'main'
-0024   31 OP_NIL
+0024   31 OP_UNIT
 0025    | OP_RETURN
 == fail ==
 0000    3 OP_GET_GLOBAL       0 '@panic'
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
 0006    | OP_POP
-0007    4 OP_NIL
+0007    4 OP_UNIT
 0008    | OP_RETURN
 == second_when_first_never_finishes ==
 0000    7 OP_GET_GLOBAL       0 'fail'
@@ -59,12 +59,12 @@
 0008    | OP_CONSTANT         2 'no second'
 0010    | OP_CALL             1
 0012    | OP_ARRAY            2
-0014   26 OP_NIL
+0014   26 OP_UNIT
 0015    | OP_RETURN
 == main ==
 0000   29 OP_GET_GLOBAL       0 '@println'
 0002    | OP_CONSTANT         1 'declared'
 0004    | OP_CALL             1
 0006    | OP_POP
-0007   30 OP_NIL
+0007   30 OP_UNIT
 0008    | OP_RETURN

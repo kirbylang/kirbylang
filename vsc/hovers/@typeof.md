@@ -9,8 +9,7 @@ struct Food {}
 @println(@typeof(123)); // i64
 @println(@typeof(1.5)); // f64
 @println(@typeof("Hello World")); // string
-@println(@typeof(nil)); // nil
-@println(@typeof(())); // nil
+@println(@typeof(())); // ()
 
 let items: [i64] = [1, 2];
 @println(@typeof(items)); // list

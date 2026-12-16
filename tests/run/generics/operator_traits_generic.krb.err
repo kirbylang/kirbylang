@@ -26,27 +26,26 @@
 0048    1 OP_STRUCT          24 'Money'
 0050    | OP_DEFINE_GLOBAL   24 'Money'
 0052    | OP_GET_GLOBAL      24 'Money'
-0054    2 OP_NIL
-0055    | OP_FIELD           25 'cents' public mutable
-0059    3 OP_POP
-0060    5 OP_GET_GLOBAL      24 'Money'
-0062    6 OP_CLOSURE         27 <fn add>
-0064    | OP_TRAIT_METHOD    26 'add'   28 'Add.add'
-0067    7 OP_POP
-0068    9 OP_GET_GLOBAL      24 'Money'
-0070   10 OP_CLOSURE         30 <fn neg>
-0072    | OP_TRAIT_METHOD    29 'neg'   31 'Neg.neg'
-0075   11 OP_POP
-0076   13 OP_GET_GLOBAL      24 'Money'
-0078   14 OP_CLOSURE         33 <fn equals>
-0080    | OP_TRAIT_METHOD    32 'equals'   34 'Eq.equals'
-0083   15 OP_POP
-0084   17 OP_GET_GLOBAL      24 'Money'
-0086   18 OP_CLOSURE         36 <fn cmp>
-0088    | OP_TRAIT_METHOD    35 'cmp'   37 'Ord.cmp'
-0091   19 OP_POP
-0092   70 OP_NIL
-0093    | OP_RETURN
+0054    2 OP_FIELD           25 'cents' public mutable
+0058    3 OP_POP
+0059    5 OP_GET_GLOBAL      24 'Money'
+0061    6 OP_CLOSURE         27 <fn add>
+0063    | OP_TRAIT_METHOD    26 'add'   28 'Add.add'
+0066    7 OP_POP
+0067    9 OP_GET_GLOBAL      24 'Money'
+0069   10 OP_CLOSURE         30 <fn neg>
+0071    | OP_TRAIT_METHOD    29 'neg'   31 'Neg.neg'
+0074   11 OP_POP
+0075   13 OP_GET_GLOBAL      24 'Money'
+0077   14 OP_CLOSURE         33 <fn equals>
+0079    | OP_TRAIT_METHOD    32 'equals'   34 'Eq.equals'
+0082   15 OP_POP
+0083   17 OP_GET_GLOBAL      24 'Money'
+0085   18 OP_CLOSURE         36 <fn cmp>
+0087    | OP_TRAIT_METHOD    35 'cmp'   37 'Ord.cmp'
+0090   19 OP_POP
+0091   70 OP_UNIT
+0092    | OP_RETURN
 == add_twice ==
 0000   21 OP_GET_LOCAL        1
 0002    | OP_GET_LOCAL        2
@@ -313,7 +312,7 @@
 0344    | OP_CALL             2
 0346    | OP_CALL             1
 0348    | OP_POP
-0349   69 OP_NIL
+0349   69 OP_UNIT
 0350    | OP_RETURN
 == add ==
 0000    6 OP_GET_GLOBAL       0 'Money'

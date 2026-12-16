@@ -456,7 +456,7 @@ static void visit(DefiniteAssignmentPass *daa, AstNode *node) {
     freeState(&stateWhenFalse);
     break;
   }
-  case NODE_NULLISH: {
+  case NODE_OR_ELSE: {
     visit(daa, node->as.logical.left);
 
     // The fallback might not run, so what it assigns does not count

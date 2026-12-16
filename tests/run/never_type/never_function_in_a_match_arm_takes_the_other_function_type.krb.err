@@ -7,21 +7,21 @@
 0010    | OP_DEFINE_GLOBAL    4 'pick'
 0012   19 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
-0016   20 OP_NIL
+0016   20 OP_UNIT
 0017    | OP_RETURN
 == fail ==
 0000    3 OP_GET_GLOBAL       0 '@panic'
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
 0006    | OP_POP
-0007    4 OP_NIL
+0007    4 OP_UNIT
 0008    | OP_RETURN
 == stop ==
 0000    7 OP_GET_GLOBAL       0 'fail'
 0002    | OP_CONSTANT         1 'stopped'
 0004    | OP_CALL             1
 0006    | OP_POP
-0007    8 OP_NIL
+0007    8 OP_UNIT
 0008    | OP_RETURN
 == pick ==
 0000   11 OP_GET_LOCAL        1
@@ -50,5 +50,5 @@
 0010    | OP_CALL             1
 0012    | OP_CALL             1
 0014    | OP_POP
-0015   19 OP_NIL
+0015   19 OP_UNIT
 0016    | OP_RETURN

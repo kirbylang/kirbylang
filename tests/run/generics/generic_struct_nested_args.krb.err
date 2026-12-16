@@ -4,29 +4,28 @@
 0004    1 OP_STRUCT           2 'Box'
 0006    | OP_DEFINE_GLOBAL    2 'Box'
 0008    | OP_GET_GLOBAL       2 'Box'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' public mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Box'
-0018    | OP_CONSTANT         3 'value'
-0020    | OP_CONSTANT         5 '1'
-0022    | OP_STRUCT_INIT      1
-0024    | OP_DEFINE_GLOBAL    4 'inner'
-0026    6 OP_GET_GLOBAL       2 'Box'
-0028    | OP_CONSTANT         3 'value'
-0030    | OP_GET_GLOBAL       4 'inner'
-0032    | OP_STRUCT_INIT      1
-0034    | OP_DEFINE_GLOBAL    6 'outer'
-0036    7 OP_GET_GLOBAL       2 'Box'
-0038    | OP_CONSTANT         3 'value'
-0040    | OP_CONSTANT         5 '1'
-0042    | OP_CONSTANT         8 '2'
-0044    | OP_CONSTANT         9 '3'
-0046    | OP_LIST             3
-0048    | OP_STRUCT_INIT      1
-0050    | OP_DEFINE_GLOBAL    7 'list'
-0052   11 OP_NIL
-0053    | OP_RETURN
+0010    2 OP_FIELD            3 'value' public mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Box'
+0017    | OP_CONSTANT         3 'value'
+0019    | OP_CONSTANT         5 '1'
+0021    | OP_STRUCT_INIT      1
+0023    | OP_DEFINE_GLOBAL    4 'inner'
+0025    6 OP_GET_GLOBAL       2 'Box'
+0027    | OP_CONSTANT         3 'value'
+0029    | OP_GET_GLOBAL       4 'inner'
+0031    | OP_STRUCT_INIT      1
+0033    | OP_DEFINE_GLOBAL    6 'outer'
+0035    7 OP_GET_GLOBAL       2 'Box'
+0037    | OP_CONSTANT         3 'value'
+0039    | OP_CONSTANT         5 '1'
+0041    | OP_CONSTANT         8 '2'
+0043    | OP_CONSTANT         9 '3'
+0045    | OP_LIST             3
+0047    | OP_STRUCT_INIT      1
+0049    | OP_DEFINE_GLOBAL    7 'list'
+0051   11 OP_UNIT
+0052    | OP_RETURN
 == main ==
 0000    9 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'outer'
@@ -41,5 +40,5 @@
 0019    | OP_GET_INDEX
 0020    | OP_CALL             1
 0022    | OP_POP
-0023    | OP_NIL
+0023    | OP_UNIT
 0024    | OP_RETURN

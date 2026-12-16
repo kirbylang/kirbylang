@@ -28,7 +28,7 @@
 0051   16 OP_CLOSURE         20 <fn next>
 0053    | OP_METHOD          19 'next'
 0055   17 OP_POP
-0056   58 OP_NIL
+0056   58 OP_UNIT
 0057    | OP_RETURN
 == largest ==
 0000   39 OP_GET_LOCAL        1
@@ -110,7 +110,7 @@
 0138    | OP_INVOKE        (0 args)    3 'Display.to_string'
 0141    | OP_CALL             1
 0143    | OP_POP
-0144   57 OP_NIL
+0144   57 OP_UNIT
 0145    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Light'
@@ -119,7 +119,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    2 OP_GET_LOCAL        0

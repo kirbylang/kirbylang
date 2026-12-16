@@ -4,19 +4,18 @@
 0004    1 OP_STRUCT           2 'Box'
 0006    | OP_DEFINE_GLOBAL    2 'Box'
 0008    | OP_GET_GLOBAL       2 'Box'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' public mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Box'
-0018    6 OP_CLOSURE          5 <fn default>
-0020    | OP_TRAIT_METHOD     4 'default'    6 'Default.default'
-0023    7 OP_POP
-0024    9 OP_GET_GLOBAL       2 'Box'
-0026   10 OP_CLOSURE          8 <fn equals>
-0028    | OP_TRAIT_METHOD     7 'equals'    9 'Eq.equals'
-0031   11 OP_POP
-0032   24 OP_NIL
-0033    | OP_RETURN
+0010    2 OP_FIELD            3 'value' public mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Box'
+0017    6 OP_CLOSURE          5 <fn default>
+0019    | OP_TRAIT_METHOD     4 'default'    6 'Default.default'
+0022    7 OP_POP
+0023    9 OP_GET_GLOBAL       2 'Box'
+0025   10 OP_CLOSURE          8 <fn equals>
+0027    | OP_TRAIT_METHOD     7 'equals'    9 'Eq.equals'
+0030   11 OP_POP
+0031   24 OP_UNIT
+0032    | OP_RETURN
 == main ==
 0000   13 OP_GET_GLOBAL       0 'Box'
 0002    | OP_INVOKE        (0 args)    1 'default'
@@ -58,7 +57,7 @@
 0076    | OP_INVOKE        (1 args)    4 'equals'
 0079    | OP_CALL             1
 0081    | OP_POP
-0082    | OP_NIL
+0082    | OP_UNIT
 0083    | OP_RETURN
 == default ==
 0000    6 OP_GET_GLOBAL       0 'Box'

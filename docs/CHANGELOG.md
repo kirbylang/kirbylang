@@ -45,7 +45,7 @@
 - A variant built in an `if`/`else` branch, a `match` arm or a block's last value takes its type arguments from the expected type, so `fun f(): Result[i64, string] = match (ok) { true => Result::Ok(1), false => Result::Err("no") };` works without a typed variable
 - `Result[T, E]`, with variants `Err(E)` and `Ok(T)`
 - **Breaking:** `@argv` returns an `Option[string]`
-- `??` works on an `Option[T]`: `pages ?? 0` is the held value, or the fallback when the `Option` is `None`. The fallback has to be a `T`, and the result is a `T`. The fallback only runs when it is needed, and `a ?? b ?? 0` on Options gives the first one that holds a value. `??` on `nil` works as before.
+- `??` works on an `Option[T]`: `pages ?? 0` is the held value, or the fallback when the `Option` is `None`. The fallback has to be a `T`, and the result is a `T`. The fallback only runs when it is needed, and `a ?? b ?? 0` on Options gives the first one that holds a value.
 - An enum can take type parameters, as in `enum Reading[T] { Missing, Value(T) }`, with bounds as on a struct (`enum Caption[T: Display]`). A type writes its arguments in brackets, `Reading[f64]`, and an alias can name one.
   - A variant takes its type arguments from where it is used, or from its values: `let a: Reading[f64] = Reading::Value(1)` holds `1.0`, and `Reading::Value("x")` is a `Reading[string]`. A variant that holds no value, such as `Reading::Missing`, needs a declared type, or the error is `Can't tell the type arguments of 'Reading'. Give the variable a type, such as 'Reading[i64]'.`
   - A `match` reads the values with the type arguments filled in, and checks every case. `impl Reading[T]` adds methods, takes its bounds from the enum, and `Self::Value(x)` builds a variant. A trait can be implemented for it, as in `impl[T: Display] Display for Reading[T]`.
@@ -261,7 +261,7 @@
     `@strRepeat` and `@randBetween` take an `i64`
   - `Date` in `stdlib.krb` uses `i64` for its timestamp and parts
 - Replace `@len` with `@strLen` and `@arrLen` to improve builtin function typechecking
-- `@strIndexOf` returns `-1` instead of `nil` when the string is not found
+- `@strIndexOf` returns `-1` when the string is not found
 - Replace `@parseNumber` with `@parseInt` and `@parseFloat`
 - `Ord`'s `cmp` returns an `i64`
 - Whole number literals become `f64` where an `f64` is expected, including inside arithmetic, `if`/`else` branches and arrays. `let x: f64 = 7 / 2;` and `[1, 2.5]` no longer need `.0` on every number
@@ -273,7 +273,7 @@
 - `@strSlice`, `@strReplace` and `@strReplaceAll` are type checked
 - Integer math that overflows its type is a runtime error instead of wrapping around: `255u8 + 1u8` stops with `Integer overflow: 255 + 1 doesn't fit in u8, which holds 0 to 255.`
 - Fix a crash when a file's last instruction ends in an operand equal to `OP_RETURN`'s number
-  - The compiler mistook it for a return and left out the script's final `OP_NIL` and `OP_RETURN`, so the VM ran past the end of the bytecode
+  - The compiler mistook it for a return and left out the script's final return, so the VM ran past the end of the bytecode
 - Implement function and struct generics, without trait bounds, in the typechecker. This was only in the parser before.
 - The `let` keyword on immutable struct fields is now optional `struct Box[T] { value: T; }`
 - Fix `@rand`, `@rand01` and `@randBetween` returning nearly the same value on every run on systems whose `rand()` changes little between close seeds, such as macOS. Random numbers now come from `arc4random` on macOS, and from `random` seeded with the time (with nanoseconds) and the process ID elsewhere

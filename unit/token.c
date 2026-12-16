@@ -103,7 +103,6 @@ static void test_token_to_cstring(void) {
   assert(strcmp("TOKEN_FOR", tokenTypeToString(TOKEN_FOR)) == 0);
   assert(strcmp("TOKEN_FUN", tokenTypeToString(TOKEN_FUN)) == 0);
   assert(strcmp("TOKEN_IF", tokenTypeToString(TOKEN_IF)) == 0);
-  assert(strcmp("TOKEN_NIL", tokenTypeToString(TOKEN_NIL)) == 0);
   assert(strcmp("TOKEN_OR", tokenTypeToString(TOKEN_OR)) == 0);
   assert(strcmp("TOKEN_PUB", tokenTypeToString(TOKEN_PUB)) == 0);
   assert(strcmp("TOKEN_RETURN", tokenTypeToString(TOKEN_RETURN)) == 0);
@@ -126,7 +125,7 @@ static void test_token_to_cstring(void) {
 }
 
 int main(void) {
-  assert(NumberOfDefinedTokens == 63);
+  assert(NumberOfDefinedTokens == 62);
   test_token_to_cstring();
   test_tokens_equal();
   test_token_text_equals();

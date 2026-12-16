@@ -4,27 +4,25 @@
 0004    1 OP_STRUCT           2 'Dog'
 0006    | OP_DEFINE_GLOBAL    2 'Dog'
 0008    | OP_GET_GLOBAL       2 'Dog'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'name' public mutable
-0015    3 OP_POP
-0016    9 OP_STRUCT           4 'Box'
-0018    | OP_DEFINE_GLOBAL    4 'Box'
-0020    | OP_GET_GLOBAL       4 'Box'
-0022   10 OP_NIL
-0023    | OP_FIELD            5 'value' public mutable
-0027   11 OP_POP
-0028    5 OP_GET_GLOBAL       2 'Dog'
-0030    6 OP_CLOSURE          7 <fn to_string>
-0032    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
-0035    7 OP_POP
-0036   13 OP_GET_GLOBAL       4 'Box'
-0038   14 OP_CLOSURE         10 <fn describe>
-0040    | OP_METHOD           9 'describe'
-0042   16 OP_CLOSURE         12 <fn label>
-0044    | OP_METHOD          11 'label'
-0046   17 OP_POP
-0047   24 OP_NIL
-0048    | OP_RETURN
+0010    2 OP_FIELD            3 'name' public mutable
+0014    3 OP_POP
+0015    9 OP_STRUCT           4 'Box'
+0017    | OP_DEFINE_GLOBAL    4 'Box'
+0019    | OP_GET_GLOBAL       4 'Box'
+0021   10 OP_FIELD            5 'value' public mutable
+0025   11 OP_POP
+0026    5 OP_GET_GLOBAL       2 'Dog'
+0028    6 OP_CLOSURE          7 <fn to_string>
+0030    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
+0033    7 OP_POP
+0034   13 OP_GET_GLOBAL       4 'Box'
+0036   14 OP_CLOSURE         10 <fn describe>
+0038    | OP_METHOD           9 'describe'
+0040   16 OP_CLOSURE         12 <fn label>
+0042    | OP_METHOD          11 'label'
+0044   17 OP_POP
+0045   24 OP_UNIT
+0046    | OP_RETURN
 == main ==
 0000   20 OP_GET_GLOBAL       0 'Box'
 0002    | OP_CONSTANT         1 'value'
@@ -48,7 +46,7 @@
 0038    | OP_INVOKE        (1 args)    8 'label'
 0041    | OP_CALL             1
 0043    | OP_POP
-0044   23 OP_NIL
+0044   23 OP_UNIT
 0045    | OP_RETURN
 == to_string ==
 0000    6 OP_GET_LOCAL        0

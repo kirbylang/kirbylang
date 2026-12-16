@@ -1,7 +1,7 @@
 == <script> ==
-0000  182 OP_CLOSURE          1 <fn main>
+0000  180 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004  183 OP_NIL
+0004  181 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
@@ -364,255 +364,245 @@
 0643    | OP_CALL             1
 0645    | OP_CALL             1
 0647    | OP_POP
-0648  109 OP_GET_GLOBAL       0 '@println'
-0650    | OP_GET_GLOBAL      37 '@is_nil'
+0648  110 OP_GET_GLOBAL       0 '@println'
+0650    | OP_GET_GLOBAL      37 '@is_string'
 0652    | OP_CALL             1
 0654    | OP_POP
-0655  110 OP_GET_GLOBAL       0 '@println'
+0655  111 OP_GET_GLOBAL       0 '@println'
 0657    | OP_GET_GLOBAL       2 '@typeof'
-0659    | OP_GET_GLOBAL      37 '@is_nil'
+0659    | OP_GET_GLOBAL      37 '@is_string'
 0661    | OP_CALL             1
 0663    | OP_CALL             1
 0665    | OP_POP
-0666  112 OP_GET_GLOBAL       0 '@println'
-0668    | OP_GET_GLOBAL      38 '@is_string'
+0666  113 OP_GET_GLOBAL       0 '@println'
+0668    | OP_GET_GLOBAL      38 '@str_is_empty'
 0670    | OP_CALL             1
 0672    | OP_POP
-0673  113 OP_GET_GLOBAL       0 '@println'
+0673  114 OP_GET_GLOBAL       0 '@println'
 0675    | OP_GET_GLOBAL       2 '@typeof'
-0677    | OP_GET_GLOBAL      38 '@is_string'
+0677    | OP_GET_GLOBAL      38 '@str_is_empty'
 0679    | OP_CALL             1
 0681    | OP_CALL             1
 0683    | OP_POP
-0684  115 OP_GET_GLOBAL       0 '@println'
-0686    | OP_GET_GLOBAL      39 '@str_is_empty'
+0684  116 OP_GET_GLOBAL       0 '@println'
+0686    | OP_GET_GLOBAL      39 '@assert'
 0688    | OP_CALL             1
 0690    | OP_POP
-0691  116 OP_GET_GLOBAL       0 '@println'
+0691  117 OP_GET_GLOBAL       0 '@println'
 0693    | OP_GET_GLOBAL       2 '@typeof'
-0695    | OP_GET_GLOBAL      39 '@str_is_empty'
+0695    | OP_GET_GLOBAL      39 '@assert'
 0697    | OP_CALL             1
 0699    | OP_CALL             1
 0701    | OP_POP
-0702  118 OP_GET_GLOBAL       0 '@println'
-0704    | OP_GET_GLOBAL      40 '@assert'
+0702  119 OP_GET_GLOBAL       0 '@println'
+0704    | OP_GET_GLOBAL      40 '@panic'
 0706    | OP_CALL             1
 0708    | OP_POP
-0709  119 OP_GET_GLOBAL       0 '@println'
+0709  120 OP_GET_GLOBAL       0 '@println'
 0711    | OP_GET_GLOBAL       2 '@typeof'
-0713    | OP_GET_GLOBAL      40 '@assert'
+0713    | OP_GET_GLOBAL      40 '@panic'
 0715    | OP_CALL             1
 0717    | OP_CALL             1
 0719    | OP_POP
-0720  121 OP_GET_GLOBAL       0 '@println'
-0722    | OP_GET_GLOBAL      41 '@panic'
+0720  122 OP_GET_GLOBAL       0 '@println'
+0722    | OP_GET_GLOBAL      41 '@floor'
 0724    | OP_CALL             1
 0726    | OP_POP
-0727  122 OP_GET_GLOBAL       0 '@println'
+0727  123 OP_GET_GLOBAL       0 '@println'
 0729    | OP_GET_GLOBAL       2 '@typeof'
-0731    | OP_GET_GLOBAL      41 '@panic'
+0731    | OP_GET_GLOBAL      41 '@floor'
 0733    | OP_CALL             1
 0735    | OP_CALL             1
 0737    | OP_POP
-0738  124 OP_GET_GLOBAL       0 '@println'
-0740    | OP_GET_GLOBAL      42 '@floor'
+0738  125 OP_GET_GLOBAL       0 '@println'
+0740    | OP_GET_GLOBAL      42 '@round'
 0742    | OP_CALL             1
 0744    | OP_POP
-0745  125 OP_GET_GLOBAL       0 '@println'
+0745  126 OP_GET_GLOBAL       0 '@println'
 0747    | OP_GET_GLOBAL       2 '@typeof'
-0749    | OP_GET_GLOBAL      42 '@floor'
+0749    | OP_GET_GLOBAL      42 '@round'
 0751    | OP_CALL             1
 0753    | OP_CALL             1
 0755    | OP_POP
-0756  127 OP_GET_GLOBAL       0 '@println'
-0758    | OP_GET_GLOBAL      43 '@round'
+0756  128 OP_GET_GLOBAL       0 '@println'
+0758    | OP_GET_GLOBAL      43 '@trunc'
 0760    | OP_CALL             1
 0762    | OP_POP
-0763  128 OP_GET_GLOBAL       0 '@println'
+0763  129 OP_GET_GLOBAL       0 '@println'
 0765    | OP_GET_GLOBAL       2 '@typeof'
-0767    | OP_GET_GLOBAL      43 '@round'
+0767    | OP_GET_GLOBAL      43 '@trunc'
 0769    | OP_CALL             1
 0771    | OP_CALL             1
 0773    | OP_POP
-0774  130 OP_GET_GLOBAL       0 '@println'
-0776    | OP_GET_GLOBAL      44 '@trunc'
+0774  131 OP_GET_GLOBAL       0 '@println'
+0776    | OP_GET_GLOBAL      44 '@abs'
 0778    | OP_CALL             1
 0780    | OP_POP
-0781  131 OP_GET_GLOBAL       0 '@println'
+0781  132 OP_GET_GLOBAL       0 '@println'
 0783    | OP_GET_GLOBAL       2 '@typeof'
-0785    | OP_GET_GLOBAL      44 '@trunc'
+0785    | OP_GET_GLOBAL      44 '@abs'
 0787    | OP_CALL             1
 0789    | OP_CALL             1
 0791    | OP_POP
-0792  133 OP_GET_GLOBAL       0 '@println'
-0794    | OP_GET_GLOBAL      45 '@abs'
+0792  134 OP_GET_GLOBAL       0 '@println'
+0794    | OP_GET_GLOBAL      45 '@sqrt'
 0796    | OP_CALL             1
 0798    | OP_POP
-0799  134 OP_GET_GLOBAL       0 '@println'
+0799  135 OP_GET_GLOBAL       0 '@println'
 0801    | OP_GET_GLOBAL       2 '@typeof'
-0803    | OP_GET_GLOBAL      45 '@abs'
+0803    | OP_GET_GLOBAL      45 '@sqrt'
 0805    | OP_CALL             1
 0807    | OP_CALL             1
 0809    | OP_POP
-0810  136 OP_GET_GLOBAL       0 '@println'
-0812    | OP_GET_GLOBAL      46 '@sqrt'
+0810  137 OP_GET_GLOBAL       0 '@println'
+0812    | OP_GET_GLOBAL      46 '@pow'
 0814    | OP_CALL             1
 0816    | OP_POP
-0817  137 OP_GET_GLOBAL       0 '@println'
+0817  138 OP_GET_GLOBAL       0 '@println'
 0819    | OP_GET_GLOBAL       2 '@typeof'
-0821    | OP_GET_GLOBAL      46 '@sqrt'
+0821    | OP_GET_GLOBAL      46 '@pow'
 0823    | OP_CALL             1
 0825    | OP_CALL             1
 0827    | OP_POP
-0828  139 OP_GET_GLOBAL       0 '@println'
-0830    | OP_GET_GLOBAL      47 '@pow'
+0828  140 OP_GET_GLOBAL       0 '@println'
+0830    | OP_GET_GLOBAL      47 '@min'
 0832    | OP_CALL             1
 0834    | OP_POP
-0835  140 OP_GET_GLOBAL       0 '@println'
+0835  141 OP_GET_GLOBAL       0 '@println'
 0837    | OP_GET_GLOBAL       2 '@typeof'
-0839    | OP_GET_GLOBAL      47 '@pow'
+0839    | OP_GET_GLOBAL      47 '@min'
 0841    | OP_CALL             1
 0843    | OP_CALL             1
 0845    | OP_POP
-0846  142 OP_GET_GLOBAL       0 '@println'
-0848    | OP_GET_GLOBAL      48 '@min'
+0846  143 OP_GET_GLOBAL       0 '@println'
+0848    | OP_GET_GLOBAL      48 '@max'
 0850    | OP_CALL             1
 0852    | OP_POP
-0853  143 OP_GET_GLOBAL       0 '@println'
+0853  144 OP_GET_GLOBAL       0 '@println'
 0855    | OP_GET_GLOBAL       2 '@typeof'
-0857    | OP_GET_GLOBAL      48 '@min'
+0857    | OP_GET_GLOBAL      48 '@max'
 0859    | OP_CALL             1
 0861    | OP_CALL             1
 0863    | OP_POP
-0864  145 OP_GET_GLOBAL       0 '@println'
-0866    | OP_GET_GLOBAL      49 '@max'
+0864  146 OP_GET_GLOBAL       0 '@println'
+0866    | OP_GET_GLOBAL      49 '@str_contains'
 0868    | OP_CALL             1
 0870    | OP_POP
-0871  146 OP_GET_GLOBAL       0 '@println'
+0871  147 OP_GET_GLOBAL       0 '@println'
 0873    | OP_GET_GLOBAL       2 '@typeof'
-0875    | OP_GET_GLOBAL      49 '@max'
+0875    | OP_GET_GLOBAL      49 '@str_contains'
 0877    | OP_CALL             1
 0879    | OP_CALL             1
 0881    | OP_POP
-0882  148 OP_GET_GLOBAL       0 '@println'
-0884    | OP_GET_GLOBAL      50 '@str_contains'
+0882  149 OP_GET_GLOBAL       0 '@println'
+0884    | OP_GET_GLOBAL      50 '@str_index_of'
 0886    | OP_CALL             1
 0888    | OP_POP
-0889  149 OP_GET_GLOBAL       0 '@println'
+0889  150 OP_GET_GLOBAL       0 '@println'
 0891    | OP_GET_GLOBAL       2 '@typeof'
-0893    | OP_GET_GLOBAL      50 '@str_contains'
+0893    | OP_GET_GLOBAL      50 '@str_index_of'
 0895    | OP_CALL             1
 0897    | OP_CALL             1
 0899    | OP_POP
-0900  151 OP_GET_GLOBAL       0 '@println'
-0902    | OP_GET_GLOBAL      51 '@str_index_of'
+0900  152 OP_GET_GLOBAL       0 '@println'
+0902    | OP_GET_GLOBAL      51 '@str_slice'
 0904    | OP_CALL             1
 0906    | OP_POP
-0907  152 OP_GET_GLOBAL       0 '@println'
+0907  153 OP_GET_GLOBAL       0 '@println'
 0909    | OP_GET_GLOBAL       2 '@typeof'
-0911    | OP_GET_GLOBAL      51 '@str_index_of'
+0911    | OP_GET_GLOBAL      51 '@str_slice'
 0913    | OP_CALL             1
 0915    | OP_CALL             1
 0917    | OP_POP
-0918  154 OP_GET_GLOBAL       0 '@println'
-0920    | OP_GET_GLOBAL      52 '@str_slice'
+0918  155 OP_GET_GLOBAL       0 '@println'
+0920    | OP_GET_GLOBAL      52 '@str_split'
 0922    | OP_CALL             1
 0924    | OP_POP
-0925  155 OP_GET_GLOBAL       0 '@println'
+0925  156 OP_GET_GLOBAL       0 '@println'
 0927    | OP_GET_GLOBAL       2 '@typeof'
-0929    | OP_GET_GLOBAL      52 '@str_slice'
+0929    | OP_GET_GLOBAL      52 '@str_split'
 0931    | OP_CALL             1
 0933    | OP_CALL             1
 0935    | OP_POP
-0936  157 OP_GET_GLOBAL       0 '@println'
-0938    | OP_GET_GLOBAL      53 '@str_split'
+0936  158 OP_GET_GLOBAL       0 '@println'
+0938    | OP_GET_GLOBAL      53 '@str_trim'
 0940    | OP_CALL             1
 0942    | OP_POP
-0943  158 OP_GET_GLOBAL       0 '@println'
+0943  159 OP_GET_GLOBAL       0 '@println'
 0945    | OP_GET_GLOBAL       2 '@typeof'
-0947    | OP_GET_GLOBAL      53 '@str_split'
+0947    | OP_GET_GLOBAL      53 '@str_trim'
 0949    | OP_CALL             1
 0951    | OP_CALL             1
 0953    | OP_POP
-0954  160 OP_GET_GLOBAL       0 '@println'
-0956    | OP_GET_GLOBAL      54 '@str_trim'
+0954  161 OP_GET_GLOBAL       0 '@println'
+0956    | OP_GET_GLOBAL      54 '@str_to_upper'
 0958    | OP_CALL             1
 0960    | OP_POP
-0961  161 OP_GET_GLOBAL       0 '@println'
+0961  162 OP_GET_GLOBAL       0 '@println'
 0963    | OP_GET_GLOBAL       2 '@typeof'
-0965    | OP_GET_GLOBAL      54 '@str_trim'
+0965    | OP_GET_GLOBAL      54 '@str_to_upper'
 0967    | OP_CALL             1
 0969    | OP_CALL             1
 0971    | OP_POP
-0972  163 OP_GET_GLOBAL       0 '@println'
-0974    | OP_GET_GLOBAL      55 '@str_to_upper'
+0972  164 OP_GET_GLOBAL       0 '@println'
+0974    | OP_GET_GLOBAL      55 '@str_to_lower'
 0976    | OP_CALL             1
 0978    | OP_POP
-0979  164 OP_GET_GLOBAL       0 '@println'
+0979  165 OP_GET_GLOBAL       0 '@println'
 0981    | OP_GET_GLOBAL       2 '@typeof'
-0983    | OP_GET_GLOBAL      55 '@str_to_upper'
+0983    | OP_GET_GLOBAL      55 '@str_to_lower'
 0985    | OP_CALL             1
 0987    | OP_CALL             1
 0989    | OP_POP
-0990  166 OP_GET_GLOBAL       0 '@println'
-0992    | OP_GET_GLOBAL      56 '@str_to_lower'
+0990  167 OP_GET_GLOBAL       0 '@println'
+0992    | OP_GET_GLOBAL      56 '@str_starts_with'
 0994    | OP_CALL             1
 0996    | OP_POP
-0997  167 OP_GET_GLOBAL       0 '@println'
+0997  168 OP_GET_GLOBAL       0 '@println'
 0999    | OP_GET_GLOBAL       2 '@typeof'
-1001    | OP_GET_GLOBAL      56 '@str_to_lower'
+1001    | OP_GET_GLOBAL      56 '@str_starts_with'
 1003    | OP_CALL             1
 1005    | OP_CALL             1
 1007    | OP_POP
-1008  169 OP_GET_GLOBAL       0 '@println'
-1010    | OP_GET_GLOBAL      57 '@str_starts_with'
+1008  170 OP_GET_GLOBAL       0 '@println'
+1010    | OP_GET_GLOBAL      57 '@str_ends_with'
 1012    | OP_CALL             1
 1014    | OP_POP
-1015  170 OP_GET_GLOBAL       0 '@println'
+1015  171 OP_GET_GLOBAL       0 '@println'
 1017    | OP_GET_GLOBAL       2 '@typeof'
-1019    | OP_GET_GLOBAL      57 '@str_starts_with'
+1019    | OP_GET_GLOBAL      57 '@str_ends_with'
 1021    | OP_CALL             1
 1023    | OP_CALL             1
 1025    | OP_POP
-1026  172 OP_GET_GLOBAL       0 '@println'
-1028    | OP_GET_GLOBAL      58 '@str_ends_with'
+1026  173 OP_GET_GLOBAL       0 '@println'
+1028    | OP_GET_GLOBAL      58 '@str_repeat'
 1030    | OP_CALL             1
 1032    | OP_POP
-1033  173 OP_GET_GLOBAL       0 '@println'
+1033  174 OP_GET_GLOBAL       0 '@println'
 1035    | OP_GET_GLOBAL       2 '@typeof'
-1037    | OP_GET_GLOBAL      58 '@str_ends_with'
+1037    | OP_GET_GLOBAL      58 '@str_repeat'
 1039    | OP_CALL             1
 1041    | OP_CALL             1
 1043    | OP_POP
-1044  175 OP_GET_GLOBAL       0 '@println'
-1046    | OP_GET_GLOBAL      59 '@str_repeat'
+1044  176 OP_GET_GLOBAL       0 '@println'
+1046    | OP_GET_GLOBAL      59 '@str_replace'
 1048    | OP_CALL             1
 1050    | OP_POP
-1051  176 OP_GET_GLOBAL       0 '@println'
+1051  177 OP_GET_GLOBAL       0 '@println'
 1053    | OP_GET_GLOBAL       2 '@typeof'
-1055    | OP_GET_GLOBAL      59 '@str_repeat'
+1055    | OP_GET_GLOBAL      59 '@str_replace'
 1057    | OP_CALL             1
 1059    | OP_CALL             1
 1061    | OP_POP
-1062  178 OP_GET_GLOBAL       0 '@println'
-1064    | OP_GET_GLOBAL      60 '@str_replace'
+1062  179 OP_GET_GLOBAL       0 '@println'
+1064    | OP_GET_GLOBAL      60 '@str_replace_all'
 1066    | OP_CALL             1
 1068    | OP_POP
-1069  179 OP_GET_GLOBAL       0 '@println'
+1069  180 OP_GET_GLOBAL       0 '@println'
 1071    | OP_GET_GLOBAL       2 '@typeof'
-1073    | OP_GET_GLOBAL      60 '@str_replace'
+1073    | OP_GET_GLOBAL      60 '@str_replace_all'
 1075    | OP_CALL             1
 1077    | OP_CALL             1
 1079    | OP_POP
-1080  181 OP_GET_GLOBAL       0 '@println'
-1082    | OP_GET_GLOBAL      61 '@str_replace_all'
-1084    | OP_CALL             1
-1086    | OP_POP
-1087  182 OP_GET_GLOBAL       0 '@println'
-1089    | OP_GET_GLOBAL       2 '@typeof'
-1091    | OP_GET_GLOBAL      61 '@str_replace_all'
-1093    | OP_CALL             1
-1095    | OP_CALL             1
-1097    | OP_POP
-1098    | OP_NIL
-1099    | OP_RETURN
+1080    | OP_UNIT
+1081    | OP_RETURN

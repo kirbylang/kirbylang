@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'announce'
 0008    8 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012    9 OP_NIL
+0012    9 OP_UNIT
 0013    | OP_RETURN
 == label ==
 0000    2 OP_GET_GLOBAL       0 '@str_concat'
@@ -30,5 +30,5 @@
 0006    | OP_CALL             1
 0008    | OP_CALL             1
 0010    | OP_POP
-0011    8 OP_NIL
+0011    8 OP_UNIT
 0012    | OP_RETURN

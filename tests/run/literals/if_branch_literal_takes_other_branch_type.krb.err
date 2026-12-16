@@ -5,7 +5,7 @@
 0005    | OP_DEFINE_GLOBAL    2 'flag'
 0007    2 OP_CONSTANT         4 '1.5'
 0009    | OP_DEFINE_GLOBAL    3 'x'
-0011   13 OP_NIL
+0011   13 OP_UNIT
 0012    | OP_RETURN
 == main ==
 0000    4 OP_GET_GLOBAL       0 'flag'
@@ -51,5 +51,5 @@
 0077    | OP_CALL             1
 0079    | OP_CALL             1
 0081    | OP_POP
-0082    | OP_NIL
+0082    | OP_UNIT
 0083    | OP_RETURN

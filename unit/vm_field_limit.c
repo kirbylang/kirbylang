@@ -21,18 +21,16 @@ static ObjFunction *buildFieldChunk(ObjString *structName,
   int structConst = addConstantToChunk(vm.gc, chunk, OBJ_VAL(structName));
   int fieldConst = addConstantToChunk(vm.gc, chunk, OBJ_VAL(fieldName));
 
-  // Stack shape OP_FIELD expects: struct at peek(1), initializer at peek(0).
+  // Stack shape OP_FIELD expects: struct at peek(0).
   writeChunk(vm.gc, chunk, OP_GET_GLOBAL, 1);
   writeChunk(vm.gc, chunk, (uint8_t)structConst, 1);
-
-  writeChunk(vm.gc, chunk, OP_NIL, 1);
 
   writeChunk(vm.gc, chunk, OP_FIELD, 1);
   writeChunk(vm.gc, chunk, (uint8_t)fieldConst, 1);
   writeChunk(vm.gc, chunk, 1, 1); // public
 
   writeChunk(vm.gc, chunk, OP_POP, 1);
-  writeChunk(vm.gc, chunk, OP_NIL, 1);
+  writeChunk(vm.gc, chunk, OP_UNIT, 1);
   writeChunk(vm.gc, chunk, OP_RETURN, 1);
 
   // Safe to drop: interpretFunction pushes it again before anything allocates.

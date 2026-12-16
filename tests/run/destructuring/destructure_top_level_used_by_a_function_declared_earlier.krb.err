@@ -13,7 +13,7 @@
 0022    | OP_GET_TUPLE_ITEM    1
 0024    | OP_DEFINE_GLOBAL    7 'second'
 0026    | OP_POP
-0027    8 OP_NIL
+0027    8 OP_UNIT
 0028    | OP_RETURN
 == total ==
 0000    1 OP_GET_GLOBAL       0 'first'
@@ -26,5 +26,5 @@
 0004    | OP_CALL             0
 0006    | OP_CALL             1
 0008    | OP_POP
-0009    7 OP_NIL
+0009    7 OP_UNIT
 0010    | OP_RETURN

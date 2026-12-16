@@ -7,5 +7,5 @@
 0010    | OP_GET_GLOBAL       0 'length'
 0012    | OP_CALL             1
 0014    | OP_POP
-0015    | OP_NIL
+0015    | OP_UNIT
 0016    | OP_RETURN

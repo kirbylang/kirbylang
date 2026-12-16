@@ -6,14 +6,14 @@
 0008    7 OP_CLOSURE          3 <fn installMethods>
 0010    | OP_CALL             0
 0012    | OP_POP
-0013   12 OP_NIL
+0013   12 OP_UNIT
 0014    | OP_RETURN
 == main ==
 0000   10 OP_GET_GLOBAL       0 '@println'
 0002    | OP_CONSTANT         1 'declared'
 0004    | OP_CALL             1
 0006    | OP_POP
-0007   11 OP_NIL
+0007   11 OP_UNIT
 0008    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Message'
@@ -24,7 +24,7 @@
 0014    7 OP_CLOSURE          5 <fn equals>
 0016    | OP_METHOD           6 'Eq.equals'
 0018    | OP_POP
-0019    | OP_NIL
+0019    | OP_UNIT
 0020    | OP_RETURN
 == equals ==
 0000    4 OP_GET_LOCAL        0

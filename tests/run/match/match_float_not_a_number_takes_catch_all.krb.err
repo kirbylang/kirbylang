@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'describeReading'
 0004   20 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   21 OP_NIL
+0008   21 OP_UNIT
 0009    | OP_RETURN
 == describeReading ==
 0000    3 OP_GET_LOCAL        1
@@ -56,5 +56,5 @@
 0061    | OP_CALL             1
 0063    | OP_CALL             1
 0065    | OP_POP
-0066   20 OP_NIL
+0066   20 OP_UNIT
 0067    | OP_RETURN

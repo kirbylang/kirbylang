@@ -14,7 +14,7 @@
 0023   21 OP_CLOSURE          9 <fn isMissing>
 0025    | OP_METHOD           8 'isMissing'
 0027   22 OP_POP
-0028   31 OP_NIL
+0028   31 OP_UNIT
 0029    | OP_RETURN
 == main ==
 0000   25 OP_GET_GLOBAL       0 'Reading'
@@ -32,14 +32,14 @@
 0026    | OP_INVOKE        (0 args)    5 'isMissing'
 0029    | OP_CALL             1
 0031    | OP_POP
-0032   30 OP_NIL
+0032   30 OP_UNIT
 0033    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Reading'
 0002    3 OP_VARIANT          1 'Missing' (0 values)
 0005    4 OP_VARIANT          2 'Value' (1 values)
 0008    5 OP_POP
-0009    | OP_NIL
+0009    | OP_UNIT
 0010    | OP_RETURN
 == record ==
 0000    9 OP_GET_GLOBAL       0 'Reading'

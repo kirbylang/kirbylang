@@ -4,47 +4,46 @@
 0004    1 OP_STRUCT           2 'Box'
 0006    | OP_DEFINE_GLOBAL    2 'Box'
 0008    | OP_GET_GLOBAL       2 'Box'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' public immutable
-0015    3 OP_POP
-0016    5 OP_CONSTANT         5 '1'
-0018    | OP_DEFINE_GLOBAL    4 'before'
-0020    6 OP_CONSTANT         6 '2'
-0022    | OP_CONSTANT         7 '3'
-0024    | OP_GET_GLOBAL       2 'Box'
-0026    | OP_CONSTANT         3 'value'
-0028    | OP_CONSTANT         8 '4'
-0030    | OP_STRUCT_INIT      1
-0032    | OP_TUPLE            2
-0034    | OP_TUPLE            2
-0036    | OP_GET_LOCAL        1
-0038    | OP_GET_TUPLE_ITEM    0
-0040    | OP_DEFINE_GLOBAL    9 'a'
-0042    | OP_GET_LOCAL        1
-0044    | OP_GET_TUPLE_ITEM    1
-0046    | OP_GET_LOCAL        2
-0048    | OP_GET_TUPLE_ITEM    0
-0050    | OP_DEFINE_GLOBAL   10 'b'
-0052    | OP_GET_LOCAL        2
-0054    | OP_GET_TUPLE_ITEM    1
-0056    | OP_GET_LOCAL        3
-0058    | OP_GET_PROPERTY     3 'value'
-0060    | OP_DEFINE_GLOBAL    3 'value'
+0010    2 OP_FIELD            3 'value' public immutable
+0014    3 OP_POP
+0015    5 OP_CONSTANT         5 '1'
+0017    | OP_DEFINE_GLOBAL    4 'before'
+0019    6 OP_CONSTANT         6 '2'
+0021    | OP_CONSTANT         7 '3'
+0023    | OP_GET_GLOBAL       2 'Box'
+0025    | OP_CONSTANT         3 'value'
+0027    | OP_CONSTANT         8 '4'
+0029    | OP_STRUCT_INIT      1
+0031    | OP_TUPLE            2
+0033    | OP_TUPLE            2
+0035    | OP_GET_LOCAL        1
+0037    | OP_GET_TUPLE_ITEM    0
+0039    | OP_DEFINE_GLOBAL    9 'a'
+0041    | OP_GET_LOCAL        1
+0043    | OP_GET_TUPLE_ITEM    1
+0045    | OP_GET_LOCAL        2
+0047    | OP_GET_TUPLE_ITEM    0
+0049    | OP_DEFINE_GLOBAL   10 'b'
+0051    | OP_GET_LOCAL        2
+0053    | OP_GET_TUPLE_ITEM    1
+0055    | OP_GET_LOCAL        3
+0057    | OP_GET_PROPERTY     3 'value'
+0059    | OP_DEFINE_GLOBAL    3 'value'
+0061    | OP_POP
 0062    | OP_POP
 0063    | OP_POP
-0064    | OP_POP
-0065    7 OP_GET_GLOBAL       2 'Box'
-0067    | OP_CONSTANT         3 'value'
-0069    | OP_CONSTANT        11 '5'
-0071    | OP_STRUCT_INIT      1
-0073    | OP_GET_LOCAL        1
-0075    | OP_GET_PROPERTY     3 'value'
-0077    | OP_DEFINE_GLOBAL   12 'other'
-0079    | OP_POP
-0080    8 OP_CONSTANT        14 '6'
-0082    | OP_DEFINE_GLOBAL   13 'after'
-0084   17 OP_NIL
-0085    | OP_RETURN
+0064    7 OP_GET_GLOBAL       2 'Box'
+0066    | OP_CONSTANT         3 'value'
+0068    | OP_CONSTANT        11 '5'
+0070    | OP_STRUCT_INIT      1
+0072    | OP_GET_LOCAL        1
+0074    | OP_GET_PROPERTY     3 'value'
+0076    | OP_DEFINE_GLOBAL   12 'other'
+0078    | OP_POP
+0079    8 OP_CONSTANT        14 '6'
+0081    | OP_DEFINE_GLOBAL   13 'after'
+0083   17 OP_UNIT
+0084    | OP_RETURN
 == main ==
 0000   11 OP_CONSTANT         0 '7'
 0002   12 OP_CONSTANT         1 '8'
@@ -76,5 +75,5 @@
 0047    | OP_ADD
 0048    | OP_CALL             1
 0050    | OP_POP
-0051   16 OP_NIL
+0051   16 OP_UNIT
 0052    | OP_RETURN

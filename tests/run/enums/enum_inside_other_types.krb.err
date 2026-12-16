@@ -20,21 +20,19 @@
 0034    9 OP_STRUCT          12 'Box'
 0036    | OP_DEFINE_GLOBAL   12 'Box'
 0038    | OP_GET_GLOBAL      12 'Box'
-0040    | OP_NIL
-0041    | OP_FIELD           13 'value' public immutable
-0045    | OP_POP
-0046   11 OP_STRUCT          14 'Swatch'
-0048    | OP_DEFINE_GLOBAL   14 'Swatch'
-0050    | OP_GET_GLOBAL      14 'Swatch'
-0052    | OP_NIL
-0053    | OP_FIELD           15 'color' public immutable
-0057    | OP_POP
-0058   13 OP_GET_GLOBAL       8 'Color'
-0060   16 OP_CLOSURE         17 <fn to_string>
-0062    | OP_TRAIT_METHOD    16 'to_string'   18 'Display.to_string'
-0065   17 OP_POP
-0066   51 OP_NIL
-0067    | OP_RETURN
+0040    | OP_FIELD           13 'value' public immutable
+0044    | OP_POP
+0045   11 OP_STRUCT          14 'Swatch'
+0047    | OP_DEFINE_GLOBAL   14 'Swatch'
+0049    | OP_GET_GLOBAL      14 'Swatch'
+0051    | OP_FIELD           15 'color' public immutable
+0055    | OP_POP
+0056   13 OP_GET_GLOBAL       8 'Color'
+0058   16 OP_CLOSURE         17 <fn to_string>
+0060    | OP_TRAIT_METHOD    16 'to_string'   18 'Display.to_string'
+0063   17 OP_POP
+0064   51 OP_UNIT
+0065    | OP_RETURN
 == first_of ==
 0000   20 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 '0'
@@ -125,7 +123,7 @@
 0154    | OP_CALL             1
 0156    | OP_CALL             1
 0158    | OP_POP
-0159   50 OP_NIL
+0159   50 OP_UNIT
 0160    | OP_RETURN
 == lambda0x1 ==
 0000   46 OP_GET_GLOBAL       0 'Color'
@@ -138,7 +136,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
@@ -152,7 +150,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    5 OP_GET_LOCAL        0

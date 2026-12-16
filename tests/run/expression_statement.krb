@@ -3,4 +3,4 @@ true;
 false;
 1 + 1;
 "Hello World";
-nil; }
+(); }

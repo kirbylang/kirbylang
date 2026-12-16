@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_CONSTANT         3 '0'
 0006    | OP_DEFINE_GLOBAL    2 'i'
-0008   12 OP_NIL
+0008   12 OP_UNIT
 0009    | OP_RETURN
 == main ==
 0000    3 OP_TRUE
@@ -32,12 +32,12 @@
 0041    | OP_JUMP_IF_FALSE   41 -> 52
 0044    | OP_POP
 0045    | OP_JUMP            45 -> 59
-0048    | OP_NIL
+0048    | OP_UNIT
 0049    | OP_JUMP            49 -> 54
 0052    | OP_POP
-0053    | OP_NIL
+0053    | OP_UNIT
 0054    | OP_POP
 0055   11 OP_LOOP            55 -> 0
 0058    | OP_POP
-0059    | OP_NIL
+0059    | OP_UNIT
 0060    | OP_RETURN

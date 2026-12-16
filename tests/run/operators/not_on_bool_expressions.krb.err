@@ -6,11 +6,10 @@
 0008    2 OP_STRUCT           4 'Door'
 0010    | OP_DEFINE_GLOBAL    4 'Door'
 0012    | OP_GET_GLOBAL       4 'Door'
-0014    3 OP_NIL
-0015    | OP_FIELD            5 'is_locked' public immutable
-0019    4 OP_POP
-0020   16 OP_NIL
-0021    | OP_RETURN
+0014    3 OP_FIELD            5 'is_locked' public immutable
+0018    4 OP_POP
+0019   16 OP_UNIT
+0020    | OP_RETURN
 == is_weekend ==
 0000    6 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 '5'
@@ -48,5 +47,5 @@
 0047    | OP_NOT
 0048    | OP_CALL             1
 0050    | OP_POP
-0051   15 OP_NIL
+0051   15 OP_UNIT
 0052    | OP_RETURN

@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'describe'
 0008   19 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012   20 OP_NIL
+0012   20 OP_UNIT
 0013    | OP_RETURN
 == remaining ==
 0000    5 OP_GET_LOCAL        1
@@ -86,5 +86,5 @@
 0029    | OP_CALL             1
 0031    | OP_CALL             1
 0033    | OP_POP
-0034   19 OP_NIL
+0034   19 OP_UNIT
 0035    | OP_RETURN

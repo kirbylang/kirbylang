@@ -91,7 +91,7 @@ static BlockNode parseBlock(Parser *p);
 static AstNode *lambda(Parser *p, bool canAssign);
 static AstNode *ifExpr(Parser *p, bool canAssign);
 static AstNode *matchExpr(Parser *p, bool canAssign);
-static AstNode *nullish_(Parser *p, AstNode *left, bool canAssign);
+static AstNode *or_else(Parser *p, AstNode *left, bool canAssign);
 static AstNode *cast_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *struct_(Parser *p, AstNode *left, bool canAssign);
 static AstNode *varDeclaration(Parser *p, bool isMutable);
@@ -527,9 +527,6 @@ static AstNode *literal(Parser *parser, bool canAssign) {
     node->as.literal.kind = LITERAL_BOOL;
     node->as.literal.as.boolean = false;
     break;
-  case TOKEN_NIL:
-    node->as.literal.kind = LITERAL_NIL;
-    break;
   default:
     break; // unreachable
   }
@@ -758,12 +755,12 @@ static AstNode *or_(Parser *p, AstNode *left, bool canAssign) {
   return node;
 }
 
-static AstNode *nullish_(Parser *p, AstNode *left, bool canAssign) {
+static AstNode *or_else(Parser *p, AstNode *left, bool canAssign) {
   (void)canAssign;
 
   AstNode *right = parse_precedence(p, PREC_OR);
 
-  AstNode *node = astAlloc(NODE_NULLISH, p->previous.line);
+  AstNode *node = astAlloc(NODE_OR_ELSE, p->previous.line);
   node->as.logical.left = left;
   node->as.logical.right = right;
 
@@ -1034,9 +1031,8 @@ static ParseRule rules[] = {
     [TOKEN_FOR] = {NULL, NULL, PREC_NONE},
     [TOKEN_FUN] = {lambda, NULL, PREC_NONE},
     [TOKEN_IF] = {ifExpr, NULL, PREC_NONE},
-    [TOKEN_NIL] = {literal, NULL, PREC_NONE},
     [TOKEN_OR] = {NULL, or_, PREC_OR},
-    [TOKEN_QUESTION_QUESTION] = {NULL, nullish_, PREC_OR},
+    [TOKEN_QUESTION_QUESTION] = {NULL, or_else, PREC_OR},
     [TOKEN_RETURN] = {NULL, NULL, PREC_NONE},
     [TOKEN_SELF] = {self_, NULL, PREC_NONE},
     [TOKEN_TRUE] = {literal, NULL, PREC_NONE},
@@ -1563,7 +1559,7 @@ static AstNode *literalPattern(Parser *p) {
 
   bool isLiteral =
       value != NULL &&
-      ((value->kind == NODE_LITERAL && value->as.literal.kind != LITERAL_NIL) ||
+      (value->kind == NODE_LITERAL ||
        (value->kind == NODE_UNARY && value->as.unary.op.type == TOKEN_MINUS &&
         value->as.unary.operand->kind == NODE_LITERAL &&
         value->as.unary.operand->as.literal.kind == LITERAL_NUMBER));

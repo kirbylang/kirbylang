@@ -4,17 +4,16 @@
 0004    1 OP_STRUCT           2 'Struct'
 0006    | OP_DEFINE_GLOBAL    2 'Struct'
 0008    | OP_GET_GLOBAL       2 'Struct'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' private mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Struct'
-0018   14 OP_CLOSURE          5 <fn new>
-0020    | OP_METHOD           4 'new'
-0022   15 OP_POP
-0023   18 OP_NIL
-0024    | OP_RETURN
+0010    2 OP_FIELD            3 'value' private mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Struct'
+0017   14 OP_CLOSURE          5 <fn new>
+0019    | OP_METHOD           4 'new'
+0021   15 OP_POP
+0022   18 OP_UNIT
+0023    | OP_RETURN
 == main ==
-0000   17 OP_NIL
+0000   17 OP_UNIT
 0001    | OP_RETURN
 == new ==
 0000    7 OP_GET_GLOBAL       0 'Struct'

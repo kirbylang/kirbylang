@@ -1,9 +1,0 @@
-diff a/docs/CHANGELOG.md b/docs/CHANGELOG.md	(rejected hunks)
-@@ -20,6 +20,7 @@
- 
- ## Next
- 
-+- **Breaking:** an `if` without `else` is `unit` everywhere, so its block can't give another value. Before, a function's last line and an `if` statement in the middle of a block accepted one, as in `if (ready) { queue_length() }`
- - **Breaking:** `??` needs an `Option` on its left. Before, it also took any other value and tested it for `nil`, so `"Ada" ?? 0` compiled as an `i64`
- - **Breaking:** `!` needs a `bool`. Before, it took any value, and `!5` was `false`
- - **Breaking:** reading a `var` before it is assigned is now always a compile error, following the rules Java has. Before, these compiled and read `nil`: a variable read by a nested function or lambda written before it was assigned, a lambda or `=` function body, an assignment on the right of `&&`, `||` or `??`, an assignment to a variable that shadows it, a cast of it, a top level `var` read by a function written above it, and a `var` from an earlier REPL line

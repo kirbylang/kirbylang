@@ -16,7 +16,7 @@ struct GC;
 typedef struct Obj Obj;
 typedef struct ObjString ObjString;
 
-typedef enum { VAL_BOOL, VAL_NIL, VAL_NUMBER, VAL_OBJ } ValueType;
+typedef enum { VAL_BOOL, VAL_UNIT, VAL_NUMBER, VAL_OBJ } ValueType;
 
 typedef struct {
   ValueType type;
@@ -31,7 +31,7 @@ typedef struct {
 } Value;
 
 #define IS_BOOL(value) ((value).type == VAL_BOOL)
-#define IS_NIL(value) ((value).type == VAL_NIL)
+#define IS_UNIT(value) ((value).type == VAL_UNIT)
 #define IS_NUMBER(value) ((value).type == VAL_NUMBER)
 #define IS_NUMBER_F64(value)                                                   \
   (IS_NUMBER(value) && (value).as.number.kind == NUMBER_KIND_F64)
@@ -45,7 +45,7 @@ typedef struct {
 #define AS_OBJ(value) ((value).as.obj)
 
 #define BOOL_VAL(value) ((Value){VAL_BOOL, {.boolean = value}})
-#define NIL_VAL ((Value){VAL_NIL, {.boolean = false}})
+#define UNIT_VAL ((Value){VAL_UNIT, {.boolean = false}})
 #define NUMBER_F64_VAL(value)                                                  \
   ((Value){.type = VAL_NUMBER,                                                 \
            .as.number = {.kind = NUMBER_KIND_F64, .as = {.f64 = value}}})

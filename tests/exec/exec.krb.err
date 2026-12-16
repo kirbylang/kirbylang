@@ -11,9 +11,9 @@
 0020    | OP_GET_VARIANT_VALUE    0
 0022    | OP_JUMP            22 -> 28
 0025    | OP_POP
-0026    | OP_CONSTANT         4 'nil'
+0026    | OP_CONSTANT         4 'none'
 0028    | OP_CLOSE_BLOCK_EXPR    1
 0030    | OP_CALL             1
 0032    | OP_POP
-0033    | OP_NIL
+0033    | OP_UNIT
 0034    | OP_RETURN

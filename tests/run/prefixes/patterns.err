@@ -2,20 +2,19 @@
 0000    2 OP_STRUCT           0 'shop::Book'
 0002    | OP_DEFINE_GLOBAL    0 'shop::Book'
 0004    | OP_GET_GLOBAL       0 'shop::Book'
-0006    3 OP_NIL
-0007    | OP_FIELD            1 'pages' public immutable
-0011    4 OP_POP
-0012    6 OP_ENUM             2 'shop::Order'
-0014    | OP_DEFINE_GLOBAL    2 'shop::Order'
-0016   13 OP_CLOSURE          3 <fn installMethods>
-0018    | OP_CALL             0
-0020    | OP_POP
-0021   15 OP_GET_GLOBAL       2 'shop::Order'
-0023   26 OP_CLOSURE          4 <fn pages>
-0025    | OP_METHOD           1 'pages'
-0027   27 OP_POP
-0028   28 OP_NIL
-0029    | OP_RETURN
+0006    3 OP_FIELD            1 'pages' public immutable
+0010    4 OP_POP
+0011    6 OP_ENUM             2 'shop::Order'
+0013    | OP_DEFINE_GLOBAL    2 'shop::Order'
+0015   13 OP_CLOSURE          3 <fn installMethods>
+0017    | OP_CALL             0
+0019    | OP_POP
+0020   15 OP_GET_GLOBAL       2 'shop::Order'
+0022   26 OP_CLOSURE          4 <fn pages>
+0024    | OP_METHOD           1 'pages'
+0026   27 OP_POP
+0027   28 OP_UNIT
+0028    | OP_RETURN
 == installMethods ==
 0000    6 OP_GET_GLOBAL       0 'shop::Order'
 0002    7 OP_VARIANT          1 'Single' (1 values)
@@ -25,7 +24,7 @@
 0014   11 OP_VARIANT          5 'Number' (1 values)
 0017   12 OP_VARIANT          6 'Empty' (0 values)
 0020   13 OP_POP
-0021    | OP_NIL
+0021    | OP_UNIT
 0022    | OP_RETURN
 == pages ==
 0000   17 OP_GET_LOCAL        0
@@ -114,7 +113,7 @@
 == <script> ==
 0000   10 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004   11 OP_NIL
+0004   11 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'shop::Book'
@@ -166,5 +165,5 @@
 0109    | OP_INVOKE        (0 args)    1 'pages'
 0112    | OP_CALL             1
 0114    | OP_POP
-0115   10 OP_NIL
+0115   10 OP_UNIT
 0116    | OP_RETURN

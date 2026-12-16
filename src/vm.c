@@ -429,7 +429,7 @@ static bool invokePrimitiveMethod(const char *owner, ObjString *name,
   }
 
   // Make room below the receiver for the function, as a call expects
-  pushOnStack(NIL_VAL);
+  pushOnStack(UNIT_VAL);
   Value *receiver = vm.stackTop - argCount - 2;
   memmove(receiver + 1, receiver, sizeof(Value) * (size_t)(argCount + 1));
   *receiver = method;
@@ -496,7 +496,7 @@ static bool invoke(ObjString *name, int argCount) {
   if (IS_BOOL(caller))
     return invokePrimitiveMethod("bool", name, argCount);
 
-  if (IS_NIL(caller))
+  if (IS_UNIT(caller))
     return invokePrimitiveMethod("unit", name, argCount);
 
   if (IS_STRING(caller))
@@ -939,8 +939,8 @@ static InterpretResult run(void) {
       pushOnStack(constant);
       break;
     }
-    case OP_NIL:
-      pushOnStack(NIL_VAL);
+    case OP_UNIT:
+      pushOnStack(UNIT_VAL);
       break;
     case OP_TRUE:
       pushOnStack(BOOL_VAL(true));
@@ -1375,7 +1375,7 @@ static InterpretResult run(void) {
       bool isPublic = READ_BYTE() != 0;
       bool isMutable = READ_BYTE() != 0;
 
-      Value value = peekStack(1);
+      Value value = peekStack(0);
 
       if (!IS_STRUCT(value)) {
         runtimeError(&vm, "Field declaration outside struct.");
@@ -1403,8 +1403,6 @@ static InterpretResult run(void) {
       struct_->fieldMutable[struct_->fieldCount] = isMutable;
 
       struct_->fieldCount++;
-
-      popFromStack(); // initializer
 
       break;
     }

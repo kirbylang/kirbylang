@@ -101,7 +101,7 @@ static Value writeFile(VM *vm, const char *path, const char *text) {
   if (!written)
     return resultErr(vm, "cannot write '%s': %s", path, strerror(reason));
 
-  return resultOk(vm, NIL_VAL);
+  return resultOk(vm, UNIT_VAL);
 }
 
 void defineNative(VM *vm, const char *name, NativeFn function) {
@@ -139,7 +139,7 @@ static Value exitNative(VM *vm, int argCount, Value *args) {
 
   exit(exitCode);
 
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value randNative(VM *vm, int argCount, Value *args) {
@@ -268,7 +268,7 @@ static Value setEnvNative(VM *vm, int argCount, Value *args) {
     return resultErr(vm, "cannot set environment variable '%s': %s",
                      name->chars, strerror(errno));
 
-  return resultOk(vm, NIL_VAL);
+  return resultOk(vm, UNIT_VAL);
 }
 
 static Value strLenNative(VM *vm, int argCount, Value *args) {
@@ -292,27 +292,27 @@ static Value listLenNative(VM *vm, int argCount, Value *args) {
 static Value printNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@print", 1, argCount);
   printValue(args[0]);
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value printlnNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@println", 1, argCount);
   printValue(args[0]);
   printf("\n");
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value eprintNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@eprint", 1, argCount);
   printValueToErr(args[0]);
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value eprintlnNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@eprintln", 1, argCount);
   printValueToErr(args[0]);
   fprintf(stderr, "\n");
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value typeofNative(VM *vm, int argCount, Value *args) {
@@ -396,16 +396,6 @@ static Value isStringNative(VM *vm, int argCount, Value *args) {
   return BOOL_VAL(equals);
 }
 
-static Value isNilNative(VM *vm, int argCount, Value *args) {
-  assertArgCount(vm, "@is_nil", 1, argCount);
-
-  Value value = args[0];
-
-  bool equals = isHelper(value, "nil");
-
-  return BOOL_VAL(equals);
-}
-
 static Value listPushNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@list_push", 2, argCount);
   assertArgIsList(vm, "@list_push", args, 0);
@@ -415,7 +405,7 @@ static Value listPushNative(VM *vm, int argCount, Value *args) {
 
   writeValueToListObj(vm->gc, list, value);
 
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value listPopNative(VM *vm, int argCount, Value *args) {
@@ -466,7 +456,7 @@ static Value listInsertNative(VM *vm, int argCount, Value *args) {
 
   assertIsInListBounds(vm, list, index);
 
-  writeValueToListObj(vm->gc, list, NIL_VAL);
+  writeValueToListObj(vm->gc, list, UNIT_VAL);
 
   for (int i = list->count - 1; i > index; i--) {
     list->values[i] = list->values[i - 1];
@@ -474,7 +464,7 @@ static Value listInsertNative(VM *vm, int argCount, Value *args) {
 
   list->values[index] = value;
 
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value listRemoveNative(VM *vm, int argCount, Value *args) {
@@ -513,7 +503,7 @@ static Value listClearNative(VM *vm, int argCount, Value *args) {
 
   list->count = 0;
 
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value listContainsNative(VM *vm, int argCount, Value *args) {
@@ -955,7 +945,7 @@ static Value stdinNative(VM *vm, int argCount, Value *args) {
       if (capacity == MAX_INPUT_BYTES) {
         FREE_ARRAY(vm->gc, char, buffer, capacity);
         runtimeError(vm, "stdin() exceeded maximum length.");
-        return NIL_VAL;
+        return UNIT_VAL;
       }
 
       buffer = GROW_ARRAY(vm->gc, char, buffer, capacity, newCapacity);
@@ -1000,7 +990,7 @@ static Value promptNative(VM *vm, int argCount, Value *args) {
       if (capacity == MAX_INPUT_BYTES) {
         FREE_ARRAY(vm->gc, char, buffer, capacity);
         runtimeError(vm, "input() exceeded maximum length.");
-        return NIL_VAL;
+        return UNIT_VAL;
       }
 
       buffer = GROW_ARRAY(vm->gc, char, buffer, capacity, newCapacity);
@@ -1365,7 +1355,7 @@ static Value assertNative(VM *vm, int argCount, Value *args) {
     raiseScriptMessage(vm, "assertion failed: ", AS_STRING(args[1]));
   }
 
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 static Value panicNative(VM *vm, int argCount, Value *args) {
@@ -1374,7 +1364,7 @@ static Value panicNative(VM *vm, int argCount, Value *args) {
 
   raiseScriptMessage(vm, "panic: ", AS_STRING(args[0]));
 
-  return NIL_VAL;
+  return UNIT_VAL;
 }
 
 // Finds the first place `needle` appears in `haystack` at or after `start`.
@@ -1797,7 +1787,6 @@ const NativeDefinition nativeDefinitions[] = {
     {"@is_function", isFunctionNative},
     {"@is_bool", isBoolNative},
     {"@is_string", isStringNative},
-    {"@is_nil", isNilNative},
     {"@str_is_empty", strIsEmptyNative},
     {"@floor", floorNative},
     {"@round", roundNative},

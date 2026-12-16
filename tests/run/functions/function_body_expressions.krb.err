@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    1 OP_CONSTANT         5 '10'
 0010    | OP_DEFINE_GLOBAL    4 'n'
-0012    6 OP_NIL
+0012    6 OP_UNIT
 0013    | OP_RETURN
 == sum ==
 0000    3 OP_GET_LOCAL        1
@@ -19,5 +19,5 @@
 0006    | OP_CALL             1
 0008    | OP_CALL             1
 0010    | OP_POP
-0011    | OP_NIL
+0011    | OP_UNIT
 0012    | OP_RETURN

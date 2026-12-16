@@ -10,7 +10,7 @@
 0015   19 OP_CLOSURE          5 <fn name>
 0017    | OP_METHOD           4 'name'
 0019   20 OP_POP
-0020   27 OP_NIL
+0020   27 OP_UNIT
 0021    | OP_RETURN
 == main ==
 0000   23 OP_GET_GLOBAL       0 '@println'
@@ -31,7 +31,7 @@
 0036    | OP_INVOKE        (0 args)    3 'name'
 0039    | OP_CALL             1
 0041    | OP_POP
-0042   26 OP_NIL
+0042   26 OP_UNIT
 0043    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Color'
@@ -41,7 +41,7 @@
 0011    6 OP_CLOSURE          4 <fn equals>
 0013    | OP_METHOD           5 'Eq.equals'
 0015    | OP_POP
-0016    | OP_NIL
+0016    | OP_UNIT
 0017    | OP_RETURN
 == equals ==
 0000    6 OP_GET_LOCAL        0
@@ -83,5 +83,5 @@
 0062    | OP_CONSTANT         8 'unknown color'
 0064    | OP_CALL             1
 0066    | OP_POP
-0067   19 OP_NIL
+0067   19 OP_UNIT
 0068    | OP_RETURN

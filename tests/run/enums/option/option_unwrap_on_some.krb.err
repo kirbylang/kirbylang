@@ -1,7 +1,7 @@
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    | OP_NIL
+0004    | OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'Option'
@@ -12,5 +12,5 @@
 0013    | OP_INVOKE        (0 args)    4 'unwrap'
 0016    | OP_CALL             1
 0018    | OP_POP
-0019    5 OP_NIL
+0019    5 OP_UNIT
 0020    | OP_RETURN

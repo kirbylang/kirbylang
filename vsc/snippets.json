@@ -238,7 +238,7 @@
   "Variable declaration": {
     "prefix": "var",
     "body": [
-      "var ${1:name} = ${2:nil};$0"
+      "var ${1:name} = ${2:value};$0"
     ],
     "description": "Declare a variable with a value"
   },
@@ -662,13 +662,6 @@
       "@is_string(${1:value})$0"
     ],
     "description": "Check whether a value is a string"
-  },
-  "Native: @is_nil": {
-    "prefix": "@is_nil",
-    "body": [
-      "@is_nil(${1:value})$0"
-    ],
-    "description": "Check whether a value is nil"
   },
   "Native: @str_len": {
     "prefix": "@str_len",

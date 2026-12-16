@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    1 OP_CONSTANT         5 'World'
 0010    | OP_DEFINE_GLOBAL    4 'name'
-0012   11 OP_NIL
+0012   11 OP_UNIT
 0013    | OP_RETURN
 == describe ==
 0000    4 OP_CONSTANT         0 'Hello'
@@ -64,5 +64,5 @@
 0055    | OP_CALL             1
 0057    | OP_CALL             1
 0059    | OP_POP
-0060    | OP_NIL
+0060    | OP_UNIT
 0061    | OP_RETURN

@@ -6,7 +6,7 @@
 0008    | OP_CONSTANT         5 '3'
 0010    | OP_ARRAY            3
 0012    | OP_DEFINE_GLOBAL    2 'a'
-0014    5 OP_NIL
+0014    5 OP_UNIT
 0015    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'a'
@@ -24,5 +24,5 @@
 0020    | OP_GET_GLOBAL       0 'a'
 0022    | OP_CALL             1
 0024    | OP_POP
-0025    | OP_NIL
+0025    | OP_UNIT
 0026    | OP_RETURN

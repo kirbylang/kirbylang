@@ -13,13 +13,11 @@
 0021    7 OP_STRUCT           8 'Order'
 0023    | OP_DEFINE_GLOBAL    8 'Order'
 0025    | OP_GET_GLOBAL       8 'Order'
-0027    8 OP_NIL
-0028    | OP_FIELD            9 'speed' public immutable
-0032    9 OP_NIL
-0033    | OP_FIELD           10 'kilos' public immutable
-0037   10 OP_POP
-0038   37 OP_NIL
-0039    | OP_RETURN
+0027    8 OP_FIELD            9 'speed' public immutable
+0031    9 OP_FIELD           10 'kilos' public immutable
+0035   10 OP_POP
+0036   37 OP_UNIT
+0037    | OP_RETURN
 == fee ==
 0000   13 OP_GET_LOCAL        1
 0002   14 OP_GET_LOCAL        2
@@ -194,7 +192,7 @@
 0118    | OP_CALL             2
 0120    | OP_CALL             1
 0122    | OP_POP
-0123   36 OP_NIL
+0123   36 OP_UNIT
 0124    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Speed'
@@ -203,7 +201,7 @@
 0008    5 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    5 OP_GET_LOCAL        0

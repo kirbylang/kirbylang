@@ -6,15 +6,14 @@
 0008    1 OP_STRUCT           4 'Box'
 0010    | OP_DEFINE_GLOBAL    4 'Box'
 0012    | OP_GET_GLOBAL       4 'Box'
-0014    2 OP_NIL
-0015    | OP_FIELD            5 'value' public mutable
-0019    3 OP_POP
-0020    5 OP_GET_GLOBAL       4 'Box'
-0022    8 OP_CLOSURE          7 <fn add>
-0024    | OP_METHOD           6 'add'
-0026    9 OP_POP
-0027   28 OP_NIL
-0028    | OP_RETURN
+0014    2 OP_FIELD            5 'value' public mutable
+0018    3 OP_POP
+0019    5 OP_GET_GLOBAL       4 'Box'
+0021    8 OP_CLOSURE          7 <fn add>
+0023    | OP_METHOD           6 'add'
+0025    9 OP_POP
+0026   28 OP_UNIT
+0027    | OP_RETURN
 == run ==
 0000   12 OP_GET_GLOBAL       0 'Box'
 0002    | OP_CONSTANT         1 'value'
@@ -77,7 +76,7 @@
 0004    | OP_CALL             0
 0006    | OP_CALL             1
 0008    | OP_POP
-0009    | OP_NIL
+0009    | OP_UNIT
 0010    | OP_RETURN
 == add ==
 0000    7 OP_GET_LOCAL        0

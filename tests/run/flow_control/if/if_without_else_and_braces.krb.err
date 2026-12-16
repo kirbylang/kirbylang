@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'record_visit'
 0004   16 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   17 OP_NIL
+0008   17 OP_UNIT
 0009    | OP_RETURN
 == record_visit ==
 0000    3 OP_GET_GLOBAL       0 '@println'
@@ -56,5 +56,5 @@
 0073    | OP_GET_LOCAL        1
 0075    | OP_CALL             1
 0077    | OP_POP
-0078   16 OP_NIL
+0078   16 OP_UNIT
 0079    | OP_RETURN

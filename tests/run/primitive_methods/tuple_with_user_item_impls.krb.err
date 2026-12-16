@@ -4,23 +4,22 @@
 0004    1 OP_STRUCT           2 'Cell'
 0006    | OP_DEFINE_GLOBAL    2 'Cell'
 0008    | OP_GET_GLOBAL       2 'Cell'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'row' public mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Cell'
-0018    6 OP_CLOSURE          5 <fn to_string>
-0020    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
-0023    7 OP_POP
-0024    9 OP_GET_GLOBAL       2 'Cell'
-0026   10 OP_CLOSURE          8 <fn equals>
-0028    | OP_TRAIT_METHOD     7 'equals'    9 'Eq.equals'
-0031   11 OP_POP
-0032   13 OP_GET_GLOBAL       2 'Cell'
-0034   14 OP_CLOSURE         11 <fn cmp>
-0036    | OP_TRAIT_METHOD    10 'cmp'   12 'Ord.cmp'
-0039   15 OP_POP
-0040   27 OP_NIL
-0041    | OP_RETURN
+0010    2 OP_FIELD            3 'row' public mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Cell'
+0017    6 OP_CLOSURE          5 <fn to_string>
+0019    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
+0022    7 OP_POP
+0023    9 OP_GET_GLOBAL       2 'Cell'
+0025   10 OP_CLOSURE          8 <fn equals>
+0027    | OP_TRAIT_METHOD     7 'equals'    9 'Eq.equals'
+0030   11 OP_POP
+0031   13 OP_GET_GLOBAL       2 'Cell'
+0033   14 OP_CLOSURE         11 <fn cmp>
+0035    | OP_TRAIT_METHOD    10 'cmp'   12 'Ord.cmp'
+0038   15 OP_POP
+0039   27 OP_UNIT
+0040    | OP_RETURN
 == main ==
 0000   18 OP_GET_GLOBAL       0 'Cell'
 0002    | OP_CONSTANT         1 'row'
@@ -78,7 +77,7 @@
 0102    | OP_CALL             2
 0104    | OP_CALL             1
 0106    | OP_POP
-0107   26 OP_NIL
+0107   26 OP_UNIT
 0108    | OP_RETURN
 == to_string ==
 0000    6 OP_GET_GLOBAL       0 '@str_concat'

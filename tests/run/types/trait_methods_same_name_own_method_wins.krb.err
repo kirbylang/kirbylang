@@ -21,7 +21,7 @@
 0037   21 OP_CLOSURE         12 <fn total>
 0039    | OP_METHOD           7 'total'
 0041   22 OP_POP
-0042   40 OP_NIL
+0042   40 OP_UNIT
 0043    | OP_RETURN
 == cost ==
 0000   24 OP_GET_LOCAL        1
@@ -61,7 +61,7 @@
 0051    | OP_CALL             1
 0053    | OP_CALL             1
 0055    | OP_POP
-0056   39 OP_NIL
+0056   39 OP_UNIT
 0057    | OP_RETURN
 == total ==
 0000   12 OP_CONSTANT         0 '15'

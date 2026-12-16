@@ -27,7 +27,7 @@ static Entry *findEntry(Entry *entries, int capacity, ObjString *key) {
     Entry *entry = &entries[index];
 
     if (entry->key == NULL) {
-      if (IS_NIL(entry->value)) {
+      if (IS_UNIT(entry->value)) {
         return tombstone != NULL ? tombstone : entry;
       } else {
         if (tombstone == NULL)
@@ -48,7 +48,7 @@ static void adjustCapacity(GC *gc, Table *table, int capacity) {
 
   for (int i = 0; i < capacity; i++) {
     entries[i].key = NULL;
-    entries[i].value = NIL_VAL;
+    entries[i].value = UNIT_VAL;
   }
 
   for (int i = 0; i < table->capacity; i++) {
@@ -91,7 +91,7 @@ bool tableSet(GC *gc, Table *table, ObjString *key, Value value) {
 
   bool isNewKey = entry->key == NULL;
 
-  if (isNewKey && IS_NIL(entry->value))
+  if (isNewKey && IS_UNIT(entry->value))
     table->count++;
 
   entry->key = key;
@@ -135,7 +135,7 @@ ObjString *tableFindString(Table *table, const char *chars, int length,
     Entry *entry = &table->entries[index];
     if (entry->key == NULL) {
       // Stop if we find an empty non-tombstone entry.
-      if (IS_NIL(entry->value))
+      if (IS_UNIT(entry->value))
         return NULL;
     } else if (entry->key->length == length && entry->key->hash == hash &&
                memcmp(entry->key->chars, chars, length) == 0) {

@@ -41,7 +41,7 @@
 0074    | OP_GET_GLOBAL       5 'b'
 0076    | OP_ADD
 0077    | OP_DEFINE_GLOBAL   14 'sum'
-0079    9 OP_NIL
+0079    9 OP_UNIT
 0080    | OP_RETURN
 == main ==
 0000    6 OP_GET_GLOBAL       0 '@println'
@@ -58,5 +58,5 @@
 0019    | OP_ADD
 0020    | OP_CALL             1
 0022    | OP_POP
-0023    8 OP_NIL
+0023    8 OP_UNIT
 0024    | OP_RETURN

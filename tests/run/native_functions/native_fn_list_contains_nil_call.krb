@@ -1,3 +1,0 @@
-var array: [unit] = [nil];
-
-fun main(): unit { @println(@list_contains(array, nil)); }

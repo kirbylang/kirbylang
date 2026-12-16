@@ -6,11 +6,10 @@
 0008    1 OP_STRUCT           4 'T'
 0010    | OP_DEFINE_GLOBAL    4 'T'
 0012    | OP_GET_GLOBAL       4 'T'
-0014    2 OP_NIL
-0015    | OP_FIELD            5 'x' public mutable
-0019    3 OP_POP
-0020   12 OP_NIL
-0021    | OP_RETURN
+0014    2 OP_FIELD            5 'x' public mutable
+0018    3 OP_POP
+0019   12 OP_UNIT
+0020    | OP_RETURN
 == id ==
 0000    6 OP_GET_LOCAL        1
 0002    | OP_RETURN
@@ -32,5 +31,5 @@
 0027    | OP_GET_PROPERTY     4 'x'
 0029    | OP_CALL             1
 0031    | OP_POP
-0032    | OP_NIL
+0032    | OP_UNIT
 0033    | OP_RETURN

@@ -6,13 +6,11 @@
 0008    2 OP_STRUCT           4 'Shipment'
 0010    | OP_DEFINE_GLOBAL    4 'Shipment'
 0012    | OP_GET_GLOBAL       4 'Shipment'
-0014    3 OP_NIL
-0015    | OP_FIELD            5 'route' public immutable
-0019    4 OP_NIL
-0020    | OP_FIELD            6 'kilos' public immutable
-0024    5 OP_POP
-0025   23 OP_NIL
-0026    | OP_RETURN
+0014    3 OP_FIELD            5 'route' public immutable
+0018    4 OP_FIELD            6 'kilos' public immutable
+0022    5 OP_POP
+0023   23 OP_UNIT
+0024    | OP_RETURN
 == describe ==
 0000    8 OP_GET_LOCAL        1
 0002    9 OP_GET_LOCAL        2
@@ -188,5 +186,5 @@
 0140    | OP_CALL             1
 0142    | OP_CALL             1
 0144    | OP_POP
-0145   22 OP_NIL
+0145   22 OP_UNIT
 0146    | OP_RETURN

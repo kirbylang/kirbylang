@@ -86,8 +86,6 @@ static void encodeConstant(StrBuf *out, const CompiledConst *constant) {
   case CONST_BOOL:
     putU8(out, constant->as.boolean ? 1 : 0);
     break;
-  case CONST_NIL:
-    break;
   case CONST_STRING:
     putI32(out, constant->as.string.offset);
     putI32(out, constant->as.string.length);
@@ -317,9 +315,6 @@ static void readConstant(Reader *reader, const CompiledUnit *unit,
     constant->as.boolean = value == 1;
     break;
   }
-  case CONST_NIL:
-    constant->kind = CONST_NIL;
-    break;
   case CONST_STRING:
     constant->kind = CONST_STRING;
     constant->as.string.offset = readI32(reader);

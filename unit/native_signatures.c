@@ -14,9 +14,8 @@
 // them, but they aren't signed yet. The print natives also have their own
 // Display check.
 static const char *awaitingAnyTypeSignature[] = {
-    "@typeof",  "@is",        "@is_number", "@is_function",
-    "@is_bool", "@is_string", "@is_nil",    "@print",
-    "@println", "@eprint",    "@eprintln",
+    "@typeof",    "@is",    "@is_number", "@is_function", "@is_bool",
+    "@is_string", "@print", "@println",   "@eprint",      "@eprintln",
 };
 
 static bool listContains(const char *const *names, int count,
