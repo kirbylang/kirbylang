@@ -668,9 +668,7 @@ static bool defineMethod(ObjString *name, ObjString *qualifiedName) {
   return true;
 }
 
-static bool isFalsey(Value value) {
-  return IS_NIL(value) || (IS_BOOL(value) && !AS_BOOL(value));
-}
+static bool isFalsey(Value value) { return IS_BOOL(value) && !AS_BOOL(value); }
 
 static void concatenate(void) {
   ObjString *b = AS_STRING(peekStack(0));
@@ -1108,12 +1106,6 @@ static InterpretResult run(void) {
     case OP_JUMP_IF_FALSE: {
       uint16_t jumpOffset = READ_SHORT();
       if (isFalsey(peekStack(0)))
-        frame->ip += jumpOffset;
-      break;
-    }
-    case OP_JUMP_IF_NOT_NIL: {
-      uint16_t jumpOffset = READ_SHORT();
-      if (!IS_NIL(peekStack(0)))
         frame->ip += jumpOffset;
       break;
     }

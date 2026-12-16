@@ -1,0 +1,7 @@
+[line 16] Error: '??' needs an Option on its left, got string.
+[line 17] Error: '??' needs an Option on its left, got i64.
+[line 18] Error: '??' needs an Option on its left, got bool.
+[line 19] Error: '??' needs an Option on its left, got [string; 1].
+[line 20] Error: '??' needs an Option on its left, got string.
+[line 21] Error: '??' needs an Option on its left, got unit.
+[line 22] Error: '??' needs an Option on its left, got Result[i64, string].

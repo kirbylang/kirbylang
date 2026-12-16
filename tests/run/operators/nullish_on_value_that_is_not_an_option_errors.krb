@@ -1,0 +1,23 @@
+// `??` needs an `Option` on its left
+struct Profile {
+    pub nickname: string;
+}
+
+fun log_visit(): unit {}
+fun parse_port(): Result[i64, string] = Result::Err("not a number");
+
+fun main(): unit {
+    let nickname = "Ada";
+    let visits = 3;
+    let is_admin = false;
+    let tags = ["new"];
+    let profile = Profile { nickname: "Ada" };
+
+    let shown = nickname ?? "anonymous";
+    let total = visits ?? 0;
+    let allowed = is_admin ?? true;
+    let labels = tags ?? ["old"];
+    let owner = profile.nickname ?? "nobody";
+    let logged = log_visit() ?? 1;
+    let port = parse_port() ?? 8080;
+}

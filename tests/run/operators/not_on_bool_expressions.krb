@@ -1,0 +1,15 @@
+// `!` negates any expression whose type is bool
+struct Door {
+    pub is_locked: bool;
+}
+
+fun is_weekend(day: i64): bool = day > 5;
+
+fun main(): unit {
+    let door = Door { is_locked: false };
+
+    @println(!door.is_locked);
+    @println(!is_weekend(6));
+    @println(!(2 > 3));
+    @println(!!door.is_locked);
+}

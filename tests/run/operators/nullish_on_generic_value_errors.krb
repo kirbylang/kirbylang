@@ -1,0 +1,6 @@
+// A value of a type parameter might not be an `Option`
+fun first_of[T](preferred: T, fallback: T): T = preferred ?? fallback;
+
+fun main(): unit {
+    @println(first_of(1, 2));
+}

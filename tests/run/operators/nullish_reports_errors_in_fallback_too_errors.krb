@@ -1,0 +1,6 @@
+// The fallback is still checked when the left side of `??` is wrong
+fun main(): unit {
+    let nickname = "Ada";
+
+    let shown = nickname ?? 1 + "anonymous";
+}

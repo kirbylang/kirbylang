@@ -10,4 +10,4 @@ let callback = helper;
 let alias = names;
 let nothing = ();
 var count = 0;
-var either = nil ?? true;
+var either = Option::Some(false) ?? true;

@@ -104,8 +104,8 @@ let names: [string] = [];
 | `<` `>` `<=` `>=`       | two numbers of one type, or a struct with `Ord`                     |
 | `==` `!=`               | two values of one type. A struct or [tuple](#tuples) needs `Eq`     |
 | `and` `&&`, `or` `\|\|` | two `bool`s                                                         |
-| `!`                     | any value. `!false` and `!nil` are `true`                           |
-| `??`                    | gives the right side when the left side is `nil` or an [`Option`](enums.md#option) with no value |
+| `!`                     | a `bool`                                                            |
+| `??`                    | an [`Option`](enums.md#option): gives the right side when it holds no value |
 | `as`                    | [casts a number](#casting-number-types)                             |
 
 Dividing two integers drops the remainder.

@@ -269,8 +269,8 @@ static void test_ordering_requires_f64(void) {
 
 static void test_unary(void) {
   typchkResetError();
-  TypeEnv *env =
-      checkProgram("var a = !5; var b = !\"\"; var c = !!5; var d = -5;");
+  TypeEnv *env = checkProgram(
+      "var a = !true; var b = !(1 > 2); var c = !!false; var d = -5;");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("a")) == typeBool());
   assert(typchkTypeEnvLookup(env, tokenFromCString("b")) == typeBool());
@@ -278,6 +278,14 @@ static void test_unary(void) {
   assert(typchkTypeEnvLookup(env, tokenFromCString("d")) ==
          typeNumber(NUMBER_KIND_I64));
   typchkTypeEnvDestroy(env);
+}
+
+static void test_not_requires_bool(void) {
+  typchkResetError();
+  TypeEnv *env = checkProgram("var x = !5;");
+  assert(typchkHadError());
+  typchkTypeEnvDestroy(env);
+  typchkResetError();
 }
 
 static void test_negate_requires_f64(void) {
@@ -298,8 +306,7 @@ static void test_and_or_produce_bool(void) {
 
 static void test_and_or_non_bool_operand_errors(void) {
   typchkResetError();
-  // Only nil and false are falsey, so this yields "" rather than the
-  // default it looks like it picks. `??` is the operator for that.
+  // `or` takes bools. It does not pick a default for an empty string.
   TypeEnv *env = checkProgram("var name = \"\" or \"default\";");
   assert(typchkHadError());
   typchkTypeEnvDestroy(env);
@@ -314,12 +321,12 @@ static void test_and_or_mismatched_type_errors(void) {
   typchkResetError();
 }
 
-static void test_nullish_result_comes_from_fallback(void) {
+static void test_nullish_on_value_that_is_not_an_option_errors(void) {
   typchkResetError();
-  TypeEnv *env = checkProgram("var x = nil ?? \"fallback\";");
-  assert(!typchkHadError());
-  assert(typchkTypeEnvLookup(env, tokenFromCString("x")) == typeString());
+  TypeEnv *env = checkProgram("var x = \"held\" ?? \"fallback\";");
+  assert(typchkHadError());
   typchkTypeEnvDestroy(env);
+  typchkResetError();
 }
 
 static void test_function_call_checked(void) {
@@ -1713,11 +1720,12 @@ int main(void) {
   test_equality_requires_same_type();
   test_ordering_requires_f64();
   test_unary();
+  test_not_requires_bool();
   test_negate_requires_f64();
   test_and_or_produce_bool();
   test_and_or_non_bool_operand_errors();
   test_and_or_mismatched_type_errors();
-  test_nullish_result_comes_from_fallback();
+  test_nullish_on_value_that_is_not_an_option_errors();
   test_function_call_checked();
   test_function_call_wrong_arg_type_errors();
   test_function_call_wrong_arity_errors();

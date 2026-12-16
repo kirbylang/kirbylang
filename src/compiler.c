@@ -1557,20 +1557,9 @@ static void compileExpr(AstNode *node) {
     break;
   }
 
-  case NODE_NULLISH: {
-    LogicalNode *l = &node->as.logical;
-    if (l->leftIsOption) {
-      compileOptionNullish(node);
-      break;
-    }
-
-    compileExpr(l->left);
-    int endJump = emitJump(OP_JUMP_IF_NOT_NIL);
-    emitByte(OP_POP);
-    compileExpr(l->right);
-    patchJump(endJump);
+  case NODE_NULLISH:
+    compileOptionNullish(node);
     break;
-  }
 
   case NODE_CALL:
     compileCall(&node->as.call);

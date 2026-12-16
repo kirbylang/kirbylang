@@ -491,7 +491,8 @@ A fallback of the wrong type is the usual mismatch: `pages ?? "unknown"` is
 `Option` has the methods `expect`, `is_none`, `is_some`, `map`, `unwrap`,
 `unwrap_or` and `unwrap_or_else`. The natives that may find nothing return one:
 `@argv`, `@prompt`, `@getenv`, `@str_index_of`, `@list_index_of` and `@list_pop`,
-and so do the list methods `pop` and `index_of`. `??` on `nil` works as before.
+and so do the list methods `pop` and `index_of`. `??` on any other type is a
+compile error: `'??' needs an Option on its left, got i64.`
 
 #### Result
 
@@ -537,8 +538,7 @@ and `Eq`, each needing the same of its value and its error.
 The natives that talk to the outside world return a `Result[T, string]`, where the
 `Err` holds text that says what went wrong: `@parse_int`, `@parse_float`,
 `@read_file_to_string`, `@write_string_to_file` and `@setenv`. The last two hold
-`Result[unit, string]`. There is no `?` operator. `??` takes an `Option` and `nil`,
-not a `Result`.
+`Result[unit, string]`. There is no `?` operator. `??` takes an `Option`, not a `Result`.
 
 #### Variant Numbers
 
@@ -1554,8 +1554,7 @@ includes arguments, parameters, literals, types and patterns.
 | `<` `>` `<=` `>=`   | two of one struct, or one bounded type, with `Ord`                         | `bool`              |
 | `==` `!=`           | two of one type                                                            | `bool`              |
 | `and` `or`          | two `bool`                                                                 | `bool`              |
-| `!`                 | any                                                                        | `bool`              |
-| `??`                | a value that may be `nil`, and a fallback                                  | the fallback's type |
+| `!`                 | a `bool`                                                                   | `bool`              |
 | `??`                | an `Option[T]`, and a `T` as the fallback                                  | `T`                 |
 | `-` (negate)        | a signed number                                                            | that type           |
 | `-` (negate)        | a struct, or bounded type, with `Neg`                                      | that type           |

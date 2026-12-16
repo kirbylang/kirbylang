@@ -20,7 +20,8 @@
 
 ## Next
 
-- **Breaking** Several gaps in the definite assignment analysis fixed
+- **Breaking:** Fix bugs around `??` and `!` which now require `Option[T]` and `bool` respectively
+- **Breaking:** Several gaps in the definite assignment analysis fixed
 - **Breaking:** Update more native functions to return `Option[T]` or `Result[T, E]`
   - | Fn                      | Now Returns              |
     | ----------------------- | ------------------------ |
