@@ -26,6 +26,8 @@
 #include "version.h"
 #include "vm.h"
 
+#define STDLIB_SOURCE_NAME "stdlib/stdlib.krb"
+
 /* What a piece of source is. An entry file is the program `krb run` starts, a
  * library file is loaded for what it declares, the standard library is the
  * library file that declares the builtin traits, and a snippet is code from
@@ -40,13 +42,15 @@ typedef enum {
 static void repl(void);
 static char *readFile(const char *path);
 static CompiledUnit *compileSource(const char *source, SourceKind kind,
-                                   const char *prefix, bool typecheck);
+                                   const char *sourceName, const char *prefix,
+                                   bool typecheck);
 static void runFile(const char *path);
 static void loadFile(const char *source);
 static char *readFileNoExit(const char *path);
 static void runCode(const char *source, bool disassembleCode);
 static void compileFile(const char *path, SourceKind kind);
-static void compileCode(const char *source, SourceKind kind);
+static void compileCode(const char *source, SourceKind kind,
+                        const char *sourceName);
 
 char *doc = ""
             "bin = \"bin/main.krb\"\n";
@@ -353,7 +357,7 @@ typedef struct {
 /* Compiles one library file. Exits when it has errors. */
 static CompiledUnit *compileLib(const char *path, const char *prefix) {
   char *source = readFile(path);
-  CompiledUnit *unit = compileSource(source, SOURCE_LIBRARY_FILE, prefix,
+  CompiledUnit *unit = compileSource(source, SOURCE_LIBRARY_FILE, path, prefix,
                                      /*typecheck=*/true);
   free(source);
 
@@ -644,7 +648,7 @@ static int cmdCompile(int argc, char *argv[]) {
   const char *path = argv[pathIndex];
 
   typchkSessionBegin();
-  compileCode(KIRBY_STDLIB, SOURCE_STDLIB);
+  compileCode(KIRBY_STDLIB, SOURCE_STDLIB, STDLIB_SOURCE_NAME);
 
   ProjectLibs libs = compileProjectLibs(path, withLibs);
 
@@ -720,14 +724,15 @@ static int cmdBuild(int argc, char *argv[]) {
   typchkSessionBegin();
 
   CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, SOURCE_STDLIB, NULL, /*typecheck=*/true);
+      compileSource(KIRBY_STDLIB, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
+                    /*typecheck=*/true);
 
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
   ProjectLibs libs = compileProjectLibs(path, withLibs);
   CompiledUnit *program =
-      compileSource(source, SOURCE_ENTRY_FILE, NULL, /*typecheck=*/true);
+      compileSource(source, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true);
   free(source);
 
   if (program == NULL)
@@ -998,8 +1003,8 @@ static void repl(void) {
       continue;
     }
 
-    CompiledUnit *unit =
-        compileSource(line, SOURCE_SNIPPET, NULL, /*typecheck=*/true);
+    CompiledUnit *unit = compileSource(line, SOURCE_SNIPPET, "<repl>", NULL,
+                                       /*typecheck=*/true);
 
     if (unit == NULL) {
       fprintf(stderr, "Compiler Error!\n");
@@ -1077,7 +1082,8 @@ static char *readFileNoExit(const char *path) {
 }
 
 static CompiledUnit *compileSource(const char *source, SourceKind kind,
-                                   const char *prefix, bool typecheck) {
+                                   const char *sourceName, const char *prefix,
+                                   bool typecheck) {
   // Entries recorded here are keyed by AstNode* identity, valid only for
   // the AST this one call parses and (if it gets that far) compiles --
   // see resolved_impl_targets.h.
@@ -1114,7 +1120,8 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
     hadError = true;
   }
 
-  CompiledUnit *unit = hadError ? NULL : compile(ast, count, endLine);
+  CompiledUnit *unit =
+      hadError ? NULL : compile(ast, count, endLine, sourceName);
 
   astFreeAll();
   free(ast);
@@ -1124,12 +1131,14 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
 
 static void compileFile(const char *path, SourceKind kind) {
   char *source = readFile(path);
-  compileCode(source, kind);
+  compileCode(source, kind, path);
   free(source);
 }
 
-static void compileCode(const char *source, SourceKind kind) {
-  CompiledUnit *unit = compileSource(source, kind, NULL, /*typecheck=*/true);
+static void compileCode(const char *source, SourceKind kind,
+                        const char *sourceName) {
+  CompiledUnit *unit =
+      compileSource(source, kind, sourceName, NULL, /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);
@@ -1142,7 +1151,7 @@ static void compileCode(const char *source, SourceKind kind) {
 static void runFile(const char *path) {
   char *source = readFile(path);
   CompiledUnit *unit =
-      compileSource(source, SOURCE_ENTRY_FILE, NULL, /*typecheck=*/true);
+      compileSource(source, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true);
   free(source);
 
   if (unit == NULL) {
@@ -1161,7 +1170,8 @@ static void runFile(const char *path) {
 /* Compiles and runs the standard library without printing its bytecode. */
 static void loadFile(const char *source) {
   CompiledUnit *unit =
-      compileSource(source, SOURCE_STDLIB, NULL, /*typecheck=*/true);
+      compileSource(source, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
+                    /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);
@@ -1174,8 +1184,8 @@ static void loadFile(const char *source) {
 }
 
 static void runCode(const char *source, bool disassembleCode) {
-  CompiledUnit *unit =
-      compileSource(source, SOURCE_SNIPPET, NULL, /*typecheck=*/true);
+  CompiledUnit *unit = compileSource(source, SOURCE_SNIPPET, "<code>", NULL,
+                                     /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);

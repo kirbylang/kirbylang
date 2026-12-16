@@ -105,6 +105,8 @@ typedef struct {
   int upvalueCount;
   Chunk chunk;
   ObjString *name;
+  // The source the function came from, or NULL if not recorded
+  ObjString *sourcePath;
   bool isStatic;
   bool isPublic;
 } ObjFunction;

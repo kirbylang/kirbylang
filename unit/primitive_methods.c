@@ -48,7 +48,7 @@ static InterpretResult run(const char *source, bool isStdlib) {
 
   bool ok =
       isStdlib ? typchkCheckStdlib(ast, count) : typchkCheckProgram(ast, count);
-  CompiledUnit *unit = ok ? compile(ast, count, endLine) : NULL;
+  CompiledUnit *unit = ok ? compile(ast, count, endLine, "<test>") : NULL;
 
   astFreeAll();
   free(ast);

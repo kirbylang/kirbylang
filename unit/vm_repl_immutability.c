@@ -12,7 +12,7 @@ static InterpretResult run(const char *source) {
   int endLine = 0;
   AstNode **ast = parse(source, &count, &hadError, &endLine);
 
-  CompiledUnit *unit = hadError ? NULL : compile(ast, count, endLine);
+  CompiledUnit *unit = hadError ? NULL : compile(ast, count, endLine, "<test>");
 
   astFreeAll();
   free(ast);

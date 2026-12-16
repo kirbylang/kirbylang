@@ -77,6 +77,15 @@ typedef struct {
 } CompiledFn;
 
 /**
+ * The name of a source that a unit was compiled from: a file path, or a name
+ * such as `<repl>`.
+ */
+typedef struct {
+  int offset; // Offset in to the unit's tooling strings
+  int length;
+} CompiledSource;
+
+/**
  * A compiled program. A *.krb file.
  */
 typedef struct {
@@ -90,6 +99,17 @@ typedef struct {
                          // function of the file.
   int functionCount;
   int functionCapacity;
+
+  // Names only tools read. Kept apart from `strings`, so the byte form of a
+  // unit doesn't carry them.
+
+  StringSet toolingStrings;
+
+  // Sources, which a span's fileId indexes. Tooling data only.
+
+  CompiledSource *sources;
+  int sourceCount;
+  int sourceCapacity;
 } CompiledUnit;
 
 /**
@@ -112,6 +132,13 @@ void cuInit(CompiledUnit *compiledUnit);
  * is addressed by (offset, length).
  */
 int cuInternString(CompiledUnit *compiledUnit, const char *chars, int length);
+
+// Append to the unit's tooling strings and return the offset
+int cuInternToolingString(CompiledUnit *compiledUnit, const char *chars,
+                          int length);
+
+// Add a source name and return its fileId
+int cuAddSource(CompiledUnit *compiledUnit, const char *name);
 
 /**
  * Reserve a new CompiledFn slot and return its index. Returns the index; the

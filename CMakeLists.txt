@@ -775,6 +775,23 @@ if(BUILD_TESTS)
         COMMAND kirby-lexer-unit-test
     )
 
+    add_executable(kirby-tooling-data-unit-test
+        unit/tooling_data.c
+    )
+
+    target_link_libraries(kirby-tooling-data-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-tooling-data-unit-test)
+    enable_coverage(kirby-tooling-data-unit-test)
+
+    add_test(
+        NAME kirby-tooling-data-unit-test
+        COMMAND kirby-tooling-data-unit-test
+    )
+
     add_executable(kirby-spans-unit-test
         unit/spans.c
     )

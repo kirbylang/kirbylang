@@ -120,8 +120,11 @@ typedef struct LoopCompiler {
  *
  * Caller owns the unit (freeCompiledUnit()). Must be called between a
  * matching compilerSessionBegin()/compilerSessionEnd() pair.
+ *
+ * `sourceName` is the path of the file, or a name such as `<repl>`.
  */
-CompiledUnit *compile(AstNode **ast, int count, int endLine);
+CompiledUnit *compile(AstNode **ast, int count, int endLine,
+                      const char *sourceName);
 
 /**
  * End a compiler session, freeing everything tracked during it. Must be
