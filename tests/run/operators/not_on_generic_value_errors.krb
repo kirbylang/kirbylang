@@ -1,0 +1,6 @@
+// A value of a type parameter might not be a bool
+fun is_missing[T](value: T): bool = !value;
+
+fun main(): unit {
+    @println(is_missing(false));
+}

@@ -38,13 +38,22 @@
 0070    | OP_DEFINE_GLOBAL   19 'nothing'
 0072   12 OP_CONSTANT        21 '0'
 0074    | OP_DEFINE_GLOBAL   20 'count'
-0076   13 OP_NIL
-0077    | OP_JUMP_IF_NOT_NIL   77 -> 82
-0080    | OP_POP
-0081    | OP_TRUE
-0082    | OP_DEFINE_GLOBAL   22 'either'
-0084   24 OP_NIL
-0085    | OP_RETURN
+0076   13 OP_GET_GLOBAL      23 'Option'
+0078    | OP_FALSE
+0079    | OP_NEW_VARIANT      1 'Some' (1 values)
+0084    | OP_GET_LOCAL        1
+0086    | OP_TEST_VARIANT     1 'Some'
+0090    | OP_JUMP_IF_FALSE   90 -> 101
+0093    | OP_POP
+0094    | OP_GET_LOCAL        1
+0096    | OP_GET_VARIANT_VALUE    0
+0098    | OP_JUMP            98 -> 103
+0101    | OP_POP
+0102    | OP_TRUE
+0103    | OP_CLOSE_BLOCK_EXPR    1
+0105    | OP_DEFINE_GLOBAL   22 'either'
+0107   24 OP_NIL
+0108    | OP_RETURN
 == helper ==
 0000    3 OP_NIL
 0001    | OP_RETURN

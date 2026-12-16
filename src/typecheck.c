@@ -2567,12 +2567,7 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
   UnaryNode *u = &node->as.unary;
 
   if (u->op.type == TOKEN_BANG) {
-    Type *operandType = typchkInfer(env, u->operand);
-
-    if (operandType == NULL)
-      return NULL;
-
-    return typeBool();
+    return typchkCheck(env, u->operand, typeBool()) ? typeBool() : NULL;
   }
 
   // With no expected type, `-literal` is an i64. It stays plain so it can still
@@ -3727,21 +3722,25 @@ static int typchkVariantPosition(const Type *enumType, const char *name) {
   return -1;
 }
 
-// Infer the type of a nullish expression. On an Option[T] the fallback is a T
+// Infer the type of `??`. The left side is an Option[T], the fallback is a T
 // and so is the result.
 static Type *typchkInferNullish(TypeEnv *env, AstNode *node) {
   LogicalNode *l = &node->as.logical; // reuses LogicalNode, like compiler.c
   Type *left = typchkInfer(env, l->left);
 
-  if (typchkIsOption(left)) {
-    Type *held = typeGenerics(left)->typeArgs[0];
+  if (left == NULL || !typchkIsOption(left)) {
+    if (left != NULL)
+      typchkErrorAtNodeFmt(node, "'?\?' needs an Option on its left, got %s.",
+                           typchkMismatchName(left));
 
-    l->leftIsOption = true;
-    l->someVariant = typchkVariantPosition(left, "Some");
-    return typchkCheck(env, l->right, held) ? held : NULL;
+    typchkInfer(env, l->right); // reports the fallback's own errors
+    return NULL;
   }
 
-  return typchkInfer(env, l->right); // result type comes from the fallback
+  Type *held = typeGenerics(left)->typeArgs[0];
+
+  l->someVariant = typchkVariantPosition(left, "Some");
+  return typchkCheck(env, l->right, held) ? held : NULL;
 }
 
 // Reads a constant number out of an expression: a number literal, possibly

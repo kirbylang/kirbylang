@@ -1,0 +1,6 @@
+// The result of `??` is not an `Option`, so it can't have another fallback
+fun main(): unit {
+    let saved_volume: Option[i64] = Option::None;
+
+    let volume = (saved_volume ?? 5) ?? 10;
+}

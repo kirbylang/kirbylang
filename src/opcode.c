@@ -30,7 +30,6 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_GET_LOCAL] = {true, 1, 1, -1, 0},
     [OP_SET_LOCAL] = {true, 1, 0, -1, 0},
     [OP_JUMP_IF_FALSE] = {true, 2, 0, -1, 0},
-    [OP_JUMP_IF_NOT_NIL] = {true, 2, 0, -1, 0},
     [OP_JUMP] = {true, 2, 0, -1, 0},
     [OP_LOOP] = {true, 2, 0, -1, 0},
     [OP_GREATER] = {true, 0, -1, -1, 0},

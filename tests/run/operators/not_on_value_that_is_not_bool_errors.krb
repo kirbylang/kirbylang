@@ -1,0 +1,15 @@
+// `!` needs a bool
+fun log_visit(): unit {}
+
+fun main(): unit {
+    let visits = 0;
+    let name = "";
+    let tags: [string] = [];
+    let coupon: Option[i64] = Option::None;
+
+    let no_visits = !visits;
+    let no_name = !name;
+    let no_tags = !tags;
+    let no_coupon = !coupon;
+    let not_logged = !log_visit();
+}

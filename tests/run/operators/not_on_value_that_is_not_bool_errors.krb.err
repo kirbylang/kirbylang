@@ -1,0 +1,5 @@
+[line 10] Error: Expected bool, got i64.
+[line 11] Error: Expected bool, got string.
+[line 12] Error: Expected bool, got [string].
+[line 13] Error: Expected bool, got Option[i64].
+[line 14] Error: Expected bool, got unit.
