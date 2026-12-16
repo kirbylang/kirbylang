@@ -163,8 +163,7 @@ static void test_definite_assignment_for_body_not_definite_after(void) {
 static void test_definite_assignment_nested_function_independent_scope(void) {
   typchkResetError();
   // Intraprocedural by design: an assignment inside a *called* function
-  // isn't visible to the caller's own analysis (matches Java/C#/Rust's
-  // definite-assignment, none of which trace effects through a call).
+  // isn't visible to the caller's own analysis
   bool ok = typecheckSource("fun outer(): unit {\n"
                             "  var x: f64;\n"
                             "  fun inner(): unit { x = 1; }\n"

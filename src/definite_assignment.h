@@ -6,10 +6,7 @@
 #include "ast.h"
 
 // Definite assignment analysis: every read of a variable must come after an
-// assignment on every path that reaches it. The rules are those of chapter 16
-// of the Java Language Specification, and the names follow Roslyn, the C#
-// compiler. A named nested function follows Java's rule for local classes,
-// where C# checks a local function at each call instead.
+// assignment on every path that reaches it.
 //
 // The analysis keeps its state between top level statements, so one value of
 // this type covers a whole program, or a whole REPL session.
