@@ -1,0 +1,5 @@
+[line 5] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[line 11] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[line 15] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[line 22] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[line 28] Error: An 'if' without 'else' is unit, but its branch gives string. Add an 'else', or discard the value with ';'.

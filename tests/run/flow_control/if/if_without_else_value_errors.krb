@@ -1,0 +1,33 @@
+// An `if` without `else` is unit, wherever it is written
+fun queue_length(): i64 = 3;
+
+fun next_ticket(is_open: bool): i64 {
+    let ticket = if (is_open) { queue_length() };
+
+    return ticket;
+}
+
+fun print_queue(is_open: bool): unit {
+    if (is_open) { queue_length() }
+}
+
+fun close_queue(is_open: bool): unit {
+    if (is_open) { queue_length() }
+
+    @println("closed");
+}
+
+fun drain_queue(is_open: bool): unit {
+    for (var i = 0; i < queue_length(); i = i + 1) {
+        if (is_open) { i }
+    }
+}
+
+fun announce(door: i64, is_open: bool): unit {
+    match (door) {
+        1 => if (is_open) { "north" },
+        _ => {}
+    }
+}
+
+fun main(): unit {}

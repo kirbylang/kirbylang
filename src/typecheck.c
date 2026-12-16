@@ -6689,6 +6689,33 @@ static bool typchkAlwaysJumps(TypeEnv *env, AstNode *node) {
 }
 
 // Infer the type of an if expression. A diverging branch doesn't affect it.
+// An `if` without `else` has type unit, so its branch can't give any other
+// value, whether or not the `if` is used
+static Type *typchkInferIfWithoutElse(TypeEnv *env, AstNode *node) {
+  IfNode *i = &node->as.if_;
+
+  if (typchkAlwaysJumps(env, i->thenBranch)) {
+    typchkCheckStmt(env, i->thenBranch);
+    return typeUnit();
+  }
+
+  Type *thenType = typchkInfer(env, i->thenBranch);
+
+  if (thenType == NULL)
+    return NULL;
+
+  // A call in the branch can only be known to never finish once it is typed
+  if (typchkAlwaysJumps(env, i->thenBranch) || thenType->kind == TYPE_NEVER ||
+      thenType->kind == TYPE_UNIT)
+    return typeUnit();
+
+  typchkErrorAtNodeFmt(node,
+                       "An 'if' without 'else' is unit, but its branch gives "
+                       "%s. Add an 'else', or discard the value with ';'.",
+                       typchkMismatchName(thenType));
+  return NULL;
+}
+
 static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   IfNode *i = &node->as.if_;
   Type *hint = env->_branchExpected;
@@ -6697,17 +6724,20 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
   typchkCheck(env, i->condition,
               typeBool()); // reported if wrong; still proceed
 
+  if (i->elseBranch == NULL)
+    return typchkInferIfWithoutElse(env, node);
+
   bool thenIsNeverType = typchkAlwaysJumps(env, i->thenBranch);
   bool elseIsNeverType = typchkAlwaysJumps(env, i->elseBranch);
 
   Type *thenType = NULL;
-  Type *elseType = i->elseBranch != NULL ? NULL : typeUnit();
+  Type *elseType = NULL;
 
   // With no expected type, a branch that ends in a variant with no values takes
   // its type from the other branch, so it is typed last.
   bool thenIsBare = hint == NULL && !thenIsNeverType &&
                     typchkEndsInBareVariant(i->thenBranch);
-  bool elseIsBare = hint == NULL && !elseIsNeverType && i->elseBranch != NULL &&
+  bool elseIsBare = hint == NULL && !elseIsNeverType &&
                     typchkEndsInBareVariant(i->elseBranch);
 
   if (thenIsNeverType)
@@ -6717,12 +6747,11 @@ static Type *typchkInferIf(TypeEnv *env, AstNode *node) {
 
   if (elseIsNeverType)
     typchkCheckStmt(env, i->elseBranch);
-  else if (i->elseBranch != NULL && !elseIsBare)
+  else if (!elseIsBare)
     elseType = typchkInferHinted(env, i->elseBranch, hint);
 
   if (thenIsBare) {
-    bool elseGaveType = i->elseBranch != NULL && elseType != NULL &&
-                        elseType->kind != TYPE_NEVER;
+    bool elseGaveType = elseType != NULL && elseType->kind != TYPE_NEVER;
     thenType =
         typchkInferHinted(env, i->thenBranch, elseGaveType ? elseType : NULL);
   }
@@ -8536,6 +8565,13 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
   }
   case NODE_IF: {
     IfNode *if_ = &node->as.if_;
+
+    // A block has a value, which without an `else` has to be unit. A branch
+    // without braces is a statement of its own, ended by its ';'.
+    if (if_->elseBranch == NULL && if_->thenBranch->kind == NODE_BLOCK) {
+      typchkInfer(env, node);
+      break;
+    }
 
     typchkCheck(env, if_->condition, typeBool());
     typchkCheckStmt(env, if_->thenBranch);

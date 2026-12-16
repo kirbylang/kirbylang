@@ -1,0 +1,16 @@
+// A branch without braces is a statement, so its ';' discards its value
+fun record_visit(): i64 {
+    @println("recorded");
+    return 1;
+}
+
+fun main(): unit {
+    var visits = 0;
+
+    for (var day = 0; day < 3; day = day + 1) {
+        if (day > 0) visits = visits + 1;
+        if (day == 2) record_visit();
+    }
+
+    @println(visits);
+}

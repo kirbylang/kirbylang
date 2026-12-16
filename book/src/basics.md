@@ -96,17 +96,17 @@ let names: [string] = [];
 
 ## Operators
 
-| Operators               | Work on                                                             |
-| ----------------------- | ------------------------------------------------------------------- |
-| `+` `-` `*` `/` `%`     | two numbers of one type, or a struct with the [trait](#operators-1) |
-| `+`                     | two strings                                                         |
-| `-` (negate)            | a signed number, or a struct with `Neg`                             |
-| `<` `>` `<=` `>=`       | two numbers of one type, or a struct with `Ord`                     |
-| `==` `!=`               | two values of one type. A struct or [tuple](#tuples) needs `Eq`     |
-| `and` `&&`, `or` `\|\|` | two `bool`s                                                         |
-| `!`                     | a `bool`                                                            |
+| Operators               | Work on                                                                     |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `+` `-` `*` `/` `%`     | two numbers of one type, or a struct with the [trait](#operators-1)         |
+| `+`                     | two strings                                                                 |
+| `-` (negate)            | a signed number, or a struct with `Neg`                                     |
+| `<` `>` `<=` `>=`       | two numbers of one type, or a struct with `Ord`                             |
+| `==` `!=`               | two values of one type. A struct or [tuple](#tuples) needs `Eq`             |
+| `and` `&&`, `or` `\|\|` | two `bool`s                                                                 |
+| `!`                     | a `bool`                                                                    |
 | `??`                    | an [`Option`](enums.md#option): gives the right side when it holds no value |
-| `as`                    | [casts a number](#casting-number-types)                             |
+| `as`                    | [casts a number](#casting-number-types)                                     |
 
 Dividing two integers drops the remainder.
 

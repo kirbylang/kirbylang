@@ -1,0 +1,18 @@
+// A branch that never finishes needs no `else`, whatever is written after
+// the call that ends the program
+fun reject(reason: string): never = @panic(reason);
+
+fun check_weight(weight: i64): unit {
+    if (weight < 0) {
+        reject("negative weight");
+        weight
+    }
+
+    if (weight > 100) { ("too heavy", reject("too heavy")) }
+
+    @println($"accepted {weight}");
+}
+
+fun main(): unit {
+    check_weight(40);
+}

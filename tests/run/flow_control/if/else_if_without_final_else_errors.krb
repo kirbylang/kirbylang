@@ -1,0 +1,10 @@
+// A chain of `else if` needs a final `else` to have a value
+fun main(): unit {
+    let temperature = 18;
+
+    let advice = if (temperature > 25) {
+        "shorts"
+    } else if (temperature > 10) {
+        "jacket"
+    };
+}
