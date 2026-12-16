@@ -12,7 +12,7 @@
 0019   12 OP_CLOSURE          7 <fn equals>
 0021    | OP_TRAIT_METHOD     6 'equals'    8 'Eq.equals'
 0024   13 OP_POP
-0025   27 OP_NIL
+0025   27 OP_UNIT
 0026    | OP_RETURN
 == same ==
 0000   16 OP_GET_LOCAL        1
@@ -56,7 +56,7 @@
 0077    | OP_INVOKE        (1 args)    9 'equals'
 0080    | OP_CALL             1
 0082    | OP_POP
-0083   26 OP_NIL
+0083   26 OP_UNIT
 0084    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Shape'
@@ -64,7 +64,7 @@
 0005    4 OP_VARIANT          2 'Rect' (2 values)
 0008    5 OP_VARIANT          3 'Empty' (0 values)
 0011    6 OP_POP
-0012    | OP_NIL
+0012    | OP_UNIT
 0013    | OP_RETURN
 == equals ==
 0000   11 OP_TRUE

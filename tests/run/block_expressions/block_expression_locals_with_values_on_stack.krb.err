@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'in_function'
 0008   14 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012   15 OP_NIL
+0012   15 OP_UNIT
 0013    | OP_RETURN
 == id ==
 0000    1 OP_GET_LOCAL        1
@@ -78,7 +78,7 @@
 0100    | OP_CALL             1
 0102    | OP_CALL             1
 0104    | OP_POP
-0105    | OP_NIL
+0105    | OP_UNIT
 0106    | OP_RETURN
 == lambda0x1 ==
 0000   13 OP_GET_UPVALUE      0

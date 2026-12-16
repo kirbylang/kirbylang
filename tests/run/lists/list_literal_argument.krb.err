@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    4 OP_LIST             0
 0010    | OP_DEFINE_GLOBAL    4 'ys'
-0012    7 OP_NIL
+0012    7 OP_UNIT
 0013    | OP_RETURN
 == grow ==
 0000    2 OP_GET_GLOBAL       0 '@list_push'
@@ -13,7 +13,7 @@
 0004    | OP_CONSTANT         1 '0'
 0006    | OP_CALL             2
 0008    | OP_POP
-0009    3 OP_NIL
+0009    3 OP_UNIT
 0010    | OP_RETURN
 == main ==
 0000    5 OP_GET_GLOBAL       0 'grow'
@@ -24,5 +24,5 @@
 0009    | OP_GET_GLOBAL       1 'ys'
 0011    | OP_CALL             1
 0013    | OP_POP
-0014    | OP_NIL
+0014    | OP_UNIT
 0015    | OP_RETURN

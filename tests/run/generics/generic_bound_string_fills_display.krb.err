@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'greet'
 0004    6 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008    7 OP_NIL
+0008    7 OP_UNIT
 0009    | OP_RETURN
 == greet ==
 0000    2 OP_GET_GLOBAL       0 '@str_concat'
@@ -21,5 +21,5 @@
 0006    | OP_CALL             1
 0008    | OP_CALL             1
 0010    | OP_POP
-0011    6 OP_NIL
+0011    6 OP_UNIT
 0012    | OP_RETURN

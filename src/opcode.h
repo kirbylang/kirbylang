@@ -8,7 +8,7 @@
  */
 typedef enum {
   OP_CONSTANT,      // 0
-  OP_NIL,           // 1
+  OP_UNIT,          // 1
   OP_TRUE,          // 2
   OP_FALSE,         // 3
   OP_ADD,           // 4

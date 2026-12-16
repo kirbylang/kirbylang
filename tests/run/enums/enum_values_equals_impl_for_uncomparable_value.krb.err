@@ -4,20 +4,19 @@
 0004    2 OP_STRUCT           2 'Handle'
 0006    | OP_DEFINE_GLOBAL    2 'Handle'
 0008    | OP_GET_GLOBAL       2 'Handle'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'id' public mutable
-0015    4 OP_POP
-0016    6 OP_ENUM             4 'Resource'
-0018    | OP_DEFINE_GLOBAL    4 'Resource'
-0020    9 OP_CLOSURE          5 <fn installMethods>
-0022    | OP_CALL             0
-0024    | OP_POP
-0025   11 OP_GET_GLOBAL       4 'Resource'
-0027   23 OP_CLOSURE          7 <fn equals>
-0029    | OP_TRAIT_METHOD     6 'equals'    8 'Eq.equals'
-0032   24 OP_POP
-0033   32 OP_NIL
-0034    | OP_RETURN
+0010    3 OP_FIELD            3 'id' public mutable
+0014    4 OP_POP
+0015    6 OP_ENUM             4 'Resource'
+0017    | OP_DEFINE_GLOBAL    4 'Resource'
+0019    9 OP_CLOSURE          5 <fn installMethods>
+0021    | OP_CALL             0
+0023    | OP_POP
+0024   11 OP_GET_GLOBAL       4 'Resource'
+0026   23 OP_CLOSURE          7 <fn equals>
+0028    | OP_TRAIT_METHOD     6 'equals'    8 'Eq.equals'
+0031   24 OP_POP
+0032   32 OP_UNIT
+0033    | OP_RETURN
 == main ==
 0000   27 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'Resource'
@@ -71,14 +70,14 @@
 0119    | OP_INVOKE        (1 args)    6 'Eq.equals'
 0122    | OP_CALL             1
 0124    | OP_POP
-0125   31 OP_NIL
+0125   31 OP_UNIT
 0126    | OP_RETURN
 == installMethods ==
 0000    6 OP_GET_GLOBAL       0 'Resource'
 0002    7 OP_VARIANT          1 'Open' (1 values)
 0005    8 OP_VARIANT          2 'Closed' (0 values)
 0008    9 OP_POP
-0009    | OP_NIL
+0009    | OP_UNIT
 0010    | OP_RETURN
 == equals ==
 0000   13 OP_GET_LOCAL        0

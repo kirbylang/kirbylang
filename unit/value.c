@@ -12,7 +12,7 @@
     assert(strcmp(expected, buffer) == 0);                                     \
   }
 
-TEST(test_nil, NIL_VAL, "nil")
+TEST(test_unit, UNIT_VAL, "()")
 TEST(test_number, NUMBER_F64_VAL(123), "123")
 TEST(test_bool_true, BOOL_VAL(true), "true")
 TEST(test_bool_false, BOOL_VAL(false), "false")
@@ -91,7 +91,7 @@ static void test_format_f32(void) {
 int main(void) {
   test_format_number();
   test_format_f32();
-  test_nil();
+  test_unit();
   test_number();
   test_bool_true();
   test_bool_false();

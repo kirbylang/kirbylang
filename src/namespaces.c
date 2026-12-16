@@ -452,7 +452,7 @@ static void walk(Walker *w, AstNode *node) {
     return;
   case NODE_AND:
   case NODE_OR:
-  case NODE_NULLISH:
+  case NODE_OR_ELSE:
     walk(w, node->as.logical.left);
     walk(w, node->as.logical.right);
     return;

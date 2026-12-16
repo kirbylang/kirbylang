@@ -4,22 +4,21 @@
 0004    2 OP_STRUCT           2 'shop::Till'
 0006    | OP_DEFINE_GLOBAL    2 'shop::Till'
 0008    | OP_GET_GLOBAL       2 'shop::Till'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'cash' public mutable
-0015    4 OP_POP
-0016    6 OP_CONSTANT         5 '0'
-0018    | OP_DEFINE_GLOBAL    4 'shop::sales'
-0020    7 OP_GET_GLOBAL       2 'shop::Till'
-0022    | OP_CONSTANT         3 'cash'
-0024    | OP_CONSTANT         5 '0'
-0026    | OP_STRUCT_INIT      1
-0028    | OP_DEFINE_GLOBAL    6 'shop::till'
-0030    8 OP_CONSTANT         8 'Dune'
-0032    | OP_CONSTANT         9 'Emma'
-0034    | OP_ARRAY            2
-0036    | OP_DEFINE_GLOBAL    7 'shop::shelf'
-0038   16 OP_NIL
-0039    | OP_RETURN
+0010    3 OP_FIELD            3 'cash' public mutable
+0014    4 OP_POP
+0015    6 OP_CONSTANT         5 '0'
+0017    | OP_DEFINE_GLOBAL    4 'shop::sales'
+0019    7 OP_GET_GLOBAL       2 'shop::Till'
+0021    | OP_CONSTANT         3 'cash'
+0023    | OP_CONSTANT         5 '0'
+0025    | OP_STRUCT_INIT      1
+0027    | OP_DEFINE_GLOBAL    6 'shop::till'
+0029    8 OP_CONSTANT         8 'Dune'
+0031    | OP_CONSTANT         9 'Emma'
+0033    | OP_ARRAY            2
+0035    | OP_DEFINE_GLOBAL    7 'shop::shelf'
+0037   16 OP_UNIT
+0038    | OP_RETURN
 == shop::sell ==
 0000   11 OP_GET_GLOBAL       0 'shop::sales'
 0002    | OP_CONSTANT         1 '1'
@@ -60,12 +59,12 @@
 0064    | OP_CALL             1
 0066    | OP_CALL             1
 0068    | OP_POP
-0069   15 OP_NIL
+0069   15 OP_UNIT
 0070    | OP_RETURN
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_NIL
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'shop::sell'
@@ -79,5 +78,5 @@
 0014    | OP_CONSTANT         4 '8'
 0016    | OP_CALL             1
 0018    | OP_POP
-0019    5 OP_NIL
+0019    5 OP_UNIT
 0020    | OP_RETURN

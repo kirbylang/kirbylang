@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'apply'
 0008   12 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012   13 OP_NIL
+0012   13 OP_UNIT
 0013    | OP_RETURN
 == first ==
 0000    2 OP_GET_LOCAL        1
@@ -42,7 +42,7 @@
 0040    | OP_CALL             2
 0042    | OP_CALL             1
 0044    | OP_POP
-0045    | OP_NIL
+0045    | OP_UNIT
 0046    | OP_RETURN
 == lambda0x1 ==
 0000   11 OP_GET_LOCAL        1

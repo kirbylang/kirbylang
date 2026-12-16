@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'classify'
 0004    9 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   10 OP_NIL
+0008   10 OP_UNIT
 0009    | OP_RETURN
 == classify ==
 0000    2 OP_GET_LOCAL        1
@@ -44,5 +44,5 @@
 0028    | OP_CALL             1
 0030    | OP_CALL             1
 0032    | OP_POP
-0033    | OP_NIL
+0033    | OP_UNIT
 0034    | OP_RETURN

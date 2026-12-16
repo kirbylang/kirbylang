@@ -131,7 +131,7 @@ typedef struct {
   // The one object of a variant that holds no values, so equal ones are the
   // same object. NULL for a variant that holds values.
   struct ObjVariant *shared;
-  // nil when the variant has no number
+  // () when the variant has no number
   Value number;
 } VariantInfo;
 
@@ -184,12 +184,12 @@ typedef struct {
 ObjList *newList(GC *gc);
 
 /**
- * Allocate an array of `count` items, each set to nil
+ * Allocate an array of `count` items, each set to ()
  */
 ObjArray *newArray(GC *gc, int count);
 
 /**
- * Allocate a tuple of `count` items, each set to nil
+ * Allocate a tuple of `count` items, each set to ()
  */
 ObjTuple *newTuple(GC *gc, int count);
 
@@ -251,10 +251,10 @@ ObjNative *newNative(GC *gc, NativeFn function);
 // Declares the next variant of an enum. One that holds no values gets its
 // shared object. The enum has to be reachable by the garbage collector.
 void enumAddVariant(GC *gc, ObjEnum *enum_, ObjString *name, int valueCount);
-// A variant of the enum, with its values set to nil
+// A variant of the enum, with its values set to ()
 ObjVariant *newVariant(GC *gc, ObjEnum *enum_, int index, int valueCount);
 ObjString *variantName(const ObjVariant *variant);
-// nil when the variant has no number
+// () when the variant has no number
 Value variantNumber(const ObjVariant *variant);
 ObjString *takeString(GC *gc, char *chars, int length);
 ObjString *copyString(GC *gc, const char *chars, int length);

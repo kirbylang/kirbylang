@@ -6,15 +6,14 @@
 0008    3 OP_STRUCT           4 'ParseProblem'
 0010    | OP_DEFINE_GLOBAL    4 'ParseProblem'
 0012    | OP_GET_GLOBAL       4 'ParseProblem'
-0014    4 OP_NIL
-0015    | OP_FIELD            5 'position' public immutable
-0019    5 OP_POP
-0020    7 OP_GET_GLOBAL       4 'ParseProblem'
-0022    8 OP_CLOSURE          7 <fn to_string>
-0024    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
-0027    9 OP_POP
-0028   25 OP_NIL
-0029    | OP_RETURN
+0014    4 OP_FIELD            5 'position' public immutable
+0018    5 OP_POP
+0019    7 OP_GET_GLOBAL       4 'ParseProblem'
+0021    8 OP_CLOSURE          7 <fn to_string>
+0023    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
+0026    9 OP_POP
+0027   25 OP_UNIT
+0028    | OP_RETURN
 == checkName ==
 0000   12 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 ''
@@ -31,7 +30,7 @@
 0025   14 OP_JUMP            25 -> 29
 0028    | OP_POP
 0029   16 OP_GET_GLOBAL       1 'Result'
-0031    | OP_NIL
+0031    | OP_UNIT
 0032    | OP_NEW_VARIANT      1 'Ok' (1 values)
 0037    | OP_RETURN
 == main ==

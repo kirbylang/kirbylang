@@ -2,4 +2,4 @@ fun main(): unit { @println(@is_number(12345));
 @println(@is_number(@ceil));
 @println(@is_number(true));
 @println(@is_number("Hello"));
-@println(@is_number(nil)); }
+@println(@is_number(())); }

@@ -6,13 +6,11 @@
 0008    1 OP_STRUCT           4 'Point'
 0010    | OP_DEFINE_GLOBAL    4 'Point'
 0012    | OP_GET_GLOBAL       4 'Point'
-0014    2 OP_NIL
-0015    | OP_FIELD            5 'x' public mutable
-0019    3 OP_NIL
-0020    | OP_FIELD            6 'y' public mutable
-0024    4 OP_POP
-0025   12 OP_NIL
-0026    | OP_RETURN
+0014    2 OP_FIELD            5 'x' public mutable
+0018    3 OP_FIELD            6 'y' public mutable
+0022    4 OP_POP
+0023   12 OP_UNIT
+0024    | OP_RETURN
 == id ==
 0000    7 OP_GET_LOCAL        1
 0002    | OP_RETURN
@@ -33,5 +31,5 @@
 0026    | OP_ADD
 0027    | OP_CALL             1
 0029    | OP_POP
-0030    | OP_NIL
+0030    | OP_UNIT
 0031    | OP_RETURN

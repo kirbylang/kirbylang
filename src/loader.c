@@ -157,8 +157,6 @@ static Value resolveConstToValue(GC *gc, const CompiledUnit *compiledUnit,
                        compiledConst->as.number.as);
   case CONST_BOOL:
     return BOOL_VAL(compiledConst->as.boolean);
-  case CONST_NIL:
-    return NIL_VAL;
   case CONST_STRING: {
     char *chars = compiledUnit->strings.arena + compiledConst->as.string.offset;
     int length = compiledConst->as.string.length;
@@ -169,5 +167,5 @@ static Value resolveConstToValue(GC *gc, const CompiledUnit *compiledUnit,
     return OBJ_VAL(byIndex[compiledConst->as.functionIndex]);
   }
 
-  return NIL_VAL; // unreachable
+  return UNIT_VAL; // unreachable
 }

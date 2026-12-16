@@ -4,29 +4,27 @@
 0004    5 OP_STRUCT           2 'Plain'
 0006    | OP_DEFINE_GLOBAL    2 'Plain'
 0008    | OP_GET_GLOBAL       2 'Plain'
-0010    6 OP_NIL
-0011    | OP_FIELD            3 'n' public mutable
-0015    7 OP_POP
-0016    9 OP_STRUCT           4 'Shadowed'
-0018    | OP_DEFINE_GLOBAL    4 'Shadowed'
-0020    | OP_GET_GLOBAL       4 'Shadowed'
-0022   10 OP_NIL
-0023    | OP_FIELD            3 'n' public mutable
-0027   11 OP_POP
-0028   13 OP_GET_GLOBAL       2 'Plain'
-0030   14 OP_CLOSURE          6 <fn hello>
-0032    | OP_TRAIT_METHOD     5 'hello'    7 'Greet.hello'
-0035   15 OP_POP
-0036   21 OP_GET_GLOBAL       4 'Shadowed'
-0038   22 OP_CLOSURE          8 <fn hello>
-0040    | OP_TRAIT_METHOD     5 'hello'    7 'Greet.hello'
-0043   23 OP_POP
-0044   17 OP_GET_GLOBAL       4 'Shadowed'
-0046   18 OP_CLOSURE          9 <fn hello>
-0048    | OP_METHOD           5 'hello'
-0050   19 OP_POP
-0051   34 OP_NIL
-0052    | OP_RETURN
+0010    6 OP_FIELD            3 'n' public mutable
+0014    7 OP_POP
+0015    9 OP_STRUCT           4 'Shadowed'
+0017    | OP_DEFINE_GLOBAL    4 'Shadowed'
+0019    | OP_GET_GLOBAL       4 'Shadowed'
+0021   10 OP_FIELD            3 'n' public mutable
+0025   11 OP_POP
+0026   13 OP_GET_GLOBAL       2 'Plain'
+0028   14 OP_CLOSURE          6 <fn hello>
+0030    | OP_TRAIT_METHOD     5 'hello'    7 'Greet.hello'
+0033   15 OP_POP
+0034   21 OP_GET_GLOBAL       4 'Shadowed'
+0036   22 OP_CLOSURE          8 <fn hello>
+0038    | OP_TRAIT_METHOD     5 'hello'    7 'Greet.hello'
+0041   23 OP_POP
+0042   17 OP_GET_GLOBAL       4 'Shadowed'
+0044   18 OP_CLOSURE          9 <fn hello>
+0046    | OP_METHOD           5 'hello'
+0048   19 OP_POP
+0049   34 OP_UNIT
+0050    | OP_RETURN
 == main ==
 0000   26 OP_GET_GLOBAL       0 'Plain'
 0002    | OP_CONSTANT         1 'n'
@@ -56,7 +54,7 @@
 0050    | OP_INVOKE        (0 args)    7 'Greet.hello'
 0053    | OP_CALL             1
 0055    | OP_POP
-0056   33 OP_NIL
+0056   33 OP_UNIT
 0057    | OP_RETURN
 == hello ==
 0000   14 OP_CONSTANT         0 'plain trait'

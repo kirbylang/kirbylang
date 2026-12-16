@@ -4,47 +4,44 @@
 0004    1 OP_STRUCT           2 'Num'
 0006    | OP_DEFINE_GLOBAL    2 'Num'
 0008    | OP_GET_GLOBAL       2 'Num'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'n' public mutable
-0015    3 OP_POP
-0016   13 OP_STRUCT           4 'Label'
-0018    | OP_DEFINE_GLOBAL    4 'Label'
-0020    | OP_GET_GLOBAL       4 'Label'
-0022   14 OP_NIL
-0023    | OP_FIELD            5 'text' public mutable
-0027   15 OP_POP
-0028   25 OP_STRUCT           6 'Key'
-0030    | OP_DEFINE_GLOBAL    6 'Key'
-0032    | OP_GET_GLOBAL       6 'Key'
-0034   26 OP_NIL
-0035    | OP_FIELD            7 'id' public mutable
-0039   27 OP_POP
-0040    9 OP_GET_GLOBAL       2 'Num'
-0042   10 OP_CLOSURE          9 <fn add>
-0044    | OP_TRAIT_METHOD     8 'add'   10 'Add.add'
-0047   11 OP_POP
-0048   21 OP_GET_GLOBAL       4 'Label'
-0050   22 OP_CLOSURE         12 <fn to_string>
-0052    | OP_TRAIT_METHOD    11 'to_string'   13 'Display.to_string'
-0055   23 OP_POP
-0056   33 OP_GET_GLOBAL       6 'Key'
-0058   34 OP_CLOSURE         15 <fn equals>
-0060    | OP_TRAIT_METHOD    14 'equals'   16 'Eq.equals'
-0063   35 OP_POP
-0064    5 OP_GET_GLOBAL       2 'Num'
-0066    6 OP_CLOSURE         17 <fn add>
-0068    | OP_METHOD           8 'add'
-0070    7 OP_POP
-0071   17 OP_GET_GLOBAL       4 'Label'
-0073   18 OP_CLOSURE         18 <fn to_string>
-0075    | OP_METHOD          11 'to_string'
-0077   19 OP_POP
-0078   29 OP_GET_GLOBAL       6 'Key'
-0080   30 OP_CLOSURE         19 <fn equals>
-0082    | OP_METHOD          14 'equals'
-0084   31 OP_POP
-0085   53 OP_NIL
-0086    | OP_RETURN
+0010    2 OP_FIELD            3 'n' public mutable
+0014    3 OP_POP
+0015   13 OP_STRUCT           4 'Label'
+0017    | OP_DEFINE_GLOBAL    4 'Label'
+0019    | OP_GET_GLOBAL       4 'Label'
+0021   14 OP_FIELD            5 'text' public mutable
+0025   15 OP_POP
+0026   25 OP_STRUCT           6 'Key'
+0028    | OP_DEFINE_GLOBAL    6 'Key'
+0030    | OP_GET_GLOBAL       6 'Key'
+0032   26 OP_FIELD            7 'id' public mutable
+0036   27 OP_POP
+0037    9 OP_GET_GLOBAL       2 'Num'
+0039   10 OP_CLOSURE          9 <fn add>
+0041    | OP_TRAIT_METHOD     8 'add'   10 'Add.add'
+0044   11 OP_POP
+0045   21 OP_GET_GLOBAL       4 'Label'
+0047   22 OP_CLOSURE         12 <fn to_string>
+0049    | OP_TRAIT_METHOD    11 'to_string'   13 'Display.to_string'
+0052   23 OP_POP
+0053   33 OP_GET_GLOBAL       6 'Key'
+0055   34 OP_CLOSURE         15 <fn equals>
+0057    | OP_TRAIT_METHOD    14 'equals'   16 'Eq.equals'
+0060   35 OP_POP
+0061    5 OP_GET_GLOBAL       2 'Num'
+0063    6 OP_CLOSURE         17 <fn add>
+0065    | OP_METHOD           8 'add'
+0067    7 OP_POP
+0068   17 OP_GET_GLOBAL       4 'Label'
+0070   18 OP_CLOSURE         18 <fn to_string>
+0072    | OP_METHOD          11 'to_string'
+0074   19 OP_POP
+0075   29 OP_GET_GLOBAL       6 'Key'
+0077   30 OP_CLOSURE         19 <fn equals>
+0079    | OP_METHOD          14 'equals'
+0081   31 OP_POP
+0082   53 OP_UNIT
+0083    | OP_RETURN
 == main ==
 0000   38 OP_GET_GLOBAL       0 'Num'
 0002    | OP_CONSTANT         1 'n'
@@ -107,7 +104,7 @@
 0116    | OP_INVOKE        (1 args)   15 'equals'
 0119    | OP_CALL             1
 0121    | OP_POP
-0122   52 OP_NIL
+0122   52 OP_UNIT
 0123    | OP_RETURN
 == add ==
 0000   10 OP_GET_GLOBAL       0 'Num'

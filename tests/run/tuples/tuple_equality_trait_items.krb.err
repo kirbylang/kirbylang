@@ -8,33 +8,32 @@
 0012    1 OP_STRUCT           6 'Id'
 0014    | OP_DEFINE_GLOBAL    6 'Id'
 0016    | OP_GET_GLOBAL       6 'Id'
-0018    2 OP_NIL
-0019    | OP_FIELD            7 'value' public immutable
-0023    3 OP_POP
-0024   12 OP_ENUM             8 'Color'
-0026    | OP_DEFINE_GLOBAL    8 'Color'
-0028    | OP_CLOSURE          9 <fn installMethods>
-0030    | OP_CALL             0
-0032    | OP_POP
-0033   14 OP_ENUM            10 'Size'
-0035    | OP_DEFINE_GLOBAL   10 'Size'
-0037    | OP_CLOSURE         11 <fn installMethods>
-0039    | OP_CALL             0
-0041    | OP_POP
-0042    5 OP_GET_GLOBAL       6 'Id'
-0044    9 OP_CLOSURE         13 <fn equals>
-0046    | OP_TRAIT_METHOD    12 'equals'   14 'Eq.equals'
-0049   10 OP_POP
-0050   16 OP_GET_GLOBAL      10 'Size'
-0052   20 OP_CLOSURE         15 <fn equals>
-0054    | OP_TRAIT_METHOD    12 'equals'   14 'Eq.equals'
-0057   21 OP_POP
-0058   29 OP_GET_GLOBAL       6 'Id'
-0060   30 OP_CLOSURE         17 <fn name>
-0062    | OP_TRAIT_METHOD    16 'name'   18 'Named.name'
-0065   31 OP_POP
-0066   45 OP_NIL
-0067    | OP_RETURN
+0018    2 OP_FIELD            7 'value' public immutable
+0022    3 OP_POP
+0023   12 OP_ENUM             8 'Color'
+0025    | OP_DEFINE_GLOBAL    8 'Color'
+0027    | OP_CLOSURE          9 <fn installMethods>
+0029    | OP_CALL             0
+0031    | OP_POP
+0032   14 OP_ENUM            10 'Size'
+0034    | OP_DEFINE_GLOBAL   10 'Size'
+0036    | OP_CLOSURE         11 <fn installMethods>
+0038    | OP_CALL             0
+0040    | OP_POP
+0041    5 OP_GET_GLOBAL       6 'Id'
+0043    9 OP_CLOSURE         13 <fn equals>
+0045    | OP_TRAIT_METHOD    12 'equals'   14 'Eq.equals'
+0048   10 OP_POP
+0049   16 OP_GET_GLOBAL      10 'Size'
+0051   20 OP_CLOSURE         15 <fn equals>
+0053    | OP_TRAIT_METHOD    12 'equals'   14 'Eq.equals'
+0056   21 OP_POP
+0057   29 OP_GET_GLOBAL       6 'Id'
+0059   30 OP_CLOSURE         17 <fn name>
+0061    | OP_TRAIT_METHOD    16 'name'   18 'Named.name'
+0064   31 OP_POP
+0065   45 OP_UNIT
+0066    | OP_RETURN
 == same ==
 0000   23 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 '1'
@@ -229,7 +228,7 @@
 0321    | OP_CALL             2
 0323    | OP_CALL             1
 0325    | OP_POP
-0326   44 OP_NIL
+0326   44 OP_UNIT
 0327    | OP_RETURN
 == installMethods ==
 0000   12 OP_GET_GLOBAL       0 'Color'
@@ -238,7 +237,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000   12 OP_GET_LOCAL        0
@@ -252,7 +251,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000   14 OP_GET_LOCAL        0

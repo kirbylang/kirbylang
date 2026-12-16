@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'split'
 0004    8 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008    9 OP_NIL
+0008    9 OP_UNIT
 0009    | OP_RETURN
 == split ==
 0000    1 OP_GET_LOCAL        1
@@ -30,5 +30,5 @@
 0023    | OP_GET_LOCAL        3
 0025    | OP_CALL             1
 0027    | OP_POP
-0028    8 OP_NIL
+0028    8 OP_UNIT
 0029    | OP_RETURN

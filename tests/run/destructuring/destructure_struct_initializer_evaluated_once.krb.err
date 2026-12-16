@@ -4,13 +4,11 @@
 0004    1 OP_STRUCT           2 'Pair'
 0006    | OP_DEFINE_GLOBAL    2 'Pair'
 0008    | OP_GET_GLOBAL       2 'Pair'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'a' public immutable
-0015    3 OP_NIL
-0016    | OP_FIELD            4 'b' public immutable
-0020    4 OP_POP
-0021   18 OP_NIL
-0022    | OP_RETURN
+0010    2 OP_FIELD            3 'a' public immutable
+0014    3 OP_FIELD            4 'b' public immutable
+0018    4 OP_POP
+0019   18 OP_UNIT
+0020    | OP_RETURN
 == main ==
 0000    7 OP_CONSTANT         0 '0'
 0002   11 OP_CLOSURE          1 <fn lambda0x1>
@@ -31,7 +29,7 @@
 0031    | OP_ADD
 0032    | OP_CALL             1
 0034    | OP_POP
-0035   17 OP_NIL
+0035   17 OP_UNIT
 0036    | OP_RETURN
 == lambda0x1 ==
 0000    9 OP_GET_UPVALUE      0

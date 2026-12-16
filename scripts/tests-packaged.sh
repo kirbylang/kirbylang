@@ -32,7 +32,7 @@ TESTS=(
     run/closures/upvalue_linked.krb
     run/locals_bookkeeping.krb
     run/operators/modulo.krb
-    run/operators/nullish_option_none_runs_fallback.krb
+    run/operators/or_else_option_none_runs_fallback.krb
 
     # The largest programs: the most code and the most constants
     run/native_functions/native_fns.krb

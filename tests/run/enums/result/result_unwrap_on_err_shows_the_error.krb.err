@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'sell'
 0004   14 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   15 OP_NIL
+0008   15 OP_UNIT
 0009    | OP_RETURN
 == sell ==
 0000    3 OP_GET_LOCAL        2
@@ -43,7 +43,7 @@
 0013    | OP_GET_LOCAL        1
 0015    | OP_CALL             1
 0017    | OP_POP
-0018   14 OP_NIL
+0018   14 OP_UNIT
 0019    | OP_RETURN
 panic: Trying to unwrap Result::Err: only 3 left, can't sell 5
 [line 1542] in unwrap()

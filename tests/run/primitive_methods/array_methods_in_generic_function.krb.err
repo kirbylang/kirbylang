@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'flipped'
 0008   13 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012   14 OP_NIL
+0012   14 OP_UNIT
 0013    | OP_RETURN
 == count ==
 0000    2 OP_GET_GLOBAL       0 'array.len'
@@ -46,5 +46,5 @@
 0044    | OP_CALL             1
 0046    | OP_CALL             1
 0048    | OP_POP
-0049   13 OP_NIL
+0049   13 OP_UNIT
 0050    | OP_RETURN

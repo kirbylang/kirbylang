@@ -1,0 +1,12 @@
+// A unit value is interpolated through its `Display` impl
+fun save_score(score: i64): unit {
+    @println($"saving {score}");
+}
+
+fun main(): unit {
+    @println($"save_score gave {save_score(90)}");
+    @println($"{()}");
+
+    let step = ("warm up", ());
+    @println($"step: {step}");
+}

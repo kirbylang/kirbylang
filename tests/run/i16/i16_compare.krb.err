@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_CONSTANT         3 '32767'
 0006    | OP_DEFINE_GLOBAL    2 'max'
-0008   10 OP_NIL
+0008   10 OP_UNIT
 0009    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@println'
@@ -49,5 +49,5 @@
 0068    | OP_GREATER
 0069    | OP_CALL             1
 0071    | OP_POP
-0072    | OP_NIL
+0072    | OP_UNIT
 0073    | OP_RETURN

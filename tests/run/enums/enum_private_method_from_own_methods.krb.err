@@ -18,7 +18,7 @@
 0031   24 OP_CLOSURE         13 <fn fresh>
 0033    | OP_METHOD          12 'fresh'
 0035   25 OP_POP
-0036   32 OP_NIL
+0036   32 OP_UNIT
 0037    | OP_RETURN
 == main ==
 0000   28 OP_GET_GLOBAL       0 '@println'
@@ -38,7 +38,7 @@
 0032    | OP_INVOKE        (0 args)    6 'fresh'
 0035    | OP_CALL             1
 0037    | OP_POP
-0038   31 OP_NIL
+0038   31 OP_UNIT
 0039    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Door'
@@ -47,7 +47,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    2 OP_GET_LOCAL        0

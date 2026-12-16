@@ -10,7 +10,7 @@
 0015    9 OP_CLOSURE          5 <fn to_string>
 0017    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0020   10 OP_POP
-0021   17 OP_NIL
+0021   17 OP_UNIT
 0022    | OP_RETURN
 == main ==
 0000   13 OP_GET_GLOBAL       0 'Result'
@@ -22,7 +22,7 @@
 0017    | OP_INVOKE        (0 args)    5 'is_ok'
 0020    | OP_CALL             1
 0022    | OP_POP
-0023   16 OP_NIL
+0023   16 OP_UNIT
 0024    | OP_RETURN
 == installMethods ==
 0000    1 OP_GET_GLOBAL       0 'Error'
@@ -30,7 +30,7 @@
 0005    3 OP_CLOSURE          2 <fn equals>
 0007    | OP_METHOD           3 'Eq.equals'
 0009    | OP_POP
-0010    | OP_NIL
+0010    | OP_UNIT
 0011    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0

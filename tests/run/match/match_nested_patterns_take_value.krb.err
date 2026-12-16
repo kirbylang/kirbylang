@@ -4,13 +4,11 @@
 0004    2 OP_STRUCT           2 'Delivery'
 0006    | OP_DEFINE_GLOBAL    2 'Delivery'
 0008    | OP_GET_GLOBAL       2 'Delivery'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'address' public immutable
-0015    4 OP_NIL
-0016    | OP_FIELD            4 'kilos' public immutable
-0020    5 OP_POP
-0021   20 OP_NIL
-0022    | OP_RETURN
+0010    3 OP_FIELD            3 'address' public immutable
+0014    4 OP_FIELD            4 'kilos' public immutable
+0018    5 OP_POP
+0019   20 OP_UNIT
+0020    | OP_RETURN
 == main ==
 0000    8 OP_GET_GLOBAL       0 'Delivery'
 0002    | OP_CONSTANT         1 'address'
@@ -47,5 +45,5 @@
 0061    | OP_GET_LOCAL        2
 0063    | OP_CALL             1
 0065    | OP_POP
-0066   19 OP_NIL
+0066   19 OP_UNIT
 0067    | OP_RETURN

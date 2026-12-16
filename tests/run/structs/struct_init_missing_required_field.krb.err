@@ -4,20 +4,18 @@
 0004    1 OP_STRUCT           2 'Point'
 0006    | OP_DEFINE_GLOBAL    2 'Point'
 0008    | OP_GET_GLOBAL       2 'Point'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'x' public immutable
-0015    3 OP_NIL
-0016    | OP_FIELD            4 'y' private immutable
-0020    4 OP_POP
-0021    6 OP_GET_GLOBAL       2 'Point'
-0023    | OP_CONSTANT         3 'x'
-0025    | OP_CONSTANT         6 '1'
-0027    | OP_STRUCT_INIT      1
-0029    | OP_DEFINE_GLOBAL    5 'point'
-0031    9 OP_NIL
-0032    | OP_RETURN
+0010    2 OP_FIELD            3 'x' public immutable
+0014    3 OP_FIELD            4 'y' private immutable
+0018    4 OP_POP
+0019    6 OP_GET_GLOBAL       2 'Point'
+0021    | OP_CONSTANT         3 'x'
+0023    | OP_CONSTANT         6 '1'
+0025    | OP_STRUCT_INIT      1
+0027    | OP_DEFINE_GLOBAL    5 'point'
+0029    9 OP_UNIT
+0030    | OP_RETURN
 == main ==
-0000    8 OP_NIL
+0000    8 OP_UNIT
 0001    | OP_RETURN
 Missing required field 'y'.
 [line 6] in script

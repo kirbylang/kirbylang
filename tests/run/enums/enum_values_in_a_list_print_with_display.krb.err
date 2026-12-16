@@ -10,7 +10,7 @@
 0015   15 OP_CLOSURE          5 <fn to_string>
 0017    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0020   16 OP_POP
-0021   21 OP_NIL
+0021   21 OP_UNIT
 0022    | OP_RETURN
 == main ==
 0000   19 OP_GET_GLOBAL       0 'Shape'
@@ -72,7 +72,7 @@
 0110    | OP_CALL             1
 0112    | OP_CLOSE_BLOCK_EXPR    1
 0114    | OP_POP
-0115   20 OP_NIL
+0115   20 OP_UNIT
 0116    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Shape'
@@ -82,7 +82,7 @@
 0011    6 OP_CLOSURE          4 <fn equals>
 0013    | OP_METHOD           5 'Eq.equals'
 0015    | OP_POP
-0016    | OP_NIL
+0016    | OP_UNIT
 0017    | OP_RETURN
 == equals ==
 0000    4 OP_GET_LOCAL        0

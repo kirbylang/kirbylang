@@ -8,7 +8,7 @@
 0012    5 OP_CLOSURE          5 <fn installMethods>
 0014    | OP_CALL             0
 0016    | OP_POP
-0017   18 OP_NIL
+0017   18 OP_UNIT
 0018    | OP_RETURN
 == describe ==
 0000    8 OP_GET_LOCAL        1
@@ -48,7 +48,7 @@
 0025    | OP_CALL             1
 0027    | OP_CALL             1
 0029    | OP_POP
-0030   17 OP_NIL
+0030   17 OP_UNIT
 0031    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Level'
@@ -61,7 +61,7 @@
 0020    5 OP_CLOSURE          5 <fn equals>
 0022    | OP_METHOD           6 'Eq.equals'
 0024    | OP_POP
-0025    | OP_NIL
+0025    | OP_UNIT
 0026    | OP_RETURN
 == equals ==
 0000    5 OP_GET_LOCAL        0

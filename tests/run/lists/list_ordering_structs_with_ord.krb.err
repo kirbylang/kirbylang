@@ -4,19 +4,18 @@
 0004    2 OP_STRUCT           2 'Version'
 0006    | OP_DEFINE_GLOBAL    2 'Version'
 0008    | OP_GET_GLOBAL       2 'Version'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'major' public mutable
-0015    4 OP_POP
-0016    6 OP_GET_GLOBAL       2 'Version'
-0018    7 OP_CLOSURE          5 <fn equals>
-0020    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
-0023    8 OP_POP
-0024   10 OP_GET_GLOBAL       2 'Version'
-0026   11 OP_CLOSURE          8 <fn cmp>
-0028    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
-0031   12 OP_POP
-0032   22 OP_NIL
-0033    | OP_RETURN
+0010    3 OP_FIELD            3 'major' public mutable
+0014    4 OP_POP
+0015    6 OP_GET_GLOBAL       2 'Version'
+0017    7 OP_CLOSURE          5 <fn equals>
+0019    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
+0022    8 OP_POP
+0023   10 OP_GET_GLOBAL       2 'Version'
+0025   11 OP_CLOSURE          8 <fn cmp>
+0027    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
+0030   12 OP_POP
+0031   22 OP_UNIT
+0032    | OP_RETURN
 == main ==
 0000   15 OP_GET_GLOBAL       0 'Version'
 0002    | OP_CONSTANT         1 'major'
@@ -58,7 +57,7 @@
 0072    | OP_INVOKE        (1 args)    8 'Eq.equals'
 0075    | OP_CALL             1
 0077    | OP_POP
-0078   21 OP_NIL
+0078   21 OP_UNIT
 0079    | OP_RETURN
 == equals ==
 0000    7 OP_GET_LOCAL        0

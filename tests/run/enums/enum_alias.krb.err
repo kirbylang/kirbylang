@@ -14,7 +14,7 @@
 0023    9 OP_CLOSURE          8 <fn other>
 0025    | OP_METHOD           7 'other'
 0027   10 OP_POP
-0028   24 OP_NIL
+0028   24 OP_UNIT
 0029    | OP_RETURN
 == main ==
 0000   19 OP_GET_GLOBAL       0 'Color'
@@ -37,7 +37,7 @@
 0039    | OP_EQUAL
 0040    | OP_CALL             1
 0042    | OP_POP
-0043   23 OP_NIL
+0043   23 OP_UNIT
 0044    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Color'
@@ -46,7 +46,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    2 OP_GET_LOCAL        0

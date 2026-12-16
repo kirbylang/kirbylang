@@ -14,17 +14,16 @@
 0024    2 OP_STRUCT          12 'Box'
 0026    | OP_DEFINE_GLOBAL   12 'Box'
 0028    | OP_GET_GLOBAL      12 'Box'
-0030    3 OP_NIL
-0031    | OP_FIELD           13 'item' public mutable
-0035    4 OP_POP
-0036   32 OP_NIL
-0037    | OP_RETURN
+0030    3 OP_FIELD           13 'item' public mutable
+0034    4 OP_POP
+0035   32 OP_UNIT
+0036    | OP_RETURN
 == fail ==
 0000    7 OP_GET_GLOBAL       0 '@panic'
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
 0006    | OP_POP
-0007    8 OP_NIL
+0007    8 OP_UNIT
 0008    | OP_RETURN
 == wrap ==
 0000   11 OP_GET_GLOBAL       0 'Box'
@@ -92,5 +91,5 @@
 0021    | OP_GET_INDEX
 0022    | OP_CALL             1
 0024    | OP_POP
-0025   31 OP_NIL
+0025   31 OP_UNIT
 0026    | OP_RETURN

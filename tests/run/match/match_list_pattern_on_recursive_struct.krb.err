@@ -4,13 +4,11 @@
 0004    2 OP_STRUCT           2 'Folder'
 0006    | OP_DEFINE_GLOBAL    2 'Folder'
 0008    | OP_GET_GLOBAL       2 'Folder'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'name' public mutable
-0015    4 OP_NIL
-0016    | OP_FIELD            4 'children' public mutable
-0020    5 OP_POP
-0021   15 OP_NIL
-0022    | OP_RETURN
+0010    3 OP_FIELD            3 'name' public mutable
+0014    4 OP_FIELD            4 'children' public mutable
+0018    5 OP_POP
+0019   15 OP_UNIT
+0020    | OP_RETURN
 == main ==
 0000    8 OP_GET_GLOBAL       0 'Folder'
 0002    | OP_CONSTANT         1 'name'
@@ -68,5 +66,5 @@
 0105    | OP_CLOSE_BLOCK_EXPR    1
 0107    | OP_CALL             1
 0109    | OP_POP
-0110   14 OP_NIL
+0110   14 OP_UNIT
 0111    | OP_RETURN

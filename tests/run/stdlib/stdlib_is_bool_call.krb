@@ -2,4 +2,4 @@ fun main(): unit { @println(@is_bool(true));
 @println(@is_bool("Hello"));
 @println(@is_bool(12345));
 @println(@is_bool(@ceil));
-@println(@is_bool(nil)); }
+@println(@is_bool(())); }

@@ -5,7 +5,6 @@
 | `unit`   |                              `()` |                                                         |
 | `never`  |                              none | Never finishes. See [Never](#never)                     |
 | `bool`   |                   `true`, `false` |                                                         |
-| `nil`    |                             `nil` | This will be deprecated in the future.                  |
 | `string` |                   `"Hello World"` | Strings are immutable                                   |
 | `i64`    |                   `123`, `123i64` | Signed 64-bit integer. The default for whole numbers    |
 | `i32`    |                  `123i32`, `7I32` | Signed 32-bit integer                                   |
@@ -847,11 +846,10 @@ program can implement its own trait for a tuple of one size. See
 
 ## Unit
 
-Kirby has a unit type `unit` using the literal `()`, which only has a single value that represents a function that doesn't return a value. Printing it writes `nil`.
+Kirby has a unit type `unit` using the literal `()`, which only has a single value that represents a function that doesn't return a value. Printing it writes `()`.
 
-### nil
-
-`nil` is a holdover from Kirby's origins from the language [clox](./getting-started.md#special-thanks). It will be replaced by `Result[T, E]` when that's implemented.
+A value that may be missing is an
+[`Option`](enums.md#option).
 
 ## Never
 

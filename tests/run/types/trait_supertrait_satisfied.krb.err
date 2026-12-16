@@ -4,29 +4,28 @@
 0004    1 OP_STRUCT           2 'Money'
 0006    | OP_DEFINE_GLOBAL    2 'Money'
 0008    | OP_GET_GLOBAL       2 'Money'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'cents' public mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Money'
-0018    6 OP_CLOSURE          5 <fn equals>
-0020    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
-0023    7 OP_POP
-0024    9 OP_GET_GLOBAL       2 'Money'
-0026   10 OP_CLOSURE          8 <fn cmp>
-0028    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
-0031   11 OP_POP
-0032   13 OP_GET_GLOBAL       2 'Money'
-0034    | OP_CONSTANT         3 'cents'
-0036    | OP_CONSTANT        11 '500'
-0038    | OP_STRUCT_INIT      1
-0040    | OP_DEFINE_GLOBAL   10 'a'
-0042   14 OP_GET_GLOBAL       2 'Money'
-0044    | OP_CONSTANT         3 'cents'
-0046    | OP_CONSTANT        13 '300'
-0048    | OP_STRUCT_INIT      1
-0050    | OP_DEFINE_GLOBAL   12 'b'
-0052   19 OP_NIL
-0053    | OP_RETURN
+0010    2 OP_FIELD            3 'cents' public mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Money'
+0017    6 OP_CLOSURE          5 <fn equals>
+0019    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
+0022    7 OP_POP
+0023    9 OP_GET_GLOBAL       2 'Money'
+0025   10 OP_CLOSURE          8 <fn cmp>
+0027    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
+0030   11 OP_POP
+0031   13 OP_GET_GLOBAL       2 'Money'
+0033    | OP_CONSTANT         3 'cents'
+0035    | OP_CONSTANT        11 '500'
+0037    | OP_STRUCT_INIT      1
+0039    | OP_DEFINE_GLOBAL   10 'a'
+0041   14 OP_GET_GLOBAL       2 'Money'
+0043    | OP_CONSTANT         3 'cents'
+0045    | OP_CONSTANT        13 '300'
+0047    | OP_STRUCT_INIT      1
+0049    | OP_DEFINE_GLOBAL   12 'b'
+0051   19 OP_UNIT
+0052    | OP_RETURN
 == main ==
 0000   16 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'a'
@@ -46,7 +45,7 @@
 0030    | OP_INVOKE        (1 args)    4 'equals'
 0033    | OP_CALL             1
 0035    | OP_POP
-0036    | OP_NIL
+0036    | OP_UNIT
 0037    | OP_RETURN
 == equals ==
 0000    6 OP_GET_LOCAL        0

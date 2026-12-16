@@ -5,7 +5,7 @@
 0006   13 OP_CLOSURE          4 <fn pad_zeros>
 0008    | OP_TRAIT_METHOD     3 'pad_zeros'    5 'SameName.pad_zeros'
 0011   14 OP_POP
-0012   19 OP_NIL
+0012   19 OP_UNIT
 0013    | OP_RETURN
 == main ==
 0000   17 OP_GET_GLOBAL       0 '@println'
@@ -20,7 +20,7 @@
 0019    | OP_INVOKE        (0 args)    9 'Display.to_string'
 0022    | OP_CALL             1
 0024    | OP_POP
-0025   18 OP_NIL
+0025   18 OP_UNIT
 0026    | OP_RETURN
 == pad_zeros ==
 0000   13 OP_CONSTANT         0 'from SameName'

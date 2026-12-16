@@ -9,7 +9,7 @@
 0014    | OP_DEFINE_GLOBAL    6 'call_cmp'
 0016   17 OP_CLOSURE          9 <fn main>
 0018    | OP_DEFINE_GLOBAL    8 'main'
-0020   18 OP_NIL
+0020   18 OP_UNIT
 0021    | OP_RETURN
 == call_add ==
 0000    1 OP_GET_LOCAL        1
@@ -79,5 +79,5 @@
 0084    | OP_CALL             2
 0086    | OP_CALL             1
 0088    | OP_POP
-0089   17 OP_NIL
+0089   17 OP_UNIT
 0090    | OP_RETURN

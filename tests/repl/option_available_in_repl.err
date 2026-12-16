@@ -9,7 +9,7 @@ Enter some code or type 'help' for help or 'exit' to quit.
 0002    | OP_CONSTANT         2 'Dune'
 0004    | OP_NEW_VARIANT      1 'Some' (1 values)
 0009    | OP_DEFINE_GLOBAL    0 'found'
-0011    | OP_NIL
+0011    | OP_UNIT
 0012    | OP_RETURN
 == <script> ==
 0000    1 OP_GET_GLOBAL       0 'found'
@@ -39,5 +39,5 @@ Enter some code or type 'help' for help or 'exit' to quit.
 0051    | OP_NO_MATCH
 0052    | OP_CLOSE_BLOCK_EXPR    1
 0054    | OP_POP
-0055    | OP_NIL
+0055    | OP_UNIT
 0056    | OP_RETURN

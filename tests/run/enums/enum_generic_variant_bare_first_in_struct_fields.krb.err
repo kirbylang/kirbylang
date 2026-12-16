@@ -4,13 +4,11 @@
 0004    2 OP_STRUCT           2 'Contact'
 0006    | OP_DEFINE_GLOBAL    2 'Contact'
 0008    | OP_GET_GLOBAL       2 'Contact'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'home' public immutable
-0015    4 OP_NIL
-0016    | OP_FIELD            4 'work' public immutable
-0020    5 OP_POP
-0021   13 OP_NIL
-0022    | OP_RETURN
+0010    3 OP_FIELD            3 'home' public immutable
+0014    4 OP_FIELD            4 'work' public immutable
+0018    5 OP_POP
+0019   13 OP_UNIT
+0020    | OP_RETURN
 == main ==
 0000    8 OP_GET_GLOBAL       0 'Contact'
 0002    | OP_CONSTANT         1 'home'
@@ -51,5 +49,5 @@
 0080    | OP_CLOSE_BLOCK_EXPR    1
 0082    | OP_CALL             1
 0084    | OP_POP
-0085   12 OP_NIL
+0085   12 OP_UNIT
 0086    | OP_RETURN

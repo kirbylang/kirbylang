@@ -12,7 +12,7 @@
 0019   12 OP_CLOSURE          7 <fn isWeekend>
 0021    | OP_METHOD           6 'isWeekend'
 0023   13 OP_POP
-0024   27 OP_NIL
+0024   27 OP_UNIT
 0025    | OP_RETURN
 == describe ==
 0000   16 OP_GET_LOCAL        1
@@ -61,7 +61,7 @@
 0040    | OP_CALL             1
 0042    | OP_CALL             1
 0044    | OP_POP
-0045   26 OP_NIL
+0045   26 OP_UNIT
 0046    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Weekday'
@@ -72,7 +72,7 @@
 0014    7 OP_CLOSURE          5 <fn equals>
 0016    | OP_METHOD           6 'Eq.equals'
 0018    | OP_POP
-0019    | OP_NIL
+0019    | OP_UNIT
 0020    | OP_RETURN
 == equals ==
 0000    7 OP_GET_LOCAL        0

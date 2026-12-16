@@ -1018,7 +1018,7 @@ fun main(): unit {
 
 ### `@typeof`
 
-Get the name of a value's type, as a string. A number gives its number type, such as `i64`, `u8` or `f64`. `()` gives `"nil"`.
+Get the name of a value's type, as a string. A number gives its number type, such as `i64`, `u8` or `f64`. `()` gives `"()"`.
 
 ```kirby
 struct Food {}
@@ -1028,8 +1028,7 @@ fun main(): unit {
     @println(@typeof(123)); // i64
     @println(@typeof(1.5)); // f64
     @println(@typeof("Hello World")); // string
-    @println(@typeof(nil)); // nil
-    @println(@typeof(())); // nil
+    @println(@typeof(())); // ()
 
     let items: [i64] = [1, 2];
     @println(@typeof(items)); // list
@@ -1048,7 +1047,7 @@ fun main(): unit {
 
 Returns whether a value is of the named type.
 
-The second argument is a name that `@typeof` returns, such as `"bool"`, `"string"`, `"i64"`, `"function"` or `"nil"`. There is no name that matches every number type, so use `@is_number` for that.
+The second argument is a name that `@typeof` returns, such as `"bool"`, `"string"`, `"i64"`, `"function"` or `"()"`. There is no name that matches every number type, so use `@is_number` for that.
 
 ```kirby
 fun main(): unit {
@@ -1081,17 +1080,6 @@ fun main(): unit {
     @println(@is_function(@ceil)); // true
     @println(@is_function(sum)); // true
     @println(@is_function(123)); // false
-}
-```
-
-### `@is_nil`
-
-Returns if a value is `nil` or not.
-
-```kirby
-fun main(): unit {
-    @println(@is_nil(nil)); // true
-    @println(@is_nil(123)); // false
 }
 ```
 

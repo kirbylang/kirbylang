@@ -123,8 +123,6 @@ static bool compiledConstantsAreEqual(CompiledConst a, CompiledConst b) {
 
   case CONST_BOOL:
     return a.as.boolean == b.as.boolean;
-  case CONST_NIL:
-    return true;
   case CONST_STRING:
     // Strings are interned, so equal strings share an offset.
     return a.as.string.offset == b.as.string.offset &&

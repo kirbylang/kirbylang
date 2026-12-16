@@ -12,7 +12,7 @@
 0019   10 OP_CLOSURE          7 <fn to_string>
 0021    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
 0024   11 OP_POP
-0025   26 OP_NIL
+0025   26 OP_UNIT
 0026    | OP_RETURN
 == sell ==
 0000   14 OP_GET_LOCAL        2
@@ -55,7 +55,7 @@
 0020    | OP_INVOKE        (0 args)    7 'Display.to_string'
 0023    | OP_CALL             1
 0025    | OP_POP
-0026   25 OP_NIL
+0026   25 OP_UNIT
 0027    | OP_RETURN
 == lambda0x1 ==
 0000   22 OP_GET_GLOBAL       0 'SaleError'
@@ -67,7 +67,7 @@
 0005    4 OP_CLOSURE          2 <fn equals>
 0007    | OP_METHOD           3 'Eq.equals'
 0009    | OP_POP
-0010    | OP_NIL
+0010    | OP_UNIT
 0011    | OP_RETURN
 == equals ==
 0000    4 OP_GET_LOCAL        0

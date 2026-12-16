@@ -98,8 +98,6 @@ const char *tokenTypeToString(TokenType type) {
     return "TOKEN_FUN";
   case TOKEN_IF:
     return "TOKEN_IF";
-  case TOKEN_NIL:
-    return "TOKEN_NIL";
   case TOKEN_OR:
     return "TOKEN_OR";
   case TOKEN_PUB:

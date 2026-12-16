@@ -8,7 +8,7 @@
 0012    | OP_DEFINE_GLOBAL    2 'nums'
 0014    2 OP_CONSTANT         7 '-1'
 0016    | OP_DEFINE_GLOBAL    6 'i'
-0018    4 OP_NIL
+0018    4 OP_UNIT
 0019    | OP_RETURN
 == main ==
 0000    3 OP_GET_GLOBAL       0 '@println'
@@ -17,7 +17,7 @@
 0006    | OP_GET_INDEX
 0007    | OP_CALL             1
 0009    | OP_POP
-0010    | OP_NIL
+0010    | OP_UNIT
 0011    | OP_RETURN
 Array index out of bounds.
 [line 3] in main()

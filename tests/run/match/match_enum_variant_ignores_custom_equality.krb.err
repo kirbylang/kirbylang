@@ -12,7 +12,7 @@
 0019   10 OP_CLOSURE          7 <fn equals>
 0021    | OP_TRAIT_METHOD     6 'equals'    8 'Eq.equals'
 0024   11 OP_POP
-0025   25 OP_NIL
+0025   25 OP_UNIT
 0026    | OP_RETURN
 == label ==
 0000   14 OP_GET_LOCAL        1
@@ -60,7 +60,7 @@
 0045    | OP_CALL             1
 0047    | OP_CALL             1
 0049    | OP_POP
-0050   24 OP_NIL
+0050   24 OP_UNIT
 0051    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Size'
@@ -69,7 +69,7 @@
 0008    5 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    5 OP_GET_LOCAL        0

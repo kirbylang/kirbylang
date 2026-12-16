@@ -11,7 +11,7 @@
 0018    | OP_GET_TUPLE_ITEM    1
 0020    | OP_DEFINE_GLOBAL    5 'b'
 0022    | OP_POP
-0023    9 OP_NIL
+0023    9 OP_UNIT
 0024    | OP_RETURN
 == main ==
 0000    4 OP_CONSTANT         0 '3'
@@ -32,5 +32,5 @@
 0028    | OP_ADD
 0029    | OP_CALL             1
 0031    | OP_POP
-0032    8 OP_NIL
+0032    8 OP_UNIT
 0033    | OP_RETURN

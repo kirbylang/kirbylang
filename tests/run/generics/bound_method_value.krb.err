@@ -23,7 +23,7 @@
 0041    9 OP_CLOSURE         16 <fn name>
 0043    | OP_METHOD          13 'name'
 0045   10 OP_POP
-0046   54 OP_NIL
+0046   54 OP_UNIT
 0047    | OP_RETURN
 == name_of ==
 0000   17 OP_GET_LOCAL        1
@@ -108,7 +108,7 @@
 0087    | OP_CALL             2
 0089    | OP_CALL             1
 0091    | OP_POP
-0092   53 OP_NIL
+0092   53 OP_UNIT
 0093    | OP_RETURN
 == name ==
 0000   13 OP_CONSTANT         0 'trait'

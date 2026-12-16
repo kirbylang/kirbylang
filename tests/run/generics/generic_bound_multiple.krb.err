@@ -6,19 +6,18 @@
 0008    1 OP_STRUCT           4 'Money'
 0010    | OP_DEFINE_GLOBAL    4 'Money'
 0012    | OP_GET_GLOBAL       4 'Money'
-0014    2 OP_NIL
-0015    | OP_FIELD            5 'cents' public mutable
-0019    3 OP_POP
-0020    5 OP_GET_GLOBAL       4 'Money'
-0022    6 OP_CLOSURE          7 <fn to_string>
-0024    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
-0027    7 OP_POP
-0028    9 OP_GET_GLOBAL       4 'Money'
-0030   10 OP_CLOSURE         10 <fn equals>
-0032    | OP_TRAIT_METHOD     9 'equals'   11 'Eq.equals'
-0035   11 OP_POP
-0036   25 OP_NIL
-0037    | OP_RETURN
+0014    2 OP_FIELD            5 'cents' public mutable
+0018    3 OP_POP
+0019    5 OP_GET_GLOBAL       4 'Money'
+0021    6 OP_CLOSURE          7 <fn to_string>
+0023    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
+0026    7 OP_POP
+0027    9 OP_GET_GLOBAL       4 'Money'
+0029   10 OP_CLOSURE         10 <fn equals>
+0031    | OP_TRAIT_METHOD     9 'equals'   11 'Eq.equals'
+0034   11 OP_POP
+0035   25 OP_UNIT
+0036    | OP_RETURN
 == describe ==
 0000   14 OP_GET_LOCAL        1
 0002    | OP_GET_LOCAL        2
@@ -72,7 +71,7 @@
 0045    | OP_CALL             2
 0047    | OP_CALL             1
 0049    | OP_POP
-0050   24 OP_NIL
+0050   24 OP_UNIT
 0051    | OP_RETURN
 == to_string ==
 0000    6 OP_GET_GLOBAL       0 '@str_concat'

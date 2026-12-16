@@ -1,1 +1,0 @@
-[line 1] Error: Can't interpolate unit. Only string, numbers, bool, and types that implement Display can be interpolated.

@@ -1,7 +1,7 @@
 == <script> ==
 0000    7 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    | OP_NIL
+0004    | OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
@@ -21,7 +21,7 @@
 0029    | OP_GET_VARIANT_VALUE    0
 0031    | OP_JUMP            31 -> 37
 0034    | OP_POP
-0035    | OP_CONSTANT         5 'nil'
+0035    | OP_CONSTANT         5 '()'
 0037    | OP_CLOSE_BLOCK_EXPR    1
 0039    | OP_CALL             1
 0041    | OP_POP
@@ -37,7 +37,7 @@
 0062    | OP_GET_VARIANT_VALUE    0
 0064    | OP_JUMP            64 -> 70
 0067    | OP_POP
-0068    | OP_CONSTANT         5 'nil'
+0068    | OP_CONSTANT         5 '()'
 0070    | OP_CLOSE_BLOCK_EXPR    1
 0072    | OP_CALL             1
 0074    | OP_POP
@@ -53,7 +53,7 @@
 0095    | OP_GET_VARIANT_VALUE    0
 0097    | OP_JUMP            97 -> 103
 0100    | OP_POP
-0101    | OP_CONSTANT         5 'nil'
+0101    | OP_CONSTANT         5 '()'
 0103    | OP_CLOSE_BLOCK_EXPR    1
 0105    | OP_CALL             1
 0107    | OP_POP
@@ -69,7 +69,7 @@
 0128    | OP_GET_VARIANT_VALUE    0
 0130    | OP_JUMP           130 -> 136
 0133    | OP_POP
-0134    | OP_CONSTANT         5 'nil'
+0134    | OP_CONSTANT         5 '()'
 0136    | OP_CLOSE_BLOCK_EXPR    1
 0138    | OP_CALL             1
 0140    | OP_POP
@@ -85,7 +85,7 @@
 0161    | OP_GET_VARIANT_VALUE    0
 0163    | OP_JUMP           163 -> 169
 0166    | OP_POP
-0167    | OP_CONSTANT         5 'nil'
+0167    | OP_CONSTANT         5 '()'
 0169    | OP_CLOSE_BLOCK_EXPR    1
 0171    | OP_CALL             1
 0173    | OP_POP
@@ -101,9 +101,9 @@
 0194    | OP_GET_VARIANT_VALUE    0
 0196    | OP_JUMP           196 -> 202
 0199    | OP_POP
-0200    | OP_CONSTANT         5 'nil'
+0200    | OP_CONSTANT         5 '()'
 0202    | OP_CLOSE_BLOCK_EXPR    1
 0204    | OP_CALL             1
 0206    | OP_POP
-0207    | OP_NIL
+0207    | OP_UNIT
 0208    | OP_RETURN

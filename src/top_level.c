@@ -43,7 +43,7 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
     return isComptime(node->as.grouping.inner, names);
   case NODE_AND:
   case NODE_OR:
-  case NODE_NULLISH:
+  case NODE_OR_ELSE:
     return isComptime(node->as.logical.left, names) &&
            isComptime(node->as.logical.right, names);
   case NODE_TUPLE:

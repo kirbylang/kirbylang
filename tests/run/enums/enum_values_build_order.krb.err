@@ -8,7 +8,7 @@
 0012    5 OP_CLOSURE          5 <fn installMethods>
 0014    | OP_CALL             0
 0016    | OP_POP
-0017   16 OP_NIL
+0017   16 OP_UNIT
 0018    | OP_RETURN
 == say ==
 0000    8 OP_GET_GLOBAL       0 '@println'
@@ -43,7 +43,7 @@
 0046    | OP_NEW_VARIANT      0 'Line' (2 values)
 0051    | OP_CLOSE_BLOCK_EXPR    2
 0053    | OP_POP
-0054   15 OP_NIL
+0054   15 OP_UNIT
 0055    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Segment'
@@ -52,7 +52,7 @@
 0008    5 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0

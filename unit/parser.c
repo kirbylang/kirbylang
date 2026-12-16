@@ -272,7 +272,7 @@ static void test_a_native_declaration_has_to_be_well_formed(void) {
                     "A native's name starts with '@'.");
   expectStdlibError("native fun @x(): unit {}",
                     "Expect ';' after native declaration.");
-  expectStdlibError("native fun @x(): unit = nil;",
+  expectStdlibError("native fun @x(): unit = ();",
                     "Expect ';' after native declaration.");
   expectStdlibError("native let @x = 1;", "Expect 'fun' after 'native'.");
   expectStdlibError("fun @x(): unit {}", "'@' is a reserved character.");

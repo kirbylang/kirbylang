@@ -9,7 +9,7 @@
 0013    8 OP_CLOSURE          4 <fn keep_first>
 0015    | OP_METHOD           3 'keep_first'
 0017    9 OP_POP
-0018   16 OP_NIL
+0018   16 OP_UNIT
 0019    | OP_RETURN
 == main ==
 0000   12 OP_GET_GLOBAL       0 'Printer'
@@ -21,7 +21,7 @@
 0012    | OP_INVOKE        (2 args)    2 'keep_first'
 0015    | OP_CALL             1
 0017    | OP_POP
-0018   15 OP_NIL
+0018   15 OP_UNIT
 0019    | OP_RETURN
 == keep_first ==
 0000    8 OP_GET_LOCAL        1

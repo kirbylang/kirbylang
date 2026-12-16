@@ -6,11 +6,10 @@
 0008    2 OP_STRUCT           4 'Pricing'
 0010    | OP_DEFINE_GLOBAL    4 'Pricing'
 0012    | OP_GET_GLOBAL       4 'Pricing'
-0014    3 OP_NIL
-0015    6 OP_FIELD            5 'calculate' public mutable
-0019    7 OP_POP
-0020   17 OP_NIL
-0021    | OP_RETURN
+0014    6 OP_FIELD            5 'calculate' public mutable
+0018    7 OP_POP
+0019   17 OP_UNIT
+0020    | OP_RETURN
 == multiply ==
 0000    9 OP_GET_LOCAL        1
 0002    | OP_GET_LOCAL        2
@@ -30,5 +29,5 @@
 0020    | OP_CALL             2
 0022    | OP_CALL             1
 0024    | OP_POP
-0025   16 OP_NIL
+0025   16 OP_UNIT
 0026    | OP_RETURN

@@ -33,7 +33,7 @@ other name. The example below adds `@str_reverse(s)`.
    - Check every argument with the `assertArg*` helpers in `src/asserts.h`.
      `assertArgIsNumber` accepts any number kind, and `numberArg(value)` reads
      the number as a `double`.
-   - Return `NIL_VAL` for "no value". Build strings with
+   - Return `UNIT_VAL` for "no value". Build strings with
      `copyString(vm->gc, ...)` or `takeString`.
    - If you allocate a heap object and then allocate again, protect the
      first one with `pushOnStack(...)` and `popFromStack()` after

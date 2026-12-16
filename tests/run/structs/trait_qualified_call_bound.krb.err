@@ -10,19 +10,18 @@
 0016    5 OP_STRUCT           8 'Shadowed'
 0018    | OP_DEFINE_GLOBAL    8 'Shadowed'
 0020    | OP_GET_GLOBAL       8 'Shadowed'
-0022    6 OP_NIL
-0023    | OP_FIELD            9 'n' public mutable
-0027    7 OP_POP
-0028   13 OP_GET_GLOBAL       8 'Shadowed'
-0030   14 OP_CLOSURE         11 <fn hello>
-0032    | OP_TRAIT_METHOD    10 'hello'   12 'Greet.hello'
-0035   15 OP_POP
-0036    9 OP_GET_GLOBAL       8 'Shadowed'
-0038   10 OP_CLOSURE         13 <fn hello>
-0040    | OP_METHOD          10 'hello'
-0042   11 OP_POP
-0043   31 OP_NIL
-0044    | OP_RETURN
+0022    6 OP_FIELD            9 'n' public mutable
+0026    7 OP_POP
+0027   13 OP_GET_GLOBAL       8 'Shadowed'
+0029   14 OP_CLOSURE         11 <fn hello>
+0031    | OP_TRAIT_METHOD    10 'hello'   12 'Greet.hello'
+0034   15 OP_POP
+0035    9 OP_GET_GLOBAL       8 'Shadowed'
+0037   10 OP_CLOSURE         13 <fn hello>
+0039    | OP_METHOD          10 'hello'
+0041   11 OP_POP
+0042   31 OP_UNIT
+0043    | OP_RETURN
 == via_method ==
 0000   17 OP_GET_LOCAL        1
 0002    | OP_INVOKE        (0 args)    0 'Greet.hello'
@@ -71,7 +70,7 @@
 0046    | OP_CALL             1
 0048    | OP_CALL             1
 0050    | OP_POP
-0051   30 OP_NIL
+0051   30 OP_UNIT
 0052    | OP_RETURN
 == hello ==
 0000   14 OP_CONSTANT         0 'trait'

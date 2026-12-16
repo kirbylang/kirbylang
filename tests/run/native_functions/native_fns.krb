@@ -106,8 +106,6 @@ fun main(): unit { @println(@exit);
 @println(@is_bool);
 @println(@typeof(@is_bool));
 
-@println(@is_nil);
-@println(@typeof(@is_nil));
 
 @println(@is_string);
 @println(@typeof(@is_string));

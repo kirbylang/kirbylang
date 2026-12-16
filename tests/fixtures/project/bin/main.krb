@@ -1,6 +1,6 @@
 fun main(): unit {
     @println(@argc());
-    @println(@argv(1) ?? "nil");
-    @println(@argv(2) ?? "nil");
-    @println(@argv(3) ?? "nil");
+    @println(@argv(1) ?? "none");
+    @println(@argv(2) ?? "none");
+    @println(@argv(3) ?? "none");
 }

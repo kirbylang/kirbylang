@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_LIST             0
 0006    | OP_DEFINE_GLOBAL    2 'xs'
-0008    5 OP_NIL
+0008    5 OP_UNIT
 0009    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@list_push'
@@ -21,5 +21,5 @@
 0022    | OP_CALL             1
 0024    | OP_CALL             1
 0026    | OP_POP
-0027    | OP_NIL
+0027    | OP_UNIT
 0028    | OP_RETURN

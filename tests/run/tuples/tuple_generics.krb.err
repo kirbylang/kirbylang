@@ -10,17 +10,15 @@
 0016    8 OP_STRUCT           8 'Entry'
 0018    | OP_DEFINE_GLOBAL    8 'Entry'
 0020    | OP_GET_GLOBAL       8 'Entry'
-0022    9 OP_NIL
-0023    | OP_FIELD            9 'key' public immutable
-0027   10 OP_NIL
-0028    | OP_FIELD           10 'value' public immutable
-0032   11 OP_POP
-0033   13 OP_GET_GLOBAL       8 'Entry'
-0035   14 OP_CLOSURE         12 <fn pair>
-0037    | OP_METHOD          11 'pair'
-0039   15 OP_POP
-0040   28 OP_NIL
-0041    | OP_RETURN
+0022    9 OP_FIELD            9 'key' public immutable
+0026   10 OP_FIELD           10 'value' public immutable
+0030   11 OP_POP
+0031   13 OP_GET_GLOBAL       8 'Entry'
+0033   14 OP_CLOSURE         12 <fn pair>
+0035    | OP_METHOD          11 'pair'
+0037   15 OP_POP
+0038   28 OP_UNIT
+0039    | OP_RETURN
 == swap ==
 0000    1 OP_GET_LOCAL        1
 0002    | OP_GET_TUPLE_ITEM    1
@@ -98,7 +96,7 @@
 0092    | OP_ADD
 0093    | OP_CALL             1
 0095    | OP_POP
-0096   27 OP_NIL
+0096   27 OP_UNIT
 0097    | OP_RETURN
 == pair ==
 0000   14 OP_GET_LOCAL        0

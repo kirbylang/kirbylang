@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'numbers'
 0012    9 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
-0016   10 OP_NIL
+0016   10 OP_UNIT
 0017    | OP_RETURN
 == empty ==
 0000    1 OP_LIST             0
@@ -33,5 +33,5 @@
 0018    | OP_ADD
 0019    | OP_CALL             1
 0021    | OP_POP
-0022    | OP_NIL
+0022    | OP_UNIT
 0023    | OP_RETURN

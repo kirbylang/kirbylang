@@ -6,7 +6,7 @@
 0008    7 OP_CLOSURE          4 <fn installMethods>
 0010    | OP_CALL             0
 0012    | OP_POP
-0013   15 OP_NIL
+0013   15 OP_UNIT
 0014    | OP_RETURN
 == introduce ==
 0000   10 OP_CONSTANT         0 'This is '
@@ -21,12 +21,12 @@
 0006    | OP_CALL             1
 0008    | OP_CALL             1
 0010    | OP_POP
-0011   14 OP_NIL
+0011   14 OP_UNIT
 0012    | OP_RETURN
 == installMethods ==
 0000    7 OP_CLOSURE          0 <fn describe>
 0002    | OP_DEFINE_GLOBAL    1 'i64.Describe.describe'
-0004    | OP_NIL
+0004    | OP_UNIT
 0005    | OP_RETURN
 == describe ==
 0000    7 OP_CONSTANT         0 'a whole number'

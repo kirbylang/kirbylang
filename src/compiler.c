@@ -59,7 +59,7 @@ static void emitDisplayToString(void);
 static void emitGetNative(const char *name);
 static void declareVariable(Token *name, bool isMutable);
 static void compileMatch(AstNode *node);
-static void compileOptionNullish(AstNode *node);
+static void compileOptionOrElse(AstNode *node);
 static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
                                bool lengthsTested);
 static int addHiddenLocal(int line);
@@ -648,7 +648,7 @@ static void compileBlockExprClose(void) {
 static void emitImplicitReturn(void) {
   TRACELN("  compiler.emitImplicitReturn()");
 
-  emitByte(OP_NIL);
+  emitByte(OP_UNIT);
   emitByte(OP_RETURN);
 }
 
@@ -1395,9 +1395,8 @@ static void compileExpr(AstNode *node) {
     LiteralNode *literal = &node->as.literal;
 
     switch (literal->kind) {
-    case LITERAL_NIL:
     case LITERAL_UNIT:
-      emitByte(OP_NIL);
+      emitByte(OP_UNIT);
       break;
     case LITERAL_BOOL:
       emitByte(literal->as.boolean ? OP_TRUE : OP_FALSE);
@@ -1557,8 +1556,8 @@ static void compileExpr(AstNode *node) {
     break;
   }
 
-  case NODE_NULLISH:
-    compileOptionNullish(node);
+  case NODE_OR_ELSE:
+    compileOptionOrElse(node);
     break;
 
   case NODE_CALL:
@@ -1649,7 +1648,7 @@ static void compileExpr(AstNode *node) {
         compilerErrorAtToken(&node->as.self_.keyword,
                              "Can't use 'self' outside of an instance method.");
       }
-      emitByte(OP_NIL);
+      emitByte(OP_UNIT);
       break;
     }
     VarRef ref = resolveVariable(&node->as.self_.keyword);
@@ -1724,7 +1723,7 @@ static void compileExpr(AstNode *node) {
     if (f->elseBranch != NULL) {
       compileBranchValue(f->elseBranch);
     } else {
-      emitByte(OP_NIL);
+      emitByte(OP_UNIT);
     }
 
     patchJump(elseJump);
@@ -1746,7 +1745,7 @@ static void compileExpr(AstNode *node) {
       compileExpr(blk->value);
     } else {
       currentLine = blk->endLine;
-      emitByte(OP_NIL);
+      emitByte(OP_UNIT);
     }
 
     currentLine = blk->endLine;
@@ -2034,7 +2033,7 @@ static void compileMatch(AstNode *node) {
 
 // `a ?? b` where `a` is an Option. A Some gives its value, otherwise the
 // fallback runs.
-static void compileOptionNullish(AstNode *node) {
+static void compileOptionOrElse(AstNode *node) {
   LogicalNode *l = &node->as.logical;
   Token some = tokenFromCString("Some");
 
@@ -2073,7 +2072,7 @@ static void compileBranchValue(AstNode *branch) {
   case NODE_WHILE:
   case NODE_FOR:
     compileStmt(branch);
-    emitByte(OP_NIL);
+    emitByte(OP_UNIT);
     break;
   default:
     compileExpr(branch);
@@ -2089,7 +2088,7 @@ static void compileVarDecl(AstNode *node) {
     compileExpr(vd->initializer);
   } else {
     currentLine = vd->name.line;
-    emitByte(OP_NIL);
+    emitByte(OP_UNIT);
   }
   currentLine = vd->declEndLine;
   defineVariable(global);
@@ -2331,12 +2330,6 @@ static void compileStructDecl(AstNode *node) {
 
     currentLine = field->name.line;
     uint8_t constant = identifierConstant(&field->name);
-
-    if (field->initializer != NULL) {
-      compileExpr(field->initializer);
-    } else {
-      emitByte(OP_NIL);
-    }
 
     currentLine = field->declEndLine;
     emitBytes(OP_FIELD, constant);
@@ -2652,7 +2645,7 @@ static void compileReturn(AstNode *node) {
   }
 
   if (r->value == NULL) {
-    emitByte(OP_NIL);
+    emitByte(OP_UNIT);
   } else {
     compileExpr(r->value);
   }

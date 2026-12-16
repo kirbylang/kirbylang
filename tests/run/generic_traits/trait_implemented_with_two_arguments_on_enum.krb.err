@@ -14,7 +14,7 @@
 0023   16 OP_CLOSURE          7 <fn next>
 0025    | OP_TRAIT_METHOD     4 'next'    8 'Source[bool].next'
 0028   17 OP_POP
-0029   25 OP_NIL
+0029   25 OP_UNIT
 0030    | OP_RETURN
 == main ==
 0000   20 OP_GET_GLOBAL       0 'Light'
@@ -29,7 +29,7 @@
 0020    | OP_INVOKE        (0 args)    4 'Source[bool].next'
 0023    | OP_CALL             1
 0025    | OP_POP
-0026   24 OP_NIL
+0026   24 OP_UNIT
 0027    | OP_RETURN
 == installMethods ==
 0000    6 OP_GET_GLOBAL       0 'Light'
@@ -38,7 +38,7 @@
 0008    9 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    9 OP_GET_LOCAL        0

@@ -1,7 +1,7 @@
 == <script> ==
 0000    4 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    5 OP_NIL
+0004    5 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_CONSTANT         0 '1'
@@ -15,7 +15,7 @@
 0016    | OP_GET_FIXED_INDEX    0
 0018    | OP_GET_LOCAL        2
 0020    | OP_GET_FIXED_INDEX    1
-0022    4 OP_NIL
+0022    4 OP_UNIT
 0023    | OP_RETURN
 Expected a list with 2 items, got a list with 3 items.
 [line 3] in main()

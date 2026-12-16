@@ -10,19 +10,18 @@
 0015   24 OP_STRUCT           5 'shop::Tag'
 0017    | OP_DEFINE_GLOBAL    5 'shop::Tag'
 0019    | OP_GET_GLOBAL       5 'shop::Tag'
-0021   25 OP_NIL
-0022    | OP_FIELD            6 'item' public immutable
-0026   26 OP_POP
-0027   12 OP_GET_GLOBAL       4 'shop::Book'
-0029   15 OP_CLOSURE          8 <fn name>
-0031    | OP_TRAIT_METHOD     7 'name'    9 'shop::Named.name'
-0034   16 OP_POP
-0035   18 OP_GET_GLOBAL       4 'shop::Book'
-0037   21 OP_CLOSURE         11 <fn price>
-0039    | OP_TRAIT_METHOD    10 'price'   12 'shop::Priced.price'
-0042   22 OP_POP
-0043   36 OP_NIL
-0044    | OP_RETURN
+0021   25 OP_FIELD            6 'item' public immutable
+0025   26 OP_POP
+0026   12 OP_GET_GLOBAL       4 'shop::Book'
+0028   15 OP_CLOSURE          8 <fn name>
+0030    | OP_TRAIT_METHOD     7 'name'    9 'shop::Named.name'
+0033   16 OP_POP
+0034   18 OP_GET_GLOBAL       4 'shop::Book'
+0036   21 OP_CLOSURE         11 <fn price>
+0038    | OP_TRAIT_METHOD    10 'price'   12 'shop::Priced.price'
+0041   22 OP_POP
+0042   36 OP_UNIT
+0043    | OP_RETURN
 == shop::label ==
 0000   29 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_GET_LOCAL        1
@@ -53,7 +52,7 @@
 0027    | OP_INVOKE        (0 args)    5 'name'
 0030    | OP_CALL             1
 0032    | OP_POP
-0033   35 OP_NIL
+0033   35 OP_UNIT
 0034    | OP_RETURN
 == name ==
 0000   14 OP_CONSTANT         0 'Dune'
@@ -64,11 +63,11 @@
 == <script> ==
 0000    3 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    4 OP_NIL
+0004    4 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 'shop::run'
 0002    | OP_CALL             0
 0004    | OP_POP
-0005    3 OP_NIL
+0005    3 OP_UNIT
 0006    | OP_RETURN

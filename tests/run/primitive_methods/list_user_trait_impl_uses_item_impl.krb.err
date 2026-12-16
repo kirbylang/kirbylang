@@ -4,18 +4,17 @@
 0004    6 OP_STRUCT           2 'Point'
 0006    | OP_DEFINE_GLOBAL    2 'Point'
 0008    | OP_GET_GLOBAL       2 'Point'
-0010    7 OP_NIL
-0011    | OP_FIELD            3 'x' public mutable
-0015    8 OP_POP
-0016   27 OP_CLOSURE          4 <fn installMethods>
-0018    | OP_CALL             0
-0020    | OP_POP
-0021   10 OP_GET_GLOBAL       2 'Point'
-0023   11 OP_CLOSURE          6 <fn describe>
-0025    | OP_TRAIT_METHOD     5 'describe'    7 'Describe.describe'
-0028   12 OP_POP
-0029   39 OP_NIL
-0030    | OP_RETURN
+0010    7 OP_FIELD            3 'x' public mutable
+0014    8 OP_POP
+0015   27 OP_CLOSURE          4 <fn installMethods>
+0017    | OP_CALL             0
+0019    | OP_POP
+0020   10 OP_GET_GLOBAL       2 'Point'
+0022   11 OP_CLOSURE          6 <fn describe>
+0024    | OP_TRAIT_METHOD     5 'describe'    7 'Describe.describe'
+0027   12 OP_POP
+0028   39 OP_UNIT
+0029    | OP_RETURN
 == main ==
 0000   31 OP_GET_GLOBAL       0 'Point'
 0002    | OP_CONSTANT         1 'x'
@@ -54,14 +53,14 @@
 0066    | OP_CALL             1
 0068    | OP_CALL             1
 0070    | OP_POP
-0071   38 OP_NIL
+0071   38 OP_UNIT
 0072    | OP_RETURN
 == installMethods ==
 0000   15 OP_CLOSURE          0 <fn describe>
 0002    | OP_DEFINE_GLOBAL    1 'i64.Describe.describe'
 0004   27 OP_CLOSURE          2 <fn describe>
 0006    | OP_DEFINE_GLOBAL    3 'list.Describe.describe'
-0008    | OP_NIL
+0008    | OP_UNIT
 0009    | OP_RETURN
 == describe ==
 0000   15 OP_GET_GLOBAL       0 '@str_concat'

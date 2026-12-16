@@ -12,7 +12,7 @@
 0020    6 OP_CLOSURE          9 <fn installMethods>
 0022    | OP_CALL             0
 0024    | OP_POP
-0025   38 OP_NIL
+0025   38 OP_UNIT
 0026    | OP_RETURN
 == same ==
 0000    9 OP_GET_LOCAL        1
@@ -54,11 +54,11 @@
 0049    | OP_ADD
 0050    | OP_SET_LOCAL        3
 0052    | OP_POP
-0053   22 OP_NIL
+0053   22 OP_UNIT
 0054    | OP_CLOSE_BLOCK_EXPR    0
 0056    | OP_JUMP            56 -> 61
 0059    | OP_POP
-0060    | OP_NIL
+0060    | OP_UNIT
 0061    | OP_POP
 0062   23 OP_LOOP            62 -> 20
 0065    | OP_POP
@@ -130,7 +130,7 @@
 0148    | OP_CALL             2
 0150    | OP_CALL             1
 0152    | OP_POP
-0153   37 OP_NIL
+0153   37 OP_UNIT
 0154    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Reply'
@@ -140,7 +140,7 @@
 0011    6 OP_CLOSURE          4 <fn equals>
 0013    | OP_METHOD           5 'Eq.equals'
 0015    | OP_POP
-0016    | OP_NIL
+0016    | OP_UNIT
 0017    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0

@@ -9,7 +9,7 @@
 0014    | OP_DEFINE_GLOBAL    6 'returns_unit'
 0016   30 OP_CLOSURE          9 <fn main>
 0018    | OP_DEFINE_GLOBAL    8 'main'
-0020   31 OP_NIL
+0020   31 OP_UNIT
 0021    | OP_RETURN
 == branches ==
 0000    2 OP_GET_LOCAL        1
@@ -17,13 +17,13 @@
 0005    | OP_POP
 0006    3 OP_CONSTANT         0 '1'
 0008    | OP_RETURN
-0009    4 OP_NIL
+0009    4 OP_UNIT
 0010    | OP_CLOSE_BLOCK_EXPR    0
 0012    | OP_JUMP            12 -> 22
 0015    | OP_POP
 0016    5 OP_CONSTANT         1 '2'
 0018    | OP_RETURN
-0019    6 OP_NIL
+0019    6 OP_UNIT
 0020    | OP_CLOSE_BLOCK_EXPR    0
 0022    | OP_RETURN
 == trailing_value ==
@@ -60,7 +60,7 @@
 0002    | OP_CONSTANT         1 'nothing to return'
 0004    | OP_CALL             1
 0006    | OP_POP
-0007   24 OP_NIL
+0007   24 OP_UNIT
 0008    | OP_RETURN
 == main ==
 0000   26 OP_GET_GLOBAL       0 '@println'
@@ -88,5 +88,5 @@
 0038   30 OP_GET_GLOBAL       4 'returns_unit'
 0040    | OP_CALL             0
 0042    | OP_POP
-0043    | OP_NIL
+0043    | OP_UNIT
 0044    | OP_RETURN

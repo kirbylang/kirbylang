@@ -10,19 +10,18 @@
 0016    1 OP_STRUCT           8 'Box'
 0018    | OP_DEFINE_GLOBAL    8 'Box'
 0020    | OP_GET_GLOBAL       8 'Box'
-0022    2 OP_NIL
-0023    | OP_FIELD            9 'value' public mutable
-0027    3 OP_POP
-0028    5 OP_GET_GLOBAL       8 'Box'
-0030    6 OP_CLOSURE         11 <fn new>
-0032    | OP_METHOD          10 'new'
-0034    8 OP_CLOSURE         13 <fn get>
-0036    | OP_METHOD          12 'get'
-0038   11 OP_CLOSURE         15 <fn map>
-0040    | OP_METHOD          14 'map'
-0042   12 OP_POP
-0043   29 OP_NIL
-0044    | OP_RETURN
+0022    2 OP_FIELD            9 'value' public mutable
+0026    3 OP_POP
+0027    5 OP_GET_GLOBAL       8 'Box'
+0029    6 OP_CLOSURE         11 <fn new>
+0031    | OP_METHOD          10 'new'
+0033    8 OP_CLOSURE         13 <fn get>
+0035    | OP_METHOD          12 'get'
+0037   11 OP_CLOSURE         15 <fn map>
+0039    | OP_METHOD          14 'map'
+0041   12 OP_POP
+0042   29 OP_UNIT
+0043    | OP_RETURN
 == double ==
 0000   14 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 '2'
@@ -77,7 +76,7 @@
 0066    | OP_INVOKE        (0 args)    4 'get'
 0069    | OP_CALL             1
 0071    | OP_POP
-0072    | OP_NIL
+0072    | OP_UNIT
 0073    | OP_RETURN
 == new ==
 0000    6 OP_GET_GLOBAL       0 'Box'

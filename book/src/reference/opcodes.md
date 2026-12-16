@@ -3,7 +3,7 @@
 | Index | Opcode                 | Operand(s)                         |      Stack | Notes                                                                                                          |
 | ----: | ---------------------- | ---------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------- |
 |   `0` | `OP_CONSTANT`          | `index`                            |         +1 |                                                                                                                |
-|   `1` | `OP_NIL`               |                                    |         +1 |                                                                                                                |
+|   `1` | `OP_UNIT`              |                                    |         +1 |                                                                                                                |
 |   `2` | `OP_TRUE`              |                                    |         +1 |                                                                                                                |
 |   `3` | `OP_FALSE`             |                                    |         +1 |                                                                                                                |
 |   `4` | `OP_ADD`               |                                    |      -2 +1 |                                                                                                                |
@@ -34,7 +34,7 @@
 |  `29` | `OP_CLOSURE`           | `index`, `isLocal`, `upvalueIndex` |         +1 | See [below](#op_closure).                                                                                      |
 |  `30` | `OP_STRUCT`            | `name`                             |         +1 | Pushes a new struct with no fields. The constant at `name` is its name.                                        |
 |  `31` | `OP_STRUCT_INIT`       | `initFieldCount`                   | -(2n+1) +1 | Pops the struct and a name and value per field.                                                                |
-|  `32` | `OP_FIELD`             | `index`, `isPublic`, `isMutable`   |         -1 |                                                                                                                |
+|  `32` | `OP_FIELD`             | `index`, `isPublic`, `isMutable`   |          0 |                                                                                                                |
 |  `33` | `OP_GET_PROPERTY`      | `index`                            |      -1 +1 |                                                                                                                |
 |  `34` | `OP_SET_PROPERTY`      | `index`                            |      -2 +1 | Pops the object and value, then pushes the value.                                                              |
 |  `35` | `OP_METHOD`            | `index`                            |         -1 | Pops the method; the struct stays.                                                                             |
@@ -128,10 +128,10 @@ The first listing is the file loading. The second is the body of `main`.
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_CONSTANT         3 'bar'
 0006    | OP_DEFINE_GLOBAL    2 'foo'
-0008    4 OP_NIL
+0008    4 OP_UNIT
 0009    | OP_RETURN
 
-0000    3 OP_NIL
+0000    3 OP_UNIT
 0001    | OP_RETURN
 ```
 
@@ -152,7 +152,7 @@ The first listing is the file loading. The second is the body of `main`.
 ```
 0000    3 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    4 OP_NIL
+0004    4 OP_UNIT
 0005    | OP_RETURN
 
 0000    2 OP_GET_GLOBAL       0 '@println'
@@ -161,6 +161,6 @@ The first listing is the file loading. The second is the body of `main`.
 0006    | OP_ADD
 0007    | OP_CALL             1
 0009    | OP_POP
-0010    3 OP_NIL
+0010    3 OP_UNIT
 0011    | OP_RETURN
 ```

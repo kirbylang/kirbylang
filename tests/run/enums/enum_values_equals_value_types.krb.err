@@ -9,20 +9,19 @@
 0013    4 OP_STRUCT           4 'Id'
 0015    | OP_DEFINE_GLOBAL    4 'Id'
 0017    | OP_GET_GLOBAL       4 'Id'
-0019    5 OP_NIL
-0020    | OP_FIELD            5 'number' public mutable
-0024    6 OP_POP
-0025   13 OP_ENUM             6 'Item'
-0027    | OP_DEFINE_GLOBAL    6 'Item'
-0029   22 OP_CLOSURE          7 <fn installMethods>
-0031    | OP_CALL             0
-0033    | OP_POP
-0034    8 OP_GET_GLOBAL       4 'Id'
-0036   10 OP_CLOSURE          9 <fn equals>
-0038    | OP_TRAIT_METHOD     8 'equals'   10 'Eq.equals'
-0041   11 OP_POP
-0042   47 OP_NIL
-0043    | OP_RETURN
+0019    5 OP_FIELD            5 'number' public mutable
+0023    6 OP_POP
+0024   13 OP_ENUM             6 'Item'
+0026    | OP_DEFINE_GLOBAL    6 'Item'
+0028   22 OP_CLOSURE          7 <fn installMethods>
+0030    | OP_CALL             0
+0032    | OP_POP
+0033    8 OP_GET_GLOBAL       4 'Id'
+0035   10 OP_CLOSURE          9 <fn equals>
+0037    | OP_TRAIT_METHOD     8 'equals'   10 'Eq.equals'
+0040   11 OP_POP
+0041   47 OP_UNIT
+0042    | OP_RETURN
 == main ==
 0000   25 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'Item'
@@ -220,15 +219,15 @@
 0477    | OP_POP
 0478   45 OP_GET_GLOBAL       0 '@println'
 0480    | OP_GET_GLOBAL       1 'Item'
-0482    | OP_NIL
+0482    | OP_UNIT
 0483    | OP_NEW_VARIANT      7 'Nothing' (1 values)
 0488    | OP_GET_GLOBAL       1 'Item'
-0490    | OP_NIL
+0490    | OP_UNIT
 0491    | OP_NEW_VARIANT      7 'Nothing' (1 values)
 0496    | OP_INVOKE        (1 args)    3 'Eq.equals'
 0499    | OP_CALL             1
 0501    | OP_POP
-0502   46 OP_NIL
+0502   46 OP_UNIT
 0503    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Level'
@@ -237,7 +236,7 @@
 0008    | OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    2 OP_GET_LOCAL        0
@@ -257,7 +256,7 @@
 0026   22 OP_CLOSURE          9 <fn equals>
 0028    | OP_METHOD          10 'Eq.equals'
 0030    | OP_POP
-0031    | OP_NIL
+0031    | OP_UNIT
 0032    | OP_RETURN
 == equals ==
 0000   14 OP_GET_LOCAL        0

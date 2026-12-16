@@ -4,29 +4,26 @@
 0004    1 OP_STRUCT           2 'Box'
 0006    | OP_DEFINE_GLOBAL    2 'Box'
 0008    | OP_GET_GLOBAL       2 'Box'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' public immutable
-0015    3 OP_POP
-0016   11 OP_STRUCT           4 'Pair'
-0018    | OP_DEFINE_GLOBAL    4 'Pair'
-0020    | OP_GET_GLOBAL       4 'Pair'
-0022   12 OP_NIL
-0023    | OP_FIELD            5 'first' public immutable
-0027   13 OP_NIL
-0028    | OP_FIELD            6 'second' public immutable
-0032   14 OP_POP
-0033    5 OP_GET_GLOBAL       2 'Box'
-0035    6 OP_CLOSURE          8 <fn new>
-0037    | OP_METHOD           7 'new'
-0039    8 OP_CLOSURE         10 <fn pair>
-0041    | OP_METHOD           9 'pair'
-0043    9 OP_POP
-0044   16 OP_GET_GLOBAL       4 'Pair'
-0046   17 OP_CLOSURE         11 <fn new>
-0048    | OP_METHOD           7 'new'
-0050   18 OP_POP
-0051   50 OP_NIL
-0052    | OP_RETURN
+0010    2 OP_FIELD            3 'value' public immutable
+0014    3 OP_POP
+0015   11 OP_STRUCT           4 'Pair'
+0017    | OP_DEFINE_GLOBAL    4 'Pair'
+0019    | OP_GET_GLOBAL       4 'Pair'
+0021   12 OP_FIELD            5 'first' public immutable
+0025   13 OP_FIELD            6 'second' public immutable
+0029   14 OP_POP
+0030    5 OP_GET_GLOBAL       2 'Box'
+0032    6 OP_CLOSURE          8 <fn new>
+0034    | OP_METHOD           7 'new'
+0036    8 OP_CLOSURE         10 <fn pair>
+0038    | OP_METHOD           9 'pair'
+0040    9 OP_POP
+0041   16 OP_GET_GLOBAL       4 'Pair'
+0043   17 OP_CLOSURE         11 <fn new>
+0045    | OP_METHOD           7 'new'
+0047   18 OP_POP
+0048   50 OP_UNIT
+0049    | OP_RETURN
 == main ==
 0000   26 OP_GET_GLOBAL       0 'Box'
 0002    | OP_CONSTANT         1 'value'
@@ -119,7 +116,7 @@
 0170    | OP_GET_PROPERTY    15 'second'
 0172    | OP_CALL             1
 0174    | OP_POP
-0175   49 OP_NIL
+0175   49 OP_UNIT
 0176    | OP_RETURN
 == new ==
 0000    6 OP_GET_GLOBAL       0 'Box'

@@ -4,43 +4,41 @@
 0004    2 OP_STRUCT           2 'shop::Hours'
 0006    | OP_DEFINE_GLOBAL    2 'shop::Hours'
 0008    | OP_GET_GLOBAL       2 'shop::Hours'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'open' public immutable
-0015    4 OP_NIL
-0016    | OP_FIELD            4 'close' public immutable
-0020    5 OP_POP
-0021    7 OP_CONSTANT         5 'Corner Books'
-0023    | OP_CONSTANT         6 '0'
-0025    | OP_TUPLE            2
-0027    | OP_GET_LOCAL        1
-0029    | OP_GET_TUPLE_ITEM    0
-0031    | OP_DEFINE_GLOBAL    7 'shop::NAME'
-0033    | OP_POP
-0034    8 OP_CONSTANT         8 'Dune'
-0036    | OP_CONSTANT         9 'Emma'
-0038    | OP_ARRAY            2
-0040    | OP_GET_LOCAL        1
-0042    | OP_GET_FIXED_INDEX    0
-0044    | OP_DEFINE_GLOBAL   10 'shop::FIRST'
-0046    | OP_GET_LOCAL        1
-0048    | OP_GET_FIXED_INDEX    1
-0050    | OP_DEFINE_GLOBAL   11 'shop::SECOND'
-0052    | OP_POP
-0053    9 OP_GET_GLOBAL       2 'shop::Hours'
-0055    | OP_CONSTANT         3 'open'
-0057    | OP_CONSTANT        12 '9'
-0059    | OP_CONSTANT         4 'close'
-0061    | OP_CONSTANT        13 '17'
-0063    | OP_STRUCT_INIT      2
-0065    | OP_GET_LOCAL        1
-0067    | OP_GET_PROPERTY     3 'open'
-0069    | OP_DEFINE_GLOBAL   14 'shop::open'
-0071    | OP_GET_LOCAL        1
-0073    | OP_GET_PROPERTY     4 'close'
-0075    | OP_DEFINE_GLOBAL   15 'shop::LAST_ORDERS'
-0077    | OP_POP
-0078   14 OP_NIL
-0079    | OP_RETURN
+0010    3 OP_FIELD            3 'open' public immutable
+0014    4 OP_FIELD            4 'close' public immutable
+0018    5 OP_POP
+0019    7 OP_CONSTANT         5 'Corner Books'
+0021    | OP_CONSTANT         6 '0'
+0023    | OP_TUPLE            2
+0025    | OP_GET_LOCAL        1
+0027    | OP_GET_TUPLE_ITEM    0
+0029    | OP_DEFINE_GLOBAL    7 'shop::NAME'
+0031    | OP_POP
+0032    8 OP_CONSTANT         8 'Dune'
+0034    | OP_CONSTANT         9 'Emma'
+0036    | OP_ARRAY            2
+0038    | OP_GET_LOCAL        1
+0040    | OP_GET_FIXED_INDEX    0
+0042    | OP_DEFINE_GLOBAL   10 'shop::FIRST'
+0044    | OP_GET_LOCAL        1
+0046    | OP_GET_FIXED_INDEX    1
+0048    | OP_DEFINE_GLOBAL   11 'shop::SECOND'
+0050    | OP_POP
+0051    9 OP_GET_GLOBAL       2 'shop::Hours'
+0053    | OP_CONSTANT         3 'open'
+0055    | OP_CONSTANT        12 '9'
+0057    | OP_CONSTANT         4 'close'
+0059    | OP_CONSTANT        13 '17'
+0061    | OP_STRUCT_INIT      2
+0063    | OP_GET_LOCAL        1
+0065    | OP_GET_PROPERTY     3 'open'
+0067    | OP_DEFINE_GLOBAL   14 'shop::open'
+0069    | OP_GET_LOCAL        1
+0071    | OP_GET_PROPERTY     4 'close'
+0073    | OP_DEFINE_GLOBAL   15 'shop::LAST_ORDERS'
+0075    | OP_POP
+0076   14 OP_UNIT
+0077    | OP_RETURN
 == shop::summary ==
 0000   12 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_GET_GLOBAL       1 'shop::NAME'
@@ -62,7 +60,7 @@
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_NIL
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@println'
@@ -78,5 +76,5 @@
 0018    | OP_GET_GLOBAL       3 'shop::open'
 0020    | OP_CALL             1
 0022    | OP_POP
-0023    5 OP_NIL
+0023    5 OP_UNIT
 0024    | OP_RETURN

@@ -6,56 +6,54 @@
 0008    1 OP_STRUCT           4 'Point'
 0010    | OP_DEFINE_GLOBAL    4 'Point'
 0012    | OP_GET_GLOBAL       4 'Point'
-0014    | OP_NIL
-0015    | OP_FIELD            5 'x' public mutable
-0019    | OP_NIL
-0020    | OP_FIELD            6 'y' public mutable
-0024    | OP_POP
-0025    5 OP_CONSTANT         8 '24'
-0027    | OP_CONSTANT         9 '60'
-0029    | OP_MULTIPLY
-0030    | OP_CONSTANT         9 '60'
-0032    | OP_MULTIPLY
-0033    | OP_DEFINE_GLOBAL    7 'seconds_per_day'
-0035    6 OP_GET_GLOBAL       4 'Point'
-0037    | OP_CONSTANT         5 'x'
-0039    | OP_CONSTANT        11 '0'
-0041    | OP_CONSTANT         6 'y'
-0043    | OP_CONSTANT        11 '0'
-0045    | OP_STRUCT_INIT      2
-0047    | OP_DEFINE_GLOBAL   10 'origin'
-0049    7 OP_CONSTANT        13 'a'
-0051    | OP_CONSTANT        14 'b'
-0053    | OP_ARRAY            2
-0055    | OP_DEFINE_GLOBAL   12 'names'
-0057    8 OP_CLOSURE         16 <fn lambda0x1>
-0059    | OP_DEFINE_GLOBAL   15 'square'
-0061    9 OP_GET_GLOBAL       0 'helper'
-0063    | OP_DEFINE_GLOBAL   17 'callback'
-0065   10 OP_GET_GLOBAL      12 'names'
-0067    | OP_DEFINE_GLOBAL   18 'alias'
-0069   11 OP_NIL
-0070    | OP_DEFINE_GLOBAL   19 'nothing'
-0072   12 OP_CONSTANT        21 '0'
-0074    | OP_DEFINE_GLOBAL   20 'count'
-0076   13 OP_GET_GLOBAL      23 'Option'
-0078    | OP_FALSE
-0079    | OP_NEW_VARIANT      1 'Some' (1 values)
-0084    | OP_GET_LOCAL        1
-0086    | OP_TEST_VARIANT     1 'Some'
-0090    | OP_JUMP_IF_FALSE   90 -> 101
-0093    | OP_POP
-0094    | OP_GET_LOCAL        1
-0096    | OP_GET_VARIANT_VALUE    0
-0098    | OP_JUMP            98 -> 103
-0101    | OP_POP
-0102    | OP_TRUE
-0103    | OP_CLOSE_BLOCK_EXPR    1
-0105    | OP_DEFINE_GLOBAL   22 'either'
-0107   24 OP_NIL
-0108    | OP_RETURN
+0014    | OP_FIELD            5 'x' public mutable
+0018    | OP_FIELD            6 'y' public mutable
+0022    | OP_POP
+0023    5 OP_CONSTANT         8 '24'
+0025    | OP_CONSTANT         9 '60'
+0027    | OP_MULTIPLY
+0028    | OP_CONSTANT         9 '60'
+0030    | OP_MULTIPLY
+0031    | OP_DEFINE_GLOBAL    7 'seconds_per_day'
+0033    6 OP_GET_GLOBAL       4 'Point'
+0035    | OP_CONSTANT         5 'x'
+0037    | OP_CONSTANT        11 '0'
+0039    | OP_CONSTANT         6 'y'
+0041    | OP_CONSTANT        11 '0'
+0043    | OP_STRUCT_INIT      2
+0045    | OP_DEFINE_GLOBAL   10 'origin'
+0047    7 OP_CONSTANT        13 'a'
+0049    | OP_CONSTANT        14 'b'
+0051    | OP_ARRAY            2
+0053    | OP_DEFINE_GLOBAL   12 'names'
+0055    8 OP_CLOSURE         16 <fn lambda0x1>
+0057    | OP_DEFINE_GLOBAL   15 'square'
+0059    9 OP_GET_GLOBAL       0 'helper'
+0061    | OP_DEFINE_GLOBAL   17 'callback'
+0063   10 OP_GET_GLOBAL      12 'names'
+0065    | OP_DEFINE_GLOBAL   18 'alias'
+0067   11 OP_UNIT
+0068    | OP_DEFINE_GLOBAL   19 'nothing'
+0070   12 OP_CONSTANT        21 '0'
+0072    | OP_DEFINE_GLOBAL   20 'count'
+0074   13 OP_GET_GLOBAL      23 'Option'
+0076    | OP_FALSE
+0077    | OP_NEW_VARIANT      1 'Some' (1 values)
+0082    | OP_GET_LOCAL        1
+0084    | OP_TEST_VARIANT     1 'Some'
+0088    | OP_JUMP_IF_FALSE   88 -> 99
+0091    | OP_POP
+0092    | OP_GET_LOCAL        1
+0094    | OP_GET_VARIANT_VALUE    0
+0096    | OP_JUMP            96 -> 101
+0099    | OP_POP
+0100    | OP_TRUE
+0101    | OP_CLOSE_BLOCK_EXPR    1
+0103    | OP_DEFINE_GLOBAL   22 'either'
+0105   24 OP_UNIT
+0106    | OP_RETURN
 == helper ==
-0000    3 OP_NIL
+0000    3 OP_UNIT
 0001    | OP_RETURN
 == main ==
 0000   16 OP_GET_GLOBAL       0 'count'
@@ -91,7 +89,7 @@
 0052    | OP_GET_GLOBAL       0 'count'
 0054    | OP_CALL             1
 0056    | OP_POP
-0057   23 OP_NIL
+0057   23 OP_UNIT
 0058    | OP_RETURN
 == lambda0x1 ==
 0000    8 OP_GET_LOCAL        1

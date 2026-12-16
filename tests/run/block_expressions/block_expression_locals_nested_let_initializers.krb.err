@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'after_locals'
 0008   19 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
-0012   20 OP_NIL
+0012   20 OP_UNIT
 0013    | OP_RETURN
 == nested ==
 0000    4 OP_CONSTANT         0 '1'
@@ -41,5 +41,5 @@
 0013    | OP_CALL             0
 0015    | OP_CALL             1
 0017    | OP_POP
-0018    | OP_NIL
+0018    | OP_UNIT
 0019    | OP_RETURN

@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'sum'
 0004    9 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   10 OP_NIL
+0008   10 OP_UNIT
 0009    | OP_RETURN
 == sum ==
 0000    2 OP_GET_LOCAL        1
@@ -24,5 +24,5 @@
 0010    | OP_CALL             1
 0012    | OP_CALL             1
 0014    | OP_POP
-0015    9 OP_NIL
+0015    9 OP_UNIT
 0016    | OP_RETURN

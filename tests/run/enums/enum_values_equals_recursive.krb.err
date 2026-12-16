@@ -13,7 +13,7 @@
 0021   10 OP_CLOSURE          7 <fn installMethods>
 0023    | OP_CALL             0
 0025    | OP_POP
-0026   34 OP_NIL
+0026   34 OP_UNIT
 0027    | OP_RETURN
 == chain ==
 0000   13 OP_GET_GLOBAL       0 'Chain'
@@ -167,7 +167,7 @@
 0318    | OP_INVOKE        (1 args)    5 'Eq.equals'
 0321    | OP_CALL             1
 0323    | OP_POP
-0324   33 OP_NIL
+0324   33 OP_UNIT
 0325    | OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Chain'
@@ -176,7 +176,7 @@
 0008    5 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0
@@ -212,7 +212,7 @@
 0008   10 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    8 OP_GET_LOCAL        0

@@ -13,7 +13,7 @@
 0022    | OP_DEFINE_GLOBAL   10 'shop::matched'
 0024    2 OP_CONSTANT        13 'file'
 0026    | OP_DEFINE_GLOBAL   12 'shop::title'
-0028   43 OP_NIL
+0028   43 OP_UNIT
 0029    | OP_RETURN
 == shop::parameter ==
 0000    5 OP_GET_LOCAL        1
@@ -74,7 +74,7 @@
 == <script> ==
 0000    8 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    9 OP_NIL
+0004    9 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@println'
@@ -108,5 +108,5 @@
 0051    | OP_CALL             0
 0053    | OP_CALL             1
 0055    | OP_POP
-0056    8 OP_NIL
+0056    8 OP_UNIT
 0057    | OP_RETURN

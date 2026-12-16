@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'b'
 0012    3 OP_TRUE
 0013    | OP_DEFINE_GLOBAL    6 'c'
-0015    7 OP_NIL
+0015    7 OP_UNIT
 0016    | OP_RETURN
 == main ==
 0000    5 OP_GET_GLOBAL       0 '@println'
@@ -54,5 +54,5 @@
 0081    | OP_CALL             1
 0083    | OP_CALL             1
 0085    | OP_POP
-0086    | OP_NIL
+0086    | OP_UNIT
 0087    | OP_RETURN

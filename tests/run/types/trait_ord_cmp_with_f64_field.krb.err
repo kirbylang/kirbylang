@@ -4,29 +4,28 @@
 0004    1 OP_STRUCT           2 'Weight'
 0006    | OP_DEFINE_GLOBAL    2 'Weight'
 0008    | OP_GET_GLOBAL       2 'Weight'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'kg' public mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Weight'
-0018    6 OP_CLOSURE          5 <fn equals>
-0020    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
-0023    7 OP_POP
-0024    9 OP_GET_GLOBAL       2 'Weight'
-0026   11 OP_CLOSURE          8 <fn cmp>
-0028    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
-0031   12 OP_POP
-0032   14 OP_GET_GLOBAL       2 'Weight'
-0034    | OP_CONSTANT         3 'kg'
-0036    | OP_CONSTANT        11 '1.5'
-0038    | OP_STRUCT_INIT      1
-0040    | OP_DEFINE_GLOBAL   10 'light'
-0042   15 OP_GET_GLOBAL       2 'Weight'
-0044    | OP_CONSTANT         3 'kg'
-0046    | OP_CONSTANT        13 '2.25'
-0048    | OP_STRUCT_INIT      1
-0050    | OP_DEFINE_GLOBAL   12 'heavy'
-0052   20 OP_NIL
-0053    | OP_RETURN
+0010    2 OP_FIELD            3 'kg' public mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Weight'
+0017    6 OP_CLOSURE          5 <fn equals>
+0019    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
+0022    7 OP_POP
+0023    9 OP_GET_GLOBAL       2 'Weight'
+0025   11 OP_CLOSURE          8 <fn cmp>
+0027    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
+0030   12 OP_POP
+0031   14 OP_GET_GLOBAL       2 'Weight'
+0033    | OP_CONSTANT         3 'kg'
+0035    | OP_CONSTANT        11 '1.5'
+0037    | OP_STRUCT_INIT      1
+0039    | OP_DEFINE_GLOBAL   10 'light'
+0041   15 OP_GET_GLOBAL       2 'Weight'
+0043    | OP_CONSTANT         3 'kg'
+0045    | OP_CONSTANT        13 '2.25'
+0047    | OP_STRUCT_INIT      1
+0049    | OP_DEFINE_GLOBAL   12 'heavy'
+0051   20 OP_UNIT
+0052    | OP_RETURN
 == main ==
 0000   17 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'light'
@@ -46,7 +45,7 @@
 0030    | OP_INVOKE        (1 args)    2 'cmp'
 0033    | OP_CALL             1
 0035    | OP_POP
-0036    | OP_NIL
+0036    | OP_UNIT
 0037    | OP_RETURN
 == equals ==
 0000    6 OP_GET_LOCAL        0

@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'log_visit'
 0012   22 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
-0016   23 OP_NIL
+0016   23 OP_UNIT
 0017    | OP_RETURN
 == record_visit ==
 0000    2 OP_CONSTANT         0 '1'
@@ -20,11 +20,11 @@
 0008    | OP_CONSTANT         1 'welcome back'
 0010    | OP_CALL             1
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_CLOSE_BLOCK_EXPR    0
 0016    | OP_JUMP            16 -> 21
 0019    | OP_POP
-0020    | OP_NIL
+0020    | OP_UNIT
 0021    | OP_RETURN
 == log_visit ==
 0000    9 OP_GET_LOCAL        1
@@ -36,7 +36,7 @@
 0012    | OP_CLOSE_BLOCK_EXPR    0
 0014    | OP_JUMP            14 -> 19
 0017    | OP_POP
-0018    | OP_NIL
+0018    | OP_UNIT
 0019    | OP_RETURN
 == main ==
 0000   13 OP_TRUE
@@ -72,5 +72,5 @@
 0054    | OP_GET_LOCAL        2
 0056    | OP_CALL             1
 0058    | OP_POP
-0059   22 OP_NIL
+0059   22 OP_UNIT
 0060    | OP_RETURN

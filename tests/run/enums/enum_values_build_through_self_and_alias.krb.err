@@ -12,7 +12,7 @@
 0019   16 OP_CLOSURE          7 <fn tall>
 0021    | OP_METHOD           6 'tall'
 0023   17 OP_POP
-0024   30 OP_NIL
+0024   30 OP_UNIT
 0025    | OP_RETURN
 == main ==
 0000   20 OP_GET_GLOBAL       0 'Shape'
@@ -32,7 +32,7 @@
 0032    | OP_CONSTANT         9 'built'
 0034    | OP_CALL             1
 0036    | OP_POP
-0037   29 OP_NIL
+0037   29 OP_UNIT
 0038    | OP_RETURN
 == lambda0x1 ==
 0000   24 OP_GET_LOCAL        1
@@ -50,7 +50,7 @@
 0008    5 OP_CLOSURE          3 <fn equals>
 0010    | OP_METHOD           4 'Eq.equals'
 0012    | OP_POP
-0013    | OP_NIL
+0013    | OP_UNIT
 0014    | OP_RETURN
 == equals ==
 0000    3 OP_GET_LOCAL        0

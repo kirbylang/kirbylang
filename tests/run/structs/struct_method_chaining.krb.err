@@ -4,19 +4,18 @@
 0004    1 OP_STRUCT           2 'Chain'
 0006    | OP_DEFINE_GLOBAL    2 'Chain'
 0008    | OP_GET_GLOBAL       2 'Chain'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'value' private immutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'Chain'
-0018    6 OP_CLOSURE          5 <fn new>
-0020    | OP_METHOD           4 'new'
-0022    8 OP_CLOSURE          7 <fn plus>
-0024    | OP_METHOD           6 'plus'
-0026   10 OP_CLOSURE          9 <fn get>
-0028    | OP_METHOD           8 'get'
-0030   11 OP_POP
-0031   14 OP_NIL
-0032    | OP_RETURN
+0010    2 OP_FIELD            3 'value' private immutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Chain'
+0017    6 OP_CLOSURE          5 <fn new>
+0019    | OP_METHOD           4 'new'
+0021    8 OP_CLOSURE          7 <fn plus>
+0023    | OP_METHOD           6 'plus'
+0025   10 OP_CLOSURE          9 <fn get>
+0027    | OP_METHOD           8 'get'
+0029   11 OP_POP
+0030   14 OP_UNIT
+0031    | OP_RETURN
 == main ==
 0000   13 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'Chain'
@@ -29,7 +28,7 @@
 0019    | OP_INVOKE        (0 args)    7 'get'
 0022    | OP_CALL             1
 0024    | OP_POP
-0025    | OP_NIL
+0025    | OP_UNIT
 0026    | OP_RETURN
 == new ==
 0000    6 OP_GET_GLOBAL       0 'Chain'

@@ -8,11 +8,10 @@
 0012    1 OP_STRUCT           6 'Box'
 0014    | OP_DEFINE_GLOBAL    6 'Box'
 0016    | OP_GET_GLOBAL       6 'Box'
-0018    2 OP_NIL
-0019    | OP_FIELD            7 'value' public immutable
-0023    3 OP_POP
-0024   21 OP_NIL
-0025    | OP_RETURN
+0018    2 OP_FIELD            7 'value' public immutable
+0022    3 OP_POP
+0023   21 OP_UNIT
+0024    | OP_RETURN
 == id ==
 0000    8 OP_GET_LOCAL        1
 0002    | OP_RETURN
@@ -41,5 +40,5 @@
 0033    | OP_GET_PROPERTY     5 'value'
 0035    | OP_CALL             1
 0037    | OP_POP
-0038   20 OP_NIL
+0038   20 OP_UNIT
 0039    | OP_RETURN

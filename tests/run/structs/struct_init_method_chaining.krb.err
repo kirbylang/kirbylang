@@ -4,17 +4,16 @@
 0004    1 OP_STRUCT           2 'StringBuilder'
 0006    | OP_DEFINE_GLOBAL    2 'StringBuilder'
 0008    | OP_GET_GLOBAL       2 'StringBuilder'
-0010    2 OP_NIL
-0011    | OP_FIELD            3 'string' public mutable
-0015    3 OP_POP
-0016    5 OP_GET_GLOBAL       2 'StringBuilder'
-0018   10 OP_CLOSURE          5 <fn add>
-0020    | OP_METHOD           4 'add'
-0022   14 OP_CLOSURE          7 <fn to_string>
-0024    | OP_METHOD           6 'to_string'
-0026   15 OP_POP
-0027   23 OP_NIL
-0028    | OP_RETURN
+0010    2 OP_FIELD            3 'string' public mutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'StringBuilder'
+0017   10 OP_CLOSURE          5 <fn add>
+0019    | OP_METHOD           4 'add'
+0021   14 OP_CLOSURE          7 <fn to_string>
+0023    | OP_METHOD           6 'to_string'
+0025   15 OP_POP
+0026   23 OP_UNIT
+0027    | OP_RETURN
 == main ==
 0000   17 OP_GET_GLOBAL       0 'StringBuilder'
 0002    | OP_CONSTANT         1 'string'
@@ -31,7 +30,7 @@
 0027    | OP_INVOKE        (0 args)    8 'to_string'
 0030    | OP_CALL             1
 0032    | OP_POP
-0033    | OP_NIL
+0033    | OP_UNIT
 0034    | OP_RETURN
 == add ==
 0000    7 OP_GET_LOCAL        0

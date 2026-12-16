@@ -12,7 +12,7 @@
 0018    9 OP_GET_GLOBAL       2 'Greeter'
 0020    | OP_STRUCT_INIT      0
 0022    | OP_DEFINE_GLOBAL    5 'greeter'
-0024   14 OP_NIL
+0024   14 OP_UNIT
 0025    | OP_RETURN
 == main ==
 0000   11 OP_GET_GLOBAL       0 '@println'
@@ -24,7 +24,7 @@
 0011    | OP_CONSTANT         3 'World'
 0013    | OP_INVOKE        (1 args)    2 'greet'
 0016    | OP_POP
-0017    | OP_NIL
+0017    | OP_UNIT
 0018    | OP_RETURN
 == greet ==
 0000    5 OP_GET_GLOBAL       0 '@println'
@@ -33,5 +33,5 @@
 0006    | OP_ADD
 0007    | OP_CALL             1
 0009    | OP_POP
-0010    6 OP_NIL
+0010    6 OP_UNIT
 0011    | OP_RETURN

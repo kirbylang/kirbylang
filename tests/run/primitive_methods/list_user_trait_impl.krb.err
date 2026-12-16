@@ -4,7 +4,7 @@
 0004    7 OP_CLOSURE          2 <fn installMethods>
 0006    | OP_CALL             0
 0008    | OP_POP
-0009   19 OP_NIL
+0009   19 OP_UNIT
 0010    | OP_RETURN
 == main ==
 0000   11 OP_CONSTANT         0 '90'
@@ -36,12 +36,12 @@
 0047    | OP_CALL             1
 0049    | OP_CALL             1
 0051    | OP_POP
-0052   18 OP_NIL
+0052   18 OP_UNIT
 0053    | OP_RETURN
 == installMethods ==
 0000    7 OP_CLOSURE          0 <fn describe>
 0002    | OP_DEFINE_GLOBAL    1 'list.Describe.describe'
-0004    | OP_NIL
+0004    | OP_UNIT
 0005    | OP_RETURN
 == describe ==
 0000    7 OP_GET_GLOBAL       0 '@str_concat'

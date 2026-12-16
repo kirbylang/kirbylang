@@ -128,7 +128,7 @@ ObjInstance *newInstance(GC *gc, ObjStruct *struct_) {
     instance->fields = ALLOCATE(gc, Value, struct_->fieldCount);
 
     for (int i = 0; i < struct_->fieldCount; i++) {
-      instance->fields[i] = NIL_VAL;
+      instance->fields[i] = UNIT_VAL;
     }
   }
 
@@ -145,7 +145,7 @@ ObjVariant *newVariant(GC *gc, ObjEnum *enum_, int index, int valueCount) {
   variant->valueCount = (uint8_t)valueCount;
 
   for (int i = 0; i < valueCount; i++)
-    variant->values[i] = NIL_VAL;
+    variant->values[i] = UNIT_VAL;
 
   return variant;
 }
@@ -165,7 +165,7 @@ void enumAddVariant(GC *gc, ObjEnum *enum_, ObjString *name, int valueCount) {
   enum_->variants[index] = (VariantInfo){.name = name,
                                          .valueCount = valueCount,
                                          .shared = shared,
-                                         .number = NIL_VAL};
+                                         .number = UNIT_VAL};
   enum_->variantCount++;
 }
 
@@ -201,7 +201,7 @@ ObjArray *newArray(GC *gc, int count) {
   if (count > 0) {
     values = GROW_ARRAY(gc, Value, NULL, 0, count);
     for (int i = 0; i < count; i++)
-      values[i] = NIL_VAL;
+      values[i] = UNIT_VAL;
   }
 
   ObjArray *array = ALLOCATE_OBJ(gc, ObjArray, OBJ_ARRAY);
@@ -224,7 +224,7 @@ ObjTuple *newTuple(GC *gc, int count) {
   Value *items = GROW_ARRAY(gc, Value, NULL, 0, count);
 
   for (int i = 0; i < count; i++)
-    items[i] = NIL_VAL;
+    items[i] = UNIT_VAL;
 
   ObjTuple *tuple = ALLOCATE_OBJ(gc, ObjTuple, OBJ_TUPLE);
   tuple->count = count;
@@ -253,7 +253,7 @@ static ObjString *allocateString(GC *gc, char *chars, int length,
   string->hash = hash;
 
   pushOnStack(OBJ_VAL(string));
-  tableSet(gc, &gc->strings, string, NIL_VAL);
+  tableSet(gc, &gc->strings, string, UNIT_VAL);
   popFromStack();
 
   return string;
@@ -290,7 +290,7 @@ ObjString *copyString(GC *gc, const char *chars, int length) {
 
 ObjUpvalue *newUpvalue(GC *gc, Value *slot) {
   ObjUpvalue *upvalue = ALLOCATE_OBJ(gc, ObjUpvalue, OBJ_UPVALUE);
-  upvalue->closed = NIL_VAL;
+  upvalue->closed = UNIT_VAL;
   upvalue->location = slot;
   upvalue->next = NULL;
   return upvalue;

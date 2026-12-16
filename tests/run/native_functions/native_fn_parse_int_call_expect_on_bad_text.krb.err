@@ -1,7 +1,7 @@
 == <script> ==
 0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_NIL
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_GET_GLOBAL       0 '@parse_int'
@@ -13,7 +13,7 @@
 0013    | OP_GET_LOCAL        1
 0015    | OP_CALL             1
 0017    | OP_POP
-0018    5 OP_NIL
+0018    5 OP_UNIT
 0019    | OP_RETURN
 panic: port should be a whole number: expected a whole number but got "80 80"
 [line 1554] in expect()

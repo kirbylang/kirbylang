@@ -4,7 +4,7 @@
 0004   72 OP_CLOSURE          2 <fn installMethods>
 0006    | OP_CALL             0
 0008    | OP_POP
-0009   74 OP_NIL
+0009   74 OP_UNIT
 0010    | OP_RETURN
 == main ==
 0000   17 OP_GET_GLOBAL       0 '@println'
@@ -27,7 +27,7 @@
 0031    | OP_POP
 0032   20 OP_GET_GLOBAL       0 '@println'
 0034    | OP_GET_GLOBAL       6 'unit.Describe.describe'
-0036    | OP_NIL
+0036    | OP_UNIT
 0037    | OP_CALL             1
 0039    | OP_CALL             1
 0041    | OP_POP
@@ -83,7 +83,7 @@
 0132    | OP_CALL             1
 0134    | OP_CALL             1
 0136    | OP_POP
-0137   35 OP_NIL
+0137   35 OP_UNIT
 0138    | OP_RETURN
 == installMethods ==
 0000   44 OP_CLOSURE          0 <fn len>
@@ -108,7 +108,7 @@
 0038    | OP_DEFINE_GLOBAL   19 'f64.Squarable.squared'
 0040   72 OP_CLOSURE         20 <fn shown>
 0042    | OP_DEFINE_GLOBAL   21 'i64.Shown.shown'
-0044    | OP_NIL
+0044    | OP_UNIT
 0045    | OP_RETURN
 == len ==
 0000   44 OP_CONSTANT         0 'FOUR'

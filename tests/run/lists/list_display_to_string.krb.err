@@ -4,15 +4,14 @@
 0004    2 OP_STRUCT           2 'Player'
 0006    | OP_DEFINE_GLOBAL    2 'Player'
 0008    | OP_GET_GLOBAL       2 'Player'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'name' public mutable
-0015    4 OP_POP
-0016    6 OP_GET_GLOBAL       2 'Player'
-0018    7 OP_CLOSURE          5 <fn to_string>
-0020    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
-0023    8 OP_POP
-0024   23 OP_NIL
-0025    | OP_RETURN
+0010    3 OP_FIELD            3 'name' public mutable
+0014    4 OP_POP
+0015    6 OP_GET_GLOBAL       2 'Player'
+0017    7 OP_CLOSURE          5 <fn to_string>
+0019    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
+0022    8 OP_POP
+0023   23 OP_UNIT
+0024    | OP_RETURN
 == main ==
 0000   11 OP_CONSTANT         0 '90'
 0002    | OP_CONSTANT         1 '85'
@@ -67,7 +66,7 @@
 0096    | OP_CALL             1
 0098    | OP_CALL             1
 0100    | OP_POP
-0101   22 OP_NIL
+0101   22 OP_UNIT
 0102    | OP_RETURN
 == to_string ==
 0000    7 OP_GET_LOCAL        0

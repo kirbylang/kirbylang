@@ -1,7 +1,7 @@
 == <script> ==
 0000   10 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004   11 OP_NIL
+0004   11 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    1 OP_GET_GLOBAL       0 '@println'
@@ -49,5 +49,5 @@
 0072    | OP_MODULO
 0073    | OP_CALL             1
 0075    | OP_POP
-0076    | OP_NIL
+0076    | OP_UNIT
 0077    | OP_RETURN

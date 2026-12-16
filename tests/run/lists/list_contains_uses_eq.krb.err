@@ -4,15 +4,14 @@
 0004    2 OP_STRUCT           2 'Point'
 0006    | OP_DEFINE_GLOBAL    2 'Point'
 0008    | OP_GET_GLOBAL       2 'Point'
-0010    3 OP_NIL
-0011    | OP_FIELD            3 'x' public mutable
-0015    4 OP_POP
-0016    6 OP_GET_GLOBAL       2 'Point'
-0018    7 OP_CLOSURE          5 <fn equals>
-0020    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
-0023    8 OP_POP
-0024   23 OP_NIL
-0025    | OP_RETURN
+0010    3 OP_FIELD            3 'x' public mutable
+0014    4 OP_POP
+0015    6 OP_GET_GLOBAL       2 'Point'
+0017    7 OP_CLOSURE          5 <fn equals>
+0019    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
+0022    8 OP_POP
+0023   23 OP_UNIT
+0024    | OP_RETURN
 == main ==
 0000   11 OP_GET_GLOBAL       0 'Point'
 0002    | OP_CONSTANT         1 'x'
@@ -97,7 +96,7 @@
 0157    | OP_CALL             2
 0159    | OP_CALL             1
 0161    | OP_POP
-0162   22 OP_NIL
+0162   22 OP_UNIT
 0163    | OP_RETURN
 == equals ==
 0000    7 OP_GET_LOCAL        0

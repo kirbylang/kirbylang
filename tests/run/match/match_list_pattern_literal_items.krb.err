@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'run'
 0004   18 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
-0008   19 OP_NIL
+0008   19 OP_UNIT
 0009    | OP_RETURN
 == run ==
 0000    3 OP_GET_LOCAL        1
@@ -111,5 +111,5 @@
 0081    | OP_CALL             1
 0083    | OP_CALL             1
 0085    | OP_POP
-0086   18 OP_NIL
+0086   18 OP_UNIT
 0087    | OP_RETURN
