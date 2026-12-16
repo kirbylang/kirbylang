@@ -12,7 +12,7 @@ fun main(): unit {
     @prompt("n: ").expect("should have response from user");
   
   let start = @clock();
-  let n = @parse_int(arg);
+  let n = @parse_int(arg).expect("n should be a whole number");
   let result = fib(n);
   let end = @clock();
   let time_taken = end - start;

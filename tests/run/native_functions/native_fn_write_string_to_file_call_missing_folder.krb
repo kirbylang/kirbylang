@@ -1,0 +1,3 @@
+fun main(): unit {
+    @println(@write_string_to_file("/tmp/kirby_no_such_folder/report.txt", "totals"));
+}

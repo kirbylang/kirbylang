@@ -1,7 +1,7 @@
 true
 false
-1
+Some(1)
 true
-0
--1
+Some(0)
+None
 true

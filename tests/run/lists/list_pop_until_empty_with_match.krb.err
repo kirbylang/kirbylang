@@ -1,0 +1,56 @@
+== <script> ==
+0000   14 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   15 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 'typed hello'
+0002    | OP_CONSTANT         1 'bolded hello'
+0004    | OP_LIST             2
+0006    3 OP_TRUE
+0007    5 OP_GET_LOCAL        2
+0009    | OP_JUMP_IF_FALSE    9 -> 91
+0012    | OP_POP
+0013    6 OP_GET_GLOBAL       2 'list.pop'
+0015    | OP_GET_LOCAL        1
+0017    | OP_CALL             1
+0019    7 OP_GET_LOCAL        3
+0021    | OP_TEST_VARIANT     1 'Some'
+0025    | OP_JUMP_IF_FALSE   25 -> 52
+0028    | OP_POP
+0029    | OP_GET_LOCAL        3
+0031    | OP_GET_VARIANT_VALUE    0
+0033    | OP_GET_GLOBAL       4 '@println'
+0035    | OP_GET_GLOBAL       5 '@str_concat'
+0037    | OP_CONSTANT         6 'undo: '
+0039    | OP_GET_LOCAL        4
+0041    | OP_LIST             2
+0043    | OP_CALL             1
+0045    | OP_CALL             1
+0047    | OP_CLOSE_BLOCK_EXPR    1
+0049    | OP_JUMP            49 -> 85
+0052    | OP_POP
+0053    8 OP_GET_LOCAL        3
+0055    | OP_GET_GLOBAL       7 'Option'
+0057    | OP_GET_VARIANT      0 'None'
+0061    | OP_EQUAL
+0062    | OP_JUMP_IF_FALSE   62 -> 83
+0065    | OP_POP
+0066    9 OP_GET_GLOBAL       4 '@println'
+0068    | OP_CONSTANT         9 'nothing left to undo'
+0070    | OP_CALL             1
+0072    | OP_POP
+0073   10 OP_FALSE
+0074    | OP_SET_LOCAL        2
+0076    | OP_POP
+0077   11 OP_NIL
+0078    | OP_CLOSE_BLOCK_EXPR    0
+0080    | OP_JUMP            80 -> 85
+0083    | OP_POP
+0084    6 OP_NO_MATCH
+0085    | OP_CLOSE_BLOCK_EXPR    1
+0087    | OP_POP
+0088   13 OP_LOOP            88 -> 7
+0091    | OP_POP
+0092   14 OP_NIL
+0093    | OP_RETURN

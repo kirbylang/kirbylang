@@ -3,4 +3,4 @@ fun main(): unit { @println(@parse_float("1.5"));
 @println(@parse_float("+3"));
 @println(@parse_float("42"));
 @println(@parse_float("0.1"));
-@println(@typeof(@parse_float("1"))); }
+@println(@parse_float("1").is_ok()); }

@@ -1,0 +1,10 @@
+fun main(): unit {
+    let letters: [string] = ["a", "b", "a"];
+    let empty: [string] = [];
+
+    @println(letters.index_of("a"));
+    @println(letters.index_of("c"));
+    @println(empty.index_of("a"));
+    @println(letters.index_of("a").unwrap_or(-1));
+    @println(letters.index_of("c").unwrap_or(-1));
+}

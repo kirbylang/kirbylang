@@ -1,0 +1,7 @@
+fun main(): unit {
+    let typed = "12x";
+    let page = @parse_int(typed).unwrap_or(1);
+
+    @println($"showing page {page}");
+    @println($"showing page {@parse_int("3").unwrap_or(1)}");
+}

@@ -43,7 +43,8 @@
 0042    | OP_GET_GLOBAL       8 'last'
 0044    | OP_GET_LOCAL        3
 0046    | OP_CALL             1
-0048    | OP_CALL             1
-0050    | OP_POP
-0051   16 OP_NIL
-0052    | OP_RETURN
+0048    | OP_INVOKE        (0 args)    9 'Display.to_string'
+0051    | OP_CALL             1
+0053    | OP_POP
+0054   16 OP_NIL
+0055    | OP_RETURN

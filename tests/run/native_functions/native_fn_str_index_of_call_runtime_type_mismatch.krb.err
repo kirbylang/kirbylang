@@ -11,9 +11,10 @@
 0008    | OP_CALL             1
 0010    | OP_CONSTANT         4 'a'
 0012    | OP_CALL             2
-0014    | OP_CALL             1
-0016    | OP_POP
-0017    | OP_NIL
-0018    | OP_RETURN
+0014    | OP_INVOKE        (0 args)    5 'Display.to_string'
+0017    | OP_CALL             1
+0019    | OP_POP
+0020    | OP_NIL
+0021    | OP_RETURN
 function @str_index_of expects argument 1 to be a string.
 [line 1] in main()

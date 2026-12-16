@@ -1,0 +1,10 @@
+fun main(): unit {
+    var undo_history: [string] = ["typed hello", "bolded hello"];
+
+    for (var i = 0; i < 3; i = i + 1) {
+        match (@list_pop(undo_history)) {
+            Option::Some(action) => @println($"undo: {action}"),
+            Option::None => @println("nothing to undo"),
+        }
+    }
+}

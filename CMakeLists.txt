@@ -826,6 +826,23 @@ if(BUILD_TESTS)
         COMMAND kirby-vm-enum-unit-test
     )
 
+    add_executable(kirby-native-files-unit-test
+        unit/native_files.c
+    )
+
+    target_link_libraries(kirby-native-files-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-native-files-unit-test)
+    enable_coverage(kirby-native-files-unit-test)
+
+    add_test(
+        NAME kirby-native-files-unit-test
+        COMMAND kirby-native-files-unit-test
+    )
+
     add_executable(kirby-vm-interpret-main-unit-test
         unit/vm_interpret_main.c
     )

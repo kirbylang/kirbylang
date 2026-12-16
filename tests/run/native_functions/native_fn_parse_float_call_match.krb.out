@@ -1,0 +1,3 @@
+2.25 doubled is 4.5
+can't use two: expected a number such as 1.5 or 2.5e-4 but got "two"
+can't use 1e999: expected a number small enough for an f64 but got "1e999"

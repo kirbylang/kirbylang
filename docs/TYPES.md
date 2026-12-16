@@ -488,8 +488,10 @@ A fallback of the wrong type is the usual mismatch: `pages ?? "unknown"` is
 `hardcover ?? paperback ?? 0` groups to the right, so it gives the first
 `Option` that holds a value, and `0` when none does.
 
-`Option` has no methods yet. No native function returns one yet either. `nil` is
-still how those natives report no value, and `??` on `nil` works as before.
+`Option` has the methods `expect`, `is_none`, `is_some`, `map`, `unwrap`,
+`unwrap_or` and `unwrap_or_else`. The natives that may find nothing return one:
+`@argv`, `@prompt`, `@getenv`, `@str_index_of`, `@list_index_of` and `@list_pop`,
+and so do the list methods `pop` and `index_of`. `??` on `nil` works as before.
 
 #### Result
 
@@ -532,8 +534,11 @@ a `Result[T, E]` writes `E: Display` too. The methods are `expect`, `expect_err`
 `unwrap_or_else`. A `Result` has `Display`, printed as `Ok(4)` or `Err(7 is odd)`,
 and `Eq`, each needing the same of its value and its error.
 
-No native function returns a `Result` yet, and there is no `?` operator. `??` takes
-an `Option` and `nil`, not a `Result`.
+The natives that talk to the outside world return a `Result[T, string]`, where the
+`Err` holds text that says what went wrong: `@parse_int`, `@parse_float`,
+`@read_file_to_string`, `@write_string_to_file` and `@setenv`. The last two hold
+`Result[unit, string]`. There is no `?` operator. `??` takes an `Option` and `nil`,
+not a `Result`.
 
 #### Variant Numbers
 
@@ -1344,21 +1349,21 @@ The standard library declares each native's type with `native`, which is a
 function declaration with no body, for a function written in C:
 
 ```
-native fun @list_pop[T](list: [T]): T;
+native fun @list_pop[T](list: [T]): Option[T];
 ```
 
 Only the standard library can use `native`, and the name starts with `@`.
 
 List natives are typed by their element type, written `T` in their
-signatures. `@list_pop` is `fun ([T]) => T`, so popping from a list of `i64`
-gives an `i64`, and `@list_push(numbers, 2.5)` is an error when `numbers` holds
+signatures. `@list_pop` is `fun ([T]) => Option[T]`, so popping from a list of
+`i64` gives an `Option[i64]`, and `@list_push(numbers, 2.5)` is an error when `numbers` holds
 `i64`s. Positions, such as the index of `@list_insert`, take an integer of any
 kind.
 
 ```
 fun main(): unit {
     let words: [string] = ["a", "b"];
-    let last = @list_pop(words);   // string
+    let last = @list_pop(words);   // Option[string]
     @list_push(words, 1);          // Error: Expected string, got i64.
 }
 ```
@@ -1388,6 +1393,8 @@ the print natives, which take a value of any type. `@argv(index)` has a
 declaration: it takes an integer and returns an `Option[string]`. So does
 `@prompt(message)`, which returns `None` when the input has ended before
 anything was read. `@stdin()` returns a `string`, empty when nothing was sent.
+A native that can fail returns an `Option` or a `Result` rather than stopping
+the program, as in `@parse_int(text): Result[i64, string]`.
 
 ## Type Aliases
 

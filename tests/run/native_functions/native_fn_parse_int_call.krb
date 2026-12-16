@@ -5,4 +5,4 @@ fun main(): unit { @println(@parse_int("123"));
 @println(@parse_int("007"));
 @println(@parse_int("9223372036854775807"));
 @println(@parse_int("-9223372036854775808"));
-@println(@typeof(@parse_int("1"))); }
+@println(@parse_int("1").is_ok()); }

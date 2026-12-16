@@ -1,0 +1,11 @@
+fun describe(name: string): string {
+    match (@getenv(name)) {
+        Option::Some(value) => $"{name} is {value}",
+        Option::None => $"{name} is not set",
+    }
+}
+
+fun main(): unit {
+    @println(describe("KIRBY_TEST"));
+    @println(describe("KIRBY_DOES_NOT_EXIST"));
+}

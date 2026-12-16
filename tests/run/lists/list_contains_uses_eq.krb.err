@@ -60,42 +60,45 @@
 0084    | OP_CONSTANT         3 '2'
 0086    | OP_STRUCT_INIT      1
 0088    | OP_CALL             2
-0090    | OP_CALL             1
-0092    | OP_POP
-0093   18 OP_GET_GLOBAL       7 '@println'
-0095    | OP_GET_GLOBAL       8 'list.contains'
-0097    | OP_GET_LOCAL        2
-0099    | OP_CONSTANT         4 '3'
-0101    | OP_LIST             1
-0103    | OP_CALL             2
-0105    | OP_CALL             1
-0107    | OP_POP
-0108   19 OP_GET_GLOBAL       7 '@println'
-0110    | OP_GET_GLOBAL       9 'list.index_of'
-0112    | OP_GET_LOCAL        2
-0114    | OP_CONSTANT         2 '1'
-0116    | OP_CONSTANT         3 '2'
-0118    | OP_LIST             2
-0120    | OP_CALL             2
-0122    | OP_CALL             1
-0124    | OP_POP
-0125   20 OP_GET_GLOBAL       7 '@println'
-0127    | OP_GET_GLOBAL       9 'list.index_of'
-0129    | OP_GET_LOCAL        2
-0131    | OP_CONSTANT        10 '9'
-0133    | OP_LIST             1
-0135    | OP_CALL             2
-0137    | OP_CALL             1
-0139    | OP_POP
-0140   21 OP_GET_GLOBAL       7 '@println'
-0142    | OP_GET_GLOBAL       8 'list.contains'
-0144    | OP_GET_LOCAL        3
-0146    | OP_CONSTANT         6 'b'
-0148    | OP_CALL             2
-0150    | OP_CALL             1
-0152    | OP_POP
-0153   22 OP_NIL
-0154    | OP_RETURN
+0090    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0093    | OP_CALL             1
+0095    | OP_POP
+0096   18 OP_GET_GLOBAL       7 '@println'
+0098    | OP_GET_GLOBAL       8 'list.contains'
+0100    | OP_GET_LOCAL        2
+0102    | OP_CONSTANT         4 '3'
+0104    | OP_LIST             1
+0106    | OP_CALL             2
+0108    | OP_CALL             1
+0110    | OP_POP
+0111   19 OP_GET_GLOBAL       7 '@println'
+0113    | OP_GET_GLOBAL       9 'list.index_of'
+0115    | OP_GET_LOCAL        2
+0117    | OP_CONSTANT         2 '1'
+0119    | OP_CONSTANT         3 '2'
+0121    | OP_LIST             2
+0123    | OP_CALL             2
+0125    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0128    | OP_CALL             1
+0130    | OP_POP
+0131   20 OP_GET_GLOBAL       7 '@println'
+0133    | OP_GET_GLOBAL       9 'list.index_of'
+0135    | OP_GET_LOCAL        2
+0137    | OP_CONSTANT        11 '9'
+0139    | OP_LIST             1
+0141    | OP_CALL             2
+0143    | OP_INVOKE        (0 args)   10 'Display.to_string'
+0146    | OP_CALL             1
+0148    | OP_POP
+0149   21 OP_GET_GLOBAL       7 '@println'
+0151    | OP_GET_GLOBAL       8 'list.contains'
+0153    | OP_GET_LOCAL        3
+0155    | OP_CONSTANT         6 'b'
+0157    | OP_CALL             2
+0159    | OP_CALL             1
+0161    | OP_POP
+0162   22 OP_NIL
+0163    | OP_RETURN
 == equals ==
 0000    7 OP_GET_LOCAL        0
 0002    | OP_GET_PROPERTY     0 'x'

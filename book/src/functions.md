@@ -100,7 +100,7 @@ These are prefixed with `@`.
 fun main(): unit {
     @assert(1 + 1 == 2, "math is broken");
 
-    @println(@parse_int("42") + 1); // 43
+    @println(@parse_int("42").unwrap() + 1); // 43
 
     @panic("stop here"); // panic: stop here
 }

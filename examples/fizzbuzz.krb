@@ -8,7 +8,7 @@ fun fizzbuzz(n: i64): string =
 
 fun main(): unit {
     let input = @prompt("limit: ").expect("should have response from user");
-    let limit = @parse_int(input);
+    let limit = @parse_int(input).expect("should parse as a number");
 
     for (var i = 1; i <= limit; i = i + 1) {
         @println(fizzbuzz(i));

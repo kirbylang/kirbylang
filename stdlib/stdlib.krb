@@ -129,13 +129,13 @@ impl Date {
         @assert(@list_len(date_parts) == 3, $"invalid input string. expected 3 date parts but got {@number_to_string(@list_len(date_parts))}");
 
         let year_str: string = date_parts[0];
-        let year = @parse_int(year_str);
+        let year = @parse_int(year_str).unwrap();
 
         let month_str: string = date_parts[1];
-        let month = @parse_int(month_str);
+        let month = @parse_int(month_str).unwrap();
 
         let day_str: string = date_parts[2];
-        let day = @parse_int(day_str);
+        let day = @parse_int(day_str).unwrap();
 
         let time_parts = @str_split(time_part, ":");
 
@@ -145,13 +145,13 @@ impl Date {
             $"invalid input string. expected 3 time parts but got {@number_to_string(@list_len(time_parts))}: '{time_parts_str}'");
 
         let hour_str: string = time_parts[0];
-        let hour = @parse_int(hour_str);
+        let hour = @parse_int(hour_str).unwrap();
 
         let minute_str: string = time_parts[1];
-        let minute = @parse_int(minute_str);
+        let minute = @parse_int(minute_str).unwrap();
 
         let second_str: string = time_parts[2];
-        let second = @parse_int(second_str);
+        let second = @parse_int(second_str).unwrap();
         
         Self.from_parts(year, month, day, hour, minute, second)
     }
@@ -863,8 +863,8 @@ impl[T] [T] {
     // Adds an item at the end
     pub fun push(self, item: T): unit = @list_push(self, item);
 
-    // Removes and returns the last item
-    pub fun pop(self): T = @list_pop(self);
+    // Removes and returns the last item, or `None` for an empty list
+    pub fun pop(self): Option[T] = @list_pop(self);
 
     // Puts an item at `index`, moving the items after it up
     pub fun insert(self, index: i64, item: T): unit = @list_insert(self, index, item);
@@ -960,17 +960,17 @@ impl[T: Display] Display for [T] {
 
 impl[T: Eq] [T] {
     // Whether an item equals `item`
-    pub fun contains(self, item: T): bool = self.index_of(item) >= 0;
+    pub fun contains(self, item: T): bool = self.index_of(item).is_some();
 
-    // The index of the first item equal to `item`, or -1
-    pub fun index_of(self, item: T): i64 {
+    // The index of the first item equal to `item`, or `None`
+    pub fun index_of(self, item: T): Option[i64] {
         for (var i = 0; i < self.len(); i = i + 1) {
             if (self[i] == item) {
-                return i;
+                return Option::Some(i);
             }
         }
 
-        return -1;
+        return Option::None;
     }
 }
 
@@ -1401,18 +1401,18 @@ native fun @clock(): f64;
 native fun @exit(code: i64): never;
 native fun @file_exists(path: string): bool;
 native fun @floor(value: f64): f64;
-native fun @getenv(name: string): string;
+native fun @getenv(name: string): Option[string];
 native fun @list_clear[T](list: [T]): unit;
 native fun @list_concat[T](a: [T], b: [T]): [T];
 native fun @list_contains[T](list: [T], item: T): bool;
 native fun @list_copy[T](list: [T]): [T];
 native fun @list_equal[T](a: [T], b: [T]): bool;
-native fun @list_index_of[T](list: [T], item: T): i64;
+native fun @list_index_of[T](list: [T], item: T): Option[i64];
 native fun @list_insert[T](list: [T], index: integer, item: T): unit;
 native fun @list_is_empty[T](list: [T]): bool;
 native fun @list_join(list: [string], separator: string): string;
 native fun @list_len[T](list: [T]): i64;
-native fun @list_pop[T](list: [T]): T;
+native fun @list_pop[T](list: [T]): Option[T];
 native fun @list_push[T](list: [T], item: T): unit;
 native fun @list_remove[T](list: [T], index: integer): T;
 native fun @list_reverse[T](list: [T]): [T];
@@ -1422,22 +1422,22 @@ native fun @min(a: f64, b: f64): f64;
 native fun @now(): i64;
 native fun @number_to_string(value: number): string;
 native fun @panic(message: string): never;
-native fun @parse_float(text: string): f64;
-native fun @parse_int(text: string): i64;
+native fun @parse_float(text: string): Result[f64, string];
+native fun @parse_int(text: string): Result[i64, string];
 native fun @pow(base: f64, exponent: f64): f64;
 native fun @prompt(message: string): Option[string];
 native fun @rand(): f64;
 native fun @rand01(): f64;
 native fun @rand_between(min: i64, max: i64): i64;
-native fun @read_file_to_string(path: string): string;
+native fun @read_file_to_string(path: string): Result[string, string];
 native fun @round(value: f64): f64;
-native fun @setenv(name: string, value: string): unit;
+native fun @setenv(name: string, value: string): Result[unit, string];
 native fun @sqrt(value: f64): f64;
 native fun @stdin(): string;
 native fun @str_concat(parts: [string]): string;
 native fun @str_contains(text: string, part: string): bool;
 native fun @str_ends_with(text: string, suffix: string): bool;
-native fun @str_index_of(text: string, part: string): i64;
+native fun @str_index_of(text: string, part: string): Option[i64];
 native fun @str_is_empty(text: string): bool;
 native fun @str_len(text: string): i64;
 native fun @str_repeat(text: string, count: i64): string;
@@ -1452,7 +1452,7 @@ native fun @str_to_upper(text: string): string;
 native fun @str_trim(text: string): string;
 native fun @trunc(value: f64): f64;
 native fun @version(): string;
-native fun @write_string_to_file(path: string, contents: string): unit;
+native fun @write_string_to_file(path: string, contents: string): Result[unit, string];
 
 // A value that may be missing
 enum Option[T] {

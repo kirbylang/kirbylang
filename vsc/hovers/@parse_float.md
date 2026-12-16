@@ -1,15 +1,16 @@
 ```kirby
-native fun @parse_float(text: string): f64;
+native fun @parse_float(text: string): Result[f64, string];
 ```
 
-Parse a number such as `1.5`, `-2` or `2.5e-4` into an `f64`. The string is an optional `+` or `-`, digits, an optional `.` followed by digits, and an optional exponent (`e` or `E`, an optional sign, then digits). Anything else in the string, including spaces, is a runtime error.
+Parse a number such as `1.5` or `-2` into an `f64`. It returns a `Result[f64, string]`: `Ok` with the number, or `Err` with what was wrong with the text.
 
 ## Usage
 
 ```kirby
-@println(@parse_float("1.5")); // 1.5
-@println(@parse_float("42")); // 42
-@println(@parse_float("2.5e-4")); // 0.00025
+@println(@parse_float("1.5")); // Ok(1.5)
+@println(@parse_float("42")); // Ok(42)
+@println(@parse_float("2.5e-4")); // Ok(0.00025)
+@println(@parse_float("abc")); // Err(expected a number such as 1.5 or 2.5e-4 but got "abc")
 ```
 
 ## Reference

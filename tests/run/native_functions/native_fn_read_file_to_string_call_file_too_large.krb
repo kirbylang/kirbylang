@@ -1,0 +1,4 @@
+// A string can hold less than 2 GB
+fun main(): unit {
+    @println(@read_file_to_string("/tmp/kirby_too_large_to_read.bin"));
+}

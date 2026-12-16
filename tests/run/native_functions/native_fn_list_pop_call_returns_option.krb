@@ -1,0 +1,4 @@
+fun main(): unit {
+    var numbers: [i64] = [1, 2];
+    let last: i64 = @list_pop(numbers);
+}

@@ -1,0 +1,5 @@
+fun main(): unit {
+    let names: [string] = ["Kirby"];
+
+    @println(@list_index_of(names, "Dedede").unwrap());
+}

@@ -1,0 +1,3 @@
+Err(cannot set environment variable '': Invalid argument)
+Err(cannot set environment variable 'MODE=debug': Invalid argument)
+None

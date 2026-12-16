@@ -1,7 +1,7 @@
-4
-6
--1
-0
--1
-0
-0
+Some(4)
+Some(6)
+None
+Some(0)
+None
+Some(0)
+Some(0)

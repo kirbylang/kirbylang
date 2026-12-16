@@ -244,8 +244,61 @@ static void test_collection_frees_an_unkept_enum(void) {
   freeVM();
 }
 
+// Declares an enum with the name the standard library gives `Result`
+static ObjEnum *declareResult(void) {
+  ObjString *name = copyString(vm.gc, "Result", 6);
+  pushOnStack(OBJ_VAL(name));
+  ObjEnum *enum_ = newEnum(vm.gc, name);
+  pushOnStack(OBJ_VAL(enum_));
+
+  ObjString *err = copyString(vm.gc, "Err", 3);
+  pushOnStack(OBJ_VAL(err));
+  enumAddVariant(vm.gc, enum_, err, 1);
+  popFromStack();
+
+  ObjString *ok = copyString(vm.gc, "Ok", 2);
+  pushOnStack(OBJ_VAL(ok));
+  enumAddVariant(vm.gc, enum_, ok, 1);
+  popFromStack();
+
+  tableSet(vm.gc, &vm.globals, name, OBJ_VAL(enum_));
+
+  popFromStack();
+  popFromStack();
+  return enum_;
+}
+
+// Each standard library enum has its own slot, found by its own name and kept
+// as a root of the collector
+static void test_result_and_option_are_kept_apart(void) {
+  initVM(0, NULL);
+
+  ObjEnum *option = declareOption();
+  ObjEnum *result = declareResult();
+
+  assert(stdlibEnum(&vm, STDLIB_ENUM_RESULT) == result);
+  assert(stdlibEnum(&vm, STDLIB_ENUM_OPTION) == option);
+
+  removeOptionGlobal();
+  ObjString *resultName = copyString(vm.gc, "Result", 6);
+  pushOnStack(OBJ_VAL(resultName));
+  assert(tableDelete(&vm.globals, resultName));
+  popFromStack();
+
+  collectGarbage(vm.gc);
+  collectGarbage(vm.gc);
+
+  assert(heapHolds((Obj *)option));
+  assert(heapHolds((Obj *)result));
+  assert(stdlibEnum(&vm, STDLIB_ENUM_RESULT) == result);
+  assert(stdlibEnum(&vm, STDLIB_ENUM_OPTION) == option);
+
+  freeVM();
+}
+
 int main(void) {
   test_stdlib_enum_is_found_once();
+  test_result_and_option_are_kept_apart();
   test_collection_keeps_stdlib_enum();
   test_collection_frees_an_unkept_enum();
   test_enum_takes_methods();

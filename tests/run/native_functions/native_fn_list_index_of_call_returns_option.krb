@@ -1,0 +1,4 @@
+fun main(): unit {
+    let names: [string] = ["Kirby"];
+    let index: i64 = @list_index_of(names, "Kirby");
+}

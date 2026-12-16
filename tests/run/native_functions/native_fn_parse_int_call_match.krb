@@ -1,0 +1,11 @@
+fun describe(text: string): string {
+    match (@parse_int(text)) {
+        Result::Ok(number) => $"{text} is {number + 1} when added to 1",
+        Result::Err(problem) => $"can't use {text}: {problem}",
+    }
+}
+
+fun main(): unit {
+    @println(describe("41"));
+    @println(describe("forty"));
+}

@@ -1,0 +1,9 @@
+fun main(): unit {
+    var stack: [i64] = [1, 2, 3];
+
+    for (var i = 0; i < 4; i = i + 1) {
+        @println(@list_pop(stack));
+    }
+
+    @println(stack.is_empty());
+}

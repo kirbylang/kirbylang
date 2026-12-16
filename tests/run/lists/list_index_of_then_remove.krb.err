@@ -1,0 +1,82 @@
+== <script> ==
+0000   20 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   21 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 'Ada'
+0002    | OP_CONSTANT         1 'Bob'
+0004    | OP_CONSTANT         2 'Cy'
+0006    | OP_LIST             3
+0008    5 OP_GET_GLOBAL       3 'list.index_of'
+0010    | OP_GET_LOCAL        1
+0012    | OP_CONSTANT         1 'Bob'
+0014    | OP_CALL             2
+0016    6 OP_GET_LOCAL        2
+0018    | OP_TEST_VARIANT     1 'Some'
+0022    | OP_JUMP_IF_FALSE   22 -> 47
+0025    | OP_POP
+0026    | OP_GET_LOCAL        2
+0028    | OP_GET_VARIANT_VALUE    0
+0030    7 OP_GET_GLOBAL       5 'list.remove'
+0032    | OP_GET_LOCAL        1
+0034    | OP_GET_LOCAL        3
+0036    | OP_CALL             2
+0038    | OP_POP
+0039    8 OP_NIL
+0040    | OP_CLOSE_BLOCK_EXPR    0
+0042    | OP_CLOSE_BLOCK_EXPR    1
+0044    | OP_JUMP            44 -> 72
+0047    | OP_POP
+0048    9 OP_GET_LOCAL        2
+0050    | OP_GET_GLOBAL       6 'Option'
+0052    | OP_GET_VARIANT      0 'None'
+0056    | OP_EQUAL
+0057    | OP_JUMP_IF_FALSE   57 -> 70
+0060    | OP_POP
+0061    | OP_GET_GLOBAL       8 '@println'
+0063    | OP_CONSTANT         9 'Bob was not invited'
+0065    | OP_CALL             1
+0067    | OP_JUMP            67 -> 72
+0070    | OP_POP
+0071    5 OP_NO_MATCH
+0072    | OP_CLOSE_BLOCK_EXPR    1
+0074    | OP_POP
+0075   12 OP_GET_GLOBAL       8 '@println'
+0077    | OP_GET_LOCAL        1
+0079    | OP_CALL             1
+0081    | OP_POP
+0082   14 OP_GET_GLOBAL       3 'list.index_of'
+0084    | OP_GET_LOCAL        1
+0086    | OP_CONSTANT         1 'Bob'
+0088    | OP_CALL             2
+0090   15 OP_GET_LOCAL        2
+0092    | OP_TEST_VARIANT     1 'Some'
+0096    | OP_JUMP_IF_FALSE   96 -> 121
+0099    | OP_POP
+0100    | OP_GET_LOCAL        2
+0102    | OP_GET_VARIANT_VALUE    0
+0104   16 OP_GET_GLOBAL       5 'list.remove'
+0106    | OP_GET_LOCAL        1
+0108    | OP_GET_LOCAL        3
+0110    | OP_CALL             2
+0112    | OP_POP
+0113   17 OP_NIL
+0114    | OP_CLOSE_BLOCK_EXPR    0
+0116    | OP_CLOSE_BLOCK_EXPR    1
+0118    | OP_JUMP           118 -> 146
+0121    | OP_POP
+0122   18 OP_GET_LOCAL        2
+0124    | OP_GET_GLOBAL       6 'Option'
+0126    | OP_GET_VARIANT      0 'None'
+0130    | OP_EQUAL
+0131    | OP_JUMP_IF_FALSE  131 -> 144
+0134    | OP_POP
+0135    | OP_GET_GLOBAL       8 '@println'
+0137    | OP_CONSTANT         9 'Bob was not invited'
+0139    | OP_CALL             1
+0141    | OP_JUMP           141 -> 146
+0144    | OP_POP
+0145   14 OP_NO_MATCH
+0146    | OP_CLOSE_BLOCK_EXPR    1
+0148    | OP_RETURN

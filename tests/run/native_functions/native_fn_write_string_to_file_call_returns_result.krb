@@ -1,0 +1,3 @@
+fun main(): unit {
+    let saved: bool = @write_string_to_file("/tmp/kirby_returns_result.txt", "x");
+}

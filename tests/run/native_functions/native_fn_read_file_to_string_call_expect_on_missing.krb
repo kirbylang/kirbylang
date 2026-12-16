@@ -1,0 +1,5 @@
+fun main(): unit {
+    let config = @read_file_to_string("/tmp/kirby_config_that_is_missing.toml").expect("the config file should exist");
+
+    @println(config);
+}

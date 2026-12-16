@@ -24,59 +24,84 @@ static double numberArg(Value value) {
   return numberToDouble(value.as.number.kind, value.as.number.as);
 }
 
-static ObjString *readFile(VM *vm, const char *path) {
+static Value optionSome(VM *vm, Value value);
+static Value optionNone(VM *vm);
+static Value resultOk(VM *vm, Value value);
+static Value resultErr(VM *vm, const char *format, ...);
+
+// Reads a whole file. An `Err` holds why it could not be read.
+static Value readFile(VM *vm, const char *path) {
+  struct stat info;
+
+  if (stat(path, &info) == 0 && S_ISDIR(info.st_mode))
+    return resultErr(vm, "cannot read '%s': %s", path, strerror(EISDIR));
+
   FILE *file = fopen(path, "rb");
 
-  if (!file) {
-    runtimeError(vm, "File does not exist: '%s'", path);
-    exit(EXIT_CODE_RUNTIME_ERR); // INTERPRET_RUNTIME_ERROR
-  }
+  if (!file)
+    return resultErr(vm, "cannot read '%s': %s", path, strerror(errno));
 
   if (fseek(file, 0, SEEK_END) != 0) {
+    int reason = errno;
     fclose(file);
-    return NULL;
+    return resultErr(vm, "cannot read '%s': %s", path, strerror(reason));
   }
 
   long size = ftell(file);
+
   if (size < 0) {
+    int reason = errno;
     fclose(file);
-    return NULL;
+    return resultErr(vm, "cannot read '%s': %s", path, strerror(reason));
   }
 
-  rewind(file); // Go back to start
-
-  // Allocate buffer (+1 for null terminator)
-  char *buffer = (char *)malloc(size + 1);
-  if (!buffer) {
+  if (size >= INT_MAX) {
     fclose(file);
-    return NULL;
+    return resultErr(vm, "cannot read '%s': the file is too large", path);
   }
 
-  size_t bytesRead = fread(buffer, 1, size, file);
+  rewind(file);
+
+  // One more byte for the null terminator
+  char *buffer = ALLOCATE(vm->gc, char, (size_t)size + 1);
+
+  size_t bytesRead = fread(buffer, 1, (size_t)size, file);
+
   if (bytesRead != (size_t)size) {
-    free(buffer);
+    int reason = errno;
+    FREE_ARRAY(vm->gc, char, buffer, (size_t)size + 1);
     fclose(file);
-    return NULL;
+    return resultErr(vm, "cannot read '%s': %s", path, strerror(reason));
   }
 
-  buffer[size] = '\0'; // Null-terminate so it's a valid C string
+  buffer[size] = '\0';
 
   fclose(file);
 
-  return takeString(vm->gc, buffer, size);
+  return resultOk(vm, OBJ_VAL(takeString(vm->gc, buffer, (int)size)));
 }
 
-static void writeFile(VM *vm, const char *path, const char *text) {
+// Replaces a file's contents. An `Err` holds why it could not be written.
+static Value writeFile(VM *vm, const char *path, const char *text) {
   FILE *file = fopen(path, "wb");
 
-  if (!file) {
-    runtimeError(vm, "File does not exist: '%s'", path);
-    exit(EXIT_CODE_RUNTIME_ERR); // INTERPRET_RUNTIME_ERROR
+  if (!file)
+    return resultErr(vm, "cannot write '%s': %s", path, strerror(errno));
+
+  size_t length = strlen(text);
+  bool written = fwrite(text, 1, length, file) == length;
+  int reason = errno;
+
+  // Closing flushes what is left, so it can fail too
+  if (fclose(file) != 0 && written) {
+    written = false;
+    reason = errno;
   }
 
-  fprintf(file, "%s", text);
+  if (!written)
+    return resultErr(vm, "cannot write '%s': %s", path, strerror(reason));
 
-  return;
+  return resultOk(vm, NIL_VAL);
 }
 
 void defineNative(VM *vm, const char *name, NativeFn function) {
@@ -184,9 +209,8 @@ static Value readFileToStringNative(VM *vm, int argCount, Value *args) {
   Value value = args[0];
 
   ObjString *path = AS_STRING(value);
-  ObjString *contents = readFile(vm, path->chars);
 
-  return OBJ_VAL(contents);
+  return readFile(vm, path->chars);
 }
 
 static Value writeStringToFileNative(VM *vm, int argCount, Value *args) {
@@ -200,9 +224,7 @@ static Value writeStringToFileNative(VM *vm, int argCount, Value *args) {
   ObjString *path = AS_STRING(path_arg);
   char *text = AS_CSTRING(text_arg);
 
-  writeFile(vm, path->chars, text);
-
-  return NIL_VAL;
+  return writeFile(vm, path->chars, text);
 }
 
 static Value nowNative(VM *vm, int argCount, Value *args) {
@@ -224,12 +246,11 @@ static Value getEnvNative(VM *vm, int argCount, Value *args) {
 
   char *env_value = getenv(name_str);
 
-  if (env_value == NULL) {
-    runtimeError(vm, "Environment variable not found: '%s'", name_str);
-    exit(EXIT_CODE_RUNTIME_ERR); // INTERPRET_RUNTIME_ERROR
-  }
+  if (env_value == NULL)
+    return optionNone(vm);
 
-  return OBJ_VAL(copyString(vm->gc, env_value, (int)strlen(env_value)));
+  return optionSome(
+      vm, OBJ_VAL(copyString(vm->gc, env_value, (int)strlen(env_value))));
 }
 
 static Value setEnvNative(VM *vm, int argCount, Value *args) {
@@ -243,13 +264,11 @@ static Value setEnvNative(VM *vm, int argCount, Value *args) {
   // overwrite = 1 means always replace existing value
   int result = setenv(name->chars, value->chars, 1);
 
-  if (result != 0) {
-    runtimeError(vm, "setenv unable to set environment variable: '%s'",
-                 name->chars);
-    exit(EXIT_CODE_RUNTIME_ERR); // INTERPRET_RUNTIME_ERROR
-  }
+  if (result != 0)
+    return resultErr(vm, "cannot set environment variable '%s': %s",
+                     name->chars, strerror(errno));
 
-  return NIL_VAL; // or you could return true if you prefer
+  return resultOk(vm, NIL_VAL);
 }
 
 static Value strLenNative(VM *vm, int argCount, Value *args) {
@@ -405,16 +424,14 @@ static Value listPopNative(VM *vm, int argCount, Value *args) {
 
   ObjList *list = AS_LIST(args[0]);
 
-  if (list->count == 0) {
-    runtimeError(vm, "Cannot pop empty list.");
-    exit(EXIT_CODE_RUNTIME_ERR);
-  }
+  if (list->count == 0)
+    return optionNone(vm);
 
   Value value = list->values[list->count - 1];
 
   list->count--;
 
-  return value;
+  return optionSome(vm, value);
 }
 
 static Value listIndexOfNative(VM *vm, int argCount, Value *args) {
@@ -430,11 +447,11 @@ static Value listIndexOfNative(VM *vm, int argCount, Value *args) {
     bool valuesAreEqual = valuesEqual(value, v);
 
     if (valuesAreEqual) {
-      return NUMBER_I64_VAL(i);
+      return optionSome(vm, NUMBER_I64_VAL(i));
     }
   }
 
-  return NUMBER_I64_VAL(-1);
+  return optionNone(vm);
 }
 
 static Value listInsertNative(VM *vm, int argCount, Value *args) {
@@ -953,9 +970,6 @@ static Value stdinNative(VM *vm, int argCount, Value *args) {
   return OBJ_VAL(takeString(vm->gc, buffer, length));
 }
 
-static Value optionSome(VM *vm, Value value);
-static Value optionNone(VM *vm);
-
 static Value promptNative(VM *vm, int argCount, Value *args) {
   assertArgCount(vm, "@prompt", 1, argCount);
   assertArgIsString(vm, "@prompt", args, 0);
@@ -1010,6 +1024,7 @@ static Value promptNative(VM *vm, int argCount, Value *args) {
 // order
 static const char *const stdlibEnumNames[STDLIB_ENUM_COUNT] = {
     [STDLIB_ENUM_OPTION] = "Option",
+    [STDLIB_ENUM_RESULT] = "Result",
 };
 
 ObjEnum *stdlibEnum(VM *vm, StdlibEnumId id) {
@@ -1073,6 +1088,29 @@ static Value optionSome(VM *vm, Value value) {
 
 static Value optionNone(VM *vm) {
   return stdlibVariant(vm, STDLIB_ENUM_OPTION, "None", NULL, 0);
+}
+
+static Value resultOk(VM *vm, Value value) {
+  return stdlibVariant(vm, STDLIB_ENUM_RESULT, "Ok", &value, 1);
+}
+
+// Every `Err` a native returns is built here, so the type of the error is
+// decided in one place. It is a string for now.
+static Value resultErr(VM *vm, const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  va_list sizing;
+  va_copy(sizing, args);
+  int length = vsnprintf(NULL, 0, format, sizing);
+  va_end(sizing);
+
+  char *buffer = ALLOCATE(vm->gc, char, (size_t)length + 1);
+  vsnprintf(buffer, (size_t)length + 1, format, args);
+  va_end(args);
+
+  Value error = OBJ_VAL(takeString(vm->gc, buffer, length));
+
+  return stdlibVariant(vm, STDLIB_ENUM_RESULT, "Err", &error, 1);
 }
 
 static Value argvNative(VM *vm, int argCount, Value *args) {
@@ -1158,11 +1196,10 @@ static bool isNumberText(const char *text, int length, NumberTextKind kind) {
   return c == end;
 }
 
-static void parseArgError(VM *vm, const char *function, const char *expectation,
-                          ObjString *text) {
-  runtimeError(vm, "function %s expects argument 1 to be %s but got \"%.*s\".",
-               function, expectation, text->length, text->chars);
-  exit(EXIT_CODE_RUNTIME_ERR);
+// The `Err` for text that is not the kind of number a parse expects
+static Value parseFailure(VM *vm, const char *expectation, ObjString *text) {
+  return resultErr(vm, "expected %s but got \"%.*s\"", expectation,
+                   text->length, text->chars);
 }
 
 static Value parseIntNative(VM *vm, int argCount, Value *args) {
@@ -1172,18 +1209,18 @@ static Value parseIntNative(VM *vm, int argCount, Value *args) {
   ObjString *text = AS_STRING(args[0]);
 
   if (!isNumberText(text->chars, text->length, NUMBER_TEXT_WHOLE))
-    parseArgError(vm, "@parse_int", "a whole number", text);
+    return parseFailure(vm, "a whole number", text);
 
   errno = 0;
   long long value = strtoll(text->chars, NULL, 10);
 
   if (errno == ERANGE)
-    parseArgError(vm, "@parse_int",
-                  "a whole number from -9223372036854775808 to "
-                  "9223372036854775807",
-                  text);
+    return parseFailure(vm,
+                        "a whole number from -9223372036854775808 to "
+                        "9223372036854775807",
+                        text);
 
-  return NUMBER_I64_VAL((int64_t)value);
+  return resultOk(vm, NUMBER_I64_VAL((int64_t)value));
 }
 
 static Value parseFloatNative(VM *vm, int argCount, Value *args) {
@@ -1193,15 +1230,15 @@ static Value parseFloatNative(VM *vm, int argCount, Value *args) {
   ObjString *text = AS_STRING(args[0]);
 
   if (!isNumberText(text->chars, text->length, NUMBER_TEXT_DECIMAL))
-    parseArgError(vm, "@parse_float", "a number such as 1.5 or 2.5e-4", text);
+    return parseFailure(vm, "a number such as 1.5 or 2.5e-4", text);
 
   errno = 0;
   double value = strtod(text->chars, NULL);
 
   if (errno == ERANGE && isinf(value))
-    parseArgError(vm, "@parse_float", "a number small enough for an f64", text);
+    return parseFailure(vm, "a number small enough for an f64", text);
 
-  return NUMBER_F64_VAL(value);
+  return resultOk(vm, NUMBER_F64_VAL(value));
 }
 
 static Value numberToStringNative(VM *vm, int argCount, Value *args) {
@@ -1555,7 +1592,10 @@ static Value strIndexOfNative(VM *vm, int argCount, Value *args) {
   int index =
       findBytes(string->chars, string->length, 0, sub->chars, sub->length);
 
-  return NUMBER_I64_VAL(index);
+  if (index < 0)
+    return optionNone(vm);
+
+  return optionSome(vm, NUMBER_I64_VAL(index));
 }
 
 // Asserts a number is a whole position in the string: 0 up to and including

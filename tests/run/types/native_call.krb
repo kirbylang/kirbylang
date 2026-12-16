@@ -1,11 +1,11 @@
 fun main(): unit { let version: string = @version();
 let rounded: f64 = @ceil(1.2);
 let missing: bool = @file_exists("./does/not/exist.txt");
-let parsed: i64 = @parse_int("42");
-let ratio: f64 = @parse_float("0.5");
+let parsed: Result[i64, string] = @parse_int("42");
+let ratio: Result[f64, string] = @parse_float("0.5");
 
 @println(rounded);
 @println(missing);
 @println(parsed);
 @println(ratio);
-@println(@number_to_string(parsed) + "!"); }
+@println(@number_to_string(parsed.unwrap()) + "!"); }

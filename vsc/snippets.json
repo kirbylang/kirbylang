@@ -395,14 +395,14 @@
     "body": [
       "@read_file_to_string(${1:path})$0"
     ],
-    "description": "Read a file at a path into a string"
+    "description": "Read a file at a path into a Result[string, string]"
   },
   "Native: @write_string_to_file": {
     "prefix": "@write_string_to_file",
     "body": [
       "@write_string_to_file(${1:path}, ${2:text})$0"
     ],
-    "description": "Write a string to a file at a path"
+    "description": "Write a string to a file at a path, as a Result[unit, string]"
   },
   "Native: @print": {
     "prefix": "@print",
@@ -458,14 +458,14 @@
     "body": [
       "@getenv(${1:name})$0"
     ],
-    "description": "Get an environment variable's value"
+    "description": "Get an environment variable's value as an Option[string]"
   },
   "Native: @setenv": {
     "prefix": "@setenv",
     "body": [
       "@setenv(${1:name}, ${2:value})$0"
     ],
-    "description": "Set an environment variable's value"
+    "description": "Set an environment variable's value, as a Result[unit, string]"
   },
   "Native: @typeof": {
     "prefix": "@typeof",
@@ -493,14 +493,14 @@
     "body": [
       "@parse_int(${1:string})$0"
     ],
-    "description": "Parse a string into an i64"
+    "description": "Parse a string into a Result[i64, string]"
   },
   "Native: @parse_float": {
     "prefix": "@parse_float",
     "body": [
       "@parse_float(${1:string})$0"
     ],
-    "description": "Parse a string into an f64"
+    "description": "Parse a string into a Result[f64, string]"
   },
   "Native: @prompt": {
     "prefix": "@prompt",
@@ -528,14 +528,14 @@
     "body": [
       "@list_pop(${1:list})$0"
     ],
-    "description": "Remove and return the last value in a list"
+    "description": "Remove and return the last value in a list as an Option"
   },
   "Native: @list_index_of": {
     "prefix": "@list_index_of",
     "body": [
       "@list_index_of(${1:list}, ${2:value})$0"
     ],
-    "description": "Return the first index of a matching value in a list"
+    "description": "Get the first index of a matching value in a list as an Option[i64]"
   },
   "Native: @list_insert": {
     "prefix": "@list_insert",
@@ -822,7 +822,7 @@
     "body": [
       "@str_index_of(${1:string}, ${2:substring})$0"
     ],
-    "description": "Get the position of a string inside another string, or -1 if it isn't there"
+    "description": "Get the position of a string inside another string as an Option[i64]"
   },
   "Native: @str_slice": {
     "prefix": "@str_slice",

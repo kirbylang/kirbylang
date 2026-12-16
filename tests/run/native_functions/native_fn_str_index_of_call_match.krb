@@ -1,0 +1,11 @@
+fun file_extension(name: string): string {
+    match (@str_index_of(name, ".")) {
+        Option::Some(dot) => @str_slice(name, dot + 1, @str_len(name)),
+        Option::None => "no extension",
+    }
+}
+
+fun main(): unit {
+    @println(file_extension("notes.txt"));
+    @println(file_extension("Makefile"));
+}

@@ -1,0 +1,4 @@
+fun main(): unit {
+    @println(@parse_int("20").map(fun (minutes) { minutes * 60 }));
+    @println(@parse_int("soon").map(fun (minutes) { minutes * 60 }));
+}

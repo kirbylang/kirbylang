@@ -22,7 +22,8 @@
 0022    | OP_GET_GLOBAL       5 '@list_pop'
 0024    | OP_GET_GLOBAL       1 'xs'
 0026    | OP_CALL             1
-0028    | OP_CALL             1
-0030    | OP_POP
-0031    | OP_NIL
-0032    | OP_RETURN
+0028    | OP_INVOKE        (0 args)    6 'Display.to_string'
+0031    | OP_CALL             1
+0033    | OP_POP
+0034    | OP_NIL
+0035    | OP_RETURN

@@ -1,0 +1,6 @@
+fun main(): unit {
+    let price = @parse_float("4.5o").unwrap_or(0.0);
+
+    @println(price);
+    @println(@parse_float("4.50").unwrap_or(0.0));
+}

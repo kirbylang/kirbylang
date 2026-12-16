@@ -1,0 +1,7 @@
+fun main(): unit {
+    @setenv("KIRBY_MODE", "debug").unwrap();
+    @println(@getenv("KIRBY_MODE"));
+
+    @setenv("KIRBY_MODE", "release").unwrap();
+    @println(@getenv("KIRBY_MODE"));
+}

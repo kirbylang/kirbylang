@@ -4,5 +4,11 @@ fun main(): unit {
   var path = @prompt("File: ").expect("should have response from user");
   var text = @prompt("Text: ").expect("should have response from user");
 
-  @write_string_to_file(path, text);
+  match (@write_string_to_file(path, text)) {
+    Result::Ok(_) => @println($"Saved {path}"),
+    Result::Err(problem) => {
+      @println($"Can't save the file: {problem}");
+      @exit(1);
+    },
+  }
 }

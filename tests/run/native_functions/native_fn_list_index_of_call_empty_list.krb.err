@@ -1,0 +1,17 @@
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_LIST             0
+0002    4 OP_GET_GLOBAL       0 '@println'
+0004    | OP_GET_GLOBAL       1 '@list_index_of'
+0006    | OP_GET_LOCAL        1
+0008    | OP_CONSTANT         2 'Kirby'
+0010    | OP_CALL             2
+0012    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0015    | OP_CALL             1
+0017    | OP_POP
+0018    5 OP_NIL
+0019    | OP_RETURN

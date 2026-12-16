@@ -9,13 +9,15 @@
 0004    | OP_CONSTANT         2 'HELLO'
 0006    | OP_CONSTANT         3 'WORLD'
 0008    | OP_CALL             2
-0010    | OP_CALL             1
-0012    | OP_POP
-0013    3 OP_GET_GLOBAL       0 '@println'
-0015    | OP_GET_GLOBAL       4 '@getenv'
-0017    | OP_CONSTANT         2 'HELLO'
-0019    | OP_CALL             1
-0021    | OP_CALL             1
-0023    | OP_POP
-0024    | OP_NIL
-0025    | OP_RETURN
+0010    | OP_INVOKE        (0 args)    4 'is_ok'
+0013    | OP_CALL             1
+0015    | OP_POP
+0016    3 OP_GET_GLOBAL       0 '@println'
+0018    | OP_GET_GLOBAL       5 '@getenv'
+0020    | OP_CONSTANT         2 'HELLO'
+0022    | OP_CALL             1
+0024    | OP_INVOKE        (0 args)    6 'Display.to_string'
+0027    | OP_CALL             1
+0029    | OP_POP
+0030    | OP_NIL
+0031    | OP_RETURN

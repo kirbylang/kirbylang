@@ -1,0 +1,7 @@
+// A variable that is set to nothing is still set
+fun main(): unit {
+    let value = @getenv("KIRBY_EMPTY");
+
+    @println(value.is_some());
+    @println(value);
+}

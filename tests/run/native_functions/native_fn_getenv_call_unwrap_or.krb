@@ -1,0 +1,7 @@
+fun main(): unit {
+    let shell = @getenv("KIRBY_DOES_NOT_EXIST").unwrap_or("/bin/sh");
+    let test = @getenv("KIRBY_TEST").unwrap_or("unset");
+
+    @println(shell);
+    @println(test);
+}

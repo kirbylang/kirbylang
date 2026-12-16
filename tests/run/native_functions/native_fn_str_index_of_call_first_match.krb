@@ -1,0 +1,4 @@
+fun main(): unit {
+    @println(@str_index_of("banana", "an"));
+    @println(@str_index_of("banana", "a"));
+}

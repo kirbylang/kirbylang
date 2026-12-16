@@ -1,0 +1,9 @@
+fun main(): unit {
+    let path = "/tmp/kirby_read_empty.txt";
+
+    @write_string_to_file(path, "").unwrap();
+
+    let text = @read_file_to_string(path).unwrap();
+
+    @println(text.len() == 0);
+}
