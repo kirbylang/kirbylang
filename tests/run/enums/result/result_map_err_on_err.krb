@@ -1,0 +1,14 @@
+// `map_err` adds context to the error of an Err
+fun sell(stock: i64, sold: i64): Result[i64, string] {
+    if (sold > stock) {
+        return Result::Err($"only {stock} left, can't sell {sold}");
+    }
+
+    return Result::Ok(stock - sold);
+}
+
+fun main(): unit {
+    let refused = sell(3, 5).map_err(fun (reason) { $"order 17: {reason}" });
+
+    @println(refused.unwrap_err());
+}

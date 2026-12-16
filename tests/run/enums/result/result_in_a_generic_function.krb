@@ -1,0 +1,14 @@
+// A generic function over a Result states that the error has Display
+fun value_or_report[T, E: Display](outcome: Result[T, E], fallback: T): T {
+    if (outcome.is_err()) {
+        @println($"using the fallback because: {outcome.unwrap_err()}");
+    }
+
+    return outcome.unwrap_or(fallback);
+}
+
+fun main(): unit {
+    let refused: Result[i64, string] = Result::Err("sold out");
+
+    @println(value_or_report(refused, 0));
+}

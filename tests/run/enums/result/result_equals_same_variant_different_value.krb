@@ -1,0 +1,10 @@
+// Two Results with the same variant and different values are not equal
+fun main(): unit {
+    let first: Result[i64, string] = Result::Ok(7);
+    let second: Result[i64, string] = Result::Ok(8);
+    let refused: Result[i64, string] = Result::Err("sold out");
+    let other: Result[i64, string] = Result::Err("closed");
+
+    @println(first == second);
+    @println(refused == other);
+}

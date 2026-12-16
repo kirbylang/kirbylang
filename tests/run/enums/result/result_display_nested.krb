@@ -1,0 +1,18 @@
+// A Result that holds an Option prints both
+fun loaves_on_shelf(shelf: i64): Result[Option[i64], string] {
+    if (shelf < 1) {
+        return Result::Err($"there is no shelf {shelf}");
+    }
+
+    if (shelf == 2) {
+        return Result::Ok(Option::None);
+    }
+
+    return Result::Ok(Option::Some(12));
+}
+
+fun main(): unit {
+    @println(loaves_on_shelf(1));
+    @println(loaves_on_shelf(2));
+    @println(loaves_on_shelf(0));
+}

@@ -1,0 +1,8 @@
+// A generic function can't take a Result whose error isn't known to have Display
+fun value_or[T, E](outcome: Result[T, E], fallback: T): T = outcome.unwrap_or(fallback);
+
+fun main(): unit {
+    let refused: Result[i64, string] = Result::Err("sold out");
+
+    @println(value_or(refused, 0));
+}

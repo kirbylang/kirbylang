@@ -1,0 +1,12 @@
+// A Result can be interpolated into a string
+fun sell(stock: i64, sold: i64): Result[i64, string] {
+    if (sold > stock) {
+        return Result::Err($"only {stock} left, can't sell {sold}");
+    }
+
+    return Result::Ok(stock - sold);
+}
+
+fun main(): unit {
+    @println($"sale result: {sell(12, 5)}");
+}

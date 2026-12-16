@@ -1,0 +1,10 @@
+// `!=` is the opposite of `==`
+fun main(): unit {
+    let first: Result[i64, string] = Result::Ok(7);
+    let second: Result[i64, string] = Result::Ok(8);
+    let refused: Result[i64, string] = Result::Err("sold out");
+
+    @println(first != second);
+    @println(first != first);
+    @println(first != refused);
+}

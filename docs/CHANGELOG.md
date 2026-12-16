@@ -20,6 +20,9 @@
 
 ## Next
 
+- `Result` has the methods `expect`, `expect_err`, `map`, `map_err`, `unwrap_or` and `unwrap_or_else`, and implements `Display` (`Ok(4)`, `Err(7 is odd)`) and `Eq`. `expect(message)` stops the program with the message and the error
+- **Breaking:** the error type of a `Result` has to implement `Display`, so `unwrap` and `expect` can show the error. `unwrap` stops with `Trying to unwrap Result::Err: ` and the error, where it stopped without it. A struct or enum used as an error needs an `impl Display`
+- Fixed the message of `Option.unwrap` on `None`, which said `Tryung`
 - A variant with no values, such as `Option::None`, takes its type arguments from the other arguments of a generic call, items of a list, fields of a generic struct literal, branches of an `if`/`else` or arms of a `match`: `[Option::None, Option::Some(1)]` needs no type
 - **Breaking:** `@prompt` returns an `Option[string]`, `None` when the input has ended, and needs a message: `@prompt("")` shows none. `@stdin` returns a `string`, empty when nothing was sent, and takes no message
 - A variant built in an `if`/`else` branch, a `match` arm or a block's last value takes its type arguments from the expected type, so `fun f(): Result[i64, string] = match (ok) { true => Result::Ok(1), false => Result::Err("no") };` works without a typed variable

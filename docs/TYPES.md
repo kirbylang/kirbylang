@@ -498,7 +498,7 @@ It is for something that can fail: `Ok(T)` holds the value it made, and `Err(E)`
 holds the error.
 
 ```kirby
-enum Result[T, E] {
+enum Result[T, E: Display] {
     Err(E),
     Ok(T),
 }
@@ -523,6 +523,14 @@ the error type isn't in the value, and the same goes for `Result::Err("lost")`
 and the value type. A function's return type, a variable's type or a parameter's
 type tells them. A program can't declare its own `Result`: that is `Already declared
 in this scope.`
+
+The error type has to implement `Display`, so that `unwrap` and `expect` can show
+it. `Result[i64, Failure]` with a `Failure` that has no `Display` is `Failure
+doesn't implement Display, required by Result.`, and a generic function that takes
+a `Result[T, E]` writes `E: Display` too. The methods are `expect`, `expect_err`,
+`is_err`, `is_ok`, `map`, `map_err`, `unwrap`, `unwrap_err`, `unwrap_or` and
+`unwrap_or_else`. A `Result` has `Display`, printed as `Ok(4)` or `Err(7 is odd)`,
+and `Eq`, each needing the same of its value and its error.
 
 No native function returns a `Result` yet, and there is no `?` operator. `??` takes
 an `Option` and `nil`, not a `Result`.

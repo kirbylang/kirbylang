@@ -1,0 +1,14 @@
+// `expect_err` gives the error held by an Err
+fun sell(stock: i64, sold: i64): Result[i64, string] {
+    if (sold > stock) {
+        return Result::Err($"only {stock} left, can't sell {sold}");
+    }
+
+    return Result::Ok(stock - sold);
+}
+
+fun main(): unit {
+    let reason = sell(3, 5).expect_err("the sale should have been refused");
+
+    @println(reason);
+}

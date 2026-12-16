@@ -1,0 +1,8 @@
+// An Ok is not equal to an Err, even when both hold the same text
+fun main(): unit {
+    let sold: Result[string, string] = Result::Ok("sold out");
+    let refused: Result[string, string] = Result::Err("sold out");
+
+    @println(sold == refused);
+    @println(refused == sold);
+}

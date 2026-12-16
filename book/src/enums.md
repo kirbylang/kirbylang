@@ -203,43 +203,43 @@ written on the enum, as in `enum Caption[T: Display]`, and not on the `impl`.
 
 ## Option
 
-`Option[T]` is a generic enum that every program has. It holds a value or nothing:
+`Option[T]` represents a value of `T` that is either present with `Option::Some(T)` or missing with `Option::None`.
 
 ```krb
-fun pageCount(title: string): Option[i64] {
-    if (title == "Dune") {
-        return Option::Some(612);
-    }
-
-    return Option::None;
-}
+fun calculate_total(price: i64, taxes: Option[i64]): i64 =
+    match (taxes) {
+        Option::Some(taxes) => price + taxes,
+        Option::None => price,
+    };
 
 fun main(): unit {
-    match (pageCount("Dune")) {
-        Option::Some(pages) => @println($"{pages} pages"),
-        Option::None => @println("Unknown book"),
-    }
+    let price = 123;
+
+    let total = calculate_total(price, Option::None);
+    let total_with_taxes = calculate_total(price, Option::Some(10));
+
+    @println(total); // 123
+    @println(total_with_taxes); // 133
 }
 ```
-
-Because `Option` is already declared, a program can't declare its own.
 
 Use `??` to take the value out with a fallback for when there is none:
 
 ```krb
-fun main(): unit {
-    let rating: Option[f64] = Option::None;
+fun calculate_total(price: i64, taxes: Option[i64]): i64 {
+    price + (taxes ?? 0)
+}
 
-    @println(rating ?? 3); // 3
+fun main(): unit {
+    let price = 123;
+
+    let total = calculate_total(price, Option::None);
+    let total_with_taxes = calculate_total(price, Option::Some(10));
+
+    @println(total); // 123
+    @println(total_with_taxes); // 133
 }
 ```
-
-The fallback has the type the `Option` holds, here an `f64`, and it only runs
-when the `Option` is `None`. A chain such as `hardcover ?? paperback ?? 0` gives
-the first `Option` that holds a value, and `0` when none does.
-
-`Option[T]` implements `Display` when `T` does. It prints as `Some(612)` or
-`None`.
 
 ### Option[T].expect
 
@@ -249,10 +249,12 @@ message you pass.
 > fun expect(Option[T], string): T;
 
 ```krb
-fun main(): unit {
-    let pages: Option[i64] = Option::Some(612);
+fun get_total(): Option[i64] = Option::None;
 
-    @println(pages.expect("number is present")); // 612
+fun main(): unit {
+    let total = get_total();
+
+    @println(total.expect("total should be present")); // total should be present
 }
 ```
 
@@ -264,9 +266,9 @@ Returns `true` if the `Option` is `None`.
 
 ```krb
 fun main(): unit {
-    let pages: Option[i64] = Option::None;
+    let value: Option[i64] = Option::None;
 
-    @println(pages.is_none()); // true
+    @println(value.is_none()); // true
 }
 ```
 
@@ -278,82 +280,85 @@ Returns `true` if the `Option` holds a value.
 
 ```krb
 fun main(): unit {
-    let pages: Option[i64] = Option::Some(612);
+    let value: Option[i64] = Option::Some(123);
 
-    @println(pages.is_some()); // true
+    @println(value.is_some()); // true
 }
 ```
 
 ### Option[T].map
 
-Applies a function to the held value and returns a new `Option` with the
-result. A `None` stays `None`, and the function doesn't run. The new `Option`
-can hold a different type.
+Applies a function to value in `Some`, returning a new `Option` with the result.
 
 > fun map[U](Option[T], fun (T) => U): Option[U];
 
 ```krb
 fun main(): unit {
-    let pages: Option[i64] = Option::Some(612);
+    let value: Option[i64] = Option::Some(123);
     let none: Option[i64] = Option::None;
 
-    @println(pages.map(fun (p) { $"{p} pages" })); // Some(612 pages)
-    @println(none.map(fun (p) { $"{p} pages" })); // None
+    @println(value.map(fun (value) { $"value = {value}" })); // Some(value = 123)
 }
 ```
 
+If the `Option` is `None`, the function doesn't run.
+
 ### Option[T].unwrap
 
-Returns the held value. If the `Option` is `None`, the program stops with an
-error. Use [`unwrap_or`](#optiontunwrap_or) or [`??`](#option) when `None` is
-expected.
+Returns the value held by `Some`. If the `Option` is `None`, the program panics.
 
 > fun unwrap(Option[T]): T;
 
 ```krb
 fun main(): unit {
-    let pages: Option[i64] = Option::Some(612);
+    let value: Option[i64] = Option::Some(123);
+    let none: Option[i64] = Option::None;
 
-    @println(pages.unwrap()); // 612
+    @println(value.map(fun (value) { $"value = {value}" })); // Some(value = 123)
 }
 ```
 
+Use [`unwrap_or`](#optiontunwrap_or) or [`??`](#option) when `None` is expected.
+
 ### Option[T].unwrap_or
 
-Returns the held value, or the fallback you pass when the `Option` is `None`.
-The fallback is always evaluated. Use [`unwrap_or_else`](#optiontunwrap_or_else)
-to compute it only when needed.
+Returns the value held by `Some`, or the fallback you pass when the `Option` is `None`.
 
 > fun unwrap_or(Option[T], T): T;
 
 ```krb
 fun main(): unit {
-    let pages: Option[i64] = Option::None;
+    let value: Option[i64] = Option::Some(123);
+    let none: Option[i64] = Option::None;
 
-    @println(pages.unwrap_or(0)); // 0
+    @println(value.unwrap_or(0)); // 123
+    @println(none.unwrap_or(0)); // 0
 }
 ```
 
 ### Option[T].unwrap_or_else
 
-Returns the held value. When the `Option` is `None`, it calls the function you
-pass and returns what that function returns. The function doesn't run when
-there is a value.
+Returns the value held by `Some`. When the `Option` is `None`, the default value comes from the passed function.
 
 > fun unwrap_or_else(Option[T], fun () => T): T;
 
 ```krb
 fun main(): unit {
-    let pages: Option[i64] = Option::None;
+    let value: Option[i64] = Option::Some(123);
+    let none: Option[i64] = Option::None;
 
-    @println(pages.unwrap_or_else(fun () { 600 + 12 })); // 612
+    fun default_fn(err: string): i64 = 0;
+
+    @println(value
+        .unwrap_or_else(default_fn)); // 123
+    @println(none
+        .unwrap_or_else(default_fn)); // 0
 }
 ```
 
 ## Result
 
-`Result[T, E]` is the other enum every program has. It is for something that can
-fail. `Ok` holds the value it made, and `Err` holds what went wrong.
+`Result[T]` represents a value that is either from success with `Result::Ok(T)` or an error with `Result::Err(E)`.
 
 ```krb
 fun halve(count: i64): Result[i64, string] {
@@ -372,9 +377,36 @@ fun main(): unit {
 }
 ```
 
-The function's return type tells `Result::Err` what the value type is. With no
-type to go on, `Result::Ok(200)` doesn't know what its error would be, so
-give it a type. No built-in function returns a `Result` yet.
+### Result[T, E].expect
+
+Returns the value held by `Ok`. If the `Result` is `Err`, the program panics with a message.
+
+> fun expect(Result[T, E], string): T;
+
+```krb
+fun main(): unit {
+    let outcome: Result[i64, string] = Result::Ok(4);
+
+    @println(outcome.expect("should have value")); // 4
+}
+```
+
+### Result[T, E].expect_err
+
+Returns the error held by `Err`. If the `Result` is `Ok`, the program panics with
+a message.
+
+> fun expect_err(Result[T, E], string): E;
+
+```krb
+fun main(): unit {
+    let outcome: Result[i64, string] = Result::Err("Unable to get account balance");
+
+    // Unable to get account balance
+    @println(outcome
+        .expect_err("should be unable to get account balance"));
+}
+```
 
 ### Result[T, E].is_err
 
@@ -384,7 +416,7 @@ Returns `true` if the `Result` is `Err`.
 
 ```krb
 fun main(): unit {
-    let outcome: Result[i64, string] = Result::Err("7 is odd");
+    let outcome: Result[i64, string] = Result::Err("Network connection timeout");
 
     @println(outcome.is_err()); // true
 }
@@ -398,38 +430,148 @@ Returns `true` if the `Result` is `Ok`.
 
 ```krb
 fun main(): unit {
-    let outcome: Result[i64, string] = Result::Ok(4);
+    let outcome: Result[i64, string] = Result::Ok(123);
 
     @println(outcome.is_ok()); // true
 }
 ```
 
+### Result[T, E].map
+
+Applies a function to the value held by `Ok`. If the `Result` is an `Err`, then the function doesn't run and the `Result::Err` is unchanged.
+
+> fun map[U](Result[T, E], fun (T) => U): Result[U, E];
+
+```krb
+fun main(): unit {
+    let success: Result[i64, string] = Result::Ok(123);
+
+    let failure: Result[i64, string] =
+        Result::Err("Unable to get account balance");
+
+    // Ok(246)
+    @println(success.map(double));
+
+    // Err("Unable to get account balance")
+    @println(failure.map(double));
+}
+
+fun double[T: Mul](value: T): T = value * 2;
+```
+
+### Result[T, E].map_err
+
+Applies a function to the value held by `Err`. If the `Result` is an `Ok`, then the function doesn't run and the `Result::Ok` is unchanged.
+
+> fun map_err[F: Display](Result[T, E], fun (E) => F): Result[T, F];
+
+```krb
+fun main(): unit {
+    let success: Result[i64, string] =
+        Result::Ok(123);
+
+    let failure: Result[i64, string] =
+        Result::Err("Unable to get account balance");
+
+    // Ok(123)
+    @println(success
+        .map_err(fun (err) { $"Error!: {err}" }));
+
+    // Err("Error!: Unable to get account balance")
+    @println(failure
+        .map_err(fun (err) { $"Error!: {err}" }));
+}
+```
+
 ### Result[T, E].unwrap
 
-Returns the value held by `Ok`. If the `Result` is `Err`, the program stops
-with an error.
+Returns the value held by `Ok`. If the `Result` is `Err`, the program panics.
 
 > fun unwrap(Result[T, E]): T;
 
 ```krb
 fun main(): unit {
-    let outcome: Result[i64, string] = Result::Ok(4);
+    let success: Result[i64, string] =
+        Result::Ok(123);
 
-    @println(outcome.unwrap()); // 4
+    let failure: Result[i64, string] =
+        Result::Err("Unable to get account balance");
+
+    @println(success.unwrap()); // 123
+
+    @println(failure.unwrap()); // Trying to unwrap Result::Err: Unable to get account balance
 }
 ```
 
+Use [`expect`](#resultt-eexpect) to customize that panic message.
+
 ### Result[T, E].unwrap_err
 
-Returns the error held by `Err`. If the `Result` is `Ok`, the program stops
-with an error.
+Returns the error held by `Err`. If the `Result` is `Ok`, the program panics.
 
 > fun unwrap_err(Result[T, E]): E;
 
 ```krb
 fun main(): unit {
-    let outcome: Result[i64, string] = Result::Err("7 is odd");
+    let success: Result[i64, string] =
+        Result::Ok(123);
 
-    @println(outcome.unwrap_err()); // 7 is odd
+    let failure: Result[i64, string] =
+        Result::Err("Unable to get account balance");
+
+    @println(success
+        .unwrap_err()); // Trying to unwrap error on Result::Ok
+
+    @println(failure
+        .unwrap_err()); // Unable to get account balance
+}
+```
+
+Use [`expect_err`](#resultt-eexpect_err) to customize that panic message .
+
+### Result[T, E].unwrap_or
+
+Returns the value held by `Ok`, or the fallback you pass when the `Result` is
+`Err`.
+
+> fun unwrap_or(Result[T, E], T): T;
+
+```krb
+fun main(): unit {
+    let success: Result[i64, string] =
+        Result::Ok(123);
+
+    let failure: Result[i64, string] =
+        Result::Err("Unable to get account balance");
+
+    @println(success
+        .unwrap_or(0)); // 123
+
+    @println(failure
+        .unwrap_or(0)); // 0
+}
+```
+
+### Result[T, E].unwrap_or_else
+
+Returns the value held by `Ok`. When the `Result` is `Err`, the default value comes from the passed function.
+
+> fun unwrap_or_else(Result[T, E], fun (E) => T): T;
+
+```krb
+fun main(): unit {
+    let success: Result[i64, string] =
+        Result::Ok(123);
+
+    let failure: Result[i64, string] =
+        Result::Err("Unable to get account balance");
+
+    fun default_fn(err: string): i64 = 0;
+
+    @println(success
+        .unwrap_or_else(default_fn)); // 123
+
+    @println(failure
+        .unwrap_or_else(default_fn)); // 0
 }
 ```

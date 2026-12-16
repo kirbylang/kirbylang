@@ -1,0 +1,3 @@
+Ok(Some(12))
+Ok(None)
+Err(there is no shelf 0)

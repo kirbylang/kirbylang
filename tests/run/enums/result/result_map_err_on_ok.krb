@@ -1,0 +1,17 @@
+// `map_err` leaves an Ok as it is and doesn't run its function
+fun sell(stock: i64, sold: i64): Result[i64, string] {
+    if (sold > stock) {
+        return Result::Err($"only {stock} left, can't sell {sold}");
+    }
+
+    return Result::Ok(stock - sold);
+}
+
+fun main(): unit {
+    let sold = sell(12, 5).map_err(fun (reason) {
+        @println("mapping");
+        $"order 17: {reason}"
+    });
+
+    @println(sold.unwrap());
+}
