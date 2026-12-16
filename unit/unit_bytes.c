@@ -98,8 +98,8 @@ static CompiledUnit *newSampleUnit(void) {
   addFn->isPublic = true;
   addFn->nameOffset = add;
   addFn->nameLength = 3;
-  cuAddUpvalue(addFn, true, 0);
-  cuAddUpvalue(addFn, false, 255);
+  cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = true, .index = 0});
+  cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = false, .index = 255});
   cuWriteByte(addFn, 7, 5);
   cuAddConstant(addFn, (CompiledConst){.kind = CONST_NUMBER,
                                        .as.number = {.kind = NUMBER_KIND_F64,

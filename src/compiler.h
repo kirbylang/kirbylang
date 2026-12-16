@@ -25,6 +25,8 @@ typedef struct {
   int slot;
   bool isCaptured;
   bool isMutable;
+  // Index of its record in the function's variables, or -1 when it has none
+  int record;
 } Local;
 
 typedef enum {

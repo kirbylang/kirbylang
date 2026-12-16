@@ -6,6 +6,7 @@
 #include "../src/compiler.h"
 #include "../src/gc.h"
 #include "../src/loader.h"
+#include "../src/opcode.h"
 #include "../src/parser.h"
 #include "../src/strbuf.h"
 #include "../src/unit_bytes.h"
@@ -70,6 +71,19 @@ static void test_the_file_name_is_not_written_into_built_programs(void) {
   freeUnit(unit);
 }
 
+static void test_variable_names_are_not_written_into_built_programs(void) {
+  CompiledUnit *unit = compileNamed(
+      "fun till(): unit { let takings = 1; fun count(): i64 { takings } }",
+      "a");
+  StrBuf bytes;
+  sb_init(&bytes);
+  unitEncode(unit, &bytes);
+
+  assert(!holds(&bytes, "takings"));
+  sb_free(&bytes);
+  freeUnit(unit);
+}
+
 static void test_every_loaded_function_knows_its_file(void) {
   initVM(0, NULL);
   CompiledUnit *unit = compileNamed("fun pay(): unit {}", "till.krb");
@@ -94,10 +108,186 @@ static void test_every_loaded_function_knows_its_file(void) {
   freeVM();
 }
 
+static bool textIs(const CompiledUnit *unit, int offset, int length,
+                   const char *text) {
+  return length == (int)strlen(text) &&
+         memcmp(unit->strings.arena + offset, text, (size_t)length) == 0;
+}
+
+// The compiled function with `name`
+static const CompiledFn *functionNamed(const CompiledUnit *unit,
+                                       const char *name) {
+  for (int i = 1; i < unit->functionCount; i++) {
+    const CompiledFn *fn = &unit->functions[i];
+
+    if (textIs(unit, fn->nameOffset, fn->nameLength, name))
+      return fn;
+  }
+
+  assert(false && "no function with that name");
+  return NULL;
+}
+
+typedef struct {
+  const char *name;
+  int slot;
+  int startPc;
+  int endPc;
+} Variable;
+
+// The function records exactly these variables, in the order they got a value
+static void assertVariables(const CompiledUnit *unit, const CompiledFn *fn,
+                            const Variable *expected, int count) {
+  assert(fn->localCount == count);
+
+  for (int i = 0; i < count; i++) {
+    const CompiledLocal *local = &fn->locals[i];
+
+    assert(toolingTextIs(unit, local->nameOffset, local->nameLength,
+                         expected[i].name));
+    assert(local->slot == expected[i].slot);
+    assert(local->startPc == expected[i].startPc);
+    assert(local->endPc == expected[i].endPc);
+  }
+}
+
+static void test_parameters_have_a_value_from_the_first_instruction(void) {
+  CompiledUnit *unit =
+      compileNamed("fun add(price: i64, tax: i64): i64 { price + tax }", "a");
+  const CompiledFn *add = functionNamed(unit, "add");
+  Variable expected[] = {{"price", 1, 0, add->codeCount},
+                         {"tax", 2, 0, add->codeCount}};
+
+  assertVariables(unit, add, expected, 2);
+  freeUnit(unit);
+}
+
+static void test_a_variable_starts_after_its_initializer(void) {
+  // 0: OP_CONSTANT, 2: OP_UNIT, 3: OP_RETURN
+  CompiledUnit *unit =
+      compileNamed("fun till(): unit { let price = 40; }", "a");
+  Variable expected[] = {{"price", 1, 2, 4}};
+
+  assertVariables(unit, functionNamed(unit, "till"), expected, 1);
+  freeUnit(unit);
+}
+
+static void test_two_blocks_can_reuse_a_slot(void) {
+  // 0: OP_CONSTANT, 2: OP_POP, 3: OP_CONSTANT, 5: OP_POP
+  CompiledUnit *unit = compileNamed(
+      "fun till(): unit { { let apples = 1; } { let pears = 2; } return; }", "a");
+  Variable expected[] = {{"apples", 1, 2, 3}, {"pears", 1, 5, 6}};
+
+  assertVariables(unit, functionNamed(unit, "till"), expected, 2);
+  freeUnit(unit);
+}
+
+static void test_break_does_not_end_a_variable(void) {
+  CompiledUnit *unit = compileNamed(
+      "fun till(): unit { while (true) { let coin = 1; break; } }", "a");
+  const CompiledFn *till = functionNamed(unit, "till");
+
+  assert(till->localCount == 1);
+  // Past the pop of `break` and the pop at the closing brace
+  assert(till->code[till->locals[0].endPc - 1] == OP_POP);
+  assert(till->code[till->locals[0].startPc] == OP_POP);
+  assert(till->locals[0].endPc > till->locals[0].startPc + 2);
+  freeUnit(unit);
+}
+
+static void test_a_local_function_starts_after_its_closure_is_built(void) {
+  // 0: OP_CONSTANT, 2: OP_CLOSURE with one captured variable, 6: OP_UNIT
+  CompiledUnit *unit = compileNamed("fun till(): unit {\n"
+                                    "  let total = 1;\n"
+                                    "  fun report(): i64 { total }\n"
+                                    "}",
+                                    "a");
+  Variable expected[] = {{"total", 1, 2, 8}, {"report", 2, 6, 8}};
+
+  assertVariables(unit, functionNamed(unit, "till"), expected, 2);
+  freeUnit(unit);
+}
+
+static void test_self_is_a_variable_of_a_method(void) {
+  CompiledUnit *unit = compileNamed("struct Till {}\n"
+                                    "impl Till { fun open(self): unit {} }",
+                                    "a");
+  const CompiledFn *open = functionNamed(unit, "open");
+  Variable expected[] = {{"self", 0, 0, open->codeCount}};
+
+  assertVariables(unit, open, expected, 1);
+  freeUnit(unit);
+}
+
+static void test_values_the_compiler_holds_for_itself_are_not_variables(void) {
+  CompiledUnit *unit = compileNamed(
+      "fun till(): unit { match (1) { n => { let (a, b) = (n, 2); } } }", "a");
+  const CompiledFn *till = functionNamed(unit, "till");
+
+  assert(till->localCount == 3);
+  assert(toolingTextIs(unit, till->locals[0].nameOffset,
+                       till->locals[0].nameLength, "n"));
+  assert(toolingTextIs(unit, till->locals[1].nameOffset,
+                       till->locals[1].nameLength, "a"));
+  assert(toolingTextIs(unit, till->locals[2].nameOffset,
+                       till->locals[2].nameLength, "b"));
+  freeUnit(unit);
+}
+
+static void test_a_variable_in_a_block_expression_has_its_real_slot(void) {
+  CompiledUnit *unit = compileNamed(
+      "fun till(): unit { let a = 1; let r = 1 + 2 * { let b = 5; b + a }; }",
+      "a");
+  const CompiledFn *till = functionNamed(unit, "till");
+
+  assert(till->localCount == 3);
+
+  // `b` sits above `a` and the two operands of the unfinished sum
+  const CompiledLocal *b = &till->locals[1];
+  assert(toolingTextIs(unit, b->nameOffset, b->nameLength, "b"));
+  assert(b->slot == 4);
+  assert(till->code[b->startPc] == OP_GET_LOCAL);
+  assert(till->code[b->startPc + 1] == b->slot);
+  assert(till->code[b->endPc - 2] == OP_CLOSE_BLOCK_EXPR);
+  freeUnit(unit);
+}
+
+static void test_captured_variables_are_named(void) {
+  CompiledUnit *unit = compileNamed("fun till(): unit {\n"
+                                    "  let total = 1;\n"
+                                    "  fun outer(): unit {\n"
+                                    "    fun inner(): i64 { total }\n"
+                                    "  }\n"
+                                    "}",
+                                    "a");
+  const CompiledFn *outer = functionNamed(unit, "outer");
+  const CompiledFn *inner = functionNamed(unit, "inner");
+
+  assert(outer->upvalueDescCount == outer->upvalueCount);
+  assert(outer->upvalueDescCount == 1 && inner->upvalueDescCount == 1);
+  assert(outer->upvalues[0].isLocal && !inner->upvalues[0].isLocal);
+  assert(toolingTextIs(unit, outer->upvalues[0].nameOffset,
+                       outer->upvalues[0].nameLength, "total"));
+  assert(toolingTextIs(unit, inner->upvalues[0].nameOffset,
+                       inner->upvalues[0].nameLength, "total"));
+  freeUnit(unit);
+}
+
 int main(void) {
   test_a_unit_records_the_file_it_came_from();
   test_the_file_name_is_not_written_into_built_programs();
+  test_variable_names_are_not_written_into_built_programs();
   test_every_loaded_function_knows_its_file();
+
+  test_parameters_have_a_value_from_the_first_instruction();
+  test_a_variable_starts_after_its_initializer();
+  test_two_blocks_can_reuse_a_slot();
+  test_break_does_not_end_a_variable();
+  test_a_local_function_starts_after_its_closure_is_built();
+  test_self_is_a_variable_of_a_method();
+  test_values_the_compiler_holds_for_itself_are_not_variables();
+  test_a_variable_in_a_block_expression_has_its_real_slot();
+  test_captured_variables_are_named();
 
   printf("tooling_data: ok\n");
   return 0;
