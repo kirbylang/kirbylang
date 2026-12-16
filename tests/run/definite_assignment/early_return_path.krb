@@ -1,0 +1,17 @@
+// A path that returns does not have to assign
+fun describe(temperature: i64): unit {
+    var advice: string;
+
+    if (temperature > 30) {
+        advice = "stay inside";
+    } else {
+        return;
+    }
+
+    @println(advice);
+}
+
+fun main(): unit {
+    describe(35);
+    describe(10);
+}

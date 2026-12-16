@@ -1,0 +1,11 @@
+// Code that can never run is not checked for assignment
+fun main(): unit {
+    var total: i64;
+
+    return;
+
+    var discount: i64;
+
+    @println(total);
+    @println(discount);
+}

@@ -1,0 +1,23 @@
+// An assignment counts wherever an expression is certain to run
+struct Receipt {
+    pub total: i64;
+}
+
+fun double(amount: i64): i64 = amount * 2;
+
+fun main(): unit {
+    var subtotal: i64;
+    var tax: i64;
+    var tip: i64;
+    var label: string;
+    var split: i64;
+
+    @println(double(subtotal = 40));
+    let receipt = Receipt { total: (tax = 4) + subtotal };
+    let amounts = [tip = 6, receipt.total];
+    @println($"{(label = "paid")}: {tip + tax}");
+    let pair = ((split = 2), label);
+
+    @println(subtotal + tax + tip + split);
+    @println(label);
+}

@@ -1,0 +1,9 @@
+// The fallback of `??` only runs for `None`, so what it assigns is not definite
+fun main(): unit {
+    let saved_volume = Option::Some(7);
+    var default_volume: i64;
+
+    let volume = saved_volume ?? { default_volume = 5; default_volume };
+
+    @println(default_volume);
+}

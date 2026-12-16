@@ -1,0 +1,11 @@
+// The initializer and condition of a `for` loop always run
+fun main(): unit {
+    var first: i64;
+    var limit: i64;
+
+    for (first = 0; first < { limit = 3; limit }; first = first + 1) {
+        @println(first);
+    }
+
+    @println(first + limit);
+}

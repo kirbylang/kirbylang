@@ -1,0 +1,9 @@
+// A function written with `=` is checked like any other function body
+fun next_ticket(): i64 = {
+    var ticket: i64;
+    ticket + 1
+};
+
+fun main(): unit {
+    @println(next_ticket());
+}

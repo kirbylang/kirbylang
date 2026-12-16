@@ -1,0 +1,15 @@
+================================================================================
+kirby <version>
+================================================================================
+
+Enter some code or type 'help' for help or 'exit' to quit.
+
+== <script> ==
+0000    1 OP_NIL
+0001    | OP_DEFINE_GLOBAL    0 'total'
+0003    | OP_NIL
+0004    | OP_RETURN
+[line 1] Error at 'push': Can't access '.push' on a i64.
+Compiler Error!
+[line 1] Error at 'total': 'total' might not be assigned yet.
+Compiler Error!

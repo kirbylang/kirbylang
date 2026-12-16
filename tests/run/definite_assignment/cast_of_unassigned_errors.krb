@@ -1,0 +1,6 @@
+// A cast reads its value
+fun main(): unit {
+    var item_count: i64;
+
+    let average = item_count as f64;
+}

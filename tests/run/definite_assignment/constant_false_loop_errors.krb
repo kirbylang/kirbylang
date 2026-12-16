@@ -1,0 +1,10 @@
+// A `while (false)` body never runs, so it assigns nothing
+fun main(): unit {
+    var rounds: i64;
+
+    while (false) {
+        rounds = 1;
+    }
+
+    @println(rounds);
+}

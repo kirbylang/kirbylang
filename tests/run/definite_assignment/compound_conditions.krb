@@ -1,0 +1,21 @@
+// `if`, `match` and block conditions keep what each result has assigned
+fun main(): unit {
+    let is_express = true;
+    var fee: i64;
+
+    if (if (is_express) { fee = 15; true } else { false }) {
+        @println(fee);
+    }
+
+    var weight: i64;
+
+    if ({ weight = 4; weight > 0 }) {
+        @println(weight);
+    }
+
+    var zone: i64;
+
+    if (match (is_express) { true => { zone = 2; true }, false => false }) {
+        @println(zone);
+    }
+}

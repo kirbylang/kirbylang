@@ -524,6 +524,8 @@ typedef struct {
 } PrimitiveTraitImpl;
 
 struct TypeEnv {
+  DefiniteAssignmentPass *_daa;
+
   // State
 
   TypeEnvScope *scopes;
@@ -647,6 +649,7 @@ TypeEnv *typchkSessionEnv(void) { return sessionEnv; }
 TypeEnv *typchkTypeEnvCreate(void) {
   TypeEnv *env = (TypeEnv *)malloc(sizeof(TypeEnv));
   memset(env, 0, sizeof(TypeEnv));
+  env->_daa = daaCreate();
   return env;
 }
 
@@ -663,6 +666,7 @@ void typchkTypeEnvDestroy(TypeEnv *env) {
   free(env->primitiveMethods);
   free(env->primitiveTraitImpls);
   free(env->_genericParams);
+  daaDestroy(env->_daa);
   free(env);
 }
 
@@ -6591,13 +6595,6 @@ static Type *typchkInferArray(TypeEnv *env, AstNode *node) {
   return typeArray(elementType, a->count);
 }
 
-bool typchkIsNeverCall(AstNode *node) {
-  if (node != NULL && node->kind == NODE_EXPR_STMT)
-    node = node->as.exprStmt.expr;
-
-  return node != NULL && node->kind == NODE_CALL && node->as.call.neverReturns;
-}
-
 // Whether a call's callee is declared to return never. Unlike the flag on the
 // call, this can be asked before the call has been typed. A callee that can't
 // be typed from here is not taken as never, and the call is judged by its flag
@@ -8133,8 +8130,6 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
     typchkCheckBlockContents(env, &fn->body, returnsNever ? NULL : returnType,
                              returns, /*valueHint=*/NULL);
   }
-
-  daaCheckFn(fn);
 
   if (returnsNever) {
     if (fn->exprBody == NULL && !typchkBlockAlwaysJumps(env, &fn->body)) {
@@ -10721,8 +10716,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
 
   // Definite Assignment Analysis
 
-  DaaSet topLevelDaa;
-  daaSetInit(&topLevelDaa);
+  daaBeginProgram(env->_daa, program, count);
 
   for (int i = 0; i < count; i++) {
     AstNode *node = program[i];
@@ -10741,14 +10735,13 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
       break;
     }
 
-    daaCheckAssignmentStmt(&topLevelDaa, node);
+    daaCheckTopLevel(env->_daa, node);
   }
-
-  daaSetFree(&topLevelDaa);
 
   // Clean Up
 
   bool ok = !typchkHadError();
+  daaEndProgram(env->_daa, ok);
 
   if (ownsEnv) {
     typchkTypeEnvEndScope(env);

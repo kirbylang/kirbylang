@@ -1,0 +1,15 @@
+// When `||` is false both of its sides have run
+fun main(): unit {
+    let is_cached = false;
+    var version: i64;
+
+    if (is_cached || { version = 3; false }) {
+        @println("cached");
+    } else {
+        @println(version);
+    }
+
+    if (!(is_cached || { version = 4; false })) {
+        @println(version);
+    }
+}

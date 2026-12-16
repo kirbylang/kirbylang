@@ -1,0 +1,7 @@
+// The body of a lambda is checked like any other function body
+fun main(): unit {
+    let count_words = fun (): i64 {
+        var words: i64;
+        return words;
+    };
+}

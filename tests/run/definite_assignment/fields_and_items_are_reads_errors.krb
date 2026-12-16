@@ -1,0 +1,12 @@
+// Writing into a field or an item reads the value that holds it
+struct Cart {
+    pub var items: i64;
+}
+
+fun main(): unit {
+    var cart: Cart;
+    var slots: [i64];
+
+    cart.items = 2;
+    slots[0] = 5;
+}

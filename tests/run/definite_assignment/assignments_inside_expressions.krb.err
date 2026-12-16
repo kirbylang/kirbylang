@@ -1,0 +1,77 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn double>
+0002    | OP_DEFINE_GLOBAL    0 'double'
+0004   23 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'Receipt'
+0010    | OP_DEFINE_GLOBAL    4 'Receipt'
+0012    | OP_GET_GLOBAL       4 'Receipt'
+0014    3 OP_NIL
+0015    | OP_FIELD            5 'total' public immutable
+0019    4 OP_POP
+0020   24 OP_NIL
+0021    | OP_RETURN
+== double ==
+0000    6 OP_GET_LOCAL        1
+0002    | OP_CONSTANT         0 '2'
+0004    | OP_MULTIPLY
+0005    | OP_RETURN
+== main ==
+0000    9 OP_NIL
+0001   10 OP_NIL
+0002   11 OP_NIL
+0003   12 OP_NIL
+0004   13 OP_NIL
+0005   15 OP_GET_GLOBAL       0 '@println'
+0007    | OP_GET_GLOBAL       1 'double'
+0009    | OP_CONSTANT         2 '40'
+0011    | OP_SET_LOCAL        1
+0013    | OP_CALL             1
+0015    | OP_CALL             1
+0017    | OP_POP
+0018   16 OP_GET_GLOBAL       3 'Receipt'
+0020    | OP_CONSTANT         4 'total'
+0022    | OP_CONSTANT         5 '4'
+0024    | OP_SET_LOCAL        2
+0026    | OP_GET_LOCAL        1
+0028    | OP_ADD
+0029    | OP_STRUCT_INIT      1
+0031   17 OP_CONSTANT         6 '6'
+0033    | OP_SET_LOCAL        3
+0035    | OP_GET_LOCAL        6
+0037    | OP_GET_PROPERTY     4 'total'
+0039    | OP_ARRAY            2
+0041   18 OP_GET_GLOBAL       0 '@println'
+0043    | OP_GET_GLOBAL       7 '@str_concat'
+0045    | OP_CONSTANT         8 'paid'
+0047    | OP_SET_LOCAL        4
+0049    | OP_CONSTANT         9 ': '
+0051    | OP_GET_GLOBAL      10 '@number_to_string'
+0053    | OP_GET_LOCAL        3
+0055    | OP_GET_LOCAL        2
+0057    | OP_ADD
+0058    | OP_CALL             1
+0060    | OP_LIST             3
+0062    | OP_CALL             1
+0064    | OP_CALL             1
+0066    | OP_POP
+0067   19 OP_CONSTANT        11 '2'
+0069    | OP_SET_LOCAL        5
+0071    | OP_GET_LOCAL        4
+0073    | OP_TUPLE            2
+0075   21 OP_GET_GLOBAL       0 '@println'
+0077    | OP_GET_LOCAL        1
+0079    | OP_GET_LOCAL        2
+0081    | OP_ADD
+0082    | OP_GET_LOCAL        3
+0084    | OP_ADD
+0085    | OP_GET_LOCAL        5
+0087    | OP_ADD
+0088    | OP_CALL             1
+0090    | OP_POP
+0091   22 OP_GET_GLOBAL       0 '@println'
+0093    | OP_GET_LOCAL        4
+0095    | OP_CALL             1
+0097    | OP_POP
+0098   23 OP_NIL
+0099    | OP_RETURN

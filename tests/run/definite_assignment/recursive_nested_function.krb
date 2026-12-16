@@ -1,0 +1,11 @@
+// A named nested function can call itself
+fun main(): unit {
+    fun countdown(remaining: i64): unit {
+        if (remaining > 0) {
+            @println(remaining);
+            countdown(remaining - 1);
+        }
+    }
+
+    countdown(3);
+}

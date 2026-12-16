@@ -1,0 +1,11 @@
+// A function may read an outer variable that it assigns first
+fun main(): unit {
+    var last_error: string;
+
+    fun report(code: i64): unit {
+        last_error = $"error {code}";
+        @println(last_error);
+    }
+
+    report(404);
+}

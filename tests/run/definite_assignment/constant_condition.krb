@@ -1,0 +1,10 @@
+// A branch that a literal condition rules out does not have to assign
+fun main(): unit {
+    var mode: string;
+
+    if (!false) {
+        mode = "fast";
+    }
+
+    @println(mode);
+}

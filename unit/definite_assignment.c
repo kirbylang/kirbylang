@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../src/ast.h"
@@ -8,39 +9,53 @@
 #include "../src/token.h"
 #include "../src/typecheck.h"
 
-static void test_daa_starts_empty(void) {
-  DaaSet daa;
-  daaSetInit(&daa);
-  assert(daa.count == 0);
-  daaSetFree(&daa);
-}
-
-static FunctionNode *parseFirstFunction(const char *source) {
-  int outCount = 0;
+static AstNode **parseProgram(const char *source, int *count) {
   bool hadParseError = false;
   int endLine = 0;
-  AstNode **ast = parse(source, &outCount, &hadParseError, &endLine);
+  AstNode **ast = parse(source, count, &hadParseError, &endLine);
   assert(!hadParseError);
-  assert(outCount >= 1);
-  assert(ast[0]->kind == NODE_FUNCTION);
-  return &ast[0]->as.function;
+  return ast;
 }
 
-static void test_check_definite_assignment_direct_read_before_assign(void) {
+// Analyses `source` as one program of a session, and reports whether it was
+// free of errors
+static bool analyze(DefiniteAssignmentPass *daa, const char *source) {
+  int count = 0;
+  AstNode **ast = parseProgram(source, &count);
+
   typchkResetError();
-  FunctionNode *fn =
-      parseFirstFunction("fun f(): f64 { var x: f64; return x; }");
-  daaCheckFn(fn);
-  assert(typchkHadError());
+  daaBeginProgram(daa, ast, count);
+
+  for (int i = 0; i < count; i++)
+    daaCheckTopLevel(daa, ast[i]);
+
+  bool ok = !typchkHadError();
+  daaEndProgram(daa, ok);
   typchkResetError();
+  free(ast);
+
+  return ok;
 }
 
-static void test_check_definite_assignment_direct_sequential_is_fine(void) {
-  typchkResetError();
-  FunctionNode *fn =
-      parseFirstFunction("fun f(): f64 { var x: f64; x = 5; return x; }");
-  daaCheckFn(fn);
-  assert(!typchkHadError());
+static void test_session_keeps_unassigned_variables_between_programs(void) {
+  DefiniteAssignmentPass *daa = daaCreate();
+
+  assert(analyze(daa, "var total: i64;"));
+  assert(!analyze(daa, "total;"));
+  assert(analyze(daa, "total = 3;"));
+  assert(analyze(daa, "total;"));
+
+  daaDestroy(daa);
+}
+
+static void test_rejected_program_leaves_no_trace_in_the_session(void) {
+  DefiniteAssignmentPass *daa = daaCreate();
+
+  assert(analyze(daa, "var total: i64;"));
+  assert(!analyze(daa, "var other: i64; total = 3; other;"));
+  assert(!analyze(daa, "total;"));
+
+  daaDestroy(daa);
 }
 
 static bool typecheckSource(const char *source) {
@@ -194,10 +209,8 @@ static void test_definite_assignment_cross_function_pattern_is_rejected(void) {
 }
 
 int main(void) {
-  test_daa_starts_empty();
-
-  test_check_definite_assignment_direct_read_before_assign();
-  test_check_definite_assignment_direct_sequential_is_fine();
+  test_session_keeps_unassigned_variables_between_programs();
+  test_rejected_program_leaves_no_trace_in_the_session();
 
   test_definite_assignment_sequential();
   test_definite_assignment_read_before_assignment_errors();

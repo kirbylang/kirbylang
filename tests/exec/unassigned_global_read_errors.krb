@@ -1,0 +1,8 @@
+// A function can't read a top-level variable that has no value where it is written
+fun print_total(): unit {
+    @println(total);
+}
+
+var total: i64;
+total = 3;
+print_total();

@@ -1,0 +1,14 @@
+// The step of a `for` loop also runs after a `continue`
+fun main(): unit {
+    let scores = [70, 0, 90];
+    var last_score: i64;
+    var seen = 0;
+
+    for (var i = 0; i < 3; i = i + last_score) {
+        if (scores[i] == 0) {
+            continue;
+        }
+
+        last_score = 1;
+    }
+}

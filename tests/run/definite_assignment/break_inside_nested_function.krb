@@ -1,0 +1,18 @@
+// A loop inside a nested function does not change the loop around it
+fun main(): unit {
+    var result: i64;
+
+    while (true) {
+        fun drain(): unit {
+            while (true) {
+                break;
+            }
+        }
+
+        drain();
+        result = 1;
+        break;
+    }
+
+    @println(result);
+}

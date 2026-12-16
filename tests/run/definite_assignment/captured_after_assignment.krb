@@ -1,0 +1,16 @@
+// A nested function reads a variable assigned before the function is written
+fun main(): unit {
+    var balance: i64;
+    balance = 50;
+
+    fun print_balance(): unit {
+        @println(balance);
+    }
+
+    let print_doubled = fun (): unit {
+        @println(balance * 2);
+    };
+
+    print_balance();
+    print_doubled();
+}

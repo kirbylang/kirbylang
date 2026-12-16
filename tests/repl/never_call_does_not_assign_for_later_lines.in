@@ -1,0 +1,4 @@
+var total: i64;
+fun read_past_end(): never { let empty: [i64] = []; @println(empty[0]); read_past_end(); }
+read_past_end();
+@println(total);
