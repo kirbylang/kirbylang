@@ -83,7 +83,11 @@ other name. The example below adds `@str_reverse(s)`.
    - Syntax highlighting needs no change (the grammar matches any `@name`).
 
 6. **Verify**: `./scripts/tests.sh native_fn_str_reverse --update`, review the
-   snapshots, then `just check` and `just unit`.
+   snapshots, then `just check` and `just unit`. Read every compiler warning in
+   the build output. An undeclared function is only a warning on some
+   compilers and an error on newer ones, so it can pass locally and fail in CI.
+   A unit test that includes `src/native.c` to reach a `static` helper must
+   start with `#define _POSIX_C_SOURCE` (see `unit/native_files.c`).
 
 ## Changing An Existing Native
 

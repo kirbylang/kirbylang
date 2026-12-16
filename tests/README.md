@@ -95,12 +95,14 @@ The tests are run using the [tests.sh](../scripts/tests.sh) script.
 
 ### Filtering Tests
 
-Only run the tests whose name contains a pattern. With several patterns, a test
-runs if it matches any of them. A pattern that matches no test is an error.
+Only run the tests whose name contains a pattern.
 
-```shell
-./scripts/tests.sh pattern
-./scripts/tests.sh pattern other_pattern
+#### Patterns
+
+For the path `run/lists/list_index_of.krb`, a pattern would be `list_index_of`.
+
+```
+./scripts/tests.sh list_index_of
 ```
 
 ### Configuration

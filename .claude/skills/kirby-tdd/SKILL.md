@@ -77,5 +77,7 @@ just test       # all E2E tests
 just unit       # if you touched a C helper with unit tests
 ```
 
+Read every compiler warning in the build output as well, not only the errors.
+
 Before you call the work done, also add a `docs/CHANGELOG.md` entry under
 `## Next` if users can see the change.

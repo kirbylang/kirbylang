@@ -41,7 +41,9 @@ compiler, and readline (`libreadline-dev`) first.
 | Format all `*.c`, `*.h`                      | `just fmt-all`                                             |
 
 - Test patterns match **anywhere in the path**. `print.krb` matches 11 tests.
-  Include the folder (`run/print.krb`) to target one.
+  Include the folder (`run/print.krb`) to target one. Write the path as it is
+  under `tests/`, so `run/lists/list_index_of.krb`, without `tests/` in front or
+  `.argv` at the end. Every pattern has to match a test, or the script stops.
 - Never run a bare `just test-update`. It rewrites every snapshot that differs.
   Always pass a pattern to `./scripts/tests.sh PATTERN --update`.
 - `./scripts/tests.sh` does not build. Run `just build` after changing C code
@@ -100,6 +102,16 @@ E2E tests are file based snapshots. Full details are in `tests/README.md`.
   would have written the same output by hand.
 - Unit tests in `unit/` use plain `assert()` and are run by `ctest`. Use them
   for C helpers that E2E tests cannot reach directly.
+- A unit test that includes a `src/*.c` file, to reach its `static` functions,
+  must `#define _POSIX_C_SOURCE` (to the same value that file uses) before its
+  first `#include`. The standard headers decide at the first `#include` which
+  POSIX functions, such as `setenv`, are declared. The define inside the `.c`
+  file is then too late. `unit/parser.c` and `unit/native_files.c` do this.
+- Read every compiler warning in the build output, not only the errors. A call
+  to an undeclared function is a warning on some compilers and an error on
+  newer ones, such as the one CI uses, so a build can pass on your machine and
+  fail in the pipeline. The project builds as `-std=c11`, so names that are not
+  in C11 need their feature define.
 
 Exit codes: `0` ok, `64` usage error, `65` compile or type error, `70` runtime
 error, `71` OS/file error (`src/common.h`, `src/main.c`).
