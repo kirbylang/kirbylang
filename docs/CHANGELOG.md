@@ -23,6 +23,7 @@
 - Add span information for tooling support
   - Tokens now store the starting line, not their ending line. This mostly affected multiline strings
   - Tokens now carry column information
+  - Every AST node now carry span information
 - **Breaking:** Remove `nil` from the language
 - **Breaking:** If expressions without an else can't be used as the last line expression of a function (implicit return)
 - **Breaking:** Fix bugs around `??` and `!` which now require `Option[T]` and `bool` respectively

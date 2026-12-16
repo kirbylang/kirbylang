@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,11 +79,17 @@ void arrayNodeDataFree(ArrayNodeData *and) {
   arrayNodeDataInit(and);
 }
 
-AstNode *astAlloc(NodeKind kind, int line) {
+Span astFunctionSpan(const FunctionNode *function) {
+  const char *start = (const char *)function - offsetof(AstNode, as);
+  return ((const AstNode *)start)->span;
+}
+
+AstNode *astAlloc(NodeKind kind, int line, Span span) {
   AstNode *node = (AstNode *)astAllocRaw(sizeof(AstNode));
   memset(node, 0, sizeof(AstNode));
   node->kind = kind;
   node->line = line;
+  node->span = span;
 
   return node;
 }

@@ -29,12 +29,44 @@ AstNode **parse(const char *source, int *outCount, bool *hadError,
 void astFreeAll(void);
 ```
 
+### Span
+
+Every node records where it is in the source.
+
+```c
+// src/span.h
+
+typedef struct {
+  int fileId;
+  int startOffset;
+  int endOffset;
+  int startLine;
+  int startColumn;
+  int endLine;
+  int endColumn;
+} Span;
+```
+
+Offsets count bytes from the start of the source. Lines and columns start at 0,
+and a column counts bytes. The end is the position just after the last byte.
+
+A node starts at its first token and ends at its last one. An infix expression
+such as `a + b` starts where its left side starts. A declaration starts at its
+keyword, such as `let`, `fun` or `pub`.
+
+`astFunctionSpan()` gives the span of a method, which an impl or a trait holds
+as a `FunctionNode`.
+
+A struct's field and an enum's variant are not nodes, so each holds its own
+`span`.
+
 ### AstNode
 
 ```c
 struct AstNode {
   NodeKind kind;
   int line;
+  Span span;
   union {
     LiteralNode literal;
     UnaryNode unary;

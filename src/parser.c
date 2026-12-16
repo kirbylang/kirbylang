@@ -26,6 +26,8 @@
 
 typedef struct {
   TokenStream *tokens;
+  // The text being parsed, which token offsets count from
+  const char *source;
   Token previous;
   Token current;
   bool hadError;
@@ -212,6 +214,55 @@ static void recoverInBraceBody(Parser *p) {
   }
 }
 
+// The span of a piece of source text that starts at `line` and `column`
+static Span text_span(Parser *p, const char *chars, int length, int line,
+                      int column) {
+  Span span = {
+      .fileId = 0,
+      .startOffset = (int)(chars - p->source),
+      .endOffset = (int)(chars - p->source) + length,
+      .startLine = line,
+      .startColumn = column,
+      .endLine = line,
+      .endColumn = column,
+  };
+
+  // Only a string holds a newline
+  for (int i = 0; i < length; i++) {
+    if (chars[i] == '\n') {
+      span.endLine++;
+      span.endColumn = 0;
+    } else {
+      span.endColumn++;
+    }
+  }
+
+  return span;
+}
+
+static Span token_span(Parser *p, const Token *token) {
+  return text_span(p, token->start, token->length, token->line, token->column);
+}
+
+static Span node_span_or_previous(Parser *p, const AstNode *node) {
+  return node != NULL ? node->span : token_span(p, &p->previous);
+}
+
+// `start`, ending where the last consumed token ends
+static Span span_to_previous(Parser *p, Span start) {
+  Span end = token_span(p, &p->previous);
+
+  start.endOffset = end.endOffset;
+  start.endLine = end.endLine;
+  start.endColumn = end.endColumn;
+  return start;
+}
+
+// A node from `start` to the last consumed token
+static AstNode *new_node(Parser *p, NodeKind kind, int line, Span start) {
+  return astAlloc(kind, line, span_to_previous(p, start));
+}
+
 static AstNode *parse_precedence(Parser *parser, Precedence precedence) {
   TRACELN("parser.parse_precedence(%d)", precedence);
 
@@ -315,7 +366,8 @@ static AstNode *number(Parser *parser, bool canAssign) {
 
   bool isPlainInteger = !hasSuffix && !hasPoint;
 
-  AstNode *node = astAlloc(NODE_LITERAL, parser->previous.line);
+  AstNode *node = new_node(parser, NODE_LITERAL, parser->previous.line,
+                           token_span(parser, &parser->previous));
   node->as.literal.kind = LITERAL_NUMBER;
   node->as.literal.as.number.kind = kind;
   node->as.literal.as.number.literalIsPlainInteger = isPlainInteger;
@@ -375,8 +427,8 @@ static AstNode *number(Parser *parser, bool canAssign) {
  * `}}` are literal braces and a single `}` is an error.
  */
 static AstNode *stringLiteral(Parser *parser, const char *chars, int length,
-                              bool isInterp) {
-  AstNode *node = astAlloc(NODE_LITERAL, parser->previous.line);
+                              bool isInterp, Span span) {
+  AstNode *node = astAlloc(NODE_LITERAL, parser->previous.line, span);
 
   char *buffer = (char *)astAllocRaw((size_t)length + 1);
   int out = 0;
@@ -435,7 +487,8 @@ static AstNode *string_(Parser *parser, bool canAssign) {
 
   // Drop the quotes: "text"
   return stringLiteral(parser, parser->previous.start + 1,
-                       parser->previous.length - 2, false);
+                       parser->previous.length - 2, false,
+                       token_span(parser, &parser->previous));
 }
 
 // An interpolated string without placeholders: $"text"
@@ -444,7 +497,8 @@ static AstNode *interpString(Parser *parser, bool canAssign) {
 
   // Drop `$"` and `"`
   return stringLiteral(parser, parser->previous.start + 2,
-                       parser->previous.length - 3, true);
+                       parser->previous.length - 3, true,
+                       token_span(parser, &parser->previous));
 }
 
 /**
@@ -456,8 +510,11 @@ static void interpText(Parser *parser, ArrayNodeData *parts, int skipStart) {
   int length = token.length - skipStart - 1;
 
   if (length > 0) {
-    arrayNodeDataWrite(
-        parts, stringLiteral(parser, token.start + skipStart, length, true));
+    const char *text = token.start + skipStart;
+    Span span =
+        text_span(parser, text, length, token.line, token.column + skipStart);
+
+    arrayNodeDataWrite(parts, stringLiteral(parser, text, length, true, span));
   }
 }
 
@@ -466,6 +523,7 @@ static AstNode *interpolation(Parser *parser, bool canAssign) {
   (void)canAssign;
 
   int line = parser->previous.line;
+  Span start = token_span(parser, &parser->previous);
 
   ArrayNodeData parts;
   arrayNodeDataInit(&parts);
@@ -496,7 +554,7 @@ static AstNode *interpolation(Parser *parser, bool canAssign) {
     break;
   }
 
-  AstNode *node = astAlloc(NODE_INTERP_STRING, line);
+  AstNode *node = new_node(parser, NODE_INTERP_STRING, line, start);
   InterpStringNode *is = &node->as.interpString;
 
   is->count = parts.count;
@@ -516,7 +574,8 @@ static AstNode *interpolation(Parser *parser, bool canAssign) {
 static AstNode *literal(Parser *parser, bool canAssign) {
   (void)canAssign;
 
-  AstNode *node = astAlloc(NODE_LITERAL, parser->previous.line);
+  AstNode *node = new_node(parser, NODE_LITERAL, parser->previous.line,
+                           token_span(parser, &parser->previous));
 
   switch (parser->previous.type) {
   case TOKEN_TRUE:
@@ -535,7 +594,7 @@ static AstNode *literal(Parser *parser, bool canAssign) {
 }
 
 // The rest of a tuple literal, after its first item and the `,` that follows
-static AstNode *tuple(Parser *p, AstNode *first, int line) {
+static AstNode *tuple(Parser *p, AstNode *first, int line, Span start) {
   ArrayNodeData and;
   arrayNodeDataInit(&and);
   arrayNodeDataWrite(&and, first);
@@ -552,7 +611,7 @@ static AstNode *tuple(Parser *p, AstNode *first, int line) {
 
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after tuple items.");
 
-  AstNode *node = astAlloc(NODE_TUPLE, line);
+  AstNode *node = new_node(p, NODE_TUPLE, line, start);
   node->as.tuple.count = and.count;
   node->as.tuple.items = (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
   memcpy(node->as.tuple.items, and.data, and.count * sizeof(AstNode *));
@@ -566,10 +625,11 @@ static AstNode *grouping(Parser *p, bool canAssign) {
   (void)canAssign;
 
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
 
   // `()` is the unit value, not an empty grouping.
   if (match(p, TOKEN_RIGHT_PAREN)) {
-    AstNode *unit = astAlloc(NODE_LITERAL, line);
+    AstNode *unit = new_node(p, NODE_LITERAL, line, start);
     unit->as.literal.kind = LITERAL_UNIT;
     return unit;
   }
@@ -577,11 +637,11 @@ static AstNode *grouping(Parser *p, bool canAssign) {
   AstNode *inner = expression(p);
 
   if (match(p, TOKEN_COMMA))
-    return tuple(p, inner, line);
+    return tuple(p, inner, line, start);
 
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
 
-  AstNode *node = astAlloc(NODE_GROUPING, line);
+  AstNode *node = new_node(p, NODE_GROUPING, line, start);
   node->as.grouping.inner = inner;
 
   return node;
@@ -593,7 +653,7 @@ static AstNode *unary(Parser *p, bool canAssign) {
   Token op = p->previous;
   AstNode *operand = parse_precedence(p, PREC_UNARY);
 
-  AstNode *node = astAlloc(NODE_UNARY, op.line);
+  AstNode *node = new_node(p, NODE_UNARY, op.line, token_span(p, &op));
   node->as.unary.op = op;
   node->as.unary.operand = operand;
 
@@ -605,14 +665,14 @@ static AstNode *variable(Parser *p, bool canAssign) {
 
   if (canAssign && match(p, TOKEN_EQUAL)) {
     AstNode *value = expression(p);
-    AstNode *node = astAlloc(NODE_ASSIGN, name.line);
+    AstNode *node = new_node(p, NODE_ASSIGN, name.line, token_span(p, &name));
     node->as.assign.name = name;
     node->as.assign.value = value;
 
     return node;
   }
 
-  AstNode *node = astAlloc(NODE_VARIABLE, name.line);
+  AstNode *node = new_node(p, NODE_VARIABLE, name.line, token_span(p, &name));
   node->as.variable.name = name;
 
   return node;
@@ -621,7 +681,8 @@ static AstNode *variable(Parser *p, bool canAssign) {
 static AstNode *self_(Parser *p, bool canAssign) {
   (void)canAssign;
 
-  AstNode *node = astAlloc(NODE_SELF, p->previous.line);
+  AstNode *node =
+      new_node(p, NODE_SELF, p->previous.line, token_span(p, &p->previous));
   node->as.self_.keyword = p->previous;
 
   return node;
@@ -653,6 +714,7 @@ static AstNode *ifExpr(Parser *p, bool canAssign) {
   (void)canAssign;
 
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
 
   consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'if'.");
 
@@ -667,7 +729,7 @@ static AstNode *ifExpr(Parser *p, bool canAssign) {
     elseBranch = ifBranch(p);
   }
 
-  AstNode *node = astAlloc(NODE_IF, line);
+  AstNode *node = new_node(p, NODE_IF, line, start);
   node->as.if_.condition = cond;
   node->as.if_.thenBranch = thenBranch;
   node->as.if_.elseBranch = elseBranch;
@@ -699,7 +761,8 @@ static AstNode *arrayLiteral(Parser *p, bool canAssign) {
 
   TRACELN("right bracket found");
 
-  AstNode *node = astAlloc(NODE_ARRAY, bracket.line);
+  AstNode *node =
+      new_node(p, NODE_ARRAY, bracket.line, token_span(p, &bracket));
   node->as.array.count = and.count;
 
   if (and.count > 0) {
@@ -723,7 +786,8 @@ static AstNode *binary(Parser *p, AstNode *left, bool canAssign) {
   ParseRule *rule = get_rule(op.type);
   AstNode *right = parse_precedence(p, (Precedence)(rule->precedence + 1));
 
-  AstNode *node = astAlloc(NODE_BINARY, op.line);
+  AstNode *node =
+      new_node(p, NODE_BINARY, op.line, node_span_or_previous(p, left));
   node->as.binary.op = op;
   node->as.binary.left = left;
   node->as.binary.right = right;
@@ -736,7 +800,8 @@ static AstNode *and_(Parser *p, AstNode *left, bool canAssign) {
 
   AstNode *right = parse_precedence(p, PREC_AND);
 
-  AstNode *node = astAlloc(NODE_AND, p->previous.line);
+  AstNode *node =
+      new_node(p, NODE_AND, p->previous.line, node_span_or_previous(p, left));
   node->as.logical.left = left;
   node->as.logical.right = right;
 
@@ -748,7 +813,8 @@ static AstNode *or_(Parser *p, AstNode *left, bool canAssign) {
 
   AstNode *right = parse_precedence(p, PREC_OR);
 
-  AstNode *node = astAlloc(NODE_OR, p->previous.line);
+  AstNode *node =
+      new_node(p, NODE_OR, p->previous.line, node_span_or_previous(p, left));
   node->as.logical.left = left;
   node->as.logical.right = right;
 
@@ -760,7 +826,8 @@ static AstNode *or_else(Parser *p, AstNode *left, bool canAssign) {
 
   AstNode *right = parse_precedence(p, PREC_OR);
 
-  AstNode *node = astAlloc(NODE_OR_ELSE, p->previous.line);
+  AstNode *node = new_node(p, NODE_OR_ELSE, p->previous.line,
+                           node_span_or_previous(p, left));
   node->as.logical.left = left;
   node->as.logical.right = right;
 
@@ -781,7 +848,8 @@ static AstNode *cast_(Parser *p, AstNode *left, bool canAssign) {
   Token as = p->previous;
   AstNode *type = parseType(p);
 
-  AstNode *node = astAlloc(NODE_CAST, as.line);
+  AstNode *node =
+      new_node(p, NODE_CAST, as.line, node_span_or_previous(p, left));
   node->as.cast.expr = left;
   node->as.cast.type = type;
   node->as.cast.as = as;
@@ -820,7 +888,7 @@ static AstNode *call(Parser *p, AstNode *left, bool canAssign) {
     memcpy(args, argBuf, argCount * sizeof(AstNode *));
   }
 
-  AstNode *node = astAlloc(NODE_CALL, line);
+  AstNode *node = new_node(p, NODE_CALL, line, node_span_or_previous(p, left));
   node->as.call.callee = left;
   node->as.call.paren = paren;
   node->as.call.args = args;
@@ -847,13 +915,16 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
       left->as.variable.typeArgCount = count;
     }
 
+    left->span = span_to_previous(p, left->span);
+
     return left;
   }
 
   consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
   Token name = p->previous;
 
-  AstNode *node = astAlloc(NODE_VARIANT, name.line);
+  AstNode *node =
+      new_node(p, NODE_VARIANT, name.line, node_span_or_previous(p, left));
 
   if (left->kind == NODE_VARIABLE)
     node->as.variant.owner = left->as.variable.name;
@@ -873,14 +944,16 @@ static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
 
   if (canAssign && match(p, TOKEN_EQUAL)) {
     AstNode *value = expression(p);
-    AstNode *node = astAlloc(NODE_SET, name.line);
+    AstNode *node =
+        new_node(p, NODE_SET, name.line, node_span_or_previous(p, left));
     node->as.set.object = left;
     node->as.set.name = name;
     node->as.set.value = value;
     return node;
   }
 
-  AstNode *node = astAlloc(NODE_GET, name.line);
+  AstNode *node =
+      new_node(p, NODE_GET, name.line, node_span_or_previous(p, left));
   node->as.get.object = left;
   node->as.get.name = name;
   return node;
@@ -926,7 +999,8 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
 
       if (check(p, TOKEN_COMMA) || check(p, TOKEN_RIGHT_BRACE)) {
         // `Point { x }` is `Point { x: x }`
-        value = astAlloc(NODE_VARIABLE, fieldName.line);
+        value = new_node(p, NODE_VARIABLE, fieldName.line,
+                         token_span(p, &fieldName));
         value->as.variable.name = fieldName;
       } else {
         consume(p, TOKEN_COLON, "Expect ':' after field name.");
@@ -957,7 +1031,8 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
     memcpy(fields, fieldBuf, fieldCount * sizeof(StructInitFieldNode));
   }
 
-  AstNode *node = astAlloc(NODE_STRUCT_INIT, name_token.line);
+  AstNode *node = new_node(p, NODE_STRUCT_INIT, name_token.line,
+                           node_span_or_previous(p, name));
   node->as.structInit.name = name_token;
   node->as.structInit.variant = isVariant ? name : NULL;
   node->as.structInit.fields = fields;
@@ -974,7 +1049,8 @@ static AstNode *index_(Parser *p, AstNode *left, bool canAssign) {
 
   if (canAssign && match(p, TOKEN_EQUAL)) {
     AstNode *value = expression(p);
-    AstNode *node = astAlloc(NODE_INDEX_SET, bracket.line);
+    AstNode *node = new_node(p, NODE_INDEX_SET, bracket.line,
+                             node_span_or_previous(p, left));
     node->as.indexSet.object = left;
     node->as.indexSet.index = index;
     node->as.indexSet.value = value;
@@ -982,7 +1058,8 @@ static AstNode *index_(Parser *p, AstNode *left, bool canAssign) {
     return node;
   }
 
-  AstNode *node = astAlloc(NODE_INDEX_GET, bracket.line);
+  AstNode *node =
+      new_node(p, NODE_INDEX_GET, bracket.line, node_span_or_previous(p, left));
   node->as.indexGet.object = left;
   node->as.indexGet.index = index;
   node->as.indexGet.bracket = bracket;
@@ -1050,7 +1127,8 @@ static ParseRule rules[] = {
 
 static ParseRule *get_rule(TokenType type) { return &rules[type]; }
 
-static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line);
+static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line,
+                                          Span start);
 
 // Whether the upcoming token starts an expression rather than a declaration or
 // statement. `fun` starts a lambda only when `(` follows; a declaration always
@@ -1086,6 +1164,7 @@ static BlockNode parseBlock(Parser *p) {
 
     if (isExpressionStart(p)) {
       int line = p->current.line;
+      Span start = token_span(p, &p->current);
       AstNode *expr = statementExpression(p);
 
       if (check(p, TOKEN_RIGHT_BRACE)) {
@@ -1093,7 +1172,7 @@ static BlockNode parseBlock(Parser *p) {
         break;
       }
 
-      node = finishExpressionStatement(p, expr, line);
+      node = finishExpressionStatement(p, expr, line, start);
     } else {
       node = declaration(p);
     }
@@ -1137,7 +1216,7 @@ static AstNode *breakStatement(Parser *p) {
 
   consume(p, TOKEN_SEMICOLON, "Expect ';' after break.");
 
-  AstNode *node = astAlloc(NODE_BREAK, line);
+  AstNode *node = new_node(p, NODE_BREAK, line, token_span(p, &token));
   node->as.break_.token = token;
 
   return node;
@@ -1149,7 +1228,7 @@ static AstNode *continueStatement(Parser *p) {
 
   consume(p, TOKEN_SEMICOLON, "Expect ';' after continue.");
 
-  AstNode *node = astAlloc(NODE_CONTINUE, line);
+  AstNode *node = new_node(p, NODE_CONTINUE, line, token_span(p, &token));
   node->as.continue_.token = token;
 
   return node;
@@ -1158,7 +1237,8 @@ static AstNode *continueStatement(Parser *p) {
 // Ends an expression used as a statement. A block-like expression, or one whose
 // last token is the ';' of a branch statement, is already terminated. An `if`,
 // `match` or block keeps its own node so its value is discarded.
-static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
+static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line,
+                                          Span start) {
   TokenType last = p->previous.type;
 
   if (last == TOKEN_RIGHT_BRACE || last == TOKEN_SEMICOLON) {
@@ -1171,7 +1251,7 @@ static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
                        expr->kind == NODE_BLOCK))
     return expr;
 
-  AstNode *node = astAlloc(NODE_EXPR_STMT, line);
+  AstNode *node = new_node(p, NODE_EXPR_STMT, line, start);
   node->as.exprStmt.expr = expr;
 
   return node;
@@ -1179,19 +1259,21 @@ static AstNode *finishExpressionStatement(Parser *p, AstNode *expr, int line) {
 
 static AstNode *expressionStatement(Parser *p) {
   int line = p->current.line;
+  Span start = token_span(p, &p->current);
   AstNode *expr = statementExpression(p);
 
-  return finishExpressionStatement(p, expr, line);
+  return finishExpressionStatement(p, expr, line, start);
 }
 
 static AstNode *whileStatement(Parser *p) {
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
   consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'while'.");
   AstNode *cond = expression(p);
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after condition.");
   AstNode *body = statement(p);
 
-  AstNode *node = astAlloc(NODE_WHILE, line);
+  AstNode *node = new_node(p, NODE_WHILE, line, start);
   node->as.while_.condition = cond;
   node->as.while_.body = body;
   return node;
@@ -1199,6 +1281,7 @@ static AstNode *whileStatement(Parser *p) {
 
 static AstNode *forStatement(Parser *p) {
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
   consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'for'.");
 
   AstNode *init = NULL;
@@ -1225,12 +1308,13 @@ static AstNode *forStatement(Parser *p) {
   AstNode *body = statement(p);
 
   if (cond == NULL) {
-    cond = astAlloc(NODE_LITERAL, line);
+    // A missing condition is `true`, written where the `for` is
+    cond = astAlloc(NODE_LITERAL, line, start);
     cond->as.literal.kind = LITERAL_BOOL;
     cond->as.literal.as.boolean = true;
   }
 
-  AstNode *loop = astAlloc(NODE_FOR, line);
+  AstNode *loop = new_node(p, NODE_FOR, line, start);
   loop->as.for_.init = init;
   loop->as.for_.condition = cond;
   loop->as.for_.body = body;
@@ -1241,19 +1325,21 @@ static AstNode *forStatement(Parser *p) {
 static AstNode *blockExpr(Parser *p, bool canAssign) {
   (void)canAssign;
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
   BlockNode block = parseBlock(p);
-  AstNode *node = astAlloc(NODE_BLOCK, line);
+  AstNode *node = new_node(p, NODE_BLOCK, line, start);
   node->as.block = block;
   return node;
 }
 
 static AstNode *returnStatement(Parser *p) {
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
   AstNode *value = NULL;
   if (!check(p, TOKEN_SEMICOLON))
     value = expression(p);
   consume(p, TOKEN_SEMICOLON, "Expect ';' after return value.");
-  AstNode *node = astAlloc(NODE_RETURN, line);
+  AstNode *node = new_node(p, NODE_RETURN, line, start);
   node->as.return_.value = value;
   return node;
 }
@@ -1275,6 +1361,7 @@ static AstNode *statement(Parser *p) {
 // A tuple type, after its `(`
 static AstNode *parseTupleType(Parser *p) {
   int line = p->previous.line;
+  Span start = token_span(p, &p->previous);
 
   ArrayNodeData and;
   arrayNodeDataInit(&and);
@@ -1294,7 +1381,7 @@ static AstNode *parseTupleType(Parser *p) {
 
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after tuple type.");
 
-  AstNode *node = astAlloc(NODE_TYPE_TUPLE, line);
+  AstNode *node = new_node(p, NODE_TYPE_TUPLE, line, start);
   node->as.typeTuple.count = and.count;
   node->as.typeTuple.itemTypes =
       (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
@@ -1311,6 +1398,7 @@ static AstNode *parseType(Parser *p) {
 
   if (match(p, TOKEN_FUN)) {
     int line = p->previous.line;
+    Span start = token_span(p, &p->previous);
     consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'fun' in function type.");
 
     ArrayNodeData paramTypes;
@@ -1328,7 +1416,7 @@ static AstNode *parseType(Parser *p) {
 
     AstNode *returnType = parseType(p);
 
-    AstNode *node = astAlloc(NODE_TYPE_FUNCTION, line);
+    AstNode *node = new_node(p, NODE_TYPE_FUNCTION, line, start);
     node->as.typeFunction.paramCount = paramTypes.count;
 
     if (paramTypes.count > 0) {
@@ -1348,6 +1436,7 @@ static AstNode *parseType(Parser *p) {
 
   if (match(p, TOKEN_LEFT_BRACKET)) {
     int line = p->previous.line;
+    Span start = token_span(p, &p->previous);
     AstNode *elementType = parseType(p);
 
     if (match(p, TOKEN_SEMICOLON)) {
@@ -1355,7 +1444,7 @@ static AstNode *parseType(Parser *p) {
 
       consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after array length.");
 
-      AstNode *node = astAlloc(NODE_TYPE_ARRAY, line);
+      AstNode *node = new_node(p, NODE_TYPE_ARRAY, line, start);
       node->as.typeArray.elementType = elementType;
       node->as.typeArray.length = length;
       return node;
@@ -1363,7 +1452,7 @@ static AstNode *parseType(Parser *p) {
 
     consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after list element type.");
 
-    AstNode *node = astAlloc(NODE_TYPE_LIST, line);
+    AstNode *node = new_node(p, NODE_TYPE_LIST, line, start);
     node->as.typeList.elementType = elementType;
     return node;
   }
@@ -1395,7 +1484,7 @@ static AstNode *parseType(Parser *p) {
     arrayNodeDataFree(&and);
   }
 
-  AstNode *node = astAlloc(NODE_TYPE, line);
+  AstNode *node = new_node(p, NODE_TYPE, line, token_span(p, &name));
   node->as.type_.name = name;
   node->as.type_.genericArgs = genericArgs;
   node->as.type_.genericArgCount = genericArgCount;
@@ -1437,7 +1526,8 @@ static AstNode *structPattern(Parser *p, Token name) {
         fieldPattern = pattern(p);
       } else {
         // `Point { x }` is `Point { x: x }`
-        fieldPattern = astAlloc(NODE_PATTERN_NAME, fieldName.line);
+        fieldPattern = new_node(p, NODE_PATTERN_NAME, fieldName.line,
+                                token_span(p, &fieldName));
         fieldPattern->as.patternName.name = fieldName;
       }
 
@@ -1458,7 +1548,8 @@ static AstNode *structPattern(Parser *p, Token name) {
     memcpy(fields, fieldBuf, fieldCount * sizeof(PatternFieldNode));
   }
 
-  AstNode *node = astAlloc(NODE_PATTERN_STRUCT, name.line);
+  AstNode *node =
+      new_node(p, NODE_PATTERN_STRUCT, name.line, token_span(p, &name));
   node->as.patternStruct.name = name;
   node->as.patternStruct.fields = fields;
   node->as.patternStruct.fieldCount = fieldCount;
@@ -1468,6 +1559,7 @@ static AstNode *structPattern(Parser *p, Token name) {
 
 // The rest of a tuple pattern, after its `(`
 static AstNode *tuplePattern(Parser *p, int line) {
+  Span start = token_span(p, &p->previous);
   ArrayNodeData and;
   arrayNodeDataInit(&and);
 
@@ -1491,7 +1583,7 @@ static AstNode *tuplePattern(Parser *p, int line) {
 
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after tuple pattern items.");
 
-  AstNode *node = astAlloc(NODE_PATTERN_TUPLE, line);
+  AstNode *node = new_node(p, NODE_PATTERN_TUPLE, line, start);
   node->as.patternTuple.count = and.count;
   node->as.patternTuple.items =
       (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
@@ -1506,6 +1598,7 @@ static AstNode *tuplePattern(Parser *p, int line) {
 
 // The rest of an array pattern, after its `[`
 static AstNode *arrayPattern(Parser *p, int line) {
+  Span start = token_span(p, &p->previous);
   ArrayNodeData and;
   arrayNodeDataInit(&and);
   bool hasRest = false;
@@ -1536,7 +1629,7 @@ static AstNode *arrayPattern(Parser *p, int line) {
     consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after array pattern items.");
   }
 
-  AstNode *node = astAlloc(NODE_PATTERN_ARRAY, line);
+  AstNode *node = new_node(p, NODE_PATTERN_ARRAY, line, start);
   node->as.patternArray.count = and.count;
   node->as.patternArray.items =
       (AstNode **)astAllocRaw(and.count * sizeof(AstNode *));
@@ -1555,6 +1648,7 @@ static AstNode *arrayPattern(Parser *p, int line) {
 // `false`.
 static AstNode *literalPattern(Parser *p) {
   int line = p->current.line;
+  Span start = token_span(p, &p->current);
   AstNode *value = parse_precedence(p, PREC_UNARY);
 
   bool isLiteral =
@@ -1569,7 +1663,7 @@ static AstNode *literalPattern(Parser *p) {
     return NULL;
   }
 
-  AstNode *node = astAlloc(NODE_PATTERN_LITERAL, line);
+  AstNode *node = new_node(p, NODE_PATTERN_LITERAL, line, start);
   node->as.patternLiteral.value = value;
   return node;
 }
@@ -1614,7 +1708,8 @@ static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
         item = pattern(p);
       } else {
         // `Shape::Rect { width }` is `Shape::Rect { width: width }`
-        item = astAlloc(NODE_PATTERN_NAME, valueName.line);
+        item = new_node(p, NODE_PATTERN_NAME, valueName.line,
+                        token_span(p, &valueName));
         item->as.patternName.name = valueName;
       }
     } else {
@@ -1655,11 +1750,13 @@ static AstNode *variantPattern(Parser *p, Token owner) {
   consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
   Token name = p->previous;
 
-  AstNode *variant = astAlloc(NODE_VARIANT, name.line);
+  AstNode *variant =
+      new_node(p, NODE_VARIANT, name.line, token_span(p, &owner));
   variant->as.variant.owner = owner;
   variant->as.variant.name = name;
 
-  AstNode *node = astAlloc(NODE_PATTERN_VARIANT, owner.line);
+  AstNode *node =
+      new_node(p, NODE_PATTERN_VARIANT, owner.line, token_span(p, &owner));
   node->as.patternVariant.variant = variant;
 
   bool isNamed = check(p, TOKEN_LEFT_BRACE);
@@ -1667,6 +1764,7 @@ static AstNode *variantPattern(Parser *p, Token owner) {
   if (isNamed || check(p, TOKEN_LEFT_PAREN)) {
     advance(p);
     variantPatternValues(p, node, isNamed);
+    node->span = span_to_previous(p, node->span);
   }
 
   return node;
@@ -1693,9 +1791,10 @@ static AstNode *pattern(Parser *p) {
 
   // Only a pattern treats `_` as a placeholder
   if (tokenTextEquals(&name, "_"))
-    return astAlloc(NODE_PATTERN_WILDCARD, name.line);
+    return new_node(p, NODE_PATTERN_WILDCARD, name.line, token_span(p, &name));
 
-  AstNode *node = astAlloc(NODE_PATTERN_NAME, name.line);
+  AstNode *node =
+      new_node(p, NODE_PATTERN_NAME, name.line, token_span(p, &name));
   node->as.patternName.name = name;
   return node;
 }
@@ -1758,7 +1857,8 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
 
   consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after match arms.");
 
-  AstNode *node = astAlloc(NODE_MATCH, keyword.line);
+  AstNode *node =
+      new_node(p, NODE_MATCH, keyword.line, token_span(p, &keyword));
   node->as.match_.keyword = keyword;
   node->as.match_.value = value;
   node->as.match_.armCount = count;
@@ -1774,8 +1874,8 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
 
 // A `let` or `var` that starts with a pattern. `pattern_` is the pattern
 // already read, or NULL if it starts at the current token.
-static AstNode *patternDeclaration(Parser *p, bool isMutable,
-                                   AstNode *pattern_) {
+static AstNode *patternDeclaration(Parser *p, bool isMutable, AstNode *pattern_,
+                                   Span start) {
   int line = p->previous.line;
 
   if (pattern_ == NULL)
@@ -1794,7 +1894,7 @@ static AstNode *patternDeclaration(Parser *p, bool isMutable,
 
   consume(p, TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
 
-  AstNode *node = astAlloc(NODE_PATTERN_DECL, line);
+  AstNode *node = new_node(p, NODE_PATTERN_DECL, line, start);
   node->as.patternDecl.pattern = pattern_;
   node->as.patternDecl.initializer = initializer;
   node->as.patternDecl.isMutable = isMutable;
@@ -1803,17 +1903,20 @@ static AstNode *patternDeclaration(Parser *p, bool isMutable,
 }
 
 static AstNode *varDeclaration(Parser *p, bool isMutable) {
+  // The `let` or `var`
+  Span start = token_span(p, &p->previous);
+
   if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACKET))
-    return patternDeclaration(p, isMutable, NULL);
+    return patternDeclaration(p, isMutable, NULL, start);
 
   consumeDeclarationIdentifier(p, "Expect variable name.");
   Token name = p->previous;
 
   if (match(p, TOKEN_LEFT_BRACE))
-    return patternDeclaration(p, isMutable, structPattern(p, name));
+    return patternDeclaration(p, isMutable, structPattern(p, name), start);
 
   if (match(p, TOKEN_COLON_COLON))
-    return patternDeclaration(p, isMutable, variantPattern(p, name));
+    return patternDeclaration(p, isMutable, variantPattern(p, name), start);
 
   AstNode *declaredType = NULL;
   if (match(p, TOKEN_COLON)) {
@@ -1829,7 +1932,7 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
 
   consume(p, TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
 
-  AstNode *node = astAlloc(NODE_VAR_DECL, name.line);
+  AstNode *node = new_node(p, NODE_VAR_DECL, name.line, start);
   node->as.varDecl.name = name;
   node->as.varDecl.initializer = initializer;
   node->as.varDecl.declaredType = declaredType;
@@ -1849,7 +1952,8 @@ typedef enum {
 // Parses the "(params) { body }" or "(params) = expr;" tail shared by
 // functions, methods, and lambdas.
 static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
-                             bool isLambda, FunctionBodyKind bodyKind) {
+                             bool isLambda, FunctionBodyKind bodyKind,
+                             Span start) {
   consume(p, TOKEN_LEFT_PAREN, "Expect '(' after function name.");
 
   Token paramBuf[256];
@@ -1908,7 +2012,7 @@ static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
     memcpy(paramTypes, typeBuf, arity * sizeof(AstNode *));
   }
 
-  AstNode *node = astAlloc(NODE_FUNCTION, line);
+  AstNode *node = new_node(p, NODE_FUNCTION, line, start);
   node->as.function.name = name;
   node->as.function.params = params;
   node->as.function.paramTypes = paramTypes;
@@ -1936,6 +2040,7 @@ static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
                 ? "Expect ';' after native declaration."
                 : "Expect ';' after trait method signature.");
     node->as.function.bodyEndLine = p->previous.line;
+    node->span = span_to_previous(p, node->span);
     return node;
   }
 
@@ -1949,6 +2054,8 @@ static AstNode *functionTail(Parser *p, Token name, int line, bool isMethod,
     node->as.function.body = parseBlock(p);
     node->as.function.bodyEndLine = node->as.function.body.endLine;
   }
+
+  node->span = span_to_previous(p, node->span);
 
   return node;
 }
@@ -2095,7 +2202,7 @@ static GenericBounds *copyGenericBounds(GenericBounds *buf, int count) {
 
 // Reads a function from its generic parameters on. The name has been read.
 static AstNode *namedFunction(Parser *p, bool isMethod,
-                              FunctionBodyKind bodyKind) {
+                              FunctionBodyKind bodyKind, Span start) {
   Token name = p->previous;
   int line = name.line;
 
@@ -2106,8 +2213,8 @@ static AstNode *namedFunction(Parser *p, bool isMethod,
       parseGenericParamList(p, genericParamBuf, genericBoundBuf,
                             /*noBoundsMessage=*/NULL, genericConstBuf);
 
-  AstNode *node =
-      functionTail(p, name, line, isMethod, /*isLambda=*/false, bodyKind);
+  AstNode *node = functionTail(p, name, line, isMethod, /*isLambda=*/false,
+                               bodyKind, start);
 
   if (genericParamCount > 0) {
     Token *genericParams =
@@ -2129,16 +2236,18 @@ static AstNode *namedFunction(Parser *p, bool isMethod,
   return node;
 }
 
-static AstNode *functionDeclaration(Parser *p, bool isMethod) {
+static AstNode *functionDeclaration(Parser *p, bool isMethod, Span start) {
   if (!isMethod)
     consumeDeclarationIdentifier(p, "Expect function name.");
 
-  return namedFunction(p, isMethod, BODY_REQUIRED);
+  return namedFunction(p, isMethod, BODY_REQUIRED, start);
 }
 
 // Only the standard library declares natives. User code is read the same way,
 // so the one error is the only one reported.
 static AstNode *nativeDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
+
   if (!p->isStdlib)
     parse_error(p, "'native' is only allowed in the standard library.");
   else if (p->blockDepth > 0)
@@ -2150,17 +2259,19 @@ static AstNode *nativeDeclaration(Parser *p) {
   if (p->previous.start[0] != '@')
     parse_error(p, "A native's name starts with '@'.");
 
-  return namedFunction(p, /*isMethod=*/false, BODY_NONE_NATIVE);
+  return namedFunction(p, /*isMethod=*/false, BODY_NONE_NATIVE, start);
 }
 
 static AstNode *lambda(Parser *p, bool canAssign) {
   (void)canAssign;
   Token funKeyword = p->previous;
   return functionTail(p, funKeyword, funKeyword.line, /*isMethod=*/false,
-                      /*isLambda=*/true, BODY_REQUIRED);
+                      /*isLambda=*/true, BODY_REQUIRED,
+                      token_span(p, &funKeyword));
 }
 
 static AstNode *structDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
   consumeDeclarationIdentifier(p, "Expect struct name.");
   Token name = p->previous;
   int line = name.line;
@@ -2195,7 +2306,7 @@ static AstNode *structDeclaration(Parser *p) {
       advance(p); // 'fun'
       if (check(p, TOKEN_IDENTIFIER)) {
         advance(p); // the method name
-        functionDeclaration(p, /*isMethod=*/true);
+        functionDeclaration(p, /*isMethod=*/true, token_span(p, &p->previous));
       }
       p->panicMode = false;
     } else {
@@ -2236,7 +2347,7 @@ static AstNode *structDeclaration(Parser *p) {
   }
   free(fieldBuf);
 
-  AstNode *node = astAlloc(NODE_STRUCT, line);
+  AstNode *node = new_node(p, NODE_STRUCT, line, start);
   node->as.struct_.name = name;
 
   if (genericParamCount > 0) {
@@ -2268,7 +2379,7 @@ static bool isPrimitiveImplTarget(const Token *token) {
 
 // Skips what is left of an impl that was rejected, up to its closing brace, so
 // the user sees no other error about it. Its node has no methods.
-static AstNode *skipRejectedImpl(Parser *p, Token target) {
+static AstNode *skipRejectedImpl(Parser *p, Token target, Span start) {
   while (!check(p, TOKEN_LEFT_BRACE) && !is_at_end(p))
     advance(p);
 
@@ -2286,7 +2397,7 @@ static AstNode *skipRejectedImpl(Parser *p, Token target) {
       break;
   }
 
-  AstNode *node = astAlloc(NODE_IMPL, target.line);
+  AstNode *node = new_node(p, NODE_IMPL, target.line, start);
   node->as.impl.targetName = target;
   node->as.impl.endLine = p->previous.line;
   return node;
@@ -2468,6 +2579,7 @@ static const char *structImplParamsMessage =
     "'impl Box[T]'.";
 
 static AstNode *implDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
   Token name;
   Token genericParamBuf[256];
   bool genericConstBuf[256];
@@ -2498,14 +2610,14 @@ static AstNode *implDeclaration(Parser *p) {
     p->inImplParams = false;
 
     if (p->panicMode)
-      return skipRejectedImpl(p, bracket);
+      return skipRejectedImpl(p, bracket, start);
 
     // `impl [T] {`, with the parameters left out
     if (check(p, TOKEN_LEFT_BRACE)) {
       parse_error_at(p, &bracket,
                      "Declare the type parameter after 'impl', as in "
                      "'impl[T] [T]'.");
-      return skipRejectedImpl(p, bracket);
+      return skipRejectedImpl(p, bracket, start);
     }
 
     if (match(p, TOKEN_IDENTIFIER)) {
@@ -2516,7 +2628,7 @@ static AstNode *implDeclaration(Parser *p) {
         traitArgCount = parseTraitArguments(p, traitArgBuf);
 
         if (p->panicMode)
-          return skipRejectedImpl(p, traitName);
+          return skipRejectedImpl(p, traitName, start);
       }
 
       bool hasFor = match(p, TOKEN_FOR);
@@ -2531,7 +2643,7 @@ static AstNode *implDeclaration(Parser *p) {
                            ? "An impl for a built-in type has no type "
                              "parameters."
                            : structImplParamsMessage);
-        return skipRejectedImpl(p, bracket);
+        return skipRejectedImpl(p, bracket, start);
       }
     }
 
@@ -2554,7 +2666,7 @@ static AstNode *implDeclaration(Parser *p) {
     }
 
     if (p->panicMode)
-      return skipRejectedImpl(p, targetName);
+      return skipRejectedImpl(p, targetName, start);
   } else {
     consume(p, TOKEN_IDENTIFIER, "Expect struct or trait name after 'impl'.");
     name = p->previous;
@@ -2565,7 +2677,7 @@ static AstNode *implDeclaration(Parser *p) {
       traitArgCount = parseTraitArguments(p, traitArgBuf);
 
       if (p->panicMode)
-        return skipRejectedImpl(p, name);
+        return skipRejectedImpl(p, name, start);
     } else {
       genericParamCount =
           parseGenericParamList(p, genericParamBuf, /*boundBuf=*/NULL,
@@ -2584,7 +2696,7 @@ static AstNode *implDeclaration(Parser *p) {
                        "Declare the type parameter after 'impl', as in "
                        "'impl[T] Display for [T]'.");
 
-        return skipRejectedImpl(p, targetName);
+        return skipRejectedImpl(p, targetName, start);
       }
 
       if (match(p, TOKEN_LEFT_PAREN)) {
@@ -2594,7 +2706,7 @@ static AstNode *implDeclaration(Parser *p) {
                        "Declare the type parameters after 'impl', as in "
                        "'impl[A, B] Display for (A, B)'.");
 
-        return skipRejectedImpl(p, targetName);
+        return skipRejectedImpl(p, targetName, start);
       }
 
       consume(p, TOKEN_IDENTIFIER,
@@ -2619,6 +2731,7 @@ static AstNode *implDeclaration(Parser *p) {
                                            methodCap * sizeof(FunctionNode *));
     }
 
+    Span methodStart = token_span(p, &p->current);
     bool isPublic = match(p, TOKEN_PUB);
 
     if (hasTraitName) {
@@ -2639,7 +2752,7 @@ static AstNode *implDeclaration(Parser *p) {
     } else {
       consume(p, TOKEN_FUN, "Expect 'fun' before method declaration.");
       consumeDeclarationIdentifier(p, "Expect method name.");
-      AstNode *method = functionDeclaration(p, /*isMethod=*/true);
+      AstNode *method = functionDeclaration(p, /*isMethod=*/true, methodStart);
       method->as.function.isPublic = isPublic;
       methodBuf[methodCount++] = &method->as.function;
     }
@@ -2657,7 +2770,7 @@ static AstNode *implDeclaration(Parser *p) {
   }
   free(methodBuf);
 
-  AstNode *node = astAlloc(NODE_IMPL, line);
+  AstNode *node = new_node(p, NODE_IMPL, line, start);
   node->as.impl.targetKind = targetKind;
   node->as.impl.targetName = targetName;
   node->as.impl.hasTraitName = hasTraitName;
@@ -2702,6 +2815,7 @@ static AstNode *implDeclaration(Parser *p) {
 }
 
 static AstNode *traitDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
   consumeDeclarationIdentifier(p, "Expect trait name.");
   Token name = p->previous;
   int line = name.line;
@@ -2734,13 +2848,14 @@ static AstNode *traitDeclaration(Parser *p) {
                                            methodCap * sizeof(FunctionNode *));
     }
 
+    Span methodStart = token_span(p, &p->current);
     consume(p, TOKEN_FUN, "Expect method signature in trait body.");
     consumeDeclarationIdentifier(p, "Expect method name.");
     Token methodName = p->previous;
 
     AstNode *method =
         functionTail(p, methodName, methodName.line, /*isMethod=*/true,
-                     /*isLambda=*/false, BODY_NONE_TRAIT_METHOD);
+                     /*isLambda=*/false, BODY_NONE_TRAIT_METHOD, methodStart);
     methodBuf[methodCount++] = &method->as.function;
 
     recoverInBraceBody(p);
@@ -2765,7 +2880,7 @@ static AstNode *traitDeclaration(Parser *p) {
     memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
   }
 
-  AstNode *node = astAlloc(NODE_TRAIT, line);
+  AstNode *node = new_node(p, NODE_TRAIT, line, start);
   node->as.trait_.name = name;
   node->as.trait_.genericParams = genericParams;
   node->as.trait_.genericParamCount = genericParamCount;
@@ -2778,6 +2893,7 @@ static AstNode *traitDeclaration(Parser *p) {
 }
 
 static AstNode *typeAliasDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
   consumeDeclarationIdentifier(p, "Expect type alias name.");
   Token name = p->previous;
   int line = name.line;
@@ -2797,7 +2913,7 @@ static AstNode *typeAliasDeclaration(Parser *p) {
     memcpy(genericParams, paramBuf, paramCount * sizeof(Token));
   }
 
-  AstNode *node = astAlloc(NODE_TYPE_ALIAS, line);
+  AstNode *node = new_node(p, NODE_TYPE_ALIAS, line, start);
   node->as.typeAlias.name = name;
   node->as.typeAlias.genericParams = genericParams;
   node->as.typeAlias.genericBounds = copyGenericBounds(boundBuf, paramCount);
@@ -2936,6 +3052,7 @@ static bool enumVariant(Parser *p, EnumVariantNode *variant) {
 }
 
 static AstNode *enumDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
   AstNode *numberType = NULL;
 
   if (match(p, TOKEN_LEFT_PAREN)) {
@@ -3005,7 +3122,7 @@ static AstNode *enumDeclaration(Parser *p) {
   }
   free(variantBuf);
 
-  AstNode *node = astAlloc(NODE_ENUM, name.line);
+  AstNode *node = new_node(p, NODE_ENUM, name.line, start);
   node->as.enum_.name = name;
   node->as.enum_.numberType = numberType;
 
@@ -3059,7 +3176,8 @@ static AstNode *declaration(Parser *p) {
   } else if (check(p, TOKEN_FUN) &&
              tsPeek(p->tokens).type != TOKEN_LEFT_PAREN &&
              match(p, TOKEN_FUN)) {
-    node = functionDeclaration(p, /*isMethod=*/false);
+    node =
+        functionDeclaration(p, /*isMethod=*/false, token_span(p, &p->previous));
   } else if (match(p, TOKEN_VAR)) {
     node = varDeclaration(p, /*isMutable=*/true);
   } else if (match(p, TOKEN_LET)) {
@@ -3074,8 +3192,10 @@ static AstNode *declaration(Parser *p) {
   return node;
 }
 
-static void initParser(Parser *parser, TokenStream *tokens) {
+static void initParser(Parser *parser, const char *source,
+                       TokenStream *tokens) {
   parser->tokens = tokens;
+  parser->source = source;
   parser->hadError = false;
   parser->panicMode = false;
   parser->blockDepth = 0;
@@ -3090,7 +3210,7 @@ static AstNode **parseProgram(const char *source, bool isStdlib, int *outCount,
   TokenStream tokens = lex(source);
 
   Parser parser;
-  initParser(&parser, &tokens);
+  initParser(&parser, source, &tokens);
   parser.isStdlib = isStdlib;
 
   int capacity = 8;
@@ -3129,7 +3249,7 @@ AstNode *parseTypeText(const char *source, bool *hadError) {
   TokenStream tokens = lex(source);
 
   Parser parser;
-  initParser(&parser, &tokens);
+  initParser(&parser, source, &tokens);
 
   parser.isStdlib = true;
 
