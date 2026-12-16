@@ -154,14 +154,15 @@ bool tokenTextEquals(const Token *token, const char *text) {
 
 // Create a token from a C string
 //
-// The line for the token is set to 0.
+// The token has no line or column.
 Token tokenFromCString(const char *text) {
   Token token;
 
   token.type = TOKEN_IDENTIFIER;
   token.start = text;
   token.length = (int)strlen(text);
-  token.line = 0;
+  token.line = NO_LINE;
+  token.column = NO_COLUMN;
 
   return token;
 }

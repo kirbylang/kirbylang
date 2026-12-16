@@ -30,7 +30,8 @@ static void test_token_from_c_string(void) {
   assert(token.type == TOKEN_IDENTIFIER);
   assert(token.length == 5);
   assert(memcmp(token.start, "hello", 5) == 0);
-  assert(token.line == 0);
+  assert(token.line == NO_LINE);
+  assert(token.column == NO_COLUMN);
 }
 
 static void test_primitive_type_names(void) {

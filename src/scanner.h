@@ -18,6 +18,11 @@ typedef struct {
    */
   const char *current;
   int line;
+  // The first character of the current line
+  const char *lineStart;
+  // Where the token being scanned starts
+  int tokenLine;
+  int tokenColumn;
   /**
    * How many placeholders the scanner is inside, e.g. 1 while scanning `x` in
    * `$"a{x}"`, and 0 while scanning `b` in `$"a{x}b{y}"`.

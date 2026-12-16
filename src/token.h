@@ -76,11 +76,16 @@ typedef enum {
   NumberOfDefinedTokens
 } TokenType;
 
+// For a token that did not come from source code
+#define NO_LINE (-1)
+#define NO_COLUMN (-1)
+
 typedef struct {
-  TokenType type;
   const char *start;
+  TokenType type;
   int length;
-  int line;
+  int line;   // line where the token starts, starts at 0
+  int column; // bytes from the start of that line, starts at 0
 } Token;
 
 const char *tokenTypeToString(TokenType type);

@@ -47,7 +47,8 @@ const Token *resolvedImplTargetsLookup(AstNode *implNode) {
       resolvedImplTargetToken.type = TOKEN_IDENTIFIER;
       resolvedImplTargetToken.start = internedNameChars(structName);
       resolvedImplTargetToken.length = structName.length;
-      resolvedImplTargetToken.line = 0;
+      resolvedImplTargetToken.line = NO_LINE;
+      resolvedImplTargetToken.column = NO_COLUMN;
 
       return &resolvedImplTargetToken;
     }

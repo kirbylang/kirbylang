@@ -775,6 +775,23 @@ if(BUILD_TESTS)
         COMMAND kirby-lexer-unit-test
     )
 
+    add_executable(kirby-spans-unit-test
+        unit/spans.c
+    )
+
+    target_link_libraries(kirby-spans-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-spans-unit-test)
+    enable_coverage(kirby-spans-unit-test)
+
+    add_test(
+        NAME kirby-spans-unit-test
+        COMMAND kirby-spans-unit-test
+    )
+
     add_executable(kirby-vm-field-limit-unit-test
         unit/vm_field_limit.c
     )

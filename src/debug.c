@@ -112,7 +112,7 @@ int disassembleInstruction(Chunk *chunk, int offset) {
   if (offset > 0 && chunk->lines[offset] == chunk->lines[offset - 1]) {
     fprintf(stderr, "   | ");
   } else {
-    fprintf(stderr, "%4d ", chunk->lines[offset]);
+    fprintf(stderr, "%4d ", chunk->lines[offset] + 1);
   }
 
   uint8_t instruction = chunk->code[offset];

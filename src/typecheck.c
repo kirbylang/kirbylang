@@ -66,7 +66,7 @@ void typchkErrorAtToken(Token *token, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  fprintf(stderr, "[line %d] Error", token->line);
+  fprintf(stderr, "[line %d] Error", token->line + 1);
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
   } else if (token->type != TOKEN_ERROR) {
@@ -101,7 +101,7 @@ static void typchkErrorAtNode(AstNode *node, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  fprintf(stderr, "[line %d] Error: %s\n", node->line, message);
+  fprintf(stderr, "[line %d] Error: %s\n", node->line + 1, message);
 }
 
 static void typchkErrorAtNodeFmt(AstNode *node, const char *fmt, ...) {

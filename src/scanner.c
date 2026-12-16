@@ -26,6 +26,7 @@ static Token string(Scanner *scanner);
 static Token interpSegment(Scanner *scanner, TokenType placeholderType,
                            TokenType endType);
 static void skipWhitespace(Scanner *scanner);
+static void newLine(Scanner *scanner);
 
 /**
  * Initialize the scanner's state
@@ -35,7 +36,10 @@ void initScanner(Scanner *scanner, const char *source) {
 
   scanner->start = source;
   scanner->current = source;
-  scanner->line = 1;
+  scanner->line = 0;
+  scanner->lineStart = source;
+  scanner->tokenLine = 0;
+  scanner->tokenColumn = 0;
   scanner->interpDepth = 0;
   scanner->afterDot = false;
 }
@@ -49,6 +53,8 @@ Token scanToken(Scanner *scanner) {
   skipWhitespace(scanner);
 
   scanner->start = scanner->current;
+  scanner->tokenLine = scanner->line;
+  scanner->tokenColumn = (int)(scanner->current - scanner->lineStart);
 
   bool afterDot = scanner->afterDot;
   scanner->afterDot = false;
@@ -219,7 +225,8 @@ static Token makeToken(Scanner *scanner, TokenType type) {
   token.type = type;
   token.start = start;
   token.length = length;
-  token.line = scanner->line;
+  token.line = scanner->tokenLine;
+  token.column = scanner->tokenColumn;
   return token;
 }
 
@@ -229,7 +236,8 @@ static Token errorToken(Scanner *scanner, const char *message) {
   token.type = TOKEN_ERROR;
   token.start = message;
   token.length = (int)strlen(message);
-  token.line = scanner->line;
+  token.line = scanner->tokenLine;
+  token.column = scanner->tokenColumn;
   return token;
 }
 
@@ -420,15 +428,12 @@ static Token string(Scanner *scanner) {
   TRACELN("scanner.string()");
 
   while (peek(scanner) != '"' && !isAtEnd(scanner)) {
-    if (peek(scanner) == '\n') {
-      scanner->line++;
-    }
-
     if (peek(scanner) == '\\' && peekNext(scanner) != '\0') {
       advance(scanner);
     }
 
-    advance(scanner);
+    if (advance(scanner) == '\n')
+      newLine(scanner);
   }
 
   if (isAtEnd(scanner))
@@ -461,15 +466,12 @@ static Token interpSegment(Scanner *scanner, TokenType placeholderType,
       advance(scanner);
     }
 
-    if (peek(scanner) == '\n') {
-      scanner->line++;
-    }
-
     if (peek(scanner) == '\\' && peekNext(scanner) != '\0') {
       advance(scanner);
     }
 
-    advance(scanner);
+    if (advance(scanner) == '\n')
+      newLine(scanner);
   }
 
   if (isAtEnd(scanner))
@@ -499,8 +501,8 @@ static void skipWhitespace(Scanner *scanner) {
       advance(scanner);
       break;
     case '\n':
-      scanner->line++;
       advance(scanner);
+      newLine(scanner);
       break;
     case '#':
       if (peekNext(scanner) == '!') {
@@ -522,4 +524,10 @@ static void skipWhitespace(Scanner *scanner) {
       return;
     }
   }
+}
+
+// Called just after a '\n' is consumed
+static void newLine(Scanner *scanner) {
+  scanner->line++;
+  scanner->lineStart = scanner->current;
 }

@@ -6,6 +6,7 @@
 
 #include "number_kind.h"
 #include "operator_traits.h"
+#include "span.h"
 #include "strbuf.h"
 #include "token.h"
 
@@ -861,6 +862,7 @@ void arrayNodeDataFree(ArrayNodeData *and);
 struct AstNode {
   NodeKind kind;
   int line;
+  Span span;
   union {
     LiteralNode literal;
     UnaryNode unary;
@@ -917,7 +919,10 @@ void astPatternForEachName(const AstNode *pattern,
                            void (*visit)(const Token *name, void *context),
                            void *context);
 
-AstNode *astAlloc(NodeKind kind, int line);
+// The span of the node that holds `function`, such as a method of an impl
+Span astFunctionSpan(const FunctionNode *function);
+
+AstNode *astAlloc(NodeKind kind, int line, Span span);
 void *astAllocRaw(size_t size);
 void astFreeAll(void);
 

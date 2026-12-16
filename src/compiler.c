@@ -72,7 +72,7 @@ static void endScope(void);
 static void compilerErrorAt(int line, const char *lexeme, int lexemeLen,
                             const char *message) {
   hadError = true;
-  fprintf(stderr, "[line %d] Error", line);
+  fprintf(stderr, "[line %d] Error", line + 1);
   if (lexeme != NULL) {
     fprintf(stderr, " at '%.*s'", lexemeLen, lexeme);
   }
@@ -81,7 +81,7 @@ static void compilerErrorAt(int line, const char *lexeme, int lexemeLen,
 
 static void compilerErrorAtToken(Token *token, const char *message) {
   hadError = true;
-  fprintf(stderr, "[line %d] Error", token->line);
+  fprintf(stderr, "[line %d] Error", token->line + 1);
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
   } else if (token->type != TOKEN_ERROR) {

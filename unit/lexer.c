@@ -42,7 +42,66 @@ static char *nested_interp_source(int levels) {
   return source;
 }
 
+typedef struct {
+  int line;
+  int column;
+} Position;
+
+static void assert_token_positions(const char *source, const Position *expected,
+                                   int expectedCount) {
+  TokenStream tokens = lex(source);
+
+  assert(tokens.count == expectedCount);
+
+  for (int i = 0; i < tokens.count; i++) {
+    Token token = tsAdvance(&tokens);
+
+    assert(token.line == expected[i].line);
+    assert(token.column == expected[i].column);
+  }
+
+  tsFree(&tokens);
+}
+
+static void test_each_token_starts_at_a_line_and_column(void) {
+  // let, price, =, 40, ;, then total on the next line after a tab
+  Position expected[] = {{0, 0},  {0, 4}, {0, 10}, {0, 12},
+                         {0, 14}, {1, 1}, {1, 6}};
+
+  assert_token_positions("let price = 40;\n\ttotal", expected, 7);
+}
+
+static void test_a_string_over_several_lines_starts_on_its_first_line(void) {
+  // "note", +, then the end of the file
+  Position expected[] = {{0, 2}, {2, 7}, {2, 8}};
+
+  assert_token_positions("  \"one\ntwo\nthree\" +", expected, 3);
+}
+
+static void test_the_text_after_a_placeholder_can_span_lines(void) {
+  // $"a{ , x, }b<newline>{ , y, }"
+  Position expected[] = {{0, 0}, {0, 4}, {0, 5}, {1, 2}, {1, 3}, {1, 5}};
+
+  assert_token_positions("$\"a{x}b\nc{y}\"", expected, 6);
+}
+
+static void test_comments_do_not_shift_the_next_column(void) {
+  Position expected[] = {{1, 2}, {1, 3}};
+
+  assert_token_positions("// total\n  x", expected, 2);
+}
+
+static void test_a_token_is_no_bigger_with_a_column(void) {
+  assert(sizeof(Token) == 24);
+}
+
 int main(void) {
+  test_each_token_starts_at_a_line_and_column();
+  test_a_string_over_several_lines_starts_on_its_first_line();
+  test_the_text_after_a_placeholder_can_span_lines();
+  test_comments_do_not_shift_the_next_column();
+  test_a_token_is_no_bigger_with_a_column();
+
   TokenType bracketExpected[] = {
       TOKEN_LEFT_BRACKET,
       TOKEN_RIGHT_BRACKET,
