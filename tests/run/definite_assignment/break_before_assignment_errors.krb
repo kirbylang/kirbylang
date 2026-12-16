@@ -1,0 +1,18 @@
+// A `break` can leave a `while (true)` loop before the variable is assigned
+fun main(): unit {
+    var attempts = 0;
+    var answer: i64;
+
+    while (true) {
+        attempts = attempts + 1;
+
+        if (attempts > 3) {
+            break;
+        }
+
+        answer = 42;
+        break;
+    }
+
+    @println(answer);
+}

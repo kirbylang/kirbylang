@@ -1,0 +1,21 @@
+// A lambda in a method can't capture an unassigned local of that method
+struct Thermostat {
+    pub target: i64;
+}
+
+impl Thermostat {
+    pub fun report(self): unit {
+        var reading: i64;
+
+        let show = fun (): unit {
+            @println(reading);
+        };
+
+        reading = self.target;
+        show();
+    }
+}
+
+fun main(): unit {
+    Thermostat { target: 20 }.report();
+}

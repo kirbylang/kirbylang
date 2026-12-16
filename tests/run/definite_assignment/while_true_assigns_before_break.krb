@@ -1,0 +1,16 @@
+// A `while (true)` loop is only left through `break`, so its assignments count
+fun main(): unit {
+    var tries = 0;
+    var winner: i64;
+
+    while (true) {
+        tries = tries + 1;
+
+        if (tries == 3) {
+            winner = tries * 10;
+            break;
+        }
+    }
+
+    @println(winner);
+}

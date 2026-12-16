@@ -1,0 +1,6 @@
+> var total: i64;
+> @println(total);
+> total = 3;
+> @println(total);
+3
+> 

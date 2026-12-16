@@ -1,0 +1,9 @@
+// A function reads a top-level variable that was assigned above it
+var total: i64;
+total = 3;
+
+fun print_total(): unit {
+    @println(total);
+}
+
+print_total();

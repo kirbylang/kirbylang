@@ -1,0 +1,17 @@
+// A call that never returns ends its path, also inside an expression
+fun fail(reason: string): never {
+    @panic(reason);
+}
+
+fun main(): unit {
+    let age = 30;
+    var ticket: string;
+
+    if (age >= 18) {
+        ticket = "adult";
+    } else {
+        @println($"rejected: {fail("too young")}");
+    }
+
+    @println(ticket);
+}

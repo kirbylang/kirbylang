@@ -1,0 +1,9 @@
+// The right side of `&&` might not run, so what it assigns is not definite
+fun main(): unit {
+    let has_coupon = false;
+    var discount: i64;
+
+    let applied = has_coupon && { discount = 10; true };
+
+    @println(discount);
+}

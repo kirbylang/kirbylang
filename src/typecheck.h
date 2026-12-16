@@ -13,10 +13,6 @@ typedef struct TypeEnv TypeEnv;
 void typchkErrorAtToken(Token *token, const char *message);
 void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...);
 
-// Whether a statement or expression is a call that never finishes, so the path
-// it is on ends there. Only right once the call has been typed.
-bool typchkIsNeverCall(AstNode *node);
-
 // True for the names a struct, enum, trait or type alias can't take
 bool typchkIsBuiltinTypeName(const Token *name);
 

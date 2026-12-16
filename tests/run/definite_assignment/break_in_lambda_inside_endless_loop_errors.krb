@@ -1,0 +1,12 @@
+// A `break` in a lambda doesn't leave the loop around it, so the code after the
+// loop is still unreachable and only the `break` is reported
+fun main(): unit {
+    var winner: string;
+
+    while (true) {
+        let give_up = fun(): unit { break; };
+        give_up();
+    }
+
+    @println(winner);
+}

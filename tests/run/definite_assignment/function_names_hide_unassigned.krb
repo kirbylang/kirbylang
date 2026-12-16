@@ -1,0 +1,21 @@
+// A parameter or a nested function's name is a new name with a value
+fun main(): unit {
+    var total: i64;
+    var greeting: string;
+
+    fun report(total: i64): unit {
+        @println(total);
+    }
+
+    let describe = fun(greeting: string): unit {
+        @println(greeting);
+    };
+
+    report(12);
+    describe("welcome");
+
+    {
+        fun greeting(): string = "good morning";
+        @println(greeting());
+    }
+}

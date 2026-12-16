@@ -1,0 +1,11 @@
+// A nested function can't read a variable that is unassigned where it is written
+fun main(): unit {
+    var balance: i64;
+
+    fun print_balance(): unit {
+        @println(balance);
+    }
+
+    balance = 50;
+    print_balance();
+}

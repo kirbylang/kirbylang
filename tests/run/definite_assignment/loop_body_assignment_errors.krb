@@ -1,0 +1,13 @@
+// A loop that may run zero times assigns nothing definitely
+fun main(): unit {
+    let pages = [12, 30];
+    var longest: i64;
+    var i = 0;
+
+    while (i < pages.len()) {
+        longest = pages[i];
+        i = i + 1;
+    }
+
+    @println(longest);
+}

@@ -1,0 +1,20 @@
+// A name declared by a pattern is a new variable with a value
+struct Point {
+    pub x: i64;
+    pub y: i64;
+}
+
+fun main(): unit {
+    var x: i64;
+    var shipped: i64;
+
+    {
+        let Point { x, y } = Point { x: 3, y: 4 };
+        @println(x + y);
+    }
+
+    match (Option::Some(9)) {
+        Option::Some(shipped) => { @println(shipped); }
+        Option::None => {}
+    }
+}

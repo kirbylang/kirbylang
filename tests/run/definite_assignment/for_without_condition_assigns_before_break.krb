@@ -1,0 +1,13 @@
+// A `for` loop with no condition is only left through `break`
+fun main(): unit {
+    var first_even: i64;
+
+    for (var candidate = 7;; candidate = candidate + 1) {
+        if (candidate % 2 == 0) {
+            first_even = candidate;
+            break;
+        }
+    }
+
+    @println(first_even);
+}

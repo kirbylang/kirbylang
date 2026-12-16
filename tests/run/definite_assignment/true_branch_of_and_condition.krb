@@ -1,0 +1,9 @@
+// When `&&` is true both of its sides have run
+fun main(): unit {
+    let is_open = true;
+    var seats: i64;
+
+    if (is_open && { seats = 4; true }) {
+        @println(seats);
+    }
+}

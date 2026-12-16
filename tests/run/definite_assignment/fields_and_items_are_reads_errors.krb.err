@@ -1,0 +1,2 @@
+[line 10] Error at 'cart': 'cart' might not be assigned yet.
+[line 11] Error at 'slots': 'slots' might not be assigned yet.

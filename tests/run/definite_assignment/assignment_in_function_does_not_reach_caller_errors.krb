@@ -1,0 +1,11 @@
+// What a nested function assigns does not count outside of it
+fun main(): unit {
+    var port: i64;
+
+    fun load_port(): unit {
+        port = 8080;
+    }
+
+    load_port();
+    @println(port);
+}

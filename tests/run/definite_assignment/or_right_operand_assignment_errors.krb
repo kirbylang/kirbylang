@@ -1,0 +1,9 @@
+// The right side of `||` might not run, so what it assigns is not definite
+fun main(): unit {
+    let is_member = true;
+    var fee: i64;
+
+    let waived = is_member || { fee = 25; false };
+
+    @println(fee);
+}

@@ -1,0 +1,11 @@
+// A lambda can't read a variable that is unassigned where it is written
+fun main(): unit {
+    var greeting: string;
+
+    let greet = fun (name: string): unit {
+        @println($"{greeting}, {name}");
+    };
+
+    greeting = "Hello";
+    greet("Ada");
+}
