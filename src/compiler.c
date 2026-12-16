@@ -65,6 +65,9 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
 static int addHiddenLocal(int line);
 static void defineVariable(uint8_t global);
 static void markInitialized(void);
+static void allowSelfReference(void);
+static void recordLocal(Local *local);
+static void endLocalRecord(const Local *local);
 static int currentStackHeight(void);
 static void beginScope(void);
 static void endScope(void);
@@ -168,6 +171,7 @@ static void initCompiler(FnCompiler *compiler, FunctionType functionType,
   local->slot = 0;
   local->isCaptured = false;
   local->isMutable = false;
+  local->record = -1;
 
   if (functionType == TYPE_METHOD) {
     local->name.start = "self";
@@ -176,6 +180,8 @@ static void initCompiler(FnCompiler *compiler, FunctionType functionType,
     local->name.start = "";
     local->name.length = 0;
   }
+
+  recordLocal(local);
 }
 
 /**
@@ -230,7 +236,7 @@ static int resolveLocal(FnCompiler *compiler, Token *identifier) {
 }
 
 static int addUpvalue(FnCompiler *compiler, uint8_t index, bool isLocal,
-                      bool isMutable) {
+                      bool isMutable, const Token *name) {
   int upvalueCount = compiler->upvalueCount;
 
   for (int i = 0; i < upvalueCount; i++) {
@@ -248,6 +254,15 @@ static int addUpvalue(FnCompiler *compiler, uint8_t index, bool isLocal,
   compiler->upvalues[upvalueCount].isLocal = isLocal;
   compiler->upvalues[upvalueCount].index = index;
   compiler->upvalues[upvalueCount].isMutable = isMutable;
+
+  // Entry `i` of the compiled function's list describes upvalue `i`
+  cuAddUpvalue(compiler->fn, (CompiledUpvalue){
+                                 .isLocal = isLocal,
+                                 .index = index,
+                                 .nameOffset = cuInternToolingString(
+                                     compilingUnit, name->start, name->length),
+                                 .nameLength = name->length,
+                             });
   return compiler->upvalueCount++;
 }
 
@@ -260,13 +275,13 @@ static int resolveUpvalue(FnCompiler *compiler, Token *name) {
     compiler->enclosing->locals[local].isCaptured = true;
     return addUpvalue(compiler,
                       (uint8_t)compiler->enclosing->locals[local].slot, true,
-                      compiler->enclosing->locals[local].isMutable);
+                      compiler->enclosing->locals[local].isMutable, name);
   }
 
   int upvalue = resolveUpvalue(compiler->enclosing, name);
   if (upvalue != -1) {
     return addUpvalue(compiler, (uint8_t)upvalue, false,
-                      compiler->enclosing->upvalues[upvalue].isMutable);
+                      compiler->enclosing->upvalues[upvalue].isMutable, name);
   }
 
   return -1;
@@ -295,6 +310,7 @@ static void addLocal(Token name, bool isMutable) {
 
   local->isCaptured = false;
   local->isMutable = isMutable;
+  local->record = -1;
 }
 
 static void declareVariable(Token *name, bool isMutable) {
@@ -379,13 +395,46 @@ static uint8_t parseVariableFromToken(Token *name, bool isMutable) {
   return constant;
 }
 
+// Starts the record of a variable that has a value from the next instruction.
+// Hidden locals have no name and are not recorded.
+static void recordLocal(Local *local) {
+  if (local->name.length == 0 || local->record >= 0)
+    return;
+
+  local->record =
+      cuAddLocal(currentFn(),
+                 (CompiledLocal){
+                     .nameOffset = cuInternToolingString(
+                         compilingUnit, local->name.start, local->name.length),
+                     .nameLength = local->name.length,
+                     .slot = (uint8_t)local->slot,
+                     .startPc = currentFn()->codeCount,
+                     .endPc = -1,
+                 });
+}
+
+// The variable is gone from the next instruction on
+static void endLocalRecord(const Local *local) {
+  if (local->record >= 0)
+    currentFn()->locals[local->record].endPc = currentFn()->codeCount;
+}
+
+// Lets the newest local be named, without giving it a value yet
+static void allowSelfReference(void) {
+  if (current->scopeDepth == 0)
+    return;
+  current->locals[current->localCount - 1].depth = current->scopeDepth;
+}
+
 /**
  * Initialize a new local variable
  */
 static void markInitialized(void) {
   if (current->scopeDepth == 0)
     return;
-  current->locals[current->localCount - 1].depth = current->scopeDepth;
+
+  allowSelfReference();
+  recordLocal(&current->locals[current->localCount - 1]);
 }
 
 static void defineVariable(uint8_t global) {
@@ -585,6 +634,7 @@ static void captureOrCleanLocalsGoingOutOfScope(void) {
     }
 
     current->localCount--;
+    endLocalRecord(&current->locals[current->localCount]);
   }
 }
 
@@ -643,6 +693,10 @@ static void compileBlockExprClose(void) {
   }
 
   emitBytes(OP_CLOSE_BLOCK_EXPR, (uint8_t)locals);
+
+  // The popped locals are still in the array, just past the end
+  for (int i = 0; i < locals; i++)
+    endLocalRecord(&current->locals[current->localCount + i]);
 }
 
 static void emitImplicitReturn(void) {
@@ -668,6 +722,10 @@ static int endCompiler(void) {
   if (!current->lastOpIsReturn) {
     emitImplicitReturn();
   }
+
+  // The locals of the outermost scope last to the end of the function
+  for (int i = 0; i < current->localCount; i++)
+    endLocalRecord(&current->locals[i]);
 
   current->fn->upvalueCount = current->upvalueCount;
   int index = current->fnIndex;
@@ -2105,6 +2163,7 @@ static int addHiddenLocal(int line) {
   Local *local = &current->locals[current->localCount];
   local->slot = currentStackHeight();
   local->name = tokenFromCString("");
+  local->record = -1;
   local->depth = LOCAL_UNINITIALIZED;
   local->isCaptured = false;
   local->isMutable = false;
@@ -2301,7 +2360,7 @@ static void compileFunctionDeclStmt(AstNode *node) {
   uint8_t global = parseVariableFromToken(&fn->name, /*isMutable=*/false);
   // Marked initialized *before* compiling the body so the function can call
   // itself recursively through its own local slot.
-  markInitialized();
+  allowSelfReference();
   compileFunction(fn, TYPE_FUNCTION);
   defineVariable(global);
 }

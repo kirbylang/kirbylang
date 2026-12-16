@@ -166,7 +166,7 @@ static bool compiledConstantsAreEqual(CompiledConst a, CompiledConst b) {
 #define CU_FN_UPVALUE_GROW_SIZE 2
 #define CU_FN_UPVALUE_MIN_SIZE 8
 
-int cuAddUpvalue(CompiledFn *compiledFn, bool isLocal, uint8_t index) {
+int cuAddUpvalue(CompiledFn *compiledFn, CompiledUpvalue upvalue) {
   if (compiledFn->upvalueDescCount + 1 > compiledFn->upvalueDescCapacity) {
     int cap = compiledFn->upvalueDescCapacity < CU_FN_UPVALUE_MIN_SIZE
                   ? CU_FN_UPVALUE_MIN_SIZE
@@ -177,9 +177,26 @@ int cuAddUpvalue(CompiledFn *compiledFn, bool isLocal, uint8_t index) {
     compiledFn->upvalueDescCapacity = cap;
   }
 
-  compiledFn->upvalues[compiledFn->upvalueDescCount].isLocal = isLocal;
-  compiledFn->upvalues[compiledFn->upvalueDescCount].index = index;
+  compiledFn->upvalues[compiledFn->upvalueDescCount] = upvalue;
   return compiledFn->upvalueDescCount++;
+}
+
+#define CU_FN_LOCAL_GROW_SIZE 2
+#define CU_FN_LOCAL_MIN_SIZE 8
+
+int cuAddLocal(CompiledFn *compiledFn, CompiledLocal local) {
+  if (compiledFn->localCount + 1 > compiledFn->localCapacity) {
+    int cap = compiledFn->localCapacity < CU_FN_LOCAL_MIN_SIZE
+                  ? CU_FN_LOCAL_MIN_SIZE
+                  : compiledFn->localCapacity * CU_FN_LOCAL_GROW_SIZE;
+
+    compiledFn->locals = (CompiledLocal *)xrealloc(
+        compiledFn->locals, sizeof(CompiledLocal) * (size_t)cap);
+    compiledFn->localCapacity = cap;
+  }
+
+  compiledFn->locals[compiledFn->localCount] = local;
+  return compiledFn->localCount++;
 }
 
 static void freeCompiledUnitFns(CompiledUnit *compiledUnit) {
@@ -189,6 +206,7 @@ static void freeCompiledUnitFns(CompiledUnit *compiledUnit) {
     free(fn->codeLines);
     free(fn->constants);
     free(fn->upvalues);
+    free(fn->locals);
   }
 
   free(compiledUnit->functions);
@@ -222,6 +240,9 @@ static void cuInitFn(CompiledFn *compiledFn) {
   compiledFn->upvalues = NULL;
   compiledFn->upvalueDescCount = 0;
   compiledFn->upvalueDescCapacity = 0;
+  compiledFn->locals = NULL;
+  compiledFn->localCount = 0;
+  compiledFn->localCapacity = 0;
   compiledFn->nameOffset = 0;
   compiledFn->nameLength = -1;
   compiledFn->isStatic = false;

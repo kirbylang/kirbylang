@@ -20,6 +20,7 @@
 
 ## Next
 
+- Compiled functions now record variable names, so a future debugger can show them
 - Add span information for tooling support
   - Tokens now store the starting line, not their ending line. This mostly affected multiline strings
   - Tokens now carry column information

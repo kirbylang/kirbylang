@@ -35,7 +35,20 @@ typedef struct {
 typedef struct {
   bool isLocal;
   uint8_t index;
+  int nameOffset; // Offset in to the unit's tooling strings
+  int nameLength;
 } CompiledUpvalue;
+
+/**
+ * A named local variable of a compiled function. Tooling data only.
+ */
+typedef struct {
+  int nameOffset; // Offset in to the unit's tooling strings
+  int nameLength;
+  uint8_t slot; // The operand OP_GET_LOCAL uses for this variable
+  int startPc;  // First bytecode position where the variable has a value
+  int endPc;    // First bytecode position after the variable is gone
+} CompiledLocal;
 
 /**
  * A compiled function.
@@ -64,6 +77,12 @@ typedef struct {
   CompiledUpvalue *upvalues;
   int upvalueDescCount;
   int upvalueDescCapacity;
+
+  // Function Local Variables (tooling data)
+
+  CompiledLocal *locals;
+  int localCount;
+  int localCapacity;
 
   // Function Name
 
@@ -158,6 +177,8 @@ void cuWriteByte(CompiledFn *compiledFn, uint8_t byte, int line);
 
 int cuAddConstant(CompiledFn *compiledFn, CompiledConst compiledConst);
 
-int cuAddUpvalue(CompiledFn *compiledFn, bool isLocal, uint8_t index);
+int cuAddUpvalue(CompiledFn *compiledFn, CompiledUpvalue upvalue);
+
+int cuAddLocal(CompiledFn *compiledFn, CompiledLocal local);
 
 #endif
