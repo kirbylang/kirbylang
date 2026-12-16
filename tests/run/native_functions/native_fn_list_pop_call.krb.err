@@ -18,7 +18,8 @@
 0012    | OP_POP
 0013    6 OP_GET_GLOBAL       2 '@println'
 0015    | OP_GET_LOCAL        1
-0017    | OP_CALL             1
-0019    | OP_POP
-0020    | OP_NIL
-0021    | OP_RETURN
+0017    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0020    | OP_CALL             1
+0022    | OP_POP
+0023    | OP_NIL
+0024    | OP_RETURN

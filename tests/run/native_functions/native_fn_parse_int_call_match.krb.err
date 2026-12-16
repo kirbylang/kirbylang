@@ -1,0 +1,65 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn describe>
+0002    | OP_DEFINE_GLOBAL    0 'describe'
+0004   11 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   12 OP_NIL
+0009    | OP_RETURN
+== describe ==
+0000    2 OP_GET_GLOBAL       0 '@parse_int'
+0002    | OP_GET_LOCAL        1
+0004    | OP_CALL             1
+0006    3 OP_GET_LOCAL        2
+0008    | OP_TEST_VARIANT     1 'Ok'
+0012    | OP_JUMP_IF_FALSE   12 -> 46
+0015    | OP_POP
+0016    | OP_GET_LOCAL        2
+0018    | OP_GET_VARIANT_VALUE    0
+0020    | OP_GET_GLOBAL       2 '@str_concat'
+0022    | OP_GET_LOCAL        1
+0024    | OP_CONSTANT         3 ' is '
+0026    | OP_GET_GLOBAL       4 '@number_to_string'
+0028    | OP_GET_LOCAL        3
+0030    | OP_CONSTANT         5 '1'
+0032    | OP_ADD
+0033    | OP_CALL             1
+0035    | OP_CONSTANT         6 ' when added to 1'
+0037    | OP_LIST             4
+0039    | OP_CALL             1
+0041    | OP_CLOSE_BLOCK_EXPR    1
+0043    | OP_JUMP            43 -> 82
+0046    | OP_POP
+0047    4 OP_GET_LOCAL        2
+0049    | OP_TEST_VARIANT     0 'Err'
+0053    | OP_JUMP_IF_FALSE   53 -> 80
+0056    | OP_POP
+0057    | OP_GET_LOCAL        2
+0059    | OP_GET_VARIANT_VALUE    0
+0061    | OP_GET_GLOBAL       2 '@str_concat'
+0063    | OP_CONSTANT         8 'can't use '
+0065    | OP_GET_LOCAL        1
+0067    | OP_CONSTANT         9 ': '
+0069    | OP_GET_LOCAL        3
+0071    | OP_LIST             4
+0073    | OP_CALL             1
+0075    | OP_CLOSE_BLOCK_EXPR    1
+0077    | OP_JUMP            77 -> 82
+0080    | OP_POP
+0081    2 OP_NO_MATCH
+0082    | OP_CLOSE_BLOCK_EXPR    1
+0084    | OP_RETURN
+== main ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'describe'
+0004    | OP_CONSTANT         2 '41'
+0006    | OP_CALL             1
+0008    | OP_CALL             1
+0010    | OP_POP
+0011   10 OP_GET_GLOBAL       0 '@println'
+0013    | OP_GET_GLOBAL       1 'describe'
+0015    | OP_CONSTANT         3 'forty'
+0017    | OP_CALL             1
+0019    | OP_CALL             1
+0021    | OP_POP
+0022   11 OP_NIL
+0023    | OP_RETURN

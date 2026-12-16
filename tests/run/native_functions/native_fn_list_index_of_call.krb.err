@@ -12,7 +12,8 @@
 0010    | OP_GET_LOCAL        1
 0012    | OP_CONSTANT         1 'World'
 0014    | OP_CALL             2
-0016    | OP_CALL             1
-0018    | OP_POP
-0019    5 OP_NIL
-0020    | OP_RETURN
+0016    | OP_INVOKE        (0 args)    4 'Display.to_string'
+0019    | OP_CALL             1
+0021    | OP_POP
+0022    5 OP_NIL
+0023    | OP_RETURN

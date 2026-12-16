@@ -1,0 +1,3 @@
+fun main(): unit {
+    let text: string = @read_file_to_string("/tmp/kirby_returns_result.txt");
+}

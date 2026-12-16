@@ -1,0 +1,13 @@
+fun first_line(path: string): string {
+    match (@read_file_to_string(path)) {
+        Result::Ok(text) => text.split("\n")[0],
+        Result::Err(problem) => $"could not read the file: {problem}",
+    }
+}
+
+fun main(): unit {
+    @write_string_to_file("/tmp/kirby_read_match.txt", "Dear Kirby,\nHello\n").unwrap();
+
+    @println(first_line("/tmp/kirby_read_match.txt"));
+    @println(first_line("/tmp/kirby_read_match_missing.txt"));
+}

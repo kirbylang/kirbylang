@@ -96,13 +96,15 @@ fun main(): unit {
 
 ### `@list_index_of`
 
-Return index of value if it's found in the list.
+Get the position of the first item equal to a value, counting from 0. It returns an `Option[i64]`: `Some` with the position, or `None` if the value is not in the list.
 
 ```kirby
-let values: [string] = ["Hello", "World"];
+fun main(): unit {
+    let values: [string] = ["Hello", "World"];
 
-@println(@list_index_of(values, "World"));     //  1
-@println(@list_index_of(values, "Not Found")); // -1
+    @println(@list_index_of(values, "World"));     // Some(1)
+    @println(@list_index_of(values, "Not Found")); // None
+}
 ```
 
 ## Reference
@@ -162,7 +164,7 @@ fun main(): unit {
 
 ### `@list_pop`
 
-Remove and return the last value in a list. It is an error if the list is empty.
+Remove and return the last value in a list. It returns an `Option`: `Some` with the value, or `None` if the list is empty.
 
 ```kirby
 fun main(): unit {
@@ -170,7 +172,11 @@ fun main(): unit {
     var popped_value = @list_pop(list);
 
     @println(list); // [Hello]
-    @println(popped_value); // World
+    @println(popped_value); // Some(World)
+
+    @list_pop(list);
+
+    @println(@list_pop(list)); // None
 }
 ```
 
@@ -394,23 +400,25 @@ fun main(): unit {
 
 ### `@getenv`
 
-Get an environment variable's value. It is an error if the variable isn't set.
+Get an environment variable's value. It returns an `Option[string]`: `Some` with the value, or `None` if the variable isn't set. A variable that is set to nothing is `Some("")`.
 
 ```kirby
 fun main(): unit {
-    @println(@getenv("PATH"));
+    let shell = @getenv("SHELL").unwrap_or("/bin/sh");
+
+    @println($"Using {shell}");
 }
 ```
 
 ### `@setenv`
 
-Set an environment variable to a string value.
+Set an environment variable to a string value. It returns a `Result[unit, string]`: `Ok` when it is set, or `Err` with why it couldn't be, such as a name that is empty or holds `=`.
 
 ```kirby
 fun main(): unit {
-    @setenv("NAME", "WORLD");
+    @setenv("NAME", "WORLD").expect("NAME is a valid name");
 
-    @println("Hello " + @getenv("NAME"));
+    @println("Hello " + @getenv("NAME").unwrap());
 }
 ```
 
@@ -569,26 +577,30 @@ fun main(): unit {
 
 #### `@read_file_to_string`
 
-Read the file at a path into a string.
+Read the file at a path into a string. It returns a `Result[string, string]`: `Ok` with the text, or `Err` with why the file couldn't be read, such as it doesn't exist, it is a folder, or it is 2 GB or larger.
 
 ```kirby
 fun main(): unit {
-    let text = @read_file_to_string("./path/to/file.txt");
-
-    @println(text);
+    match (@read_file_to_string("./path/to/file.txt")) {
+        Result::Ok(text) => @println(text),
+        Result::Err(problem) => @println($"Can't read the file: {problem}"),
+    }
 }
 ```
 
 #### `@write_string_to_file`
 
-Write a string to a file at a given path.
+Write a string to a file at a given path, replacing what the file held. It returns a `Result[unit, string]`: `Ok` when the text is written, or `Err` with why it couldn't be, such as the folder doesn't exist or the path is a folder.
 
 ```kirby
 fun main(): unit {
-    var path = @prompt("File: ");
-    var text = @prompt("Text: ");
+    var path = @prompt("File: ").expect("should have response from user");
+    var text = @prompt("Text: ").expect("should have response from user");
 
-    @write_string_to_file(path, text);
+    match (@write_string_to_file(path, text)) {
+        Result::Ok(_) => @println($"Saved {path}"),
+        Result::Err(problem) => @println($"Can't save the file: {problem}"),
+    }
 }
 ```
 
@@ -717,24 +729,26 @@ fun main(): unit {
 
 ### `@parse_float`
 
-Parse a number such as `1.5` or `-2` into an `f64`.
+Parse a number such as `1.5` or `-2` into an `f64`. It returns a `Result[f64, string]`: `Ok` with the number, or `Err` with what was wrong with the text.
 
 ```kirby
 fun main(): unit {
-    @println(@parse_float("1.5")); // 1.5
-    @println(@parse_float("42")); // 42
-    @println(@parse_float("2.5e-4")); // 0.00025
+    @println(@parse_float("1.5")); // Ok(1.5)
+    @println(@parse_float("42")); // Ok(42)
+    @println(@parse_float("2.5e-4")); // Ok(0.00025)
+    @println(@parse_float("abc")); // Err(expected a number such as 1.5 or 2.5e-4 but got "abc")
 }
 ```
 
 ### `@parse_int`
 
-Parse a string of digits (with an optional sign `+` or `-`) into an `i64`.
+Parse a string of digits (with an optional sign `+` or `-`) into an `i64`. It returns a `Result[i64, string]`: `Ok` with the number, or `Err` with what was wrong with the text.
 
 ```kirby
 fun main(): unit {
-    @println(@parse_int("123")); // 123
-    @println(@parse_int("-45")); // -45
+    @println(@parse_int("123")); // Ok(123)
+    @println(@parse_int("-45")); // Ok(-45)
+    @println(@parse_int("12x")); // Err(expected a whole number but got "12x")
 }
 ```
 
@@ -806,12 +820,12 @@ fun main(): unit {
 
 ### `@str_index_of`
 
-Get the position where a string first appears in another string, counting from 0, as an `i64`. Returns `-1` if it does not appear.
+Get the position where a string first appears in another string, counting from 0. It returns an `Option[i64]`: `Some` with the position, or `None` if it does not appear.
 
 ```kirby
 fun main(): unit {
-    @println(@str_index_of("hello world", "world")); // 6
-    @println(@str_index_of("hello", "xyz")); // -1
+    @println(@str_index_of("hello world", "world")); // Some(6)
+    @println(@str_index_of("hello", "xyz")); // None
 }
 ```
 

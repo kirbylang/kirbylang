@@ -1,0 +1,5 @@
+fun main(): unit {
+    let ratio = @parse_float("").expect("ratio should be a number");
+
+    @println(ratio);
+}

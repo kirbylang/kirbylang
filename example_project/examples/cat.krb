@@ -6,14 +6,13 @@ fun main(): unit {
     @exit(1);
   }
 
-  let path: string = @argv(1);
+  let path = @argv(1) ?? "";
 
-  if (!@file_exists(path)) {
-    @println($"File doesn't exist '{path}'");
-    @exit(1);
+  match (@read_file_to_string(path)) {
+    Result::Ok(file_text) => @println(file_text),
+    Result::Err(problem) => {
+      @println($"Can't read the file: {problem}");
+      @exit(1);
+    },
   }
-
-  let file_text = @read_file_to_string(path);
-
-  @println(file_text);
 }

@@ -1,0 +1,5 @@
+fun main(): unit {
+    let token = @getenv("KIRBY_DOES_NOT_EXIST").expect("KIRBY_DOES_NOT_EXIST must hold the API token");
+
+    @println(token);
+}

@@ -23,6 +23,7 @@ typedef struct {
  */
 typedef enum {
   STDLIB_ENUM_OPTION,
+  STDLIB_ENUM_RESULT,
   STDLIB_ENUM_COUNT,
 } StdlibEnumId;
 

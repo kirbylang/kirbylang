@@ -10,6 +10,7 @@
 0007    | OP_POP
 0008    | OP_NIL
 0009    | OP_RETURN
-function @parse_int expects argument 1 to be a whole number but got "abc".
+panic: Trying to unwrap Result::Err: expected a whole number but got "abc"
+[line 1542] in unwrap()
 [line 132] in from()
 [line 1] in main()

@@ -161,7 +161,17 @@ static void test_declared_natives_have_their_types(void) {
   expectNativeType("@clock", "fun () => f64");
   expectNativeType("@str_len", "fun (string) => i64");
   expectNativeType("@list_len", "fun ([T]) => i64");
-  expectNativeType("@list_pop", "fun ([T]) => T");
+  expectNativeType("@list_pop", "fun ([T]) => Option[T]");
+  expectNativeType("@list_index_of", "fun ([T], T) => Option[i64]");
+  expectNativeType("@str_index_of", "fun (string, string) => Option[i64]");
+  expectNativeType("@getenv", "fun (string) => Option[string]");
+  expectNativeType("@setenv", "fun (string, string) => Result[unit, string]");
+  expectNativeType("@parse_int", "fun (string) => Result[i64, string]");
+  expectNativeType("@parse_float", "fun (string) => Result[f64, string]");
+  expectNativeType("@read_file_to_string",
+                   "fun (string) => Result[string, string]");
+  expectNativeType("@write_string_to_file",
+                   "fun (string, string) => Result[unit, string]");
   expectNativeType("@str_slice", "fun (string, integer, integer) => string");
   expectNativeType("@arr_concat", "fun ([T; N], [T; M]) => [T]");
 

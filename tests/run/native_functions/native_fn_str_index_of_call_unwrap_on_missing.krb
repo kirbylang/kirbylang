@@ -1,0 +1,5 @@
+fun main(): unit {
+    let at = @str_index_of("kirby.example.com", "@").expect("an email address has an @");
+
+    @println(at);
+}

@@ -39,9 +39,10 @@
 0061    | OP_GET_LOCAL        1
 0063    | OP_CALL             1
 0065    | OP_CALL             1
-0067    | OP_CONSTANT         2 '1'
-0069    | OP_ADD
-0070    | OP_CALL             1
-0072    | OP_POP
-0073    6 OP_NIL
-0074    | OP_RETURN
+0067    | OP_INVOKE        (0 args)   10 'unwrap'
+0070    | OP_CONSTANT         2 '1'
+0072    | OP_ADD
+0073    | OP_CALL             1
+0075    | OP_POP
+0076    6 OP_NIL
+0077    | OP_RETURN

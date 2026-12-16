@@ -1,0 +1,5 @@
+fun main(): unit {
+    let path = @getenv("KIRBY_DOES_NOT_EXIST").unwrap();
+
+    @println(path);
+}

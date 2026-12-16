@@ -61,28 +61,29 @@
 0106    | OP_CONSTANT         3 '72'
 0108    | OP_TUPLE            2
 0110    | OP_CALL             2
-0112    | OP_CALL             1
-0114    | OP_POP
-0115   11 OP_GET_GLOBAL      10 '@println'
-0117    | OP_GET_LOCAL        1
-0119    | OP_GET_LOCAL        2
-0121    | OP_INVOKE        (1 args)   13 'Eq.equals'
-0124    | OP_CALL             1
-0126    | OP_POP
-0127   12 OP_GET_GLOBAL      10 '@println'
-0129    | OP_GET_LOCAL        1
-0131    | OP_GET_LOCAL        3
-0133    | OP_INVOKE        (1 args)   13 'Eq.equals'
-0136    | OP_NOT
-0137    | OP_CALL             1
-0139    | OP_POP
-0140   13 OP_GET_GLOBAL      10 '@println'
-0142    | OP_GET_LOCAL        4
-0144    | OP_GET_LOCAL        5
-0146    | OP_INVOKE        (1 args)   14 'Ord.cmp'
-0149    | OP_CONSTANT         9 '0'
-0151    | OP_LESS
-0152    | OP_CALL             1
-0154    | OP_POP
-0155   14 OP_NIL
-0156    | OP_RETURN
+0112    | OP_INVOKE        (0 args)   13 'Display.to_string'
+0115    | OP_CALL             1
+0117    | OP_POP
+0118   11 OP_GET_GLOBAL      10 '@println'
+0120    | OP_GET_LOCAL        1
+0122    | OP_GET_LOCAL        2
+0124    | OP_INVOKE        (1 args)   14 'Eq.equals'
+0127    | OP_CALL             1
+0129    | OP_POP
+0130   12 OP_GET_GLOBAL      10 '@println'
+0132    | OP_GET_LOCAL        1
+0134    | OP_GET_LOCAL        3
+0136    | OP_INVOKE        (1 args)   14 'Eq.equals'
+0139    | OP_NOT
+0140    | OP_CALL             1
+0142    | OP_POP
+0143   13 OP_GET_GLOBAL      10 '@println'
+0145    | OP_GET_LOCAL        4
+0147    | OP_GET_LOCAL        5
+0149    | OP_INVOKE        (1 args)   15 'Ord.cmp'
+0152    | OP_CONSTANT         9 '0'
+0154    | OP_LESS
+0155    | OP_CALL             1
+0157    | OP_POP
+0158   14 OP_NIL
+0159    | OP_RETURN

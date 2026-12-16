@@ -1,0 +1,21 @@
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_GET_GLOBAL       0 '@str_index_of'
+0002    | OP_CONSTANT         1 'kirby.example.com'
+0004    | OP_CONSTANT         2 '@'
+0006    | OP_CALL             2
+0008    | OP_CONSTANT         4 'an email address has an @'
+0010    | OP_INVOKE        (1 args)    3 'expect'
+0013    4 OP_GET_GLOBAL       5 '@println'
+0015    | OP_GET_LOCAL        1
+0017    | OP_CALL             1
+0019    | OP_POP
+0020    5 OP_NIL
+0021    | OP_RETURN
+panic: an email address has an @
+[line 1485] in expect()
+[line 2] in main()

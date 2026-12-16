@@ -1,3 +1,4 @@
 fun main(): unit { let pop = @list_pop;
 let xs: [i64] = [1, 2];
-@println(pop(xs)); }
+let popped: Option[i64] = pop(xs);
+@println(popped); }

@@ -1,0 +1,5 @@
+fun main(): unit {
+    let letters: [string] = [];
+
+    @println(letters.contains("a"));
+}

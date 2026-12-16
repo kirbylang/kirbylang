@@ -2,7 +2,7 @@ fun count[T](items: [T]): i64 {
     return items.len();
 }
 
-fun last[T](items: [T]): T {
+fun last[T](items: [T]): Option[T] {
     return items.pop();
 }
 

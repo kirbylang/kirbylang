@@ -1,4 +1,4 @@
 fun main(): unit { let version = @version();
-let expected_version = @getenv("EXPECTED_KIRBY_VERSION");
+let expected_version = @getenv("EXPECTED_KIRBY_VERSION").expect("EXPECTED_KIRBY_VERSION should be set");
 
 @println($"@version() returns version from VERSION.txt: {expected_version == version}"); }

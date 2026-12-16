@@ -1,0 +1,14 @@
+fun main(): unit {
+    let undo_history: [string] = ["typed hello", "bolded hello"];
+    var keep_going = true;
+
+    while (keep_going) {
+        match (undo_history.pop()) {
+            Option::Some(action) => @println($"undo: {action}"),
+            Option::None => {
+                @println("nothing left to undo");
+                keep_going = false;
+            },
+        }
+    }
+}

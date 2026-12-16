@@ -1,0 +1,5 @@
+fun main(): unit {
+    let limit = @parse_int("12x").unwrap();
+
+    @println(limit);
+}

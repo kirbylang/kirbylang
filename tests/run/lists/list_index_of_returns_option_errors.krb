@@ -1,0 +1,4 @@
+fun main(): unit {
+    let letters: [string] = ["a", "b"];
+    let position: i64 = letters.index_of("b");
+}

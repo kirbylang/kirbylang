@@ -1,0 +1,8 @@
+fun main(): unit {
+    let path = "/tmp/kirby_write_replaces.txt";
+
+    @write_string_to_file(path, "a long first version").unwrap();
+    @write_string_to_file(path, "short").unwrap();
+
+    @println(@read_file_to_string(path).unwrap());
+}

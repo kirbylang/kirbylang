@@ -8,31 +8,36 @@
 0002    | OP_GET_GLOBAL       1 '@parse_float'
 0004    | OP_CONSTANT         2 '1e3'
 0006    | OP_CALL             1
-0008    | OP_CALL             1
-0010    | OP_POP
-0011    2 OP_GET_GLOBAL       0 '@println'
-0013    | OP_GET_GLOBAL       1 '@parse_float'
-0015    | OP_CONSTANT         3 '2.5E-4'
-0017    | OP_CALL             1
-0019    | OP_CALL             1
-0021    | OP_POP
-0022    3 OP_GET_GLOBAL       0 '@println'
-0024    | OP_GET_GLOBAL       1 '@parse_float'
-0026    | OP_CONSTANT         4 '-1.5e+2'
-0028    | OP_CALL             1
-0030    | OP_CALL             1
-0032    | OP_POP
-0033    4 OP_GET_GLOBAL       0 '@println'
-0035    | OP_GET_GLOBAL       1 '@parse_float'
-0037    | OP_CONSTANT         5 '+7e0'
+0008    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0011    | OP_CALL             1
+0013    | OP_POP
+0014    2 OP_GET_GLOBAL       0 '@println'
+0016    | OP_GET_GLOBAL       1 '@parse_float'
+0018    | OP_CONSTANT         4 '2.5E-4'
+0020    | OP_CALL             1
+0022    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0025    | OP_CALL             1
+0027    | OP_POP
+0028    3 OP_GET_GLOBAL       0 '@println'
+0030    | OP_GET_GLOBAL       1 '@parse_float'
+0032    | OP_CONSTANT         5 '-1.5e+2'
+0034    | OP_CALL             1
+0036    | OP_INVOKE        (0 args)    3 'Display.to_string'
 0039    | OP_CALL             1
-0041    | OP_CALL             1
-0043    | OP_POP
-0044    5 OP_GET_GLOBAL       0 '@println'
-0046    | OP_GET_GLOBAL       1 '@parse_float'
-0048    | OP_CONSTANT         6 '1e-400'
-0050    | OP_CALL             1
-0052    | OP_CALL             1
-0054    | OP_POP
-0055    | OP_NIL
-0056    | OP_RETURN
+0041    | OP_POP
+0042    4 OP_GET_GLOBAL       0 '@println'
+0044    | OP_GET_GLOBAL       1 '@parse_float'
+0046    | OP_CONSTANT         6 '+7e0'
+0048    | OP_CALL             1
+0050    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0053    | OP_CALL             1
+0055    | OP_POP
+0056    5 OP_GET_GLOBAL       0 '@println'
+0058    | OP_GET_GLOBAL       1 '@parse_float'
+0060    | OP_CONSTANT         7 '1e-400'
+0062    | OP_CALL             1
+0064    | OP_INVOKE        (0 args)    3 'Display.to_string'
+0067    | OP_CALL             1
+0069    | OP_POP
+0070    | OP_NIL
+0071    | OP_RETURN

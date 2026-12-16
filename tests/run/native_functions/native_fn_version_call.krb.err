@@ -9,17 +9,19 @@
 0004    2 OP_GET_GLOBAL       1 '@getenv'
 0006    | OP_CONSTANT         2 'EXPECTED_KIRBY_VERSION'
 0008    | OP_CALL             1
-0010    4 OP_GET_GLOBAL       3 '@println'
-0012    | OP_GET_GLOBAL       4 '@str_concat'
-0014    | OP_CONSTANT         5 '@version() returns version from VERSION.txt: '
-0016    | OP_GET_GLOBAL       6 '@bool_to_string'
-0018    | OP_GET_LOCAL        2
-0020    | OP_GET_LOCAL        1
-0022    | OP_EQUAL
-0023    | OP_CALL             1
-0025    | OP_LIST             2
-0027    | OP_CALL             1
-0029    | OP_CALL             1
-0031    | OP_POP
-0032    | OP_NIL
-0033    | OP_RETURN
+0010    | OP_CONSTANT         4 'EXPECTED_KIRBY_VERSION should be set'
+0012    | OP_INVOKE        (1 args)    3 'expect'
+0015    4 OP_GET_GLOBAL       5 '@println'
+0017    | OP_GET_GLOBAL       6 '@str_concat'
+0019    | OP_CONSTANT         7 '@version() returns version from VERSION.txt: '
+0021    | OP_GET_GLOBAL       8 '@bool_to_string'
+0023    | OP_GET_LOCAL        2
+0025    | OP_GET_LOCAL        1
+0027    | OP_EQUAL
+0028    | OP_CALL             1
+0030    | OP_LIST             2
+0032    | OP_CALL             1
+0034    | OP_CALL             1
+0036    | OP_POP
+0037    | OP_NIL
+0038    | OP_RETURN

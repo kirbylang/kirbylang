@@ -1,0 +1,20 @@
+// Look an item up, then remove it by its index
+fun main(): unit {
+    let guests: [string] = ["Ada", "Bob", "Cy"];
+
+    match (guests.index_of("Bob")) {
+        Option::Some(position) => {
+            guests.remove(position);
+        },
+        Option::None => @println("Bob was not invited"),
+    }
+
+    @println(guests);
+
+    match (guests.index_of("Bob")) {
+        Option::Some(position) => {
+            guests.remove(position);
+        },
+        Option::None => @println("Bob was not invited"),
+    }
+}

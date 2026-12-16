@@ -516,16 +516,18 @@ fun main(): unit {
 
 ### [T: Eq].index_of
 
-Return index of a value in the list, if the list contains it, compared with the
-item's `Eq`. Otherwise it returns `-1`.
+Return the index of the first item equal to a value, compared with the item's
+`Eq`. It returns an `Option[i64]`: `Some` with the index, or `None` if the list
+doesn't contain the value.
 
-> fun index_of([T], T): i64;
+> fun index_of([T], T): Option[i64];
 
 ```kirby
 fun main(): unit {
     let values: [string] = ["Hello", "World"];
 
-    @println(values.index_of("World"));
+    @println(values.index_of("World")); // Some(1)
+    @println(values.index_of("Not Found")); // None
 }
 ```
 
@@ -629,9 +631,10 @@ fun main(): unit {
 
 ### [T].pop
 
-Remove and return the last value in a list. It is an error if the list is empty.
+Remove and return the last value in a list. It returns an `Option[T]`: `Some`
+with the value, or `None` if the list is empty.
 
-> fun pop([T]): T;
+> fun pop([T]): Option[T];
 
 ```kirby
 fun main(): unit {
@@ -640,7 +643,9 @@ fun main(): unit {
     let popped_value = list.pop();
 
     @println(list); // [Hello]
-    @println(popped_value); // World
+    @println(popped_value); // Some(World)
+    @println(list.pop().unwrap_or("nothing")); // Hello
+    @println(list.pop().unwrap_or("nothing")); // nothing
 }
 ```
 
@@ -714,7 +719,7 @@ fun main(): unit {
 ---
 
 A list has `len`, `is_empty`, `push`, `pop`, `insert`, `remove`, `clear`,
-`contains`, `copy`, `reverse`, `slice` and `concat`.
+`contains`, `index_of`, `copy`, `reverse`, `slice` and `concat`.
 
 ```kirby
 fun main(): unit {
@@ -722,7 +727,7 @@ fun main(): unit {
 
     scores.push(87);
     @println(scores.len()); // 5
-    @println(scores.pop()); // 87
+    @println(scores.pop()); // Some(87)
     @println(scores.contains(77)); // true
 }
 ```
@@ -823,7 +828,7 @@ fun main(): unit {
     visited.push((1, 1));
 
     @println(visited.contains((1, 1))); // true
-    @println(visited.index_of((1, 0))); // 1
+    @println(visited.index_of((1, 0))); // Some(1)
     @println(visited.join(" -> ")); // (0, 0) -> (1, 0) -> (1, 1)
 }
 ```

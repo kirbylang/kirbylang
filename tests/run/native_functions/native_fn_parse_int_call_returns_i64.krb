@@ -1,1 +1,1 @@
-fun main(): unit { let number: f64 = @parse_int("1"); }
+fun main(): unit { let number: Result[f64, string] = @parse_int("1"); }

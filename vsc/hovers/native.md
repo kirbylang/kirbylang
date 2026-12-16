@@ -4,7 +4,7 @@ The declaration gives the function's type and has no body. The name starts with 
 
 ```kirby
 native fun @str_len(text: string): i64;
-native fun @list_pop[T](list: [T]): T;
+native fun @list_pop[T](list: [T]): Option[T];
 native fun @arr_len[T, const N](array: [T; N]): i64;
 native fun @number_to_string(value: number): string;
 native fun @str_slice(text: string, start: integer, end: integer): string;

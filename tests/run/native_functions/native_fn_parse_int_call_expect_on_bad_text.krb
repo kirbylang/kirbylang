@@ -1,0 +1,5 @@
+fun main(): unit {
+    let port = @parse_int("80 80").expect("port should be a whole number");
+
+    @println(port);
+}

@@ -1,0 +1,7 @@
+fun main(): unit {
+    var queue: [string] = [];
+
+    let next = @list_pop(queue).unwrap();
+
+    @println(next);
+}

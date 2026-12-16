@@ -1,0 +1,12 @@
+fun describe(text: string): string {
+    match (@parse_float(text)) {
+        Result::Ok(number) => $"{text} doubled is {number * 2.0}",
+        Result::Err(problem) => $"can't use {text}: {problem}",
+    }
+}
+
+fun main(): unit {
+    @println(describe("2.25"));
+    @println(describe("two"));
+    @println(describe("1e999"));
+}

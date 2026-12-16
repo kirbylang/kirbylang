@@ -1,4 +1,4 @@
 fun main(): unit {
     let xs: [i64] = [];
-    xs.pop();
+    xs.pop().unwrap();
 }

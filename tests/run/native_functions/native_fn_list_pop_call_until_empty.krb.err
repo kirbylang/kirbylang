@@ -1,0 +1,41 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   10 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_LIST             3
+0008    4 OP_CONSTANT         3 '0'
+0010    | OP_GET_LOCAL        2
+0012    | OP_CONSTANT         4 '4'
+0014    | OP_LESS
+0015    | OP_JUMP_IF_FALSE   15 -> 50
+0018    | OP_POP
+0019    | OP_JUMP            19 -> 33
+0022    | OP_GET_LOCAL        2
+0024    | OP_CONSTANT         0 '1'
+0026    | OP_ADD
+0027    | OP_SET_LOCAL        2
+0029    | OP_POP
+0030    | OP_LOOP            30 -> 10
+0033    5 OP_GET_GLOBAL       5 '@println'
+0035    | OP_GET_GLOBAL       6 '@list_pop'
+0037    | OP_GET_LOCAL        1
+0039    | OP_CALL             1
+0041    | OP_INVOKE        (0 args)    7 'Display.to_string'
+0044    | OP_CALL             1
+0046    | OP_POP
+0047    6 OP_LOOP            47 -> 22
+0050    | OP_POP
+0051    | OP_POP
+0052    8 OP_GET_GLOBAL       5 '@println'
+0054    | OP_GET_GLOBAL       8 'list.is_empty'
+0056    | OP_GET_LOCAL        1
+0058    | OP_CALL             1
+0060    | OP_CALL             1
+0062    | OP_POP
+0063    9 OP_NIL
+0064    | OP_RETURN

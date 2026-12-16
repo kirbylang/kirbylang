@@ -1,0 +1,6 @@
+fun main(): unit {
+    let path = "/tmp/kirby_write_then_read.txt";
+
+    @println(@write_string_to_file(path, "first line\nsecond line\n").is_ok());
+    @println(@read_file_to_string(path).unwrap());
+}

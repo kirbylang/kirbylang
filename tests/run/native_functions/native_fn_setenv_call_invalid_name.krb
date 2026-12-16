@@ -1,0 +1,6 @@
+// A name can't be empty or hold `=`
+fun main(): unit {
+    @println(@setenv("", "value"));
+    @println(@setenv("MODE=debug", "value"));
+    @println(@getenv("MODE"));
+}
