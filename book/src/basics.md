@@ -96,17 +96,17 @@ let names: [string] = [];
 
 ## Operators
 
-| Operators               | Work on                                                             |
-| ----------------------- | ------------------------------------------------------------------- |
-| `+` `-` `*` `/` `%`     | two numbers of one type, or a struct with the [trait](#operators-1) |
-| `+`                     | two strings                                                         |
-| `-` (negate)            | a signed number, or a struct with `Neg`                             |
-| `<` `>` `<=` `>=`       | two numbers of one type, or a struct with `Ord`                     |
-| `==` `!=`               | two values of one type. A struct or [tuple](#tuples) needs `Eq`     |
-| `and` `&&`, `or` `\|\|` | two `bool`s                                                         |
-| `!`                     | a `bool`                                                            |
+| Operators               | Work on                                                                     |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `+` `-` `*` `/` `%`     | two numbers of one type, or a struct with the [trait](#operators-1)         |
+| `+`                     | two strings                                                                 |
+| `-` (negate)            | a signed number, or a struct with `Neg`                                     |
+| `<` `>` `<=` `>=`       | two numbers of one type, or a struct with `Ord`                             |
+| `==` `!=`               | two values of one type. A struct or [tuple](#tuples) needs `Eq`             |
+| `and` `&&`, `or` `\|\|` | two `bool`s                                                                 |
+| `!`                     | a `bool`                                                                    |
 | `??`                    | an [`Option`](enums.md#option): gives the right side when it holds no value |
-| `as`                    | [casts a number](#casting-number-types)                             |
+| `as`                    | [casts a number](#casting-number-types)                                     |
 
 Dividing two integers drops the remainder.
 
@@ -153,26 +153,6 @@ fun main(): unit {
     let even_or_odd = if (value % 2 == 0) "Even" else "Odd";
 }
 ```
-
-An `if` without an `else` has type `unit`, so its block has to be `unit` too. This
-holds wherever it is written, also on the last line of a function. A `;` inside
-the block discards a value:
-
-```krb
-fun record_visit(): i64 = 1;
-
-fun main(): unit {
-    let is_member = true;
-
-    if (is_member) { @println("welcome back"); }
-    if (is_member) { record_visit(); }
-
-    if (is_member) { record_visit() } // Error: the block gives an i64
-}
-```
-
-A branch without braces is a statement of its own, so `if (ready) total = 5;`
-throws the value of the assignment away.
 
 ### `match`
 
