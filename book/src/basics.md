@@ -154,6 +154,26 @@ fun main(): unit {
 }
 ```
 
+An `if` without an `else` has type `unit`, so its block has to be `unit` too. This
+holds wherever it is written, also on the last line of a function. A `;` inside
+the block discards a value:
+
+```krb
+fun record_visit(): i64 = 1;
+
+fun main(): unit {
+    let is_member = true;
+
+    if (is_member) { @println("welcome back"); }
+    if (is_member) { record_visit(); }
+
+    if (is_member) { record_visit() } // Error: the block gives an i64
+}
+```
+
+A branch without braces is a statement of its own, so `if (ready) total = 5;`
+throws the value of the assignment away.
+
 ### `match`
 
 `match` compares a value with each arm's pattern in order and runs the first

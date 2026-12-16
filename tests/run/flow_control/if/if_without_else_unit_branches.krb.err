@@ -1,0 +1,76 @@
+== <script> ==
+0000    2 OP_CLOSURE          1 <fn record_visit>
+0002    | OP_DEFINE_GLOBAL    0 'record_visit'
+0004    6 OP_CLOSURE          3 <fn greet>
+0006    | OP_DEFINE_GLOBAL    2 'greet'
+0008   10 OP_CLOSURE          5 <fn log_visit>
+0010    | OP_DEFINE_GLOBAL    4 'log_visit'
+0012   22 OP_CLOSURE          7 <fn main>
+0014    | OP_DEFINE_GLOBAL    6 'main'
+0016   23 OP_NIL
+0017    | OP_RETURN
+== record_visit ==
+0000    2 OP_CONSTANT         0 '1'
+0002    | OP_RETURN
+== greet ==
+0000    5 OP_GET_LOCAL        1
+0002    | OP_JUMP_IF_FALSE    2 -> 19
+0005    | OP_POP
+0006    | OP_GET_GLOBAL       0 '@println'
+0008    | OP_CONSTANT         1 'welcome back'
+0010    | OP_CALL             1
+0012    | OP_POP
+0013    | OP_NIL
+0014    | OP_CLOSE_BLOCK_EXPR    0
+0016    | OP_JUMP            16 -> 21
+0019    | OP_POP
+0020    | OP_NIL
+0021    | OP_RETURN
+== log_visit ==
+0000    9 OP_GET_LOCAL        1
+0002    | OP_JUMP_IF_FALSE    2 -> 17
+0005    | OP_POP
+0006    | OP_GET_GLOBAL       0 '@println'
+0008    | OP_CONSTANT         1 'logged'
+0010    | OP_CALL             1
+0012    | OP_CLOSE_BLOCK_EXPR    0
+0014    | OP_JUMP            14 -> 19
+0017    | OP_POP
+0018    | OP_NIL
+0019    | OP_RETURN
+== main ==
+0000   13 OP_TRUE
+0001   14 OP_CONSTANT         0 '0'
+0003   16 OP_GET_LOCAL        1
+0005    | OP_JUMP_IF_FALSE    5 -> 17
+0008    | OP_POP
+0009    | OP_GET_GLOBAL       1 'record_visit'
+0011    | OP_CALL             0
+0013    | OP_POP
+0014    | OP_JUMP            14 -> 18
+0017    | OP_POP
+0018   17 OP_GET_LOCAL        1
+0020    | OP_JUMP_IF_FALSE   20 -> 37
+0023    | OP_POP
+0024    | OP_GET_LOCAL        2
+0026    | OP_GET_GLOBAL       1 'record_visit'
+0028    | OP_CALL             0
+0030    | OP_ADD
+0031    | OP_SET_LOCAL        2
+0033    | OP_POP
+0034    | OP_JUMP            34 -> 38
+0037    | OP_POP
+0038   19 OP_GET_GLOBAL       2 'greet'
+0040    | OP_GET_LOCAL        1
+0042    | OP_CALL             1
+0044    | OP_POP
+0045   20 OP_GET_GLOBAL       3 'log_visit'
+0047    | OP_GET_LOCAL        1
+0049    | OP_CALL             1
+0051    | OP_POP
+0052   21 OP_GET_GLOBAL       4 '@println'
+0054    | OP_GET_LOCAL        2
+0056    | OP_CALL             1
+0058    | OP_POP
+0059   22 OP_NIL
+0060    | OP_RETURN

@@ -1,0 +1,6 @@
+// A branch with no value can't fill a place that needs one
+fun main(): unit {
+    let is_member = true;
+
+    let discount: i64 = if (is_member) { @println("member"); };
+}
