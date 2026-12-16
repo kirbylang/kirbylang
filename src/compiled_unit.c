@@ -21,10 +21,39 @@ static bool compiledConstantsAreEqual(CompiledConst a, CompiledConst b);
 
 void cuInit(CompiledUnit *compiledUnit) {
   stringSetInit(&compiledUnit->strings);
+  stringSetInit(&compiledUnit->toolingStrings);
 
   compiledUnit->functions = NULL;
   compiledUnit->functionCount = 0;
   compiledUnit->functionCapacity = 0;
+  compiledUnit->sources = NULL;
+  compiledUnit->sourceCount = 0;
+  compiledUnit->sourceCapacity = 0;
+}
+
+int cuInternToolingString(CompiledUnit *compiledUnit, const char *chars,
+                          int length) {
+  return stringSetIntern(&compiledUnit->toolingStrings, chars, length);
+}
+
+int cuAddSource(CompiledUnit *compiledUnit, const char *name) {
+  if (compiledUnit->sourceCount + 1 > compiledUnit->sourceCapacity) {
+    int cap = compiledUnit->sourceCapacity < 1
+                  ? 1
+                  : compiledUnit->sourceCapacity * CU_FN_GROW_SIZE;
+
+    compiledUnit->sources = (CompiledSource *)xrealloc(
+        compiledUnit->sources, sizeof(CompiledSource) * (size_t)cap);
+    compiledUnit->sourceCapacity = cap;
+  }
+
+  int length = (int)strlen(name);
+  int index = compiledUnit->sourceCount++;
+
+  compiledUnit->sources[index].offset =
+      cuInternToolingString(compiledUnit, name, length);
+  compiledUnit->sources[index].length = length;
+  return index;
 }
 
 /**
@@ -167,11 +196,13 @@ static void freeCompiledUnitFns(CompiledUnit *compiledUnit) {
 
 static void freeCompiledUnitStrings(CompiledUnit *compiledUnit) {
   stringSetFree(&compiledUnit->strings);
+  stringSetFree(&compiledUnit->toolingStrings);
 }
 
 void freeCompiledUnit(CompiledUnit *compiledUnit) {
   freeCompiledUnitFns(compiledUnit);
   freeCompiledUnitStrings(compiledUnit);
+  free(compiledUnit->sources);
   cuInit(compiledUnit);
 }
 

@@ -151,6 +151,7 @@ static void blackenObject(GC *gc, Obj *object) {
   case OBJ_FUNCTION: {
     ObjFunction *function = (ObjFunction *)object;
     markObject(gc, (Obj *)function->name);
+    markObject(gc, (Obj *)function->sourcePath);
     markArray(gc, &function->chunk.constants);
     break;
   }

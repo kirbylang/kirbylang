@@ -2917,7 +2917,8 @@ static void compileStmt(AstNode *node) {
                    node->line);
 }
 
-CompiledUnit *compile(AstNode **ast, int count, int endLine) {
+CompiledUnit *compile(AstNode **ast, int count, int endLine,
+                      const char *sourceName) {
   TRACELN("  compiler.compile()");
 
   CompiledUnit *unit = malloc(sizeof(CompiledUnit));
@@ -2926,6 +2927,7 @@ CompiledUnit *compile(AstNode **ast, int count, int endLine) {
     exit(EXIT_CODE_OS_ERR);
   }
   cuInit(unit);
+  cuAddSource(unit, sourceName);
 
   compilingUnit = unit;
   hadError = false;

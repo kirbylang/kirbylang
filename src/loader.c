@@ -90,6 +90,13 @@ static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
       fnObj->name = NULL;
     }
 
+    if (compiledUnit->sourceCount > 0) {
+      const CompiledSource *source = &compiledUnit->sources[0];
+      fnObj->sourcePath =
+          copyString(gc, compiledUnit->toolingStrings.arena + source->offset,
+                     source->length);
+    }
+
     for (int j = 0; j < compiledFn->codeCount; j++) {
       writeByteCodeOpToChunk(gc, compiledFn, &fnObj->chunk, j);
     }

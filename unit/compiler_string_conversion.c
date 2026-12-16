@@ -25,7 +25,7 @@ static bool compiles(const char *source, bool typecheck) {
     assert(ok);
   }
 
-  CompiledUnit *unit = compile(ast, count, endLine);
+  CompiledUnit *unit = compile(ast, count, endLine, "<test>");
   bool ok = unit != NULL;
 
   if (unit != NULL) {
