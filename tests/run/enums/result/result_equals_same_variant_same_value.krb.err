@@ -1,0 +1,32 @@
+== <script> ==
+0000   10 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   11 OP_NIL
+0005    | OP_RETURN
+== main ==
+0000    3 OP_GET_GLOBAL       0 'Result'
+0002    | OP_CONSTANT         1 '7'
+0004    | OP_NEW_VARIANT      1 'Ok' (1 values)
+0009    4 OP_GET_GLOBAL       0 'Result'
+0011    | OP_CONSTANT         1 '7'
+0013    | OP_NEW_VARIANT      1 'Ok' (1 values)
+0018    5 OP_GET_GLOBAL       0 'Result'
+0020    | OP_CONSTANT         3 'sold out'
+0022    | OP_NEW_VARIANT      0 'Err' (1 values)
+0027    6 OP_GET_GLOBAL       0 'Result'
+0029    | OP_CONSTANT         3 'sold out'
+0031    | OP_NEW_VARIANT      0 'Err' (1 values)
+0036    8 OP_GET_GLOBAL       5 '@println'
+0038    | OP_GET_LOCAL        1
+0040    | OP_GET_LOCAL        2
+0042    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0045    | OP_CALL             1
+0047    | OP_POP
+0048    9 OP_GET_GLOBAL       5 '@println'
+0050    | OP_GET_LOCAL        3
+0052    | OP_GET_LOCAL        4
+0054    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0057    | OP_CALL             1
+0059    | OP_POP
+0060   10 OP_NIL
+0061    | OP_RETURN

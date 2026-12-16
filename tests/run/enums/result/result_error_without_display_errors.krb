@@ -1,0 +1,8 @@
+// The error of a Result needs Display, so a struct without it is rejected
+struct SaleFailure {
+    pub code: i64;
+}
+
+fun main(): unit {
+    let refused: Result[i64, SaleFailure] = Result::Err(SaleFailure { code: 409 });
+}

@@ -1,4 +1,4 @@
-The outcome of something that can fail. `Result[T, E]` has two variants: `Ok(T)` holds the value, and `Err(E)` holds the error. Every program has it.
+The outcome of something that can fail. `Result[T, E]` has two variants: `Ok(T)` holds the value, and `Err(E)` holds the error. Every program has it. The error type has to implement `Display`, so `unwrap` and `expect` can show it.
 
 ## Usage
 

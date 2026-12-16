@@ -13,6 +13,6 @@
 0015    | OP_POP
 0016    5 OP_NIL
 0017    | OP_RETURN
-panic: Tryung to unwrap Option::None
+panic: Trying to unwrap Option::None
 [line 1479] in unwrap()
 [line 4] in main()

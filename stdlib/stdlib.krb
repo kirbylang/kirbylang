@@ -1476,7 +1476,7 @@ impl Option[T] {
     pub fun unwrap(self): T =
         match (self) {
             Option::Some(value) => value,
-            Option::None => @panic("Tryung to unwrap Option::None"),
+            Option::None => @panic("Trying to unwrap Option::None"),
         };
     
     pub fun expect(self, message: string): T =
@@ -1518,7 +1518,7 @@ impl[T: Display] Display for Option[T] {
 
 
 // The outcome of something that can fail: an error, or the value it made
-enum Result[T, E] {
+enum Result[T, E: Display] {
     Err(E),
     Ok(T),
 }
@@ -1539,12 +1539,72 @@ impl Result[T, E] {
     pub fun unwrap(self): T =
         match (self) {
             Result::Ok(value) => value,
-            Result::Err(_) => @panic("Trying to unwrap Result::Err"),
+            Result::Err(err) => @panic($"Trying to unwrap Result::Err: {err}"),
         };
 
     pub fun unwrap_err(self): E =
         match (self) {
             Result::Err(err) => err,
-            Result::Ok(value) => @panic("Trying to unwrap error on Result::Ok"),
+            Result::Ok(_) => @panic("Trying to unwrap error on Result::Ok"),
+        };
+
+    pub fun expect(self, message: string): T =
+        match (self) {
+            Result::Ok(value) => value,
+            Result::Err(error) => @panic($"{message}: {error.to_string()}"),
+        };
+
+    pub fun expect_err(self, message: string): E =
+        match (self) {
+            Result::Err(error) => error,
+            Result::Ok(_) => @panic(message),
+        };
+
+    pub fun unwrap_or(self, default: T): T =
+        match (self) {
+            Result::Ok(value) => value,
+            Result::Err(_) => default,
+        };
+
+    pub fun unwrap_or_else(self, fn: fun (E) => T): T =
+        match (self) {
+            Result::Ok(value) => value,
+            Result::Err(error) => fn(error),
+        };
+
+    pub fun map[U](self, fn: fun (T) => U): Result[U, E] =
+        match (self) {
+            Result::Ok(value) => Result::Ok(fn(value)),
+            Result::Err(error) => Result::Err(error),
+        };
+
+    pub fun map_err[F: Display](self, fn: fun (E) => F): Result[T, F] =
+        match (self) {
+            Result::Ok(value) => Result::Ok(value),
+            Result::Err(error) => Result::Err(fn(error)),
+        };
+}
+
+impl[T: Display, E: Display] Display for Result[T, E] {
+    fun to_string(self): string =
+        match (self) {
+            Result::Ok(value) => $"Ok({value.to_string()})",
+            Result::Err(error) => $"Err({error.to_string()})",
+        };
+}
+
+impl[T: Eq, E: Eq] Eq for Result[T, E] {
+    fun equals(self, other: Self): bool =
+        match (self) {
+            Result::Ok(value) =>
+                match (other) {
+                    Result::Ok(other_value) => value == other_value,
+                    Result::Err(_) => false,
+                },
+            Result::Err(error) =>
+                match (other) {
+                    Result::Err(other_error) => error == other_error,
+                    Result::Ok(_) => false,
+                },
         };
 }

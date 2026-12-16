@@ -1,0 +1,9 @@
+// `map_err` can't replace the error with a type that has no Display
+struct SaleFailure {
+    pub code: i64;
+}
+
+fun main(): unit {
+    let refused: Result[i64, string] = Result::Err("sold out");
+    let failed = refused.map_err(fun (reason) { SaleFailure { code: 409 } });
+}

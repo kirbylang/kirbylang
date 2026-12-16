@@ -1,0 +1,11 @@
+// Two Results can only be compared when their values can be compared
+struct Basket {
+    pub loaves: i64;
+}
+
+fun main(): unit {
+    let first: Result[Basket, string] = Result::Ok(Basket { loaves: 12 });
+    let second: Result[Basket, string] = Result::Ok(Basket { loaves: 12 });
+
+    @println(first == second);
+}

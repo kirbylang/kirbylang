@@ -1,0 +1,17 @@
+// `unwrap_or_else` doesn't run its function for an Ok
+fun sell(stock: i64, sold: i64): Result[i64, string] {
+    if (sold > stock) {
+        return Result::Err($"only {stock} left, can't sell {sold}");
+    }
+
+    return Result::Ok(stock - sold);
+}
+
+fun main(): unit {
+    let remaining = sell(12, 5).unwrap_or_else(fun (reason) {
+        @println($"refused: {reason}");
+        0
+    });
+
+    @println(remaining);
+}

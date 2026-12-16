@@ -22,10 +22,10 @@ See [builtin traits](../traits.md#builtin-traits).
 
 ## Methods On Option And Result
 
-| Type           | Methods                                                                        |
-| -------------- | ------------------------------------------------------------------------------ |
-| `Option[T]`    | `expect`, `is_none`, `is_some`, `map`, `unwrap`, `unwrap_or`, `unwrap_or_else` |
-| `Result[T, E]` | `is_err`, `is_ok`, `unwrap`, `unwrap_err`                                      |
+| Type           | Methods                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Option[T]`    | `expect`, `is_none`, `is_some`, `map`, `unwrap`, `unwrap_or`, `unwrap_or_else`                                     |
+| `Result[T, E]` | `expect`, `expect_err`, `is_err`, `is_ok`, `map`, `map_err`, `unwrap`, `unwrap_err`, `unwrap_or`, `unwrap_or_else` |
 
 Each method is described in [enums](../enums.md#option).
 

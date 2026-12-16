@@ -1,6 +1,11 @@
-// The error of a Result can be a struct that says where things went wrong
+// The error of a Result can be a struct that says where things went wrong, as
+// long as it implements Display
 struct ParseProblem {
   pub let position: i64;
+}
+
+impl Display for ParseProblem {
+  fun to_string(self): string = $"problem at {self.position}";
 }
 
 fun checkName(name: string): Result[unit, ParseProblem] {

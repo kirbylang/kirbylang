@@ -1,0 +1,10 @@
+// A Result can only be printed when its value has Display too
+struct Basket {
+    pub loaves: i64;
+}
+
+fun main(): unit {
+    let order: Result[Basket, string] = Result::Ok(Basket { loaves: 12 });
+
+    @println(order);
+}

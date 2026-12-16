@@ -2,6 +2,13 @@ enum Error {
     TestError,
 }
 
+impl Display for Error {
+    fun to_string(self): string =
+        match (self) {
+            Error::TestError => "Error::TestError",
+        };
+}
+
 fun main(): unit {
     let value: Result[string, Error] = Result::Ok("Hello World");
 
