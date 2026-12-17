@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 1 of '@parse_int' takes string.
+[./tests/run/native_functions/native_fn_parse_int_call_arg1_type_mismatch.krb:1:44] Error: Expected string, got i64. Argument 1 of '@parse_int' takes string.

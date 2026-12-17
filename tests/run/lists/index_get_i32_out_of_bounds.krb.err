@@ -20,4 +20,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Array index out of bounds.
-[line 3] in main()
+[./tests/run/lists/index_get_i32_out_of_bounds.krb:3:29] in main()

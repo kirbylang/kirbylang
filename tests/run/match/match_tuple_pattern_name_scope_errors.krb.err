@@ -24,4 +24,4 @@
 0032   10 OP_UNIT
 0033    | OP_RETURN
 Undefined variable 'kilos'.
-[line 9] in main()
+[./tests/run/match/match_tuple_pattern_name_scope_errors.krb:9:14] in main()

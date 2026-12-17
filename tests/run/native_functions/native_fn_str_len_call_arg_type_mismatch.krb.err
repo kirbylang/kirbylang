@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got an array. Argument 1 of '@str_len' takes string.
+[./tests/run/native_functions/native_fn_str_len_call_arg_type_mismatch.krb:1:38] Error: Expected string, got an array. Argument 1 of '@str_len' takes string.

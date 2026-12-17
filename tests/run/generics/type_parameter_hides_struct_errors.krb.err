@@ -1,1 +1,1 @@
-[line 5] Error at 'x': Can't access '.x' on a Point.
+[./tests/run/generics/type_parameter_hides_struct_errors.krb:5:33] Error at 'x': Can't access '.x' on a Point.

@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 2 of '@write_string_to_file' takes string.
+[./tests/run/native_functions/native_fn_write_string_to_file_call_arg2_type_mismatch.krb:1:64] Error: Expected string, got i64. Argument 2 of '@write_string_to_file' takes string.

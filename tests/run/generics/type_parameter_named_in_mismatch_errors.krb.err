@@ -1,9 +1,9 @@
-[line 11] Error: Expected i64, got type parameter string.
-[line 16] Error: Expected type parameter P, got P.
-[line 17] Error: Expected type parameter P, got P. 'both' returns type parameter P.
-[line 21] Error: Expected type parameter T, got i64.
-[line 22] Error: Expected type parameter T, got an array.
-[line 23] Error: Expected type parameter T here, not a function.
-[line 24] Error: Expected i64, got type parameter T. Argument 1 of 'takes_number' takes i64.
-[line 28] Error: Expected a return value of type T.
-[line 33] Error: Expected i64, got [T].
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:11:18] Error: Expected i64, got type parameter string.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:16:16] Error: Expected type parameter P, got P.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:17:12] Error: Expected type parameter P, got P. 'both' returns type parameter P.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:21:16] Error: Expected type parameter T, got i64.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:22:16] Error: Expected type parameter T, got an array.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:23:16] Error: Expected type parameter T here, not a function.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:24:18] Error: Expected i64, got type parameter T. Argument 1 of 'takes_number' takes i64.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:28:5] Error: Expected a return value of type T.
+[./tests/run/generics/type_parameter_named_in_mismatch_errors.krb:33:18] Error: Expected i64, got [T].

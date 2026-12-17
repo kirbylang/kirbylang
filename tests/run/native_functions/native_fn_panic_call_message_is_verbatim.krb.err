@@ -11,4 +11,4 @@
 0007    | OP_UNIT
 0008    | OP_RETURN
 panic: 50%s off, 100%d done
-[line 1] in main()
+[./tests/run/native_functions/native_fn_panic_call_message_is_verbatim.krb:1:20] in main()

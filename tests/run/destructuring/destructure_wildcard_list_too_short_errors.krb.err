@@ -17,4 +17,4 @@
 0019    7 OP_UNIT
 0020    | OP_RETURN
 Expected a list with 3 items, got a list with 2 items.
-[line 4] in main()
+[./tests/run/destructuring/destructure_wildcard_list_too_short_errors.krb:4:9] in main()

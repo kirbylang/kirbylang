@@ -1,1 +1,1 @@
-[line 3] Error at ')': '@list_push' expects 2 argument(s), got 1.
+[./tests/run/native_functions/native_fn_list_push_call_too_few_args.krb:3:36] Error at ')': '@list_push' expects 2 argument(s), got 1.

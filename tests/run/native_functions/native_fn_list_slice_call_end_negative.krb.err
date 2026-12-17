@@ -20,4 +20,4 @@
 0011    | OP_UNIT
 0012    | OP_RETURN
 function @list_slice expects argument 3 to be a non-negative number but got -4.
-[line 3] in main()
+[./tests/run/native_functions/native_fn_list_slice_call_end_negative.krb:3:32] in main()

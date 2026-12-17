@@ -1,1 +1,1 @@
-[line 1] Error at 'f6': Expect ')' after arguments.
+[./tests/run/primitives/number_partial_suffix_f6.krb:1:13] Error at 'f6': Expect ')' after arguments.

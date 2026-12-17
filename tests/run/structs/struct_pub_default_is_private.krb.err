@@ -39,4 +39,4 @@
 0010   11 OP_STRUCT_INIT      2
 0012    | OP_RETURN
 Field 'token' is private to 'Config'.
-[line 17] in main()
+[./tests/run/structs/struct_pub_default_is_private.krb:17:10] in main()

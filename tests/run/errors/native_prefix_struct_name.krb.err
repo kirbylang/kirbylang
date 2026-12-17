@@ -1,1 +1,1 @@
-[line 1] Error at '@Foo': '@' is a reserved character.
+[./tests/run/errors/native_prefix_struct_name.krb:1:8] Error at '@Foo': '@' is a reserved character.

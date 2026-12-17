@@ -1,1 +1,1 @@
-[line 7] Error: Can't interpolate (i64, Cell). Only string, numbers, bool, and types that implement Display can be interpolated.
+[./tests/run/tuples/tuple_interpolation_needs_item_display_errors.krb:7:17] Error: Can't interpolate (i64, Cell). Only string, numbers, bool, and types that implement Display can be interpolated.

@@ -1,1 +1,1 @@
-[line 11] Error at 'next': 'next' doesn't match trait 'Source': expected fun () => i64, got fun () => string.
+[./tests/run/generic_traits/impl_trait_method_contradicts_argument_errors.krb:11:13] Error at 'next': 'next' doesn't match trait 'Source': expected fun () => i64, got fun () => string.

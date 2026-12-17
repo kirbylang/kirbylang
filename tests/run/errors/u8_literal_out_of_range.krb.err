@@ -1,1 +1,1 @@
-[line 1] Error at '300u8': invalid u8 literal, expected an integer from 0 to 255.
+[./tests/run/errors/u8_literal_out_of_range.krb:1:10] Error at '300u8': invalid u8 literal, expected an integer from 0 to 255.

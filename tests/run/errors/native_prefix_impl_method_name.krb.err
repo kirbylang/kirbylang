@@ -1,1 +1,1 @@
-[line 4] Error at '@bar': '@' is a reserved character.
+[./tests/run/errors/native_prefix_impl_method_name.krb:4:7] Error at '@bar': '@' is a reserved character.

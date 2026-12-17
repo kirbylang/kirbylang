@@ -1,1 +1,1 @@
-[line 1] Error: Expected i64, got string. Argument 1 of '@exit' takes i64.
+[./tests/run/native_functions/native_fn_exit_call_string_args_passed.krb:1:26] Error: Expected i64, got string. Argument 1 of '@exit' takes i64.

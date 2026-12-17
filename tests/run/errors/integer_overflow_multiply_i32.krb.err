@@ -15,4 +15,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Integer overflow: 65536 * 65536 doesn't fit in i32, which holds -2147483648 to 2147483647.
-[line 2] in main()
+[./tests/run/errors/integer_overflow_multiply_i32.krb:2:29] in main()

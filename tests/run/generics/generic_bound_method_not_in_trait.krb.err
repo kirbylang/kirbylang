@@ -1,1 +1,1 @@
-[line 1] Error at 'name': T's bound 'Display' has no method 'name'.
+[./tests/run/generics/generic_bound_method_not_in_trait.krb:1:40] Error at 'name': T's bound 'Display' has no method 'name'.

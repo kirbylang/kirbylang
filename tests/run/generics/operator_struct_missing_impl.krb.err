@@ -1,1 +1,1 @@
-[line 9] Error at '+': Money doesn't implement Add, required by '+'.
+[./tests/run/generics/operator_struct_missing_impl.krb:9:15] Error at '+': Money doesn't implement Add, required by '+'.

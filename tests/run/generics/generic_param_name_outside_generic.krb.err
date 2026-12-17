@@ -1,2 +1,2 @@
-[line 1] Error at 'T': Unknown type.
-[line 1] Error at 'T': Unknown type.
+[./tests/run/generics/generic_param_name_outside_generic.krb:1:10] Error at 'T': Unknown type.
+[./tests/run/generics/generic_param_name_outside_generic.krb:1:14] Error at 'T': Unknown type.

@@ -1,13 +1,13 @@
-[line 28] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 30] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 32] Error: Expected [i64], got [string]. 'T' is i64 in Box[T].
-[line 34] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 36] Error: Expected bool, got string. 'U' was already set to bool.
-[line 38] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 40] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 42] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 44] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 46] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' is u8 in Box[T].
-[line 48] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 50] Error: Expected i64, got string. 'T' is i64 in Box[T].
-[line 52] Error: Expected bool, got i64.
+[./tests/run/generics/receiver_mismatch_struct.krb:28:9] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:30:14] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:32:13] Error: Expected [i64], got [string]. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:34:17] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:36:20] Error: Expected bool, got string. 'U' was already set to bool.
+[./tests/run/generics/receiver_mismatch_struct.krb:38:11] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:40:13] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:42:34] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:44:41] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:46:33] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. 'T' is u8 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:48:26] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:50:21] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/receiver_mismatch_struct.krb:52:65] Error: Expected bool, got i64.

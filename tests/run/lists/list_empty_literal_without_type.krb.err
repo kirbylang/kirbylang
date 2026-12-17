@@ -1,1 +1,1 @@
-[line 1] Error: Can't tell the item type of an empty literal. Add a type, such as `let xs: [i64] = [];`.
+[./tests/run/lists/list_empty_literal_without_type.krb:1:10] Error: Can't tell the item type of an empty literal. Add a type, such as `let xs: [i64] = [];`.

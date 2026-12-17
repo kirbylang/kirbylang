@@ -12,4 +12,4 @@
 0009    | OP_UNIT
 0010    | OP_RETURN
 can't convert f64 4294967296 to u32, expected an integer from 0 to 4294967295.
-[line 1] in main()
+[./tests/run/errors/cast_f64_to_u32_above_range.krb:1:29] in main()

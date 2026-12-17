@@ -1,1 +1,1 @@
-[line 10] Error at '==': Can't use '==' on [Cell]: Cell doesn't implement Eq.
+[./tests/run/lists/list_equality_item_without_eq_errors.krb:10:16] Error at '==': Can't use '==' on [Cell]: Cell doesn't implement Eq.

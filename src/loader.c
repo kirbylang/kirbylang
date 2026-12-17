@@ -16,8 +16,11 @@
 static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
                               ObjFunction **byIndex, int functionCount,
                               bool keepToolingData);
-static void copyToolingData(GC *gc, const CompiledUnit *compiledUnit,
-                            const CompiledFn *compiledFn, ObjFunction *fnObj);
+static void copySourcePositions(GC *gc, const CompiledUnit *compiledUnit,
+                                const CompiledFn *compiledFn,
+                                ObjFunction *fnObj);
+static void copyVariableNames(GC *gc, const CompiledUnit *compiledUnit,
+                              const CompiledFn *compiledFn, ObjFunction *fnObj);
 static void writeByteCodeOpToChunk(GC *gc, const CompiledFn *compiledFn,
                                    Chunk *chunk, int byteCodeIndex);
 static void resolveConstsInFunctionsToValues(GC *gc,
@@ -99,8 +102,10 @@ static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
       writeByteCodeOpToChunk(gc, compiledFn, &fnObj->chunk, j);
     }
 
+    copySourcePositions(gc, compiledUnit, compiledFn, fnObj);
+
     if (keepToolingData)
-      copyToolingData(gc, compiledUnit, compiledFn, fnObj);
+      copyVariableNames(gc, compiledUnit, compiledFn, fnObj);
 
     byIndex[i] = fnObj;
   }
@@ -111,9 +116,10 @@ static ObjString *toolingString(GC *gc, const CompiledUnit *compiledUnit,
   return copyString(gc, compiledUnit->toolingStrings.arena + offset, length);
 }
 
-// Copies what only tools read. `fnObj` must be reachable by the collector.
-static void copyToolingData(GC *gc, const CompiledUnit *compiledUnit,
-                            const CompiledFn *compiledFn, ObjFunction *fnObj) {
+// Copies what errors report. `fnObj` must be reachable by the collector.
+static void copySourcePositions(GC *gc, const CompiledUnit *compiledUnit,
+                                const CompiledFn *compiledFn,
+                                ObjFunction *fnObj) {
   if (compiledUnit->sourceCount > 0) {
     const CompiledSource *source = &compiledUnit->sources[0];
     fnObj->sourcePath =
@@ -124,7 +130,12 @@ static void copyToolingData(GC *gc, const CompiledUnit *compiledUnit,
     const SpanEntry *entry = &compiledFn->spans.entries[i];
     spanTableAdd(&fnObj->chunk.spans, entry->pc, entry->span);
   }
+}
 
+// Copies what only tools read. `fnObj` must be reachable by the collector.
+static void copyVariableNames(GC *gc, const CompiledUnit *compiledUnit,
+                              const CompiledFn *compiledFn,
+                              ObjFunction *fnObj) {
   // The counts cover only the entries the collector can already mark
   if (compiledFn->localCount > 0) {
     fnObj->locals = ALLOCATE(gc, LocalVariable, compiledFn->localCount);

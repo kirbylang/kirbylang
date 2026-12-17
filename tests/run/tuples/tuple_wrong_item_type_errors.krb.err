@@ -1,2 +1,2 @@
-[line 2] Error: Expected string, got i64.
-[line 3] Error: Integer literal 256 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/tuples/tuple_wrong_item_type_errors.krb:2:32] Error: Expected string, got i64.
+[./tests/run/tuples/tuple_wrong_item_type_errors.krb:3:39] Error: Integer literal 256 doesn't fit in u8, which holds 0 to 255.

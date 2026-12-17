@@ -1,1 +1,1 @@
-[line 3] Error at 'neg': Can't access '.neg' on a u16.
+[./tests/run/primitive_methods/u16_neg_errors.krb:3:14] Error at 'neg': Can't access '.neg' on a u16.

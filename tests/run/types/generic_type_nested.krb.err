@@ -1,1 +1,1 @@
-[line 1] Error at 'Array': Unknown type.
+[./tests/run/types/generic_type_nested.krb:1:12] Error at 'Array': Unknown type.

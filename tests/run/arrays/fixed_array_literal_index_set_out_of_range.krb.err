@@ -1,1 +1,1 @@
-[line 2] Error: Index 2 is out of range for [i64; 2].
+[./tests/run/arrays/fixed_array_literal_index_set_out_of_range.krb:2:22] Error: Index 2 is out of range for [i64; 2].

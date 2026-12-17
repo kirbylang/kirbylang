@@ -1,1 +1,1 @@
-[line 7] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/match/match_arm_after_tuple_pattern_errors.krb:7:9] Error: This arm can never run, because earlier arms already cover every value it fits.

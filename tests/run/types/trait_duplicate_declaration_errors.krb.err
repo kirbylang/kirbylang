@@ -1,1 +1,1 @@
-[line 5] Error at 'Greet': 'Greet' is already declared as a trait.
+[./tests/run/types/trait_duplicate_declaration_errors.krb:5:7] Error at 'Greet': 'Greet' is already declared as a trait.

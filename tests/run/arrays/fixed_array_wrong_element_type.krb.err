@@ -1,1 +1,1 @@
-[line 1] Error: Expected i64, got string.
+[./tests/run/arrays/fixed_array_wrong_element_type.krb:1:23] Error: Expected i64, got string.

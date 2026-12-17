@@ -1,1 +1,1 @@
-[line 14] Error: This pattern is a Forecast, but the value it is matched against is a Reading[f64].
+[./tests/run/enums/enum_generic_match_other_enum_errors.krb:14:5] Error: This pattern is a Forecast, but the value it is matched against is a Reading[f64].

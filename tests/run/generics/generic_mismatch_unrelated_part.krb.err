@@ -1,3 +1,3 @@
-[line 11] Error: Expected i64, got string.
-[line 13] Error: Expected (i64, i64), got (i64, string).
-[line 15] Error: Expected a function taking 1 argument(s), this one takes 0.
+[./tests/run/generics/generic_mismatch_unrelated_part.krb:11:19] Error: Expected i64, got string.
+[./tests/run/generics/generic_mismatch_unrelated_part.krb:13:15] Error: Expected (i64, i64), got (i64, string).
+[./tests/run/generics/generic_mismatch_unrelated_part.krb:15:12] Error: Expected a function taking 1 argument(s), this one takes 0.

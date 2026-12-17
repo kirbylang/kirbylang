@@ -1,4 +1,4 @@
-[line 24] Error at ')': 'move_to' expects 2 argument(s), got 1.
-[line 26] Error at ')': 'add' expects 1 argument(s), got 0.
-[line 28] Error at ')': 'greet' expects 2 argument(s), got 1.
-[line 30] Error at ')': Expected 2 argument(s), got 1.
+[./tests/run/errors/argument_count_mismatch_named.krb:24:12] Error at ')': 'move_to' expects 2 argument(s), got 1.
+[./tests/run/errors/argument_count_mismatch_named.krb:26:18] Error at ')': 'add' expects 1 argument(s), got 0.
+[./tests/run/errors/argument_count_mismatch_named.krb:28:25] Error at ')': 'greet' expects 2 argument(s), got 1.
+[./tests/run/errors/argument_count_mismatch_named.krb:30:16] Error at ')': Expected 2 argument(s), got 1.

@@ -1,1 +1,1 @@
-[line 3] Error: This match doesn't cover every string value. Add a '_' arm.
+[./tests/run/match/match_statement_without_catch_all_errors.krb:3:5] Error: This match doesn't cover every string value. Add a '_' arm.

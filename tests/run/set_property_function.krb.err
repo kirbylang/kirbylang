@@ -1,1 +1,1 @@
-[line 3] Error at 'value': Can't set '.value' on a fun () => unit.
+[./tests/run/set_property_function.krb:3:23] Error at 'value': Can't set '.value' on a fun () => unit.

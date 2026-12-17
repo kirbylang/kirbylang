@@ -1,2 +1,2 @@
-[line 4] Error at ')': Color isn't callable.
-[line 6] Error at 'name': Color has no field 'name'.
+[./tests/run/enums/enum_variant_use_errors.krb:4:16] Error at ')': Color isn't callable.
+[./tests/run/enums/enum_variant_use_errors.krb:6:11] Error at 'name': Color has no field 'name'.

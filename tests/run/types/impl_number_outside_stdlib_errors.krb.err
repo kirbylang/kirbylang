@@ -1,1 +1,1 @@
-[line 1] Error at 'u8': Only the standard library can add methods to 'u8'.
+[./tests/run/types/impl_number_outside_stdlib_errors.krb:1:6] Error at 'u8': Only the standard library can add methods to 'u8'.

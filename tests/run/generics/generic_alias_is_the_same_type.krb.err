@@ -1,1 +1,1 @@
-[line 9] Error: Expected Box[string], got Box[i64].
+[./tests/run/generics/generic_alias_is_the_same_type.krb:9:26] Error: Expected Box[string], got Box[i64].

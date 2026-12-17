@@ -1,1 +1,1 @@
-[line 3] Error at '}': Expect expression.
+[./tests/parse/match/match_arm_without_body_errors.krb:3:1] Error at '}': Expect expression.

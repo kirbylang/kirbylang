@@ -1,1 +1,1 @@
-[line 3] Error: Expected [_], got unit.
+[./tests/run/native_functions/native_fn_list_concat_call_arg0_wrong_type.krb:3:33] Error: Expected [_], got unit.

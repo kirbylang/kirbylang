@@ -1,1 +1,1 @@
-[line 1] Error at '2': Expect variant name.
+[./tests/run/enums/enum_variant_name_errors.krb:1:20] Error at '2': Expect variant name.

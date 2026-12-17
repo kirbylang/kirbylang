@@ -1,1 +1,1 @@
-[line 14] Error at 'Source': 'Source' takes 1 type argument(s), but this bound gives 0.
+[./tests/run/generic_traits/bound_without_trait_arguments_errors.krb:14:13] Error at 'Source': 'Source' takes 1 type argument(s), but this bound gives 0.

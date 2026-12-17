@@ -1,8 +1,8 @@
-[line 15] Error at 'x': Can't access '.x' on a never.
-[line 16] Error at 'get': Can't access '.get' on a never.
-[line 17] Error at '0': Can't access '.0' on a never.
-[line 18] Error at ')': never isn't callable.
-[line 19] Error at '[': Can't index into a never.
-[line 20] Error: Expected a tuple with 2 items, got never.
-[line 21] Error: Expected a list or an array with 2 items, got never.
-[line 22] Error: Expected Point, got never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:15:23] Error at 'x': Can't access '.x' on a never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:16:23] Error at 'get': Can't access '.get' on a never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:17:23] Error at '0': Can't access '.0' on a never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:18:24] Error at ')': never isn't callable.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:19:22] Error at '[': Can't index into a never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:20:9] Error: Expected a tuple with 2 items, got never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:21:9] Error: Expected a list or an array with 2 items, got never.
+[./tests/run/never_type/never_value_cannot_be_used_like_a_value_errors.krb:22:9] Error: Expected Point, got never.

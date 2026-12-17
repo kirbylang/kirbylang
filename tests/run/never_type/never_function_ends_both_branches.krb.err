@@ -41,5 +41,5 @@
 0008   12 OP_UNIT
 0009    | OP_RETURN
 panic: rejected: expired card
-[line 6] in reject()
-[line 11] in main()
+[./tests/run/never_type/never_function_ends_both_branches.krb:6:9] in reject()
+[./tests/run/never_type/never_function_ends_both_branches.krb:11:5] in main()

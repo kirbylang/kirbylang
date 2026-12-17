@@ -1,1 +1,1 @@
-[line 3] Error at ',': Expect a pattern.
+[./tests/run/trailing_commas/tuple_pattern_double_comma_errors.krb:3:22] Error at ',': Expect a pattern.

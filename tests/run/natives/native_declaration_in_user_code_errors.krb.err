@@ -1,1 +1,1 @@
-[line 1] Error at 'native': 'native' is only allowed in the standard library.
+[./tests/run/natives/native_declaration_in_user_code_errors.krb:1:1] Error at 'native': 'native' is only allowed in the standard library.

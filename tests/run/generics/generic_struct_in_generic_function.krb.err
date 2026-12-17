@@ -1,1 +1,1 @@
-[line 16] Error: Expected i64, got string.
+[./tests/run/generics/generic_struct_in_generic_function.krb:16:14] Error: Expected i64, got string.

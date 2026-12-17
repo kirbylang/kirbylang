@@ -1,1 +1,1 @@
-[line 4] Error at 'hello': Expect 'fun' before method declaration.
+[./tests/run/structs/struct_impl_method_missing_fun.krb:4:5] Error at 'hello': Expect 'fun' before method declaration.

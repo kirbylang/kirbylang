@@ -16,4 +16,4 @@
 0017    | OP_UNIT
 0018    | OP_RETURN
 can't convert f64 1e+300 to f32, out of range.
-[line 2] in main()
+[./tests/run/errors/cast_f64_to_f32_out_of_range.krb:2:10] in main()

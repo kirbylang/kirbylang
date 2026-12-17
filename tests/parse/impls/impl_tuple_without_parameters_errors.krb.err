@@ -1,1 +1,1 @@
-[line 1] Error at '(': Declare the type parameters after 'impl', as in 'impl[A, B] Display for (A, B)'.
+[./tests/parse/impls/impl_tuple_without_parameters_errors.krb:1:19] Error at '(': Declare the type parameters after 'impl', as in 'impl[A, B] Display for (A, B)'.

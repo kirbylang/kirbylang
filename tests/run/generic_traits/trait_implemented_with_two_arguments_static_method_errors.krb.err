@@ -1,1 +1,1 @@
-[line 15] Error at 'make': 'make' is already provided to 'Counter' by another trait.
+[./tests/run/generic_traits/trait_implemented_with_two_arguments_static_method_errors.krb:15:13] Error at 'make': 'make' is already provided to 'Counter' by another trait.

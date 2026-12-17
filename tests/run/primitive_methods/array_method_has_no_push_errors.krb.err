@@ -1,1 +1,1 @@
-[line 3] Error at 'push': Can't access '.push' on a [i64; 2].
+[./tests/run/primitive_methods/array_method_has_no_push_errors.krb:3:8] Error at 'push': Can't access '.push' on a [i64; 2].

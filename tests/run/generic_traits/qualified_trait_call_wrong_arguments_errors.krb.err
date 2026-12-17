@@ -1,1 +1,1 @@
-[line 15] Error at 'next': Counter implements Source[i64], not Source[string].
+[./tests/run/generic_traits/qualified_trait_call_wrong_arguments_errors.krb:15:31] Error at 'next': Counter implements Source[i64], not Source[string].

@@ -1,1 +1,1 @@
-[line 1] Error at 'fn': Can't access '.fn' on a bool.
+[./tests/run/method_invoke_on_non_instance_bool.krb:1:25] Error at 'fn': Can't access '.fn' on a bool.

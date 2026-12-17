@@ -1,1 +1,1 @@
-[line 9] Error at 'Display': 'Point' already implements 'Display'.
+[./tests/run/types/trait_coherence_duplicate_errors.krb:9:6] Error at 'Display': 'Point' already implements 'Display'.

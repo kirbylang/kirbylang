@@ -16,6 +16,6 @@
 0018    | OP_UNIT
 0019    | OP_RETURN
 assertion failed: Month must be between 1-12: -10
-[line 174] in days_in_month()
-[line 107] in from_parts()
-[line 1] in main()
+[stdlib/stdlib.krb:174:9] in days_in_month()
+[stdlib/stdlib.krb:107:34] in from_parts()
+[./tests/run/date/date_from_parts_negative_hour.krb:1:25] in main()

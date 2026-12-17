@@ -1,1 +1,1 @@
-[line 3] Error at 'value': Unknown type 'value'.
+[./tests/run/structs/struct_impl_non_struct.krb:3:6] Error at 'value': Unknown type 'value'.

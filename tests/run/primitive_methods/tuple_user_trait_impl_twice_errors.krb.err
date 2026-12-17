@@ -1,1 +1,1 @@
-[line 9] Error at 'Describe': '(C, D)' already implements 'Describe'.
+[./tests/run/primitive_methods/tuple_user_trait_impl_twice_errors.krb:9:12] Error at 'Describe': '(C, D)' already implements 'Describe'.

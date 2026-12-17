@@ -1,1 +1,1 @@
-[line 8] Error: Expected i64, got Reading[i64].
+[./tests/run/enums/enum_generic_variant_not_a_plain_type_errors.krb:8:20] Error: Expected i64, got Reading[i64].

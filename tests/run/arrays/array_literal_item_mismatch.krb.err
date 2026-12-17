@@ -1,10 +1,10 @@
-[line 9] Error: Expected i64, got string.
-[line 11] Error: Expected i64, got string.
-[line 13] Error: Expected i64, got bool.
-[line 15] Error: Expected string, got i64.
-[line 17] Error: Expected f64, got string.
-[line 19] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
-[line 21] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
-[line 23] Error: Expected i64, got string.
-[line 25] Error: Expected [i64; 1], got an array literal with 2 items.
-[line 27] Error: Expected i64, got string.
+[./tests/run/arrays/array_literal_item_mismatch.krb:9:18] Error: Expected i64, got string.
+[./tests/run/arrays/array_literal_item_mismatch.krb:11:15] Error: Expected i64, got string.
+[./tests/run/arrays/array_literal_item_mismatch.krb:13:15] Error: Expected i64, got bool.
+[./tests/run/arrays/array_literal_item_mismatch.krb:15:17] Error: Expected string, got i64.
+[./tests/run/arrays/array_literal_item_mismatch.krb:17:20] Error: Expected f64, got string.
+[./tests/run/arrays/array_literal_item_mismatch.krb:19:18] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/arrays/array_literal_item_mismatch.krb:21:12] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/arrays/array_literal_item_mismatch.krb:23:18] Error: Expected i64, got string.
+[./tests/run/arrays/array_literal_item_mismatch.krb:25:17] Error: Expected [i64; 1], got an array literal with 2 items.
+[./tests/run/arrays/array_literal_item_mismatch.krb:27:23] Error: Expected i64, got string.

@@ -1,1 +1,1 @@
-[line 9] Error at 'Greet': T doesn't have the bound 'Greet'.
+[./tests/run/structs/trait_qualified_bound_not_declared_errors.krb:9:33] Error at 'Greet': T doesn't have the bound 'Greet'.

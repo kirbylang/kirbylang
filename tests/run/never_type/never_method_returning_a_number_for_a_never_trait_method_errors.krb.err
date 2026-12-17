@@ -1,1 +1,1 @@
-[line 9] Error at 'stop': 'stop' doesn't match trait 'Shutdown': expected fun () => never, got fun () => i64.
+[./tests/run/never_type/never_method_returning_a_number_for_a_never_trait_method_errors.krb:9:9] Error at 'stop': 'stop' doesn't match trait 'Shutdown': expected fun () => never, got fun () => i64.

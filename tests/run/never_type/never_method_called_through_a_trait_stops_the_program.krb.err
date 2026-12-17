@@ -43,6 +43,6 @@
 0007   11 OP_UNIT
 0008    | OP_RETURN
 panic: no more numbers
-[line 10] in next()
-[line 15] in take()
-[line 20] in main()
+[./tests/run/never_type/never_method_called_through_a_trait_stops_the_program.krb:10:9] in next()
+[./tests/run/never_type/never_method_called_through_a_trait_stops_the_program.krb:15:19] in take()
+[./tests/run/never_type/never_method_called_through_a_trait_stops_the_program.krb:20:14] in main()

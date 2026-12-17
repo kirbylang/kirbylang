@@ -1,1 +1,1 @@
-[line 9] Error: Expected Box[i64], got Box[string].
+[./tests/run/generics/generic_function_lambda_returns_struct_mismatch.krb:9:38] Error: Expected Box[i64], got Box[string].

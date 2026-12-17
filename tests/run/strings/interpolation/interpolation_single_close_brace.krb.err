@@ -1,1 +1,1 @@
-[line 1] Error at '$"Hello World}"': Single '}' in interpolated string. Write '}}' for a literal '}'.
+[./tests/run/strings/interpolation/interpolation_single_close_brace.krb:1:10] Error at '$"Hello World}"': Single '}' in interpolated string. Write '}}' for a literal '}'.

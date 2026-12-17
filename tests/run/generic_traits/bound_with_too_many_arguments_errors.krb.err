@@ -1,1 +1,1 @@
-[line 14] Error at 'Source': 'Source' takes 1 type argument(s), but this bound gives 2.
+[./tests/run/generic_traits/bound_with_too_many_arguments_errors.krb:14:14] Error at 'Source': 'Source' takes 1 type argument(s), but this bound gives 2.

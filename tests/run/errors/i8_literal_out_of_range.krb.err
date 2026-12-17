@@ -1,1 +1,1 @@
-[line 1] Error: Integer literal 128 doesn't fit in i8, which holds -128 to 127.
+[./tests/run/errors/i8_literal_out_of_range.krb:1:13] Error: Integer literal 128 doesn't fit in i8, which holds -128 to 127.

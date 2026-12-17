@@ -1,1 +1,1 @@
-[line 1] Error: function @exit expects argument 1 to be a non-negative number but got -1.
+[./tests/run/native_functions/native_fn_exit_call_negative_number.krb:1:26] Error: function @exit expects argument 1 to be a non-negative number but got -1.

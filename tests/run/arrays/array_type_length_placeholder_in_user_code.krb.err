@@ -1,1 +1,1 @@
-[line 1] Error at 'N': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_placeholder_in_user_code.krb:1:16] Error at 'N': Array length must be a whole number, as in '[i64; 3]'.

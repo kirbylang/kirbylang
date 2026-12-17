@@ -1,1 +1,1 @@
-[line 2] Error at 'b': Expect ';' after expression.
+[./tests/run/functions/function_implicit_return_not_the_last_line.krb:2:9] Error at 'b': Expect ';' after expression.

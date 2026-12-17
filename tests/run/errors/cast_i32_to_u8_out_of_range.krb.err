@@ -11,4 +11,4 @@
 0004    | OP_UNIT
 0005    | OP_RETURN
 can't convert i32 300 to u8, expected an integer from 0 to 255.
-[line 3] in main()
+[./tests/run/errors/cast_i32_to_u8_out_of_range.krb:3:32] in main()

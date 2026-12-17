@@ -1,1 +1,1 @@
-[line 2] Error at 'c': A top-level 'let' can only be assigned a comptime value.
+[./tests/run/destructuring/destructure_top_level_var_names_are_not_comptime_errors.krb:2:5] Error at 'c': A top-level 'let' can only be assigned a comptime value.

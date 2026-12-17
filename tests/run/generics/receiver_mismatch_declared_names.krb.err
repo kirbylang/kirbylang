@@ -1,2 +1,2 @@
-[line 18] Error: Expected i64, got string. 'A' is i64 in Pair[A, B].
-[line 20] Error: Expected string, got i64. 'B' is string in Pair[A, B].
+[./tests/run/generics/receiver_mismatch_declared_names.krb:18:18] Error: Expected i64, got string. 'A' is i64 in Pair[A, B].
+[./tests/run/generics/receiver_mismatch_declared_names.krb:20:19] Error: Expected string, got i64. 'B' is string in Pair[A, B].

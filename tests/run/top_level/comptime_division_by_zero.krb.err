@@ -11,4 +11,4 @@
 0000    3 OP_UNIT
 0001    | OP_RETURN
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in script
+[./tests/run/top_level/comptime_division_by_zero.krb:1:14] in script

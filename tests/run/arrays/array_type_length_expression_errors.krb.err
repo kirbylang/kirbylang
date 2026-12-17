@@ -1,17 +1,17 @@
-[line 9] Error at 'three': Array length must be a whole number, as in '[i64; 3]'.
-[line 12] Error at 'four': Array length must be a whole number, as in '[i64; 3]'.
-[line 2] Error at 'one': Array length must be a whole number, as in '[i64; 3]'.
-[line 6] Error at 'two': Array length must be a whole number, as in '[i64; 3]'.
-[line 15] Error at 'T': 'T' is a type, not a length.
-[line 17] Error: Array length must be a whole number, as in '[i64; 3]'.
-[line 17] Error: Array length must be a whole number, as in '[i64; 3]'.
-[line 21] Error at 'n': Array length must be a whole number, as in '[i64; 3]'.
-[line 22] Error: Array length must be a whole number, as in '[i64; 3]'.
-[line 23] Error: Array length must be a whole number, as in '[i64; 3]'.
-[line 24] Error at 'five': Array length must be a whole number, as in '[i64; 3]'.
-[line 25] Error: Array length must be a whole number, as in '[i64; 3]'.
-[line 26] Error: Array length must be a whole number, as in '[i64; 3]'.
-[line 27] Error: Array length is too large.
-[line 28] Error: Array length is too large.
-[line 29] Error at '_': Array length must be a whole number, as in '[i64; 3]'.
-[line 30] Error at 'six': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:9:16] Error at 'three': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:12:30] Error at 'four': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:2:22] Error at 'one': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:6:20] Error at 'two': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:15:28] Error at 'T': 'T' is a type, not a length.
+[./tests/run/arrays/array_type_length_expression_errors.krb:17:16] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:17:31] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:21:18] Error at 'n': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:22:19] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:23:18] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:24:26] Error at 'five': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:25:18] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:26:18] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:27:18] Error: Array length is too large.
+[./tests/run/arrays/array_type_length_expression_errors.krb:28:18] Error: Array length is too large.
+[./tests/run/arrays/array_type_length_expression_errors.krb:29:18] Error at '_': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:30:27] Error at 'six': Array length must be a whole number, as in '[i64; 3]'.

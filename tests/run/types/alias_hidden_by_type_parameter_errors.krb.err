@@ -1,2 +1,2 @@
-[line 8] Error at 'T': 'T' is a type parameter, not a struct.
-[line 12] Error at 'Box': 'Box' is a type parameter, not a struct.
+[./tests/run/types/alias_hidden_by_type_parameter_errors.krb:8:13] Error at 'T': 'T' is a type parameter, not a struct.
+[./tests/run/types/alias_hidden_by_type_parameter_errors.krb:12:13] Error at 'Box': 'Box' is a type parameter, not a struct.

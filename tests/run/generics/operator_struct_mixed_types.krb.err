@@ -1,1 +1,1 @@
-[line 10] Error at '+': '+' needs two numbers of the same type or two strings, got Money and i64.
+[./tests/run/generics/operator_struct_mixed_types.krb:10:32] Error at '+': '+' needs two numbers of the same type or two strings, got Money and i64.

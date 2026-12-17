@@ -1,1 +1,1 @@
-[line 2] Error at ']': Expect generic parameter name.
+[./tests/run/trailing_commas/type_parameters_empty_errors.krb:2:12] Error at ']': Expect generic parameter name.

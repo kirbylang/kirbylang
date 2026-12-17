@@ -1,1 +1,1 @@
-[line 2] Error: Expected string, got i64.
+[./tests/run/native_functions/native_fn_list_concat_call_returns_array_type.krb:2:21] Error: Expected string, got i64.

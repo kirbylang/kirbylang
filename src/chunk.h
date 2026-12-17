@@ -17,7 +17,6 @@ typedef struct {
   uint8_t *code;
   int *lines;
   ValueArray constants;
-  // Empty unless the VM keeps tooling data
   SpanTable spans;
 } Chunk;
 
@@ -37,8 +36,8 @@ void freeChunk(GC *gc, Chunk *chunk);
 void writeChunk(GC *gc, Chunk *chunk, uint8_t byte, int line);
 
 /**
- * Where the instruction at `offset` came from. Without a span table, only the
- * first line is known.
+ * Where the instruction at `offset` came from. A chunk that was not loaded has
+ * no span table, so only the first line is known.
  */
 Span chunkSpan(const Chunk *chunk, int offset);
 

@@ -1,1 +1,1 @@
-[line 3] Error at 'value': Already declared in this scope.
+[./tests/run/let/let_shadowed_by_let.krb:3:5] Error at 'value': Already declared in this scope.

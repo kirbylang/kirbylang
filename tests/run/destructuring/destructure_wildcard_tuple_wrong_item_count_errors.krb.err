@@ -1,1 +1,1 @@
-[line 3] Error: Expected a tuple with 2 items, got (i64, i64, i64).
+[./tests/run/destructuring/destructure_wildcard_tuple_wrong_item_count_errors.krb:3:9] Error: Expected a tuple with 2 items, got (i64, i64, i64).

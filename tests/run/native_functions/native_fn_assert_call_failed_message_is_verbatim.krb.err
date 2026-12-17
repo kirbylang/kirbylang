@@ -12,4 +12,4 @@
 0008    | OP_UNIT
 0009    | OP_RETURN
 assertion failed: 50%s off, 100%d done
-[line 1] in main()
+[./tests/run/native_functions/native_fn_assert_call_failed_message_is_verbatim.krb:1:20] in main()

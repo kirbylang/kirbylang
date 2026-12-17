@@ -1,1 +1,1 @@
-[line 1] Error at 'fn': 'fn' must return f64 on every path.
+[./tests/run/types/function_missing_return_errors.krb:1:5] Error at 'fn': 'fn' must return f64 on every path.

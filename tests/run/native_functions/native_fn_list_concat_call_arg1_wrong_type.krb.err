@@ -1,1 +1,1 @@
-[line 3] Error: Expected [i64], got unit.
+[./tests/run/native_functions/native_fn_list_concat_call_arg1_wrong_type.krb:3:36] Error: Expected [i64], got unit.

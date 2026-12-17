@@ -1,1 +1,1 @@
-[line 1] Error at 'value': Can't set '.value' on a unit.
+[./tests/run/set_property_unit.krb:1:23] Error at 'value': Can't set '.value' on a unit.

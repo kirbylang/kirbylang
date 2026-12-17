@@ -1,2 +1,2 @@
-[line 3] Error at '0': Can't access '.0' on a i64.
-[line 5] Error at '0': Can't access '.0' on a [i64; 1].
+[./tests/run/tuples/tuple_position_on_other_value_errors.krb:3:16] Error at '0': Can't access '.0' on a i64.
+[./tests/run/tuples/tuple_position_on_other_value_errors.krb:5:7] Error at '0': Can't access '.0' on a [i64; 1].

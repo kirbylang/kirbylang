@@ -1,1 +1,1 @@
-[line 3] Error at ',': Expect expression.
+[./tests/run/trailing_commas/array_literal_double_comma_errors.krb:3:40] Error at ',': Expect expression.

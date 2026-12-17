@@ -1,1 +1,1 @@
-[line 3] Error at ',': Expect parameter name.
+[./tests/run/trailing_commas/lambda_parameters_only_comma_errors.krb:3:26] Error at ',': Expect parameter name.

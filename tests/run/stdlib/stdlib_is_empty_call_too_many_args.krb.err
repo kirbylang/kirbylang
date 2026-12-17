@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@str_is_empty' expects 1 argument(s), got 2.
+[./tests/run/stdlib/stdlib_is_empty_call_too_many_args.krb:1:51] Error at ')': '@str_is_empty' expects 1 argument(s), got 2.

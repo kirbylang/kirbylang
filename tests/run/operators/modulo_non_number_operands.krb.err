@@ -1,1 +1,1 @@
-[line 1] Error at '%': '%' needs two numbers of the same type, got string and i64.
+[./tests/run/operators/modulo_non_number_operands.krb:1:37] Error at '%': '%' needs two numbers of the same type, got string and i64.

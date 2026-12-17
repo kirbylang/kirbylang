@@ -1,1 +1,1 @@
-[line 1] Error at 'i': Cannot assign to immutable binding
+[./tests/run/let/let_assign_for_counter.krb:1:43] Error at 'i': Cannot assign to immutable binding

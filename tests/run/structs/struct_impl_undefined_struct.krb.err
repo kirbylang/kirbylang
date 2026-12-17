@@ -1,1 +1,1 @@
-[line 1] Error at 'Struct': Unknown type 'Struct'.
+[./tests/run/structs/struct_impl_undefined_struct.krb:1:6] Error at 'Struct': Unknown type 'Struct'.

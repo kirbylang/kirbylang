@@ -1,1 +1,1 @@
-[line 8] Error at 'Value': 'Value' is a variant of 'Reading', so a static method can't have that name.
+[./tests/run/enums/enum_generic_impl_static_method_named_like_variant_errors.krb:8:11] Error at 'Value': 'Value' is a variant of 'Reading', so a static method can't have that name.

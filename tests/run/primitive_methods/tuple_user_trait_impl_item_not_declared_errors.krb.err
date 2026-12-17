@@ -1,1 +1,1 @@
-[line 5] Error at 'B': 'B' isn't declared. Declare it after 'impl', as in 'impl[A, B] (A, B)'.
+[./tests/run/primitive_methods/tuple_user_trait_impl_item_not_declared_errors.krb:5:26] Error at 'B': 'B' isn't declared. Declare it after 'impl', as in 'impl[A, B] (A, B)'.

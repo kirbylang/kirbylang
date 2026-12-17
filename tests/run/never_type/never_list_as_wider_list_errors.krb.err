@@ -1,2 +1,2 @@
-[line 8] Error: Expected [i64], got [never].
-[line 11] Error: Expected [i64], got [never]. Argument 1 of 'first' takes [i64].
+[./tests/run/never_type/never_list_as_wider_list_errors.krb:8:26] Error: Expected [i64], got [never].
+[./tests/run/never_type/never_list_as_wider_list_errors.krb:11:20] Error: Expected [i64], got [never]. Argument 1 of 'first' takes [i64].

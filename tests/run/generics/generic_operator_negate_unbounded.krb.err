@@ -1,1 +1,1 @@
-[line 1] Error at '-': T doesn't implement Neg, required by '-'.
+[./tests/run/generics/generic_operator_negate_unbounded.krb:1:29] Error at '-': T doesn't implement Neg, required by '-'.

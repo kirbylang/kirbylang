@@ -1,4 +1,5 @@
 #include "compiler.h"
+#include "error_position.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -63,7 +64,7 @@ static void compileMatch(AstNode *node);
 static void compileOptionOrElse(AstNode *node);
 static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
                                bool lengthsTested);
-static int addHiddenLocal(int line);
+static int addHiddenLocal(Span span);
 static void defineVariable(uint8_t global);
 static void markInitialized(void);
 static void allowSelfReference(void);
@@ -73,10 +74,11 @@ static int currentStackHeight(void);
 static void beginScope(void);
 static void endScope(void);
 
-static void compilerErrorAt(int line, const char *lexeme, int lexemeLen,
+static void compilerErrorAt(Span span, const char *lexeme, int lexemeLen,
                             const char *message) {
   hadError = true;
-  fprintf(stderr, "[line %d] Error", line + 1);
+  printErrorPosition(errorSourceName(), span.startLine, span.startColumn);
+  fputs(" Error", stderr);
   if (lexeme != NULL) {
     fprintf(stderr, " at '%.*s'", lexemeLen, lexeme);
   }
@@ -85,7 +87,8 @@ static void compilerErrorAt(int line, const char *lexeme, int lexemeLen,
 
 static void compilerErrorAtToken(Token *token, const char *message) {
   hadError = true;
-  fprintf(stderr, "[line %d] Error", token->line + 1);
+  printErrorPosition(errorSourceName(), token->line, token->column);
+  fputs(" Error", stderr);
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
   } else if (token->type != TOKEN_ERROR) {
@@ -95,7 +98,7 @@ static void compilerErrorAtToken(Token *token, const char *message) {
 }
 
 static void compilerErrorAtNode(AstNode *node, const char *message) {
-  compilerErrorAt(node->span.startLine, NULL, 0, message);
+  compilerErrorAt(node->span, NULL, 0, message);
 }
 
 /**
@@ -103,9 +106,9 @@ static void compilerErrorAtNode(AstNode *node, const char *message) {
  * means an OpInfo entry is wrong, and compiling on would give locals the
  * wrong slots, so it's checked in every build rather than with assert.
  */
-static void checkStackHeight(bool ok, int line) {
+static void checkStackHeight(bool ok, Span span) {
   if (!ok && !hadError)
-    compilerErrorAt(line, NULL, 0,
+    compilerErrorAt(span, NULL, 0,
                     "Internal compiler error: stack height mismatch.");
 }
 
@@ -134,7 +137,7 @@ static Span memberNameSpan(const AstNode *get) {
  * Line number is recorded as 0.
  */
 static void compilerError(const char *message) {
-  compilerErrorAt(currentSpan.startLine, NULL, 0, message);
+  compilerErrorAt(currentSpan, NULL, 0, message);
 }
 
 /**
@@ -494,7 +497,7 @@ static void countEmittedCode(void) {
     // can't go on.
     if (info == NULL || !info->isKnownOp) {
       if (!hadError)
-        compilerErrorAt(currentSpan.startLine, NULL, 0,
+        compilerErrorAt(currentSpan, NULL, 0,
                         "Internal compiler error: opcode has no OpInfo entry.");
       current->bytesCounted = currentFn()->codeCount;
       return;
@@ -580,7 +583,7 @@ static void patchJump(int offset) {
   int height = currentStackHeight();
 
   if (current->isReachable) {
-    checkStackHeight(height == heightAtJump, currentSpan.startLine);
+    checkStackHeight(height == heightAtJump, currentSpan);
   } else {
     resetStackHeight(heightAtJump);
     current->isReachable = true;
@@ -864,7 +867,7 @@ static void compileVariantInit(StructInitNode *si) {
     beginScope();
 
   for (int i = 0; i < si->fieldCount && !inOrder; i++) {
-    int hidden = addHiddenLocal(si->fields[i].value->span.startLine);
+    int hidden = addHiddenLocal(si->fields[i].value->span);
     if (hidden < 0)
       return;
 
@@ -904,18 +907,18 @@ static void emitPrintText(const char *native, const char *text) {
 }
 
 static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
-                          const char *native, int line);
+                          const char *native, Span at);
 
 // Writes each item of the list or array in `slot` with `plan->items[0]`
 static void emitPrintItems(const DisplayPlan *plan, uint8_t slot,
-                           const char *native, int line) {
+                           const char *native, Span at) {
   const char *length =
       plan->kind == DISPLAY_PLAN_LIST ? "@list_len" : "@arr_len";
 
   emitPrintText(native, "[");
   beginScope();
 
-  int indexLocal = addHiddenLocal(line);
+  int indexLocal = addHiddenLocal(at);
   if (indexLocal < 0)
     return;
   uint8_t index = (uint8_t)current->locals[indexLocal].slot;
@@ -943,7 +946,7 @@ static void emitPrintItems(const DisplayPlan *plan, uint8_t slot,
   patchJump(afterJump);
 
   beginScope();
-  int itemLocal = addHiddenLocal(line);
+  int itemLocal = addHiddenLocal(at);
   if (itemLocal < 0)
     return;
   uint8_t item = (uint8_t)current->locals[itemLocal].slot;
@@ -951,7 +954,7 @@ static void emitPrintItems(const DisplayPlan *plan, uint8_t slot,
   emitBytes(OP_GET_LOCAL, index);
   emitByte(OP_GET_INDEX);
   markInitialized();
-  emitPrintPlan(plan->items[0], item, native, line);
+  emitPrintPlan(plan->items[0], item, native, at);
   endScope();
 
   emitBytes(OP_GET_LOCAL, index);
@@ -969,7 +972,7 @@ static void emitPrintItems(const DisplayPlan *plan, uint8_t slot,
 
 // Writes each item of the tuple in `slot` with its own part of the plan
 static void emitPrintTupleItems(const DisplayPlan *plan, uint8_t slot,
-                                const char *native, int line) {
+                                const char *native, Span at) {
   emitPrintText(native, "(");
 
   for (int i = 0; i < plan->itemCount; i++) {
@@ -977,14 +980,14 @@ static void emitPrintTupleItems(const DisplayPlan *plan, uint8_t slot,
       emitPrintText(native, ", ");
 
     beginScope();
-    int itemLocal = addHiddenLocal(line);
+    int itemLocal = addHiddenLocal(at);
     if (itemLocal < 0)
       return;
     uint8_t item = (uint8_t)current->locals[itemLocal].slot;
     emitBytes(OP_GET_LOCAL, slot);
     emitBytes(OP_GET_TUPLE_ITEM, (uint8_t)i);
     markInitialized();
-    emitPrintPlan(plan->items[i], item, native, line);
+    emitPrintPlan(plan->items[i], item, native, at);
     endScope();
   }
 
@@ -997,7 +1000,7 @@ static void emitPrintTupleItems(const DisplayPlan *plan, uint8_t slot,
 // Writes the value in `slot` with a print native, one part at a time, so that
 // the parts with a Display impl are written with their to_string().
 static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
-                          const char *native, int line) {
+                          const char *native, Span at) {
   switch (plan->kind) {
   case DISPLAY_PLAN_AS_IS:
   case DISPLAY_PLAN_DISPLAY:
@@ -1010,10 +1013,10 @@ static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
     break;
   case DISPLAY_PLAN_LIST:
   case DISPLAY_PLAN_ARRAY:
-    emitPrintItems(plan, slot, native, line);
+    emitPrintItems(plan, slot, native, at);
     break;
   case DISPLAY_PLAN_TUPLE:
-    emitPrintTupleItems(plan, slot, native, line);
+    emitPrintTupleItems(plan, slot, native, at);
     break;
   }
 }
@@ -1022,19 +1025,19 @@ static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
 // program's native is called last with an empty string, so that it ends the
 // line and gives the call its value.
 static void compilePrintWithPlan(CallNode *c) {
-  int line = c->callee->span.startLine;
+  Span at = c->callee->span;
   const char *name = c->callee->as.variable.name.start;
   const char *piece = name[1] == 'e' ? "@eprint" : "@print";
 
   beginScope();
-  int hidden = addHiddenLocal(line);
+  int hidden = addHiddenLocal(at);
   if (hidden < 0)
     return;
   uint8_t slot = (uint8_t)current->locals[hidden].slot;
   compileExpr(c->args[0]);
   markInitialized();
 
-  emitPrintPlan(c->argDisplayPlan, slot, piece, line);
+  emitPrintPlan(c->argDisplayPlan, slot, piece, at);
 
   compileExpr(c->callee);
   emitStringConstant("", 0);
@@ -2039,7 +2042,7 @@ static void compileMatch(AstNode *node) {
 
   beginScope();
 
-  int hidden = addHiddenLocal(node->span.startLine);
+  int hidden = addHiddenLocal(node->span);
   if (hidden < 0)
     return;
   uint8_t slot = (uint8_t)current->locals[hidden].slot;
@@ -2125,7 +2128,7 @@ static void compileOptionOrElse(AstNode *node) {
 
   beginScope();
 
-  int hidden = addHiddenLocal(node->span.startLine);
+  int hidden = addHiddenLocal(node->span);
   if (hidden < 0)
     return;
   uint8_t slot = (uint8_t)current->locals[hidden].slot;
@@ -2180,9 +2183,9 @@ static void compileVarDecl(AstNode *node) {
 
 // A local that nothing a program writes can refer to. It holds a value that a
 // pattern destructures.
-static int addHiddenLocal(int line) {
+static int addHiddenLocal(Span at) {
   if (current->localCount == UINT8_COUNT) {
-    compilerErrorAt(line, NULL, 0, "Too many local variables in function.");
+    compilerErrorAt(at, NULL, 0, "Too many local variables in function.");
     return -1;
   }
 
@@ -2241,7 +2244,7 @@ static void compilePatternPartIn(AstNode *part, uint8_t slot, bool isMutable,
   uint8_t partSlot = (uint8_t)currentStackHeight();
 
   if (!isGlobal) {
-    int hidden = addHiddenLocal(span.startLine);
+    int hidden = addHiddenLocal(span);
     if (hidden < 0)
       return;
     partSlot = (uint8_t)current->locals[hidden].slot;
@@ -2326,7 +2329,7 @@ static void compilePatternDecl(AstNode *node) {
   }
 
   // Inside a function the value stays in a hidden local until the scope ends.
-  int hidden = addHiddenLocal(node->span.startLine);
+  int hidden = addHiddenLocal(node->span);
   if (hidden < 0)
     return;
 
@@ -3026,7 +3029,7 @@ static void compileStmtNode(AstNode *node) {
   checkStackHeight(!current->isReachable ||
                        current->stackHeight - heightBefore ==
                            current->localCount - localsBefore,
-                   node->span.startLine);
+                   node->span);
 }
 
 CompiledUnit *compile(AstNode **ast, int count, Span end,

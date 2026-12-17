@@ -1,1 +1,1 @@
-[line 6] Error: Expected [T], got type parameter T.
+[./tests/run/arrays/list_row_assignment_generic_errors.krb:6:13] Error: Expected [T], got type parameter T.

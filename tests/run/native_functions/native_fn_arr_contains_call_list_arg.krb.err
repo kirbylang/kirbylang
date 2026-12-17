@@ -1,1 +1,1 @@
-[line 2] Error: Expected [_; _], got [i64].
+[./tests/run/native_functions/native_fn_arr_contains_call_list_arg.krb:2:34] Error: Expected [_; _], got [i64].

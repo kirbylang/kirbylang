@@ -1,2 +1,2 @@
-[line 1] Error at ':': Expect parameter name.
+[src/more.krb:1:9] Error at ':': Expect parameter name.
 Could not load "src/more.krb".

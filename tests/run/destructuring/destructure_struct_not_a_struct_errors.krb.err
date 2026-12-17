@@ -1,1 +1,1 @@
-[line 6] Error: Expected Box, got i64.
+[./tests/run/destructuring/destructure_struct_not_a_struct_errors.krb:6:9] Error: Expected Box, got i64.

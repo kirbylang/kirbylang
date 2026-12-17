@@ -1,2 +1,2 @@
-[line 23] Error: Can't print Reading[Photo]. An enum needs to implement Display to be printed.
-[line 24] Error at 'to_string': Can't call 'to_string' on Reading[Photo]: Photo doesn't implement Display, required by T.
+[./tests/run/enums/enum_generic_impl_trait_with_bound_unmet_errors.krb:23:12] Error: Can't print Reading[Photo]. An enum needs to implement Display to be printed.
+[./tests/run/enums/enum_generic_impl_trait_with_bound_unmet_errors.krb:24:12] Error at 'to_string': Can't call 'to_string' on Reading[Photo]: Photo doesn't implement Display, required by T.

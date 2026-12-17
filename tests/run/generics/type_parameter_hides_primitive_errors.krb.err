@@ -1,1 +1,1 @@
-[line 2] Error: Expected type parameter string, got string.
+[./tests/run/generics/type_parameter_hides_primitive_errors.krb:2:21] Error: Expected type parameter string, got string.

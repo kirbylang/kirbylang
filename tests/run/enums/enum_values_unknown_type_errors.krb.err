@@ -1,2 +1,2 @@
-[line 3] Error at 'Radius': Unknown type.
-[line 4] Error at 'Unit': Unknown type.
+[./tests/run/enums/enum_values_unknown_type_errors.krb:3:12] Error at 'Radius': Unknown type.
+[./tests/run/enums/enum_values_unknown_type_errors.krb:4:19] Error at 'Unit': Unknown type.

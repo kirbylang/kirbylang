@@ -1,1 +1,1 @@
-[line 1] Error at 'bool': Only the standard library can add methods to 'bool'.
+[./tests/run/types/impl_bool_outside_stdlib_errors.krb:1:6] Error at 'bool': Only the standard library can add methods to 'bool'.

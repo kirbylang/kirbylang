@@ -1,1 +1,1 @@
-[line 2] Error: Expected bool, got Result[unit, string].
+[./tests/run/native_functions/native_fn_write_string_to_file_call_returns_result.krb:2:23] Error: Expected bool, got Result[unit, string].

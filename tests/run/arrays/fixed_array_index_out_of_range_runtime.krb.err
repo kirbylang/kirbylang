@@ -19,4 +19,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Array index out of bounds.
-[line 3] in main()
+[./tests/run/arrays/fixed_array_index_out_of_range_runtime.krb:3:29] in main()

@@ -1,1 +1,1 @@
-[line 10] Error: Expected i64, got f64.
+[./tests/run/enums/enum_generic_match_bound_value_type_errors.krb:10:26] Error: Expected i64, got f64.

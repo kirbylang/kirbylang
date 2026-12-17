@@ -1,1 +1,1 @@
-[line 5] Error at ')': 'sum' expects 2 argument(s), got 3.
+[./tests/run/functions/function_call_too_many_args.krb:5:40] Error at ')': 'sum' expects 2 argument(s), got 3.

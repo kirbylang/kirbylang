@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@sqrt' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_sqrt_call_no_args.krb:1:35] Error at ')': '@sqrt' expects 1 argument(s), got 0.

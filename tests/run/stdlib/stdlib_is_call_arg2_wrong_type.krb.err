@@ -14,4 +14,4 @@
 0011    | OP_UNIT
 0012    | OP_RETURN
 function @is expects argument 2 to be a string.
-[line 1] in main()
+[./tests/run/stdlib/stdlib_is_call_arg2_wrong_type.krb:1:29] in main()

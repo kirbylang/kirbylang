@@ -1,2 +1,2 @@
-[line 4] Error at '0': Tuple items can't be assigned.
-[line 5] Error at '9': Tuple items can't be assigned.
+[./tests/run/tuples/tuple_item_assign_errors.krb:4:7] Error at '0': Tuple items can't be assigned.
+[./tests/run/tuples/tuple_item_assign_errors.krb:5:7] Error at '9': Tuple items can't be assigned.

@@ -13,4 +13,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in main()
+[./tests/run/operators/u8_divide_by_zero.krb:1:29] in main()

@@ -1,1 +1,1 @@
-[line 12] Error at 'Caption': Photo doesn't implement Display, required by Caption.
+[./tests/run/enums/enum_generic_type_argument_unmet_bound_errors.krb:12:16] Error at 'Caption': Photo doesn't implement Display, required by Caption.

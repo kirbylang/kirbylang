@@ -1,2 +1,2 @@
-[line 5] Error: This arm can never run, because earlier arms already cover every value it fits.
-[line 6] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/match/match_arm_after_list_catch_all_errors.krb:5:9] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/match/match_arm_after_list_catch_all_errors.krb:6:9] Error: This arm can never run, because earlier arms already cover every value it fits.

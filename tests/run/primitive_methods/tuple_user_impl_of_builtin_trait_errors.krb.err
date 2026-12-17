@@ -1,1 +1,1 @@
-[line 1] Error at 'Display': Only the standard library can implement 'Display' for '(A, B)'.
+[./tests/run/primitive_methods/tuple_user_impl_of_builtin_trait_errors.krb:1:12] Error at 'Display': Only the standard library can implement 'Display' for '(A, B)'.

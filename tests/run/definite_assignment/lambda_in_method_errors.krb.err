@@ -1,1 +1,1 @@
-[line 11] Error at 'reading': 'reading' might not be assigned yet.
+[./tests/run/definite_assignment/lambda_in_method_errors.krb:11:22] Error at 'reading': 'reading' might not be assigned yet.

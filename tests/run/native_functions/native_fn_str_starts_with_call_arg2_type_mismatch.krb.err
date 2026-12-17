@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 2 of '@str_starts_with' takes string.
+[./tests/run/native_functions/native_fn_str_starts_with_call_arg2_type_mismatch.krb:1:53] Error: Expected string, got i64. Argument 2 of '@str_starts_with' takes string.

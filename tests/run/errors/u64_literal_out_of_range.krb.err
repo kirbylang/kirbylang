@@ -1,1 +1,1 @@
-[line 1] Error at '18446744073709551616u64': invalid u64 literal, expected an integer from 0 to 18446744073709551615.
+[./tests/run/errors/u64_literal_out_of_range.krb:1:10] Error at '18446744073709551616u64': invalid u64 literal, expected an integer from 0 to 18446744073709551615.

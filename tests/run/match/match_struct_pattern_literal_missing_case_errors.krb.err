@@ -1,1 +1,1 @@
-[line 8] Error: This match doesn't cover Parcel { kilos: _, fragile: false }. Add an arm for it or a '_' arm.
+[./tests/run/match/match_struct_pattern_literal_missing_case_errors.krb:8:12] Error: This match doesn't cover Parcel { kilos: _, fragile: false }. Add an arm for it or a '_' arm.

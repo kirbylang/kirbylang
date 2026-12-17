@@ -1,1 +1,1 @@
-[line 1] Error at ']': Expect expression.
+[./tests/run/arrays/array_type_missing_size.krb:1:13] Error at ']': Expect expression.

@@ -1,1 +1,1 @@
-[line 1] Error at 'pending': A top-level 'var' must be assigned a comptime value.
+[./tests/run/top_level/comptime_no_value.krb:1:5] Error at 'pending': A top-level 'var' must be assigned a comptime value.

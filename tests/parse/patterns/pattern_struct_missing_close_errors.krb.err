@@ -1,1 +1,1 @@
-[line 1] Error at '=': Expect '}' after struct pattern.
+[./tests/parse/patterns/pattern_struct_missing_close_errors.krb:1:15] Error at '=': Expect '}' after struct pattern.

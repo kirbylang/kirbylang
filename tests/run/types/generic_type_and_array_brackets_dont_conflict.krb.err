@@ -1,1 +1,1 @@
-[line 1] Error at 'Array': Unknown type.
+[./tests/run/types/generic_type_and_array_brackets_dont_conflict.krb:1:12] Error at 'Array': Unknown type.

@@ -1,1 +1,1 @@
-[line 1] Error at ']': Expect type name.
+[./tests/parse/impls/impl_trait_with_empty_arguments_errors.krb:1:13] Error at ']': Expect type name.

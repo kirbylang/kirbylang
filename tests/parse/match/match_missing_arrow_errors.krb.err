@@ -1,1 +1,1 @@
-[line 2] Error at '1': Expect '=>' after match pattern.
+[./tests/parse/match/match_missing_arrow_errors.krb:2:5] Error at '1': Expect '=>' after match pattern.

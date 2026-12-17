@@ -1,2 +1,2 @@
-[line 1] Error at 'A': Trait 'A' has a circular supertrait chain.
-[line 5] Error at 'B': Trait 'B' has a circular supertrait chain.
+[./tests/run/types/trait_supertrait_two_cycle_errors.krb:1:7] Error at 'A': Trait 'A' has a circular supertrait chain.
+[./tests/run/types/trait_supertrait_two_cycle_errors.krb:5:7] Error at 'B': Trait 'B' has a circular supertrait chain.

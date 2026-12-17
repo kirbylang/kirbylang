@@ -1,1 +1,1 @@
-[line 2] Error at 'fun': Expect field declaration. Methods belong in an 'impl' block.
+[./tests/run/structs/struct_impl_method_in_struct_body.krb:2:5] Error at 'fun': Expect field declaration. Methods belong in an 'impl' block.

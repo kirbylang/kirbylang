@@ -13,4 +13,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 can't convert f64 -32769 to i16, expected an integer from -32768 to 32767.
-[line 1] in main()
+[./tests/run/errors/cast_f64_to_i16_below_range.krb:1:29] in main()

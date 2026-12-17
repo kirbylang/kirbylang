@@ -1,4 +1,4 @@
-[line 2] Error at ';': Expect expression.
-[line 9] Error at 'var': Expect ';' after variable declaration.
-[line 13] Error at '{': Expect '(' after function name.
-[line 23] Error at ')': Expect expression.
+[./tests/run/errors/panic_mode.krb:2:9] Error at ';': Expect expression.
+[./tests/run/errors/panic_mode.krb:9:1] Error at 'var': Expect ';' after variable declaration.
+[./tests/run/errors/panic_mode.krb:13:12] Error at '{': Expect '(' after function name.
+[./tests/run/errors/panic_mode.krb:23:1] Error at ')': Expect expression.

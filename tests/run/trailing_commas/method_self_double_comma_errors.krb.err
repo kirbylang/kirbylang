@@ -1,1 +1,1 @@
-[line 5] Error at ',': Expect parameter name.
+[./tests/run/trailing_commas/method_self_double_comma_errors.krb:5:23] Error at ',': Expect parameter name.

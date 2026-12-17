@@ -1,1 +1,1 @@
-[line 2] Error: Expected a list or an array with 2 items, got (i64, i64).
+[./tests/run/destructuring/destructure_array_from_tuple_errors.krb:2:9] Error: Expected a list or an array with 2 items, got (i64, i64).

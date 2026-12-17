@@ -14,4 +14,4 @@
 0009    | OP_UNIT
 0010    | OP_RETURN
 can't convert i64 32768 to i16, expected an integer from -32768 to 32767.
-[line 2] in main()
+[./tests/run/errors/cast_i64_to_i16_above_range.krb:2:29] in main()

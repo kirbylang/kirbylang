@@ -1,1 +1,1 @@
-[line 5] Error at 'Labeled': T doesn't implement Display, required by Labeled.
+[./tests/run/generics/generic_bound_alias_over_struct.krb:5:17] Error at 'Labeled': T doesn't implement Display, required by Labeled.

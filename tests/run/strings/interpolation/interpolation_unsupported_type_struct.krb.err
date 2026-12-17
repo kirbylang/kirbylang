@@ -1,1 +1,1 @@
-[line 3] Error: Can't interpolate Point. Only string, numbers, bool, and types that implement Display can be interpolated.
+[./tests/run/strings/interpolation/interpolation_unsupported_type_struct.krb:3:38] Error: Can't interpolate Point. Only string, numbers, bool, and types that implement Display can be interpolated.

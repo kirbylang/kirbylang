@@ -1,1 +1,1 @@
-[line 10] Error at 'Ticket': Unknown type.
+[./tests/run/generic_traits/impl_trait_argument_unknown_type_errors.krb:10:13] Error at 'Ticket': Unknown type.

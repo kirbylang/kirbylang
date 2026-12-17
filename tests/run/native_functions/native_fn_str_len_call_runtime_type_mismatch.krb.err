@@ -15,4 +15,4 @@
 0015    | OP_UNIT
 0016    | OP_RETURN
 function @str_len expects argument 1 to be a string.
-[line 1] in main()
+[./tests/run/native_functions/native_fn_str_len_call_runtime_type_mismatch.krb:1:29] in main()

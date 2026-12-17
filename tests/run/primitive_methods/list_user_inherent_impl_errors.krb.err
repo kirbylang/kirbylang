@@ -1,2 +1,2 @@
-[line 2] Error at '[T]': Only the standard library can add methods to '[T]'.
-[line 6] Error at '[T; N]': Only the standard library can add methods to '[T; N]'.
+[./tests/run/primitive_methods/list_user_inherent_impl_errors.krb:2:9] Error at '[T]': Only the standard library can add methods to '[T]'.
+[./tests/run/primitive_methods/list_user_inherent_impl_errors.krb:6:18] Error at '[T; N]': Only the standard library can add methods to '[T; N]'.

@@ -1,1 +1,1 @@
-[line 4] Error at 'Number': 'Number' isn't a struct.
+[./tests/run/destructuring/destructure_struct_alias_not_a_struct_errors.krb:4:9] Error at 'Number': 'Number' isn't a struct.

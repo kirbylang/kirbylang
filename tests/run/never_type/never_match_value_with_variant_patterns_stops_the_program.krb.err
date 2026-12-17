@@ -71,5 +71,5 @@
 0004    | OP_EQUAL
 0005    | OP_RETURN
 panic: no day
-[line 8] in fail()
-[line 14] in main()
+[./tests/run/never_type/never_match_value_with_variant_patterns_stops_the_program.krb:8:5] in fail()
+[./tests/run/never_type/never_match_value_with_variant_patterns_stops_the_program.krb:14:12] in main()

@@ -10,4 +10,4 @@
 0005    | OP_UNIT
 0006    | OP_RETURN
 function @println expects 1 argument(s) but got 0 instead.
-[line 1] in main()
+[./tests/run/native_functions/native_fn_println_call_no_args.krb:1:20] in main()

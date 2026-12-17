@@ -1,6 +1,6 @@
-[line 9] Error at 'Display': Only the standard library can implement 'Display' for 'f64'.
-[line 13] Error at 'Eq': Only the standard library can implement 'Eq' for 'string'.
-[line 17] Error at 'string': Only the standard library can add methods to 'string'.
-[line 25] Error at 'Describe': 'u8' already implements 'Describe'.
-[line 39] Error at 'to_string': Method 'to_string' is in both Display and Other. Call it as 'Display.to_string(value)'.
-[line 40] Error at 'describe': Can't access '.describe' on a string.
+[./tests/run/primitive_methods/user_trait_on_primitives_errors.krb:9:6] Error at 'Display': Only the standard library can implement 'Display' for 'f64'.
+[./tests/run/primitive_methods/user_trait_on_primitives_errors.krb:13:6] Error at 'Eq': Only the standard library can implement 'Eq' for 'string'.
+[./tests/run/primitive_methods/user_trait_on_primitives_errors.krb:17:6] Error at 'string': Only the standard library can add methods to 'string'.
+[./tests/run/primitive_methods/user_trait_on_primitives_errors.krb:25:6] Error at 'Describe': 'u8' already implements 'Describe'.
+[./tests/run/primitive_methods/user_trait_on_primitives_errors.krb:39:16] Error at 'to_string': Method 'to_string' is in both Display and Other. Call it as 'Display.to_string(value)'.
+[./tests/run/primitive_methods/user_trait_on_primitives_errors.krb:40:18] Error at 'describe': Can't access '.describe' on a string.

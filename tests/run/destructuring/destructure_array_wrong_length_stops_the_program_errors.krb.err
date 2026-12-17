@@ -23,4 +23,4 @@
 0031    6 OP_UNIT
 0032    | OP_RETURN
 Expected a list with 3 items, got a list with 2 items.
-[line 3] in main()
+[./tests/run/destructuring/destructure_array_wrong_length_stops_the_program_errors.krb:3:9] in main()

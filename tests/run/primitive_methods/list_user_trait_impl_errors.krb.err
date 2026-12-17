@@ -1,1 +1,1 @@
-[line 1] Error at '[': Declare the type parameter after 'impl', as in 'impl[T] Display for [T]'.
+[./tests/run/primitive_methods/list_user_trait_impl_errors.krb:1:18] Error at '[': Declare the type parameter after 'impl', as in 'impl[T] Display for [T]'.

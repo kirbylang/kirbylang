@@ -1,1 +1,1 @@
-[line 3] Error at 'as': Can't cast u8 to string. Only numbers can be cast.
+[./tests/run/errors/cast_u8_to_string.krb:3:41] Error at 'as': Can't cast u8 to string. Only numbers can be cast.

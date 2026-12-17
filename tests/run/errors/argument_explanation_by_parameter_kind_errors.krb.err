@@ -1,6 +1,6 @@
-[line 22] Error: Expected i64, got string. Argument 1 of 'ship' takes i64.
-[line 24] Error: Expected i64, got string. Argument 2 of 'tag' takes i64.
-[line 26] Error: Expected i64, got string. 'T' was already set to i64.
-[line 28] Error: Expected i64, got string. Argument 1 of 'stack' takes i64.
-[line 30] Error: Expected string, got i64. 'T' is string in Crate[T].
-[line 32] Error: Expected i64, got string.
+[./tests/run/errors/argument_explanation_by_parameter_kind_errors.krb:22:8] Error: Expected i64, got string. Argument 1 of 'ship' takes i64.
+[./tests/run/errors/argument_explanation_by_parameter_kind_errors.krb:24:16] Error: Expected i64, got string. Argument 2 of 'tag' takes i64.
+[./tests/run/errors/argument_explanation_by_parameter_kind_errors.krb:26:14] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/errors/argument_explanation_by_parameter_kind_errors.krb:28:15] Error: Expected i64, got string. Argument 1 of 'stack' takes i64.
+[./tests/run/errors/argument_explanation_by_parameter_kind_errors.krb:30:13] Error: Expected string, got i64. 'T' is string in Crate[T].
+[./tests/run/errors/argument_explanation_by_parameter_kind_errors.krb:32:16] Error: Expected i64, got string.

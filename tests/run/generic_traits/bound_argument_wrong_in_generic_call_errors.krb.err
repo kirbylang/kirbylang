@@ -1,1 +1,1 @@
-[line 8] Error: S implements Source[T], not Source[i64], required by S.
+[./tests/run/generic_traits/bound_argument_wrong_in_generic_call_errors.krb:8:52] Error: S implements Source[T], not Source[i64], required by S.

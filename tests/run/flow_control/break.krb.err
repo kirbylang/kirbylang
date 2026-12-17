@@ -1,1 +1,1 @@
-[line 1] Error: Can't use 'break' outside of a loop.
+[./tests/run/flow_control/break.krb:1:20] Error: Can't use 'break' outside of a loop.

@@ -1,1 +1,1 @@
-[line 10] Error at 'secret': Method 'secret' is private to 'Color'.
+[./tests/run/enums/enum_private_method_errors.krb:10:16] Error at 'secret': Method 'secret' is private to 'Color'.

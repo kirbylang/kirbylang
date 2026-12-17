@@ -1,1 +1,1 @@
-[line 2] Error: Expected [_], got [i64; 2].
+[./tests/run/arrays/fixed_array_list_native.krb:2:31] Error: Expected [_], got [i64; 2].

@@ -1,1 +1,1 @@
-[line 2] Error: Expected a tuple with 3 items, got (i64, i64).
+[./tests/run/destructuring/destructure_tuple_wrong_item_count_too_few_errors.krb:2:9] Error: Expected a tuple with 3 items, got (i64, i64).

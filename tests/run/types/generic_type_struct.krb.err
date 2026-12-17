@@ -1,1 +1,1 @@
-[line 2] Error at 'Wrapper': Unknown type.
+[./tests/run/types/generic_type_struct.krb:2:18] Error at 'Wrapper': Unknown type.

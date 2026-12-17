@@ -1,2 +1,2 @@
-[line 4] Error: This pattern is a number, but the value it is matched against is a string.
-[line 5] Error: This pattern is a string, but the value it is matched against is an i64.
+[./tests/run/match/match_pattern_literal_type_mismatch_errors.krb:4:10] Error: This pattern is a number, but the value it is matched against is a string.
+[./tests/run/match/match_pattern_literal_type_mismatch_errors.krb:5:13] Error: This pattern is a string, but the value it is matched against is an i64.

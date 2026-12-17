@@ -1,1 +1,1 @@
-[line 7] Error at 'as': Can't cast never to string. Only numbers can be cast.
+[./tests/run/never_type/never_operand_cast_to_a_non_number_errors.krb:7:32] Error at 'as': Can't cast never to string. Only numbers can be cast.

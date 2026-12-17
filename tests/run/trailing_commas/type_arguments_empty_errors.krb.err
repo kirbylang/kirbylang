@@ -1,1 +1,1 @@
-[line 6] Error at ']': Expect type name.
+[./tests/run/trailing_commas/type_arguments_empty_errors.krb:6:24] Error at ']': Expect type name.

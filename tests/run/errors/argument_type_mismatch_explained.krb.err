@@ -1,11 +1,11 @@
-[line 36] Error: Expected i64, got string. Argument 1 of 'paint' takes i64.
-[line 38] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. Argument 2 of 'paint' takes u8.
-[line 40] Error: Expected i64, got string. Argument 1 of 'place_at' takes (i64, i64).
-[line 42] Error: Expected a function taking 1 argument(s), this one takes 0. Argument 1 of 'run' takes fun (i64) => unit.
-[line 44] Error: Expected i64, got string. Argument 1 of 'add' takes i64.
-[line 46] Error: Expected i64, got string. Argument 1 of 'resize' takes i64.
-[line 48] Error: Expected i64, got string. Argument 2 of 'repeat' takes i64.
-[line 50] Error: Expected i64, got string. Argument 1 of 'insert' takes i64.
-[line 52] Error: Expected string, got i64. Argument 1 of '@str_len' takes string.
-[line 54] Error: Expected i64, got string. Argument 2 of 'greet' takes i64.
-[line 56] Error: Expected i64, got string. Argument 1 takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:36:9] Error: Expected i64, got string. Argument 1 of 'paint' takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:38:12] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255. Argument 2 of 'paint' takes u8.
+[./tests/run/errors/argument_type_mismatch_explained.krb:40:16] Error: Expected i64, got string. Argument 1 of 'place_at' takes (i64, i64).
+[./tests/run/errors/argument_type_mismatch_explained.krb:42:7] Error: Expected a function taking 1 argument(s), this one takes 0. Argument 1 of 'run' takes fun (i64) => unit.
+[./tests/run/errors/argument_type_mismatch_explained.krb:44:18] Error: Expected i64, got string. Argument 1 of 'add' takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:46:27] Error: Expected i64, got string. Argument 1 of 'resize' takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:48:13] Error: Expected i64, got string. Argument 2 of 'repeat' takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:50:18] Error: Expected i64, got string. Argument 1 of 'insert' takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:52:12] Error: Expected string, got i64. Argument 1 of '@str_len' takes string.
+[./tests/run/errors/argument_type_mismatch_explained.krb:54:27] Error: Expected i64, got string. Argument 2 of 'greet' takes i64.
+[./tests/run/errors/argument_type_mismatch_explained.krb:56:15] Error: Expected i64, got string. Argument 1 takes i64.

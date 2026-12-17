@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 2 of '@str_contains' takes string.
+[./tests/run/native_functions/native_fn_str_contains_call_arg2_type_mismatch.krb:1:50] Error: Expected string, got i64. Argument 2 of '@str_contains' takes string.

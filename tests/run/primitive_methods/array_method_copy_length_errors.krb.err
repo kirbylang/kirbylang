@@ -1,1 +1,1 @@
-[line 3] Error: Expected [i64; 4], got [i64; 3].
+[./tests/run/primitive_methods/array_method_copy_length_errors.krb:3:27] Error: Expected [i64; 4], got [i64; 3].

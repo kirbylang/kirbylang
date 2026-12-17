@@ -1,1 +1,1 @@
-[line 14] Error at 'Source': 'Counter' already implements 'Source[i64]'.
+[./tests/run/generic_traits/trait_implemented_with_same_arguments_twice_errors.krb:14:6] Error at 'Source': 'Counter' already implements 'Source[i64]'.

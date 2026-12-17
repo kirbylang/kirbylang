@@ -1,1 +1,1 @@
-[line 2] Error at 'enum': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.
+[./tests/run/enums/enum_local_errors.krb:2:3] Error at 'enum': 'struct', 'enum', 'impl', 'trait', and 'type' are declarations and can only appear at the top level.

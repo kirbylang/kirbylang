@@ -1,1 +1,1 @@
-[line 2] Error at 'Result': E doesn't implement Display, required by Result.
+[./tests/run/enums/result/result_generic_function_without_display_errors.krb:2:29] Error at 'Result': E doesn't implement Display, required by Result.

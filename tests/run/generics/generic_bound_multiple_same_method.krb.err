@@ -1,1 +1,1 @@
-[line 9] Error at 'label': Method 'label' is in both Named and Titled.
+[./tests/run/generics/generic_bound_multiple_same_method.krb:9:47] Error at 'label': Method 'label' is in both Named and Titled.

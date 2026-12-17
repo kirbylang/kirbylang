@@ -1,1 +1,1 @@
-[line 21] Error: Counter has several impls of Source, so a bound that leaves its arguments open can't pick one, required by S.
+[./tests/run/generic_traits/bound_with_open_arguments_and_two_impls_errors.krb:21:24] Error: Counter has several impls of Source, so a bound that leaves its arguments open can't pick one, required by S.

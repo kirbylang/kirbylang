@@ -1,1 +1,1 @@
-[line 4] Error at '1': Can't have more than 255 arguments.
+[./tests/run/errors/too_many_arguments.krb:4:772] Error at '1': Can't have more than 255 arguments.

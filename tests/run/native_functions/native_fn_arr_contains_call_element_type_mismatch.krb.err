@@ -1,1 +1,1 @@
-[line 2] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/native_functions/native_fn_arr_contains_call_element_type_mismatch.krb:2:37] Error: Expected i64, got string. 'T' was already set to i64.

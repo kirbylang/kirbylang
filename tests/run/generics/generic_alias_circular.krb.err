@@ -1,2 +1,2 @@
-[line 1] Error at 'Loop': Type alias 'Loop' is circular.
-[line 1] Error at 'Loop': Unknown type.
+[./tests/run/generics/generic_alias_circular.krb:1:6] Error at 'Loop': Type alias 'Loop' is circular.
+[./tests/run/generics/generic_alias_circular.krb:1:16] Error at 'Loop': Unknown type.

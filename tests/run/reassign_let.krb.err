@@ -1,1 +1,1 @@
-[line 3] Error at 'a': Cannot assign to immutable binding
+[./tests/run/reassign_let.krb:3:1] Error at 'a': Cannot assign to immutable binding

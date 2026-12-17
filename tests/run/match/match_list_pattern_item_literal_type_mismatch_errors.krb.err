@@ -1,2 +1,2 @@
-[line 6] Error: This pattern is a number, but the value it is matched against is a string.
-[line 7] Error: This pattern is a bool, but the value it is matched against is a string.
+[./tests/run/match/match_list_pattern_item_literal_type_mismatch_errors.krb:6:10] Error: This pattern is a number, but the value it is matched against is a string.
+[./tests/run/match/match_list_pattern_item_literal_type_mismatch_errors.krb:7:10] Error: This pattern is a bool, but the value it is matched against is a string.

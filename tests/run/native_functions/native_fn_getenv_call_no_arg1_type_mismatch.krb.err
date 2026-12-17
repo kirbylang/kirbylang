@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 1 of '@getenv' takes string.
+[./tests/run/native_functions/native_fn_getenv_call_no_arg1_type_mismatch.krb:1:28] Error: Expected string, got i64. Argument 1 of '@getenv' takes string.

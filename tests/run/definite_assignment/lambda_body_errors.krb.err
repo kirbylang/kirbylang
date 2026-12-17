@@ -1,1 +1,1 @@
-[line 5] Error at 'words': 'words' might not be assigned yet.
+[./tests/run/definite_assignment/lambda_body_errors.krb:5:16] Error at 'words': 'words' might not be assigned yet.

@@ -1,1 +1,1 @@
-[line 1] Error: Expected u8, got f64.
+[./tests/run/errors/u8_f64_suffix_in_u8_context.krb:1:13] Error: Expected u8, got f64.

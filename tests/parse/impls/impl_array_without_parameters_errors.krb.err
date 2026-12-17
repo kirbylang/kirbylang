@@ -1,1 +1,1 @@
-[line 1] Error at ';': Declare the parameters after 'impl', as in 'impl[T, const N] [T; N]'.
+[./tests/parse/impls/impl_array_without_parameters_errors.krb:1:8] Error at ';': Declare the parameters after 'impl', as in 'impl[T, const N] [T; N]'.

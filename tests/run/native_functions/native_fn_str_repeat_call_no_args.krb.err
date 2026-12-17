@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@str_repeat' expects 2 argument(s), got 0.
+[./tests/run/native_functions/native_fn_str_repeat_call_no_args.krb:1:41] Error at ')': '@str_repeat' expects 2 argument(s), got 0.

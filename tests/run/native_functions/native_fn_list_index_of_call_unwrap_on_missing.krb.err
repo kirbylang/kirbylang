@@ -17,5 +17,5 @@
 0020    5 OP_UNIT
 0021    | OP_RETURN
 panic: Trying to unwrap Option::None
-[line 1479] in unwrap()
-[line 4] in main()
+[stdlib/stdlib.krb:1479:29] in unwrap()
+[./tests/run/native_functions/native_fn_list_index_of_call_unwrap_on_missing.krb:4:46] in main()

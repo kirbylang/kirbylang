@@ -1,5 +1,5 @@
-[line 7] Error at 'Meters': 'Meters' isn't a struct.
-[line 8] Error at 'Many': 'Many' isn't a struct.
-[line 9] Error at 'Each': 'Each' isn't a struct.
-[line 10] Error at 'default': list has no static method 'default'.
-[line 11] Error at 'default': fun () => unit has no static method 'default'.
+[./tests/run/types/alias_not_a_struct_errors.krb:7:13] Error at 'Meters': 'Meters' isn't a struct.
+[./tests/run/types/alias_not_a_struct_errors.krb:8:13] Error at 'Many': 'Many' isn't a struct.
+[./tests/run/types/alias_not_a_struct_errors.krb:9:13] Error at 'Each': 'Each' isn't a struct.
+[./tests/run/types/alias_not_a_struct_errors.krb:10:10] Error at 'default': list has no static method 'default'.
+[./tests/run/types/alias_not_a_struct_errors.krb:11:14] Error at 'default': fun () => unit has no static method 'default'.

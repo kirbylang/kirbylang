@@ -1,0 +1,8 @@
+fun share(bill: i64, people: i64): i64 {
+  bill /
+    people
+}
+
+fun main(): unit {
+  share(10, 0);
+}

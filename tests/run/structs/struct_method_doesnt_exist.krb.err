@@ -1,1 +1,1 @@
-[line 5] Error at 'greet': Greeter has no field or method 'greet'.
+[./tests/run/structs/struct_method_doesnt_exist.krb:5:28] Error at 'greet': Greeter has no field or method 'greet'.

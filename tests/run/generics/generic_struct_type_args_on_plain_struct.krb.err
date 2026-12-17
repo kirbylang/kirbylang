@@ -1,1 +1,1 @@
-[line 5] Error at 'Point': 'Point' doesn't take type arguments.
+[./tests/run/generics/generic_struct_type_args_on_plain_struct.krb:5:8] Error at 'Point': 'Point' doesn't take type arguments.

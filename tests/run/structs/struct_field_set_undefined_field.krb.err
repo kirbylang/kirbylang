@@ -1,1 +1,1 @@
-[line 6] Error at 'value': Struct has no field 'value'.
+[./tests/run/structs/struct_field_set_undefined_field.krb:6:29] Error at 'value': Struct has no field 'value'.

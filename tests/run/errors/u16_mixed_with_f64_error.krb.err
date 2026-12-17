@@ -1,1 +1,1 @@
-[line 1] Error at '+': '+' needs two numbers of the same type or two strings, got u16 and f64.
+[./tests/run/errors/u16_mixed_with_f64_error.krb:1:34] Error at '+': '+' needs two numbers of the same type or two strings, got u16 and f64.

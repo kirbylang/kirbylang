@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 2 of '@assert' takes string.
+[./tests/run/native_functions/native_fn_assert_call_arg2_type_mismatch.krb:1:34] Error: Expected string, got i64. Argument 2 of '@assert' takes string.

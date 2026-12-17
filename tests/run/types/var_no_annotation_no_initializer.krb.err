@@ -1,2 +1,2 @@
-[line 1] Error at 'x': 'x' needs a type -- it has no initializer to infer one from.
-[line 2] Error at 'x': 'x' might not be assigned yet.
+[./tests/run/types/var_no_annotation_no_initializer.krb:1:24] Error at 'x': 'x' needs a type -- it has no initializer to infer one from.
+[./tests/run/types/var_no_annotation_no_initializer.krb:2:10] Error at 'x': 'x' might not be assigned yet.

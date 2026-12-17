@@ -1,1 +1,1 @@
-[line 1] Error: Expected [_; _], got i64.
+[./tests/run/native_functions/native_fn_arr_len_call_arg_type_mismatch.krb:1:29] Error: Expected [_; _], got i64.

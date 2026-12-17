@@ -1,1 +1,1 @@
-[line 5] Error at 'N': 'N' is a length, not a type.
+[./tests/run/primitive_methods/tuple_user_trait_impl_length_parameter_errors.krb:5:35] Error at 'N': 'N' is a length, not a type.

@@ -1,1 +1,1 @@
-[line 1] Error at 'Green': Expect ',' or '}' after variant.
+[./tests/run/enums/enum_missing_comma_errors.krb:1:19] Error at 'Green': Expect ',' or '}' after variant.

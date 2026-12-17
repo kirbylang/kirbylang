@@ -1,1 +1,1 @@
-[line 2] Error: Integer literal 16777217 can't be stored exactly in f32, which holds whole numbers from -16777216 to 16777216 exactly.
+[./tests/run/errors/binary_literal_too_large_for_f32.krb:2:33] Error: Integer literal 16777217 can't be stored exactly in f32, which holds whole numbers from -16777216 to 16777216 exactly.

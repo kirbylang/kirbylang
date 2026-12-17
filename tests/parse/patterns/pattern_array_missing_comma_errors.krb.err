@@ -1,1 +1,1 @@
-[line 1] Error at 'b': Expect ']' after array pattern items.
+[./tests/parse/patterns/pattern_array_missing_comma_errors.krb:1:8] Error at 'b': Expect ']' after array pattern items.

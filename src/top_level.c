@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "error_position.h"
 #include "strbuf.h"
 #include "stringset.h"
 #include "top_level.h"
@@ -93,20 +94,23 @@ static void writeError(StrBuf *line) {
   sb_free(line);
 }
 
-/* `[line N] Error at 'x': message` */
+/* `[path:line:column] Error at 'x': message` */
 static void errorAtToken(const Token *token, const char *message) {
   StrBuf line;
   sb_init(&line);
-  sb_appendf(&line, "[line %d] Error at '%.*s': %s\n", token->line + 1,
-             token->length, token->start, message);
+  appendErrorPosition(&line, errorSourceName(), token->line, token->column);
+  sb_appendf(&line, " Error at '%.*s': %s\n", token->length, token->start,
+             message);
   writeError(&line);
 }
 
-/* `[line N] Error: message`, for nodes that have a line but no token. */
-static void errorAtLine(int lineNumber, const char *message) {
+/* `[path:line:column] Error: message`, for nodes that have no token. */
+static void errorAtSpan(Span span, const char *message) {
   StrBuf line;
   sb_init(&line);
-  sb_appendf(&line, "[line %d] Error: %s\n", lineNumber + 1, message);
+  appendErrorPosition(&line, errorSourceName(), span.startLine,
+                      span.startColumn);
+  sb_appendf(&line, " Error: %s\n", message);
   writeError(&line);
 }
 
@@ -163,7 +167,7 @@ static bool checkPatternDecl(const AstNode *node, ComptimeNames *names) {
     snprintf(message, sizeof message,
              "A top-level '%s' can only be assigned a comptime value.",
              keyword);
-    errorAtLine(node->span.startLine, message);
+    errorAtSpan(node->span, message);
     return false;
   }
 
@@ -271,7 +275,7 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
   for (int i = 0; i < count; i++) {
     if (!isDeclaration(ast[i])) {
       // Statement nodes have a line but no token, so there is no `at 'x'`.
-      errorAtLine(ast[i]->span.startLine,
+      errorAtSpan(ast[i]->span,
                   "Only declarations can appear at the top level of a file.");
       ok = false;
     } else if (ast[i]->kind == NODE_VAR_DECL) {

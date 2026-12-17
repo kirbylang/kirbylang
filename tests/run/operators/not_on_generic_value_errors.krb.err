@@ -1,1 +1,1 @@
-[line 2] Error: Expected bool, got type parameter T.
+[./tests/run/operators/not_on_generic_value_errors.krb:2:38] Error: Expected bool, got type parameter T.

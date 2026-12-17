@@ -19,6 +19,14 @@ typedef struct {
   int endColumn;
 } Span;
 
+// A span where only the start is known
+static inline Span spanOfStart(int line, int column) {
+  return (Span){.startLine = line,
+                .startColumn = column,
+                .endLine = NO_LINE,
+                .endColumn = NO_COLUMN};
+}
+
 // A span where only the first line is known
 static inline Span spanOfLine(int line) {
   return (Span){.startLine = line,

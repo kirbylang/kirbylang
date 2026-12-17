@@ -1,3 +1,3 @@
-[line 24] Error: Expected string, got i64. Argument 1 takes string.
-[line 26] Error: Expected string, got i64. Argument 1 of 'use' takes string.
-[line 28] Error: Expected string, got i64. Argument 1 takes string.
+[./tests/run/generics/receiver_mismatch_other_callee.krb:24:22] Error: Expected string, got i64. Argument 1 takes string.
+[./tests/run/generics/receiver_mismatch_other_callee.krb:26:25] Error: Expected string, got i64. Argument 1 of 'use' takes string.
+[./tests/run/generics/receiver_mismatch_other_callee.krb:28:45] Error: Expected string, got i64. Argument 1 takes string.

@@ -1,1 +1,1 @@
-[line 1] Error: Integer literal is too large for i64, add a suffix like u64.
+[./tests/run/errors/plain_integer_too_large_for_i64.krb:1:29] Error: Integer literal is too large for i64, add a suffix like u64.

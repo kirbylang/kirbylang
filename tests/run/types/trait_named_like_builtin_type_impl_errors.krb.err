@@ -1,2 +1,2 @@
-[line 1] Error at 'string': 'string' is a built-in type and can't be the name of a trait.
-[line 10] Error at 'string': Unknown trait 'string'.
+[./tests/run/types/trait_named_like_builtin_type_impl_errors.krb:1:7] Error at 'string': 'string' is a built-in type and can't be the name of a trait.
+[./tests/run/types/trait_named_like_builtin_type_impl_errors.krb:10:6] Error at 'string': Unknown trait 'string'.

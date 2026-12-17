@@ -1,1 +1,1 @@
-[line 5] Error: Expected string, got i64. 'T' is string in Box[T].
+[./tests/run/generics/generic_struct_literal_wrong_field_type.krb:5:35] Error: Expected string, got i64. 'T' is string in Box[T].

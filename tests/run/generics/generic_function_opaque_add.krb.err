@@ -1,1 +1,1 @@
-[line 2] Error at '+': T doesn't implement Add, required by '+'.
+[./tests/run/generics/generic_function_opaque_add.krb:2:12] Error at '+': T doesn't implement Add, required by '+'.

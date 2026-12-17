@@ -11,6 +11,6 @@
 0008    | OP_UNIT
 0009    | OP_RETURN
 panic: Trying to unwrap Result::Err: expected a whole number but got "abc"
-[line 1542] in unwrap()
-[line 132] in from()
-[line 1] in main()
+[stdlib/stdlib.krb:1542:33] in unwrap()
+[stdlib/stdlib.krb:132:41] in from()
+[./tests/run/date/date_from_text.krb:1:25] in main()

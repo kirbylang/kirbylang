@@ -1,1 +1,1 @@
-[line 2] Error: Expected string, got u8.
+[./tests/run/native_functions/native_fn_str_to_bytes_call_returns_u8_array.krb:2:21] Error: Expected string, got u8.

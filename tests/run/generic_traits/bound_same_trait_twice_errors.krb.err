@@ -1,1 +1,1 @@
-[line 6] Error at 'Source': 'Source' is already a bound of 'S'.
+[./tests/run/generic_traits/bound_same_trait_twice_errors.krb:6:28] Error at 'Source': 'Source' is already a bound of 'S'.

@@ -1,1 +1,1 @@
-[line 8] Error: An 'if' without 'else' is unit, but its branch gives string. Add an 'else', or discard the value with ';'.
+[./tests/run/flow_control/if/expression/if.krb:8:5] Error: An 'if' without 'else' is unit, but its branch gives string. Add an 'else', or discard the value with ';'.

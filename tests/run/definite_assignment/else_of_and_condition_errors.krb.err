@@ -1,1 +1,1 @@
-[line 9] Error at 'seats': 'seats' might not be assigned yet.
+[./tests/run/definite_assignment/else_of_and_condition_errors.krb:9:18] Error at 'seats': 'seats' might not be assigned yet.

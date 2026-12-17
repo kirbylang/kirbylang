@@ -1,1 +1,1 @@
-[line 3] Error: Expected [i64; _], got [string; 1]. 'T' was already set to i64.
+[./tests/run/native_functions/native_fn_arr_concat_call_element_type_mismatch.krb:3:35] Error: Expected [i64; _], got [string; 1]. 'T' was already set to i64.

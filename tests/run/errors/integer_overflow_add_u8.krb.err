@@ -15,4 +15,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Integer overflow: 255 + 1 doesn't fit in u8, which holds 0 to 255.
-[line 2] in main()
+[./tests/run/errors/integer_overflow_add_u8.krb:2:29] in main()

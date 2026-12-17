@@ -1,1 +1,1 @@
-[line 1] Error at 'world': Can't set '.world' on a string.
+[./tests/run/set_property_string.krb:1:28] Error at 'world': Can't set '.world' on a string.

@@ -1,1 +1,1 @@
-[line 3] Error at ')': '@stdin' expects 0 argument(s), got 1.
+[./tests/run/native_functions/native_fn_stdin_call_with_message.krb:3:31] Error at ')': '@stdin' expects 0 argument(s), got 1.

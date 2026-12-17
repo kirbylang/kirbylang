@@ -1,1 +1,1 @@
-[line 8] Error: This match doesn't cover Reading[Reading[i64]]::Value(Reading[i64]::Missing). Add an arm for it or a '_' arm.
+[./tests/run/enums/enum_generic_match_missing_nested_value_errors.krb:8:3] Error: This match doesn't cover Reading[Reading[i64]]::Value(Reading[i64]::Missing). Add an arm for it or a '_' arm.

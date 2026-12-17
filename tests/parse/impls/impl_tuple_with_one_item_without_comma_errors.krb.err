@@ -1,1 +1,1 @@
-[line 1] Error at ')': Expect ',' after the only item of a one item tuple.
+[./tests/parse/impls/impl_tuple_with_one_item_without_comma_errors.krb:1:24] Error at ')': Expect ',' after the only item of a one item tuple.

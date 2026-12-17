@@ -1,1 +1,1 @@
-[line 1] Error: Expected bool, got i64. Argument 1 of '@assert' takes bool.
+[./tests/run/native_functions/native_fn_assert_call_arg1_type_mismatch.krb:1:28] Error: Expected bool, got i64. Argument 1 of '@assert' takes bool.

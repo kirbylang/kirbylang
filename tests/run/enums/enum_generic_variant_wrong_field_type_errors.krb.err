@@ -1,1 +1,1 @@
-[line 8] Error: Expected i64, got string. Value 'symbol' is i64.
+[./tests/run/enums/enum_generic_variant_wrong_field_type_errors.krb:8:83] Error: Expected i64, got string. Value 'symbol' is i64.

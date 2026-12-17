@@ -1,1 +1,1 @@
-[line 2] Error at 'const': Expect variable name.
+[./tests/run/const_parameters/const_is_reserved_errors.krb:2:9] Error at 'const': Expect variable name.

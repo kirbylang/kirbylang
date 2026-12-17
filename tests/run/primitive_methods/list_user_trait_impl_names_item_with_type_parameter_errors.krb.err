@@ -1,2 +1,2 @@
-[line 6] Error at 'string': 'string' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.
-[line 10] Error at 'i64': 'i64' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.
+[./tests/run/primitive_methods/list_user_trait_impl_names_item_with_type_parameter_errors.krb:6:23] Error at 'string': 'string' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.
+[./tests/run/primitive_methods/list_user_trait_impl_names_item_with_type_parameter_errors.krb:10:32] Error at 'i64': 'i64' is a type. An impl names the item type with a type parameter, as in 'impl[T] [T]'.

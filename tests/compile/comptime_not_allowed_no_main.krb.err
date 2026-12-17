@@ -1,11 +1,11 @@
-[line 12] Error at 'start': A top-level 'var' can only be assigned a comptime value.
-[line 13] Error at 'limit': A top-level 'let' can only be assigned a comptime value.
-[line 14] Error at 'zoo': A top-level 'var' can only be assigned a comptime value.
-[line 15] Error at 'zoo_init': A top-level 'var' can only be assigned a comptime value.
-[line 16] Error at 'first': A top-level 'var' can only be assigned a comptime value.
-[line 17] Error at 'copy': A top-level 'var' can only be assigned a comptime value.
-[line 18] Error at 'later': A top-level 'var' can only be assigned a comptime value.
-[line 20] Error at 'times': A top-level 'let' can only be assigned a comptime value.
-[line 21] Error at 'either': A top-level 'var' can only be assigned a comptime value.
-[line 7] Error at '+': T doesn't implement Add, required by '+'.
-[line 15] Error: Expected f64, got i64. Field 'animals' of Zoo is f64.
+[./tests/compile/comptime_not_allowed_no_main.krb:12:5] Error at 'start': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:13:5] Error at 'limit': A top-level 'let' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:14:5] Error at 'zoo': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:15:5] Error at 'zoo_init': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:16:5] Error at 'first': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:17:5] Error at 'copy': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:18:5] Error at 'later': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:20:5] Error at 'times': A top-level 'let' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:21:5] Error at 'either': A top-level 'var' can only be assigned a comptime value.
+[./tests/compile/comptime_not_allowed_no_main.krb:7:31] Error at '+': T doesn't implement Add, required by '+'.
+[./tests/compile/comptime_not_allowed_no_main.krb:15:31] Error: Expected f64, got i64. Field 'animals' of Zoo is f64.

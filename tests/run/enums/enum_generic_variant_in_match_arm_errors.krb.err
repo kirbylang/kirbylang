@@ -1,1 +1,1 @@
-[line 6] Error: Expected i64, got string. Argument 1 of 'Ok' takes i64.
+[./tests/run/enums/enum_generic_variant_in_match_arm_errors.krb:6:28] Error: Expected i64, got string. Argument 1 of 'Ok' takes i64.

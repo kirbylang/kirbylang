@@ -1,1 +1,1 @@
-[line 8] Error at 'Success': Can't tell the type arguments of 'Outcome'. Give the variable a type, such as 'Outcome[i64, i64]'.
+[./tests/run/enums/enum_generic_variant_unfilled_parameter_errors.krb:8:25] Error at 'Success': Can't tell the type arguments of 'Outcome'. Give the variable a type, such as 'Outcome[i64, i64]'.

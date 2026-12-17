@@ -1,1 +1,1 @@
-[line 2] Error at 'offset': Expect a number, string or bool literal in a pattern.
+[./tests/parse/match/match_literal_inside_pattern_not_a_literal_errors.krb:2:5] Error at 'offset': Expect a number, string or bool literal in a pattern.

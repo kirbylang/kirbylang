@@ -1,1 +1,1 @@
-[line 2] Error at 'native': Expect variable name.
+[./tests/run/natives/native_is_a_reserved_word.krb:2:9] Error at 'native': Expect variable name.

@@ -1,1 +1,1 @@
-[line 6] Error at 'T': Generic parameter 'T' is already declared.
+[./tests/run/const_parameters/method_reuses_impl_type_parameter_errors.krb:6:18] Error at 'T': Generic parameter 'T' is already declared.

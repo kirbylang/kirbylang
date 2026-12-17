@@ -82,5 +82,5 @@
 0121   23 OP_UNIT
 0122    | OP_RETURN
 panic: no value
-[line 3] in fail()
-[line 9] in main()
+[./tests/run/never_type/never_match_value_with_literal_patterns_stops_the_program.krb:3:5] in fail()
+[./tests/run/never_type/never_match_value_with_literal_patterns_stops_the_program.krb:9:12] in main()

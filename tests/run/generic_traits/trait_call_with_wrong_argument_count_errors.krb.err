@@ -1,1 +1,1 @@
-[line 20] Error at 'next': None of the impls with 'next' on Counter take 1 argument(s).
+[./tests/run/generic_traits/trait_call_with_wrong_argument_count_errors.krb:20:20] Error at 'next': None of the impls with 'next' on Counter take 1 argument(s).

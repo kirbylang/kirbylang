@@ -1,1 +1,1 @@
-[line 6] Error at ')': Can't tell what 'T' is from the arguments.
+[./tests/run/generics/generic_function_unbound_param.krb:6:35] Error at ')': Can't tell what 'T' is from the arguments.

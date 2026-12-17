@@ -18,4 +18,4 @@
 0011    | OP_UNIT
 0012    | OP_RETURN
 function @arr_slice expects argument 2 to be less than or equal to argument 3.
-[line 2] in main()
+[./tests/run/native_functions/native_fn_arr_slice_call_start_not_before_end.krb:2:20] in main()

@@ -1,1 +1,1 @@
-[line 1] Error: Unterminated string.
+[./tests/run/strings/interpolation/interpolation_unterminated_after_placeholder.krb:1:27] Error: Unterminated string.

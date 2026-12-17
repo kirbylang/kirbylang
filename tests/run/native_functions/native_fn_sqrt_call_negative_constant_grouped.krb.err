@@ -1,1 +1,1 @@
-[line 1] Error: function @sqrt expects argument 1 to be a non-negative number but got -4.
+[./tests/run/native_functions/native_fn_sqrt_call_negative_constant_grouped.krb:1:35] Error: function @sqrt expects argument 1 to be a non-negative number but got -4.

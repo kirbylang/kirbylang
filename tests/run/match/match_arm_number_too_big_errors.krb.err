@@ -1,1 +1,1 @@
-[line 7] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/match/match_arm_number_too_big_errors.krb:7:14] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.

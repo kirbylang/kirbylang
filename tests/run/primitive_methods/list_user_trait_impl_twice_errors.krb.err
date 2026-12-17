@@ -1,1 +1,1 @@
-[line 10] Error at 'Describe': '[T]' already implements 'Describe'.
+[./tests/run/primitive_methods/list_user_trait_impl_twice_errors.krb:10:18] Error at 'Describe': '[T]' already implements 'Describe'.

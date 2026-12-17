@@ -1,1 +1,1 @@
-[line 3] Error at 'Coord': Unknown type 'Coord'.
+[./tests/run/types/impl_through_f64_alias.krb:3:6] Error at 'Coord': Unknown type 'Coord'.

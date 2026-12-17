@@ -1,2 +1,2 @@
-[line 1] Error: Expected bool, got string.
-[line 1] Error: Expected bool, got string.
+[./tests/run/operators/logical_non_bool_operands.krb:1:29] Error: Expected bool, got string.
+[./tests/run/operators/logical_non_bool_operands.krb:1:40] Error: Expected bool, got string.

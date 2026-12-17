@@ -1,1 +1,1 @@
-[line 3] Error at 'fn': Already declared in this scope.
+[./tests/run/functions/function_shadowed_by_var.krb:3:5] Error at 'fn': Already declared in this scope.

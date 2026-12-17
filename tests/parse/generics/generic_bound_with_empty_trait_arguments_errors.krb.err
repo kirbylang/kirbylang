@@ -1,2 +1,2 @@
-[line 1] Error at ']': Expect type name.
-[line 2] Error at end: Expect '}' after block.
+[./tests/parse/generics/generic_bound_with_empty_trait_arguments_errors.krb:1:21] Error at ']': Expect type name.
+[./tests/parse/generics/generic_bound_with_empty_trait_arguments_errors.krb:2:1] Error at end: Expect '}' after block.

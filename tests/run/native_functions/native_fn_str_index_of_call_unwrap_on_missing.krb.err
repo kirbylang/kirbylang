@@ -17,5 +17,5 @@
 0020    5 OP_UNIT
 0021    | OP_RETURN
 panic: an email address has an @
-[line 1485] in expect()
-[line 2] in main()
+[stdlib/stdlib.krb:1485:29] in expect()
+[./tests/run/native_functions/native_fn_str_index_of_call_unwrap_on_missing.krb:2:54] in main()

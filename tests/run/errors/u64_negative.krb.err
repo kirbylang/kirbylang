@@ -1,1 +1,1 @@
-[line 2] Error at '-': Can't negate u64.
+[./tests/run/errors/u64_negative.krb:2:29] Error at '-': Can't negate u64.

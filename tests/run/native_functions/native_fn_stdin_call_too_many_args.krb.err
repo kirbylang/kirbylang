@@ -1,1 +1,1 @@
-[line 3] Error at ')': '@stdin' expects 0 argument(s), got 3.
+[./tests/run/native_functions/native_fn_stdin_call_too_many_args.krb:3:30] Error at ')': '@stdin' expects 0 argument(s), got 3.

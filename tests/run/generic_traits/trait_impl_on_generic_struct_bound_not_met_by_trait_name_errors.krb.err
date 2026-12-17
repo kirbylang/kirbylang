@@ -1,1 +1,1 @@
-[line 10] Error at 'Display': Box[Point] doesn't implement Display.
+[./tests/run/generic_traits/trait_impl_on_generic_struct_bound_not_met_by_trait_name_errors.krb:10:12] Error at 'Display': Box[Point] doesn't implement Display.

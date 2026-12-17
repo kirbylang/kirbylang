@@ -42,4 +42,4 @@
 0063    | OP_UNIT
 0064    | OP_RETURN
 Undefined variable 'i'.
-[line 2] in main()
+[./tests/run/flow_control/for_continue.krb:2:13] in main()

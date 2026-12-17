@@ -1,1 +1,1 @@
-[line 6] Error: Expected i64, got type parameter T.
+[./tests/run/generics/generic_function_outer_param_not_filled_by_inner.krb:6:16] Error: Expected i64, got type parameter T.

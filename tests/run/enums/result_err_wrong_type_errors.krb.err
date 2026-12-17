@@ -1,1 +1,1 @@
-[line 4] Error: Expected string, got i64. Argument 1 of 'Err' takes string.
+[./tests/run/enums/result_err_wrong_type_errors.krb:4:24] Error: Expected string, got i64. Argument 1 of 'Err' takes string.

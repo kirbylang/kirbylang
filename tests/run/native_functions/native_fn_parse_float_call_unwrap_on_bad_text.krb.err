@@ -15,5 +15,5 @@
 0016    5 OP_UNIT
 0017    | OP_RETURN
 panic: Trying to unwrap Result::Err: expected a number such as 1.5 or 2.5e-4 but got "half"
-[line 1542] in unwrap()
-[line 2] in main()
+[stdlib/stdlib.krb:1542:33] in unwrap()
+[./tests/run/native_functions/native_fn_parse_float_call_unwrap_on_bad_text.krb:2:38] in main()

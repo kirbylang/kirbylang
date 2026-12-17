@@ -1,2 +1,2 @@
-[line 1] Error at '1': Expect field name.
-[line 1] Error at '}': Expect expression.
+[./tests/parse/patterns/pattern_struct_missing_field_name_errors.krb:1:13] Error at '1': Expect field name.
+[./tests/parse/patterns/pattern_struct_missing_field_name_errors.krb:1:15] Error at '}': Expect expression.

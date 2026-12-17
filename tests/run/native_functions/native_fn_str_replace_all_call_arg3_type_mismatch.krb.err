@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 3 of '@str_replace_all' takes string.
+[./tests/run/native_functions/native_fn_str_replace_all_call_arg3_type_mismatch.krb:1:56] Error: Expected string, got i64. Argument 3 of '@str_replace_all' takes string.

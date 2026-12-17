@@ -1,1 +1,1 @@
-[line 5] Error: 'self' isn't valid here.
+[./tests/run/structs/struct_self_in_static_method.krb:5:18] Error: 'self' isn't valid here.

@@ -1,4 +1,5 @@
 #include "../lib/toml-c/toml-c.h"
+#include "error_position.h"
 #include <getopt.h>
 #include <readline/history.h>
 #include <readline/readline.h>
@@ -375,6 +376,7 @@ static void expectLib(const char *path, const char *prefix) {
   int count = 0;
   bool hadError = false;
   Span end = {0};
+  errorSetSourceName(path);
   AstNode **ast = parse(source, &count, &hadError, &end);
 
   if (hadError) {
@@ -805,6 +807,7 @@ static int cmdParse(int argc, char *argv[]) {
   Span end = {0};
 
   char *source = readFile(argv[2]);
+  errorSetSourceName(argv[2]);
   AstNode **ast = parse(source, &outCount, &hadError, &end);
 
   for (int i = 0; i < outCount; i++) {
@@ -1085,6 +1088,8 @@ static char *readFileNoExit(const char *path) {
 static CompiledUnit *compileSource(const char *source, SourceKind kind,
                                    const char *sourceName, const char *prefix,
                                    bool typecheck) {
+  errorSetSourceName(sourceName);
+
   // Entries recorded here are keyed by AstNode* identity, valid only for
   // the AST this one call parses and (if it gets that far) compiles --
   // see resolved_impl_targets.h.

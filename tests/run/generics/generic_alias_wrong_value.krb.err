@@ -1,2 +1,2 @@
-[line 3] Error: Expected string, got i64.
-[line 3] Error: Expected string, got i64.
+[./tests/run/generics/generic_alias_wrong_value.krb:3:25] Error: Expected string, got i64.
+[./tests/run/generics/generic_alias_wrong_value.krb:3:28] Error: Expected string, got i64.

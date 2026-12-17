@@ -1,1 +1,1 @@
-[line 1] Error: Expected bool, got string. Argument 1 of '@bool_to_string' takes bool.
+[./tests/run/native_functions/native_fn_bool_to_string_call_arg_wrong_type_string.krb:1:36] Error: Expected bool, got string. Argument 1 of '@bool_to_string' takes bool.

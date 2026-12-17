@@ -1,1 +1,1 @@
-[line 7] Error at 'value': Already declared in this scope.
+[./tests/run/destructuring/destructure_struct_name_already_declared_errors.krb:7:15] Error at 'value': Already declared in this scope.

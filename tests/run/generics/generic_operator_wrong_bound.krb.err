@@ -1,1 +1,1 @@
-[line 1] Error at '<': T doesn't implement Ord, required by '<'.
+[./tests/run/generics/generic_operator_wrong_bound.krb:1:42] Error at '<': T doesn't implement Ord, required by '<'.

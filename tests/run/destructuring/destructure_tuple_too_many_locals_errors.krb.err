@@ -1,1 +1,1 @@
-[line 87] Error: Too many local variables in function.
+[./tests/run/destructuring/destructure_tuple_too_many_locals_errors.krb:87:5] Error: Too many local variables in function.

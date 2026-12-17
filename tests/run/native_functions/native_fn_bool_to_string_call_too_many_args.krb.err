@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@bool_to_string' expects 1 argument(s), got 2.
+[./tests/run/native_functions/native_fn_bool_to_string_call_too_many_args.krb:1:56] Error at ')': '@bool_to_string' expects 1 argument(s), got 2.

@@ -21,5 +21,5 @@
 0013    5 OP_UNIT
 0014    | OP_RETURN
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in divide()
-[line 4] in main()
+[./tests/run/top_level/main_runtime_error.krb:1:35] in divide()
+[./tests/run/top_level/main_runtime_error.krb:4:12] in main()

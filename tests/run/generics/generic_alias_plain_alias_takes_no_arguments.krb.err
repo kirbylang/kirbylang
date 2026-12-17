@@ -1,1 +1,1 @@
-[line 3] Error at 'Number': 'Number' doesn't take type arguments.
+[./tests/run/generics/generic_alias_plain_alias_takes_no_arguments.krb:3:8] Error at 'Number': 'Number' doesn't take type arguments.

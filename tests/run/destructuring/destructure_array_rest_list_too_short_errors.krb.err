@@ -20,4 +20,4 @@
 0025    6 OP_UNIT
 0026    | OP_RETURN
 Expected a list with at least 2 items, got a list with 1 item.
-[line 3] in main()
+[./tests/run/destructuring/destructure_array_rest_list_too_short_errors.krb:3:9] in main()

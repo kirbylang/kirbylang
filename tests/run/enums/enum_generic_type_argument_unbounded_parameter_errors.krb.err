@@ -1,1 +1,1 @@
-[line 7] Error at 'Caption': T doesn't implement Display, required by Caption.
+[./tests/run/enums/enum_generic_type_argument_unbounded_parameter_errors.krb:7:26] Error at 'Caption': T doesn't implement Display, required by Caption.

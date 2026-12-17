@@ -1,1 +1,1 @@
-[line 3] Error at ')': 'min' expects 1 argument(s), got 0.
+[./tests/run/primitive_methods/u8_min_missing_argument_errors.krb:3:20] Error at ')': 'min' expects 1 argument(s), got 0.

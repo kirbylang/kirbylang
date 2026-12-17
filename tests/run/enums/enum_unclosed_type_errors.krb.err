@@ -1,1 +1,1 @@
-[line 1] Error at 'Colors': Expect ')' after enum number type.
+[./tests/run/enums/enum_unclosed_type_errors.krb:1:9] Error at 'Colors': Expect ')' after enum number type.

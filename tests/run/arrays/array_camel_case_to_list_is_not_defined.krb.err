@@ -1,1 +1,1 @@
-[line 3] Error at 'toList': Can't access '.toList' on a [i64; 2].
+[./tests/run/arrays/array_camel_case_to_list_is_not_defined.krb:3:17] Error at 'toList': Can't access '.toList' on a [i64; 2].

@@ -1,1 +1,1 @@
-[line 20] Error at 'next': Method 'next' is in both Source[i64] and Source[string]. Call it as 'Source::[i64].next(value)'.
+[./tests/run/generic_traits/trait_call_no_impl_fits_the_result_errors.krb:20:24] Error at 'next': Method 'next' is in both Source[i64] and Source[string]. Call it as 'Source::[i64].next(value)'.

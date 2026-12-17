@@ -1,1 +1,1 @@
-[line 3] Error: Array index must be an integer, got f64. Cast it with `as`.
+[./tests/run/lists/array_index_get_fractional.krb:3:35] Error: Array index must be an integer, got f64. Cast it with `as`.

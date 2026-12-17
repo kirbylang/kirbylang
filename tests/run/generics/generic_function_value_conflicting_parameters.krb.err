@@ -1,1 +1,1 @@
-[line 5] Error: Expected fun (i64, string) => i64, got fun (i64, i64) => i64.
+[./tests/run/generics/generic_function_value_conflicting_parameters.krb:5:35] Error: Expected fun (i64, string) => i64, got fun (i64, i64) => i64.

@@ -1,1 +1,1 @@
-[line 1] Error: Can't tell the type of this placeholder. Declare it before this line, or give it a type, e.g. 'let n: f64 = ...;'.
+[./tests/run/strings/interpolation/interpolation_forward_reference.krb:1:35] Error: Can't tell the type of this placeholder. Declare it before this line, or give it a type, e.g. 'let n: f64 = ...;'.

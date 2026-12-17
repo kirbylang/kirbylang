@@ -1,1 +1,1 @@
-[line 1] Error at ',': Expect type name.
+[./tests/run/errors/function_param_missing_type.krb:1:12] Error at ',': Expect type name.

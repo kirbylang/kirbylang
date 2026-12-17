@@ -16,4 +16,4 @@
 0018    4 OP_UNIT
 0019    | OP_RETURN
 Expected a list with 2 items, got a list with 1 item.
-[line 3] in main()
+[./tests/run/destructuring/destructure_array_one_item_list_errors.krb:3:9] in main()

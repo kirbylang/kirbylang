@@ -1,1 +1,1 @@
-[line 2] Error at '}': A variant with values needs at least one value.
+[./tests/run/enums/enum_values_empty_braces_errors.krb:2:20] Error at '}': A variant with values needs at least one value.

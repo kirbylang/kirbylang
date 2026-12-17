@@ -1,1 +1,1 @@
-[line 2] Error at 'width': Duplicate value name in variant.
+[./tests/run/enums/enum_values_duplicate_name_errors.krb:2:33] Error at 'width': Duplicate value name in variant.

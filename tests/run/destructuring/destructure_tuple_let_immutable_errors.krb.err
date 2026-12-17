@@ -1,1 +1,1 @@
-[line 4] Error at 'a': Cannot assign to immutable binding
+[./tests/run/destructuring/destructure_tuple_let_immutable_errors.krb:4:5] Error at 'a': Cannot assign to immutable binding

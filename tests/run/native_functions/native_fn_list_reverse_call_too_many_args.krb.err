@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@list_reverse' expects 1 argument(s), got 2.
+[./tests/run/native_functions/native_fn_list_reverse_call_too_many_args.krb:1:69] Error at ')': '@list_reverse' expects 1 argument(s), got 2.

@@ -1,1 +1,1 @@
-[line 2] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/errors/binary_literal_does_not_fit.krb:2:33] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.

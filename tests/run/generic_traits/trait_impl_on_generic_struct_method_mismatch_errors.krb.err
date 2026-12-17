@@ -1,1 +1,1 @@
-[line 5] Error at 'to_string': 'to_string' doesn't match trait 'Display': expected fun () => string, got fun () => i64.
+[./tests/run/generic_traits/trait_impl_on_generic_struct_method_mismatch_errors.krb:5:11] Error at 'to_string': 'to_string' doesn't match trait 'Display': expected fun () => string, got fun () => i64.

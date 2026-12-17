@@ -1,1 +1,1 @@
-[line 5] Error at 'Box': 'Box' takes 1 type parameter(s), but this impl declares 0.
+[./tests/run/generics/generic_struct_impl_without_params.krb:5:6] Error at 'Box': 'Box' takes 1 type parameter(s), but this impl declares 0.

@@ -1,1 +1,1 @@
-[line 8] Error: Expected i64, got string. 'T' is i64 in Box[T].
+[./tests/run/generics/generic_struct_field_set.krb:8:11] Error: Expected i64, got string. 'T' is i64 in Box[T].

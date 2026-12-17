@@ -1,1 +1,1 @@
-[line 8] Error: This match doesn't cover (Speed::Standard, false). Add an arm for it or a '_' arm.
+[./tests/run/match/match_enum_variant_missing_in_tuple_errors.krb:8:12] Error: This match doesn't cover (Speed::Standard, false). Add an arm for it or a '_' arm.

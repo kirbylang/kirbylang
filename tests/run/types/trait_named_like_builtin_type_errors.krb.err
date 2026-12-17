@@ -1,3 +1,3 @@
-[line 1] Error at 'bool': 'bool' is a built-in type and can't be the name of a trait.
-[line 5] Error at 'string': 'string' is a built-in type and can't be the name of a trait.
-[line 9] Error at 'i64': 'i64' is a built-in type and can't be the name of a trait.
+[./tests/run/types/trait_named_like_builtin_type_errors.krb:1:7] Error at 'bool': 'bool' is a built-in type and can't be the name of a trait.
+[./tests/run/types/trait_named_like_builtin_type_errors.krb:5:7] Error at 'string': 'string' is a built-in type and can't be the name of a trait.
+[./tests/run/types/trait_named_like_builtin_type_errors.krb:9:7] Error at 'i64': 'i64' is a built-in type and can't be the name of a trait.

@@ -1,1 +1,1 @@
-[line 1] Error at '2147483648i32': invalid i32 literal, expected an integer from -2147483648 to 2147483647.
+[./tests/run/errors/i32_literal_out_of_range.krb:1:10] Error at '2147483648i32': invalid i32 literal, expected an integer from -2147483648 to 2147483647.

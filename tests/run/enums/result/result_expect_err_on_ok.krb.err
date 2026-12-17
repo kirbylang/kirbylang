@@ -47,5 +47,5 @@
 0020   14 OP_UNIT
 0021    | OP_RETURN
 panic: the sale should have been refused
-[line 1560] in expect_err()
-[line 11] in main()
+[stdlib/stdlib.krb:1560:30] in expect_err()
+[./tests/run/enums/result/result_expect_err_on_ok.krb:11:30] in main()

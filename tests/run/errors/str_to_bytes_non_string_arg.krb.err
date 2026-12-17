@@ -1,1 +1,1 @@
-[line 2] Error: Expected string, got u8. Argument 1 of '@str_to_bytes' takes string.
+[./tests/run/errors/str_to_bytes_non_string_arg.krb:2:52] Error: Expected string, got u8. Argument 1 of '@str_to_bytes' takes string.

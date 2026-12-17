@@ -1,1 +1,1 @@
-[line 5] Error at '1': Expect ':' after field name.
+[./tests/run/structs/struct_init_missing_colon.krb:5:23] Error at '1': Expect ':' after field name.

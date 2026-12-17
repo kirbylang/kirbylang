@@ -1,1 +1,1 @@
-[line 1] Error: Expected f64, got i64.
+[./tests/run/errors/expected_type_arithmetic_unchanged_with_suffixed_literal.krb:1:14] Error: Expected f64, got i64.

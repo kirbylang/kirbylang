@@ -1,1 +1,1 @@
-[line 1] Error at 'Wrapper': Unknown type.
+[./tests/run/types/generic_type_var.krb:1:12] Error at 'Wrapper': Unknown type.

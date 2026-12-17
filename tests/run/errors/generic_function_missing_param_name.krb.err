@@ -1,1 +1,1 @@
-[line 1] Error at ']': Expect generic parameter name.
+[./tests/run/errors/generic_function_missing_param_name.krb:1:9] Error at ']': Expect generic parameter name.

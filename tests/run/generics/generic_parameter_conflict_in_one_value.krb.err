@@ -1,6 +1,6 @@
-[line 32] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
-[line 35] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
-[line 38] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
-[line 41] Error: Expected Two[i64, i64], got Two[i64, string]. 'T' was already set to i64.
-[line 44] Error: Expected fun (i64) => i64, got fun (i64) => string. 'T' was already set to i64.
-[line 47] Error: Expected (i64, [i64]), got (i64, [string]). 'T' was already set to i64.
+[./tests/run/generics/generic_parameter_conflict_in_one_value.krb:32:15] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
+[./tests/run/generics/generic_parameter_conflict_in_one_value.krb:35:22] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
+[./tests/run/generics/generic_parameter_conflict_in_one_value.krb:38:31] Error: Expected (i64, i64), got (i64, string). 'T' was already set to i64.
+[./tests/run/generics/generic_parameter_conflict_in_one_value.krb:41:17] Error: Expected Two[i64, i64], got Two[i64, string]. 'T' was already set to i64.
+[./tests/run/generics/generic_parameter_conflict_in_one_value.krb:44:20] Error: Expected fun (i64) => i64, got fun (i64) => string. 'T' was already set to i64.
+[./tests/run/generics/generic_parameter_conflict_in_one_value.krb:47:17] Error: Expected (i64, [i64]), got (i64, [string]). 'T' was already set to i64.

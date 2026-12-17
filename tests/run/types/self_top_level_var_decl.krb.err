@@ -1,1 +1,1 @@
-[line 1] Error at 'Self': 'Self' can only be used inside an impl block.
+[./tests/run/types/self_top_level_var_decl.krb:1:31] Error at 'Self': 'Self' can only be used inside an impl block.

@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@rand01' expects 0 argument(s), got 3.
+[./tests/run/native_functions/native_fn_rand01_call_too_many_args.krb:1:35] Error at ')': '@rand01' expects 0 argument(s), got 3.

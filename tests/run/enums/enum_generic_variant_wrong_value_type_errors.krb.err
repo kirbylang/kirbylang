@@ -1,1 +1,1 @@
-[line 8] Error: Expected string, got i64. Argument 1 of 'Value' takes string.
+[./tests/run/enums/enum_generic_variant_wrong_value_type_errors.krb:8:47] Error: Expected string, got i64. Argument 1 of 'Value' takes string.

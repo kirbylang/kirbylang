@@ -1,1 +1,1 @@
-[line 6] Error at ')': A variant pattern needs at least one value.
+[./tests/run/enums/enum_values_match_pattern_empty_errors.krb:6:23] Error at ')': A variant pattern needs at least one value.

@@ -1,6 +1,6 @@
-[line 18] Error: Expected A, got B. 'T' was already set to A.
-[line 21] Error: Expected string, got i64. 'T' was already set to string.
-[line 24] Error: Expected i64, got string. 'T' was already set to i64.
-[line 27] Error: Expected (i64, i64), got string. 'T' was already set to (i64, i64).
-[line 30] Error: Expected i64, got string. 'T' was already set to i64.
-[line 33] Error: Expected i64, got string.
+[./tests/run/generics/generic_argument_conflict_names_parameter.krb:18:20] Error: Expected A, got B. 'T' was already set to A.
+[./tests/run/generics/generic_argument_conflict_names_parameter.krb:21:26] Error: Expected string, got i64. 'T' was already set to string.
+[./tests/run/generics/generic_argument_conflict_names_parameter.krb:24:39] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/generics/generic_argument_conflict_names_parameter.krb:27:22] Error: Expected (i64, i64), got string. 'T' was already set to (i64, i64).
+[./tests/run/generics/generic_argument_conflict_names_parameter.krb:30:23] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/generics/generic_argument_conflict_names_parameter.krb:33:20] Error: Expected i64, got string.

@@ -1,1 +1,1 @@
-[line 3] Error at 'U': Unknown type.
+[./tests/run/generic_traits/trait_method_uses_undeclared_parameter_errors.krb:3:21] Error at 'U': Unknown type.

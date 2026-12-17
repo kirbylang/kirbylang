@@ -13,4 +13,4 @@
 0007    | OP_UNIT
 0008    | OP_RETURN
 function @exit expects argument 1 to be less than or equal to 255 but got 256.
-[line 3] in main()
+[./tests/run/native_functions/native_fn_exit_call_out_of_range_number_from_identifier.krb:3:20] in main()

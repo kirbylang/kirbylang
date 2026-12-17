@@ -1,1 +1,1 @@
-[line 7] Error at 'Measurement': Can't tell the type arguments of 'Measurement' from its values. Give the variable a type, such as 'Measurement[i64, i64]'.
+[./tests/run/enums/enum_generic_variant_fields_unfilled_parameter_errors.krb:7:18] Error at 'Measurement': Can't tell the type arguments of 'Measurement' from its values. Give the variable a type, such as 'Measurement[i64, i64]'.

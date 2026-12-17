@@ -1,1 +1,1 @@
-[line 2] Error at '}}"': Single '}' in interpolated string. Write '}}' for a literal '}'.
+[./tests/run/strings/interpolation/interpolation_single_close_brace_after_placeholder.krb:2:14] Error at '}}"': Single '}' in interpolated string. Write '}}' for a literal '}'.

@@ -1,1 +1,1 @@
-[line 2] Error at 'main': 'main' must be declared as 'fun main(): unit'.
+[./tests/run/never_type/never_main_errors.krb:2:5] Error at 'main': 'main' must be declared as 'fun main(): unit'.

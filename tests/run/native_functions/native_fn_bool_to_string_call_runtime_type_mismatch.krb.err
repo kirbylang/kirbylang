@@ -15,4 +15,4 @@
 0015    | OP_UNIT
 0016    | OP_RETURN
 function @bool_to_string expects argument 1 to be a boolean value.
-[line 1] in main()
+[./tests/run/native_functions/native_fn_bool_to_string_call_runtime_type_mismatch.krb:1:29] in main()

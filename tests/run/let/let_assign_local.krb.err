@@ -1,1 +1,1 @@
-[line 4] Error at 'x': Cannot assign to immutable binding
+[./tests/run/let/let_assign_local.krb:4:3] Error at 'x': Cannot assign to immutable binding

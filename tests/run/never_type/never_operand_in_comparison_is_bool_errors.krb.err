@@ -1,1 +1,1 @@
-[line 7] Error: Expected string, got bool.
+[./tests/run/never_type/never_operand_in_comparison_is_bool_errors.krb:7:25] Error: Expected string, got bool.

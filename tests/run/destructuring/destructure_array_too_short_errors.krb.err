@@ -22,4 +22,4 @@
 0030    4 OP_UNIT
 0031    | OP_RETURN
 Expected a list with 4 items, got a list with 3 items.
-[line 3] in main()
+[./tests/run/destructuring/destructure_array_too_short_errors.krb:3:9] in main()

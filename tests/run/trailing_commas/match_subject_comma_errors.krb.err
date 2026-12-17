@@ -1,1 +1,1 @@
-[line 5] Error at ',': Expect ')' after match value.
+[./tests/run/trailing_commas/match_subject_comma_errors.krb:5:23] Error at ',': Expect ')' after match value.

@@ -1,1 +1,1 @@
-[line 3] Error: Expected f64, got string.
+[./tests/run/types/type_alias_wrong_type_errors.krb:3:21] Error: Expected f64, got string.

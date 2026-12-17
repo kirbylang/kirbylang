@@ -1,1 +1,1 @@
-[line 10] Error at 'Source': 'Source' takes 1 type argument(s), but this impl gives 2.
+[./tests/run/generic_traits/impl_trait_with_too_many_arguments_errors.krb:10:6] Error at 'Source': 'Source' takes 1 type argument(s), but this impl gives 2.

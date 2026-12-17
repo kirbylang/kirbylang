@@ -1,1 +1,1 @@
-[line 1] Error: Expected [_], got unit.
+[./tests/run/native_functions/native_fn_list_reverse_call_arg0_wrong_type.krb:1:43] Error: Expected [_], got unit.

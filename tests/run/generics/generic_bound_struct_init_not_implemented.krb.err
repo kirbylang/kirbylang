@@ -1,1 +1,1 @@
-[line 10] Error: Rock doesn't implement Display, required by Labeled.
+[./tests/run/generics/generic_bound_struct_init_not_implemented.krb:10:11] Error: Rock doesn't implement Display, required by Labeled.

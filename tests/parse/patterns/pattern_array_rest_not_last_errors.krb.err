@@ -1,1 +1,1 @@
-[line 1] Error at 'b': A '..' has to be the last item of an array pattern.
+[./tests/parse/patterns/pattern_array_rest_not_last_errors.krb:1:13] Error at 'b': A '..' has to be the last item of an array pattern.

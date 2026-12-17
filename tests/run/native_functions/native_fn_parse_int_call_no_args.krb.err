@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@parse_int' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_parse_int_call_no_args.krb:1:44] Error at ')': '@parse_int' expects 1 argument(s), got 0.

@@ -1,1 +1,1 @@
-[line 1] Error at 'x': Duplicate field in struct pattern.
+[./tests/parse/patterns/pattern_struct_duplicate_field_errors.krb:1:16] Error at 'x': Duplicate field in struct pattern.

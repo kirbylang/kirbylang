@@ -1,1 +1,1 @@
-[line 2] Error at 'nope': Can't access '.nope' on a string.
+[./tests/run/primitive_methods/string_unknown_method_errors.krb:2:11] Error at 'nope': Can't access '.nope' on a string.

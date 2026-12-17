@@ -1,2 +1,2 @@
-[line 8] Error at 'Many': 'Many' doesn't take type arguments.
-[line 5] Error: Expected type parameter Number, got i64.
+[./tests/run/generics/type_parameter_hides_alias_errors.krb:8:16] Error at 'Many': 'Many' doesn't take type arguments.
+[./tests/run/generics/type_parameter_hides_alias_errors.krb:5:21] Error: Expected type parameter Number, got i64.

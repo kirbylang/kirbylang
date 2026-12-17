@@ -1,1 +1,1 @@
-[line 14] Error: Expected Other, got Box.
+[./tests/run/destructuring/destructure_struct_nested_wrong_type_errors.krb:14:24] Error: Expected Other, got Box.

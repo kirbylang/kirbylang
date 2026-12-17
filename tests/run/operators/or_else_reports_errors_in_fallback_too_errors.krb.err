@@ -1,2 +1,2 @@
-[line 5] Error: '??' needs an Option on its left, got string.
-[line 5] Error at '+': '+' needs two numbers of the same type or two strings, got i64 and string.
+[./tests/run/operators/or_else_reports_errors_in_fallback_too_errors.krb:5:17] Error: '??' needs an Option on its left, got string.
+[./tests/run/operators/or_else_reports_errors_in_fallback_too_errors.krb:5:31] Error at '+': '+' needs two numbers of the same type or two strings, got i64 and string.

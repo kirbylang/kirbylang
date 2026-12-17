@@ -20,7 +20,12 @@ static size_t blobLengthOffset(void) {
 }
 
 static size_t functionCountOffset(const CompiledUnit *unit) {
-  return blobLengthOffset() + 4 + (size_t)unit->strings.arenaLen;
+  size_t nameLengthOffset =
+      blobLengthOffset() + 4 + (size_t)unit->strings.arenaLen;
+  size_t nameLength =
+      unit->sourceCount > 0 ? (size_t)unit->sources[0].length : 0;
+
+  return nameLengthOffset + 4 + nameLength;
 }
 
 // The first function's code count follows the function count and the
@@ -41,6 +46,8 @@ static CompiledUnit *newSampleUnit(void) {
   int odd = cuInternString(unit, "a\0\xc3\xa9", 4);
   int add = cuInternString(unit, "add", 3);
 
+  cuAddSource(unit, "shop/till.krb");
+
   int scriptIndex = cuAddFunction(unit);
   int addIndex = cuAddFunction(unit);
   cuAddFunction(unit);
@@ -48,7 +55,7 @@ static CompiledUnit *newSampleUnit(void) {
   CompiledFn *script = cuGetFnByIndex(unit, scriptIndex);
   const uint8_t code[] = {0, 1, 2, 255};
   for (int i = 0; i < 4; i++) {
-    cuWriteByte(script, code[i], (Span){.startLine = 1 + i * 100});
+    cuWriteByte(script, code[i], spanOfStart(1 + i * 100, i));
   }
 
   cuAddConstant(script, (CompiledConst){.kind = CONST_NUMBER,
@@ -100,7 +107,7 @@ static CompiledUnit *newSampleUnit(void) {
   addFn->nameLength = 3;
   cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = true, .index = 0});
   cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = false, .index = 255});
-  cuWriteByte(addFn, 7, (Span){.startLine = 5});
+  cuWriteByte(addFn, 7, spanOfStart(5, 2));
   cuAddConstant(addFn, (CompiledConst){.kind = CONST_NUMBER,
                                        .as.number = {.kind = NUMBER_KIND_F64,
                                                      .as.f64 = 1.0}});
@@ -124,6 +131,12 @@ static void assertUnitsEqual(const CompiledUnit *a, const CompiledUnit *b) {
                   (size_t)a->strings.arenaLen) == 0);
   }
 
+  assert(a->sourceCount == 1 && b->sourceCount == 1);
+  assert(a->sources[0].length == b->sources[0].length);
+  assert(memcmp(a->toolingStrings.arena + a->sources[0].offset,
+                b->toolingStrings.arena + b->sources[0].offset,
+                (size_t)a->sources[0].length) == 0);
+
   assert(a->functionCount == b->functionCount);
 
   for (int i = 0; i < a->functionCount; i++) {
@@ -142,8 +155,10 @@ static void assertUnitsEqual(const CompiledUnit *a, const CompiledUnit *b) {
       assert(memcmp(x->code, y->code, (size_t)x->codeCount) == 0);
 
       for (int pc = 0; pc < x->codeCount; pc++) {
-        assert(spanTableFind(&x->spans, pc).startLine ==
-               spanTableFind(&y->spans, pc).startLine);
+        Span written = spanTableFind(&x->spans, pc);
+        Span read = spanTableFind(&y->spans, pc);
+        assert(written.startLine == read.startLine);
+        assert(written.startColumn == read.startColumn);
       }
     }
 
@@ -222,14 +237,50 @@ static void testRoundTripKeepsEverything(void) {
   assert(decoded != NULL);
   assertUnitsEqual(original, decoded);
 
-  // Only lines are written
+  // Where code ends is not written
   Span span = spanTableFind(&cuGetFnByIndex(decoded, 0)->spans, 0);
-  assert(span.startColumn == NO_COLUMN);
   assert(span.endLine == NO_LINE && span.endColumn == NO_COLUMN);
 
   freeUnit(decoded);
   sb_free(&bytes);
   freeUnit(original);
+}
+
+// Where the four bytes of `value` first appear
+static size_t positionOfU32(const StrBuf *bytes, uint32_t value) {
+  for (size_t i = 0; i + 4 <= bytes->len; i++) {
+    uint32_t found = 0;
+
+    for (int j = 0; j < 4; j++)
+      found |= (uint32_t)(uint8_t)bytes->data[i + (size_t)j] << (8 * j);
+
+    if (found == value)
+      return i;
+  }
+
+  assert(!"value not found");
+  return 0;
+}
+
+static void testSpanEntriesMustBeInOrderAndInsideTheCode(void) {
+  CompiledUnit *unit = (CompiledUnit *)malloc(sizeof(CompiledUnit));
+  cuInit(unit);
+  CompiledFn *script = cuGetFnByIndex(unit, cuAddFunction(unit));
+  cuWriteByte(script, 0, spanOfStart(1000, 0));
+  cuWriteByte(script, 1, spanOfStart(2000, 0));
+
+  StrBuf bytes = encode(unit);
+  // Each entry is its position, line and column
+  size_t secondPosition = positionOfU32(&bytes, 2000) - 4;
+
+  patchU32(&bytes, secondPosition, 0);
+  assertRejected(&bytes, UNIT_DECODE_INVALID);
+
+  patchU32(&bytes, secondPosition, 2);
+  assertRejected(&bytes, UNIT_DECODE_INVALID);
+
+  sb_free(&bytes);
+  freeUnit(unit);
 }
 
 static void testEncodingIsStable(void) {
@@ -437,6 +488,7 @@ static void testEveryStatusHasAMessage(void) {
 int main(void) {
   testRoundTripKeepsEverything();
   testEncodingIsStable();
+  testSpanEntriesMustBeInOrderAndInsideTheCode();
   testEveryTruncationIsRejected();
   testRejectsWrongMagic();
   testRejectsOtherFormatVersion();

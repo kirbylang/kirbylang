@@ -1,1 +1,1 @@
-[line 7] Error at 'origin': Method 'origin' is private to 'Point'.
+[./tests/run/structs/struct_private_static_method_bound.krb:7:39] Error at 'origin': Method 'origin' is private to 'Point'.

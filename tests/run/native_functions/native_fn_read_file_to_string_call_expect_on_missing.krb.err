@@ -16,5 +16,5 @@
 0018    5 OP_UNIT
 0019    | OP_RETURN
 panic: the config file should exist: cannot read '/tmp/kirby_config_that_is_missing.toml': No such file or directory
-[line 1554] in expect()
-[line 2] in main()
+[stdlib/stdlib.krb:1554:35] in expect()
+[./tests/run/native_functions/native_fn_read_file_to_string_call_expect_on_missing.krb:2:81] in main()

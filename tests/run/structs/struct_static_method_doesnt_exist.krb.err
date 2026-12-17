@@ -1,1 +1,1 @@
-[line 3] Error at 'hello': Struct has no static method 'hello'.
+[./tests/run/structs/struct_static_method_doesnt_exist.krb:3:27] Error at 'hello': Struct has no static method 'hello'.

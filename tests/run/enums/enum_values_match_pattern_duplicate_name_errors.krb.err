@@ -1,1 +1,1 @@
-[line 6] Error at 'width': Duplicate value in variant pattern.
+[./tests/run/enums/enum_values_match_pattern_duplicate_name_errors.krb:6:30] Error at 'width': Duplicate value in variant pattern.

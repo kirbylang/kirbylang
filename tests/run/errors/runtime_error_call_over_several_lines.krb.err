@@ -22,5 +22,5 @@
 0015   13 OP_UNIT
 0016    | OP_RETURN
 function / expects argument 1 to be a non-zero number but got 0.
-[line 3] in divide()
-[line 7] in main()
+[./tests/run/errors/runtime_error_call_over_several_lines.krb:3:5] in divide()
+[./tests/run/errors/runtime_error_call_over_several_lines.krb:7:17] in main()

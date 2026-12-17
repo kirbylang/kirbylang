@@ -1,7 +1,7 @@
-[line 16] Error: '??' needs an Option on its left, got string.
-[line 17] Error: '??' needs an Option on its left, got i64.
-[line 18] Error: '??' needs an Option on its left, got bool.
-[line 19] Error: '??' needs an Option on its left, got [string; 1].
-[line 20] Error: '??' needs an Option on its left, got string.
-[line 21] Error: '??' needs an Option on its left, got unit.
-[line 22] Error: '??' needs an Option on its left, got Result[i64, string].
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:16:17] Error: '??' needs an Option on its left, got string.
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:17:17] Error: '??' needs an Option on its left, got i64.
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:18:19] Error: '??' needs an Option on its left, got bool.
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:19:18] Error: '??' needs an Option on its left, got [string; 1].
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:20:17] Error: '??' needs an Option on its left, got string.
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:21:18] Error: '??' needs an Option on its left, got unit.
+[./tests/run/operators/or_else_on_value_that_is_not_an_option_errors.krb:22:16] Error: '??' needs an Option on its left, got Result[i64, string].

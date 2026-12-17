@@ -1,1 +1,1 @@
-[line 1] Error at '==': T doesn't implement Eq, required by '=='.
+[./tests/run/generics/generic_operator_unbounded_equal.krb:1:35] Error at '==': T doesn't implement Eq, required by '=='.

@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@abs' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_abs_call_no_args.krb:1:34] Error at ')': '@abs' expects 1 argument(s), got 0.

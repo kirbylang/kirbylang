@@ -1,1 +1,1 @@
-[line 3] Error: Expected [string], got [i64]. Argument 1 of '@list_join' takes [string].
+[./tests/run/native_functions/native_fn_list_join_call_non_string_element.krb:3:31] Error: Expected [string], got [i64]. Argument 1 of '@list_join' takes [string].

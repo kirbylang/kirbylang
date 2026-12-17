@@ -1,1 +1,1 @@
-[line 2] Error at 'field': Field 'field' needs a type.
+[./tests/run/structs/struct_field_pub_missing_type.krb:2:9] Error at 'field': Field 'field' needs a type.

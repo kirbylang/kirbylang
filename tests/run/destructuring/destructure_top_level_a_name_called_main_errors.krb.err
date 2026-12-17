@@ -1,1 +1,1 @@
-[line 1] Error at 'main': 'main' must be declared as 'fun main(): unit'.
+[./tests/run/destructuring/destructure_top_level_a_name_called_main_errors.krb:1:6] Error at 'main': 'main' must be declared as 'fun main(): unit'.

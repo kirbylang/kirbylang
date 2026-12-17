@@ -27,5 +27,5 @@
 0021   12 OP_UNIT
 0022    | OP_RETURN
 panic: no value
-[line 3] in fail()
-[line 7] in main()
+[./tests/run/never_type/never_match_value_with_a_name_binds_never.krb:3:5] in fail()
+[./tests/run/never_type/never_match_value_with_a_name_binds_never.krb:7:29] in main()

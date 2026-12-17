@@ -1,1 +1,1 @@
-[line 5] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/generics/generic_function_argument_conflict.krb:5:37] Error: Expected i64, got string. 'T' was already set to i64.

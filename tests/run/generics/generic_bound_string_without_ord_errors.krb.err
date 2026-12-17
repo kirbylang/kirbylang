@@ -1,1 +1,1 @@
-[line 5] Error: string doesn't implement Ord, required by T.
+[./tests/run/generics/generic_bound_string_without_ord_errors.krb:5:21] Error: string doesn't implement Ord, required by T.

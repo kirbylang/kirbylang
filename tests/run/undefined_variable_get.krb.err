@@ -11,4 +11,4 @@
 0007    | OP_UNIT
 0008    | OP_RETURN
 Undefined variable 'a'.
-[line 1] in main()
+[./tests/run/undefined_variable_get.krb:1:29] in main()
