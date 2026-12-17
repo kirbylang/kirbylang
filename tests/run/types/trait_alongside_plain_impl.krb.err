@@ -1,5 +1,5 @@
 == <script> ==
-0000   20 OP_CLOSURE          1 <fn main>
+0000   16 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_STRUCT           2 'Counter'
 0006    | OP_DEFINE_GLOBAL    2 'Counter'
@@ -11,7 +11,7 @@
 0019    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0022   13 OP_POP
 0023    5 OP_GET_GLOBAL       2 'Counter'
-0025    8 OP_CLOSURE          8 <fn increment>
+0025    6 OP_CLOSURE          8 <fn increment>
 0027    | OP_METHOD           7 'increment'
 0029    9 OP_POP
 0030   15 OP_GET_GLOBAL       2 'Counter'

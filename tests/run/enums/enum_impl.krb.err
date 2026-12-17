@@ -1,7 +1,7 @@
 == <script> ==
-0000   40 OP_CLOSURE          1 <fn largest>
+0000   38 OP_CLOSURE          1 <fn largest>
 0002    | OP_DEFINE_GLOBAL    0 'largest'
-0004   57 OP_CLOSURE          3 <fn main>
+0004   42 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Light'
 0010    | OP_DEFINE_GLOBAL    4 'Light'
@@ -9,23 +9,23 @@
 0014    | OP_CALL             0
 0016    | OP_POP
 0017   19 OP_GET_GLOBAL       4 'Light'
-0019   22 OP_CLOSURE          7 <fn to_string>
+0019   20 OP_CLOSURE          7 <fn to_string>
 0021    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
 0024   23 OP_POP
 0025   25 OP_GET_GLOBAL       4 'Light'
-0027   28 OP_CLOSURE         10 <fn default>
+0027   26 OP_CLOSURE         10 <fn default>
 0029    | OP_TRAIT_METHOD     9 'default'   11 'Default.default'
 0032   29 OP_POP
 0033   32 OP_GET_GLOBAL       4 'Light'
-0035   35 OP_CLOSURE         13 <fn cmp>
+0035   33 OP_CLOSURE         13 <fn cmp>
 0037    | OP_TRAIT_METHOD    12 'cmp'   14 'Ord.cmp'
 0040   36 OP_POP
 0041    4 OP_GET_GLOBAL       4 'Light'
-0043    7 OP_CLOSURE         16 <fn first>
+0043    5 OP_CLOSURE         16 <fn first>
 0045    | OP_METHOD          15 'first'
-0047   12 OP_CLOSURE         18 <fn Stop>
+0047   10 OP_CLOSURE         18 <fn Stop>
 0049    | OP_METHOD          17 'Stop'
-0051   16 OP_CLOSURE         20 <fn next>
+0051   14 OP_CLOSURE         20 <fn next>
 0053    | OP_METHOD          19 'next'
 0055   17 OP_POP
 0056   58 OP_UNIT
@@ -42,7 +42,7 @@
 0016    | OP_JUMP            16 -> 22
 0019    | OP_POP
 0020    | OP_GET_LOCAL        2
-0022    | OP_RETURN
+0022   40 OP_RETURN
 == main ==
 0000   43 OP_GET_GLOBAL       0 'Light'
 0002    | OP_INVOKE        (0 args)    1 'first'
@@ -137,11 +137,11 @@
 0015    | OP_JUMP            15 -> 21
 0018    | OP_POP
 0019    | OP_CONSTANT         3 'green'
-0021    | OP_RETURN
+0021   22 OP_RETURN
 == default ==
 0000   27 OP_GET_GLOBAL       0 'Light'
 0002    | OP_GET_VARIANT      1 'Go'
-0006    | OP_RETURN
+0006   28 OP_RETURN
 == cmp ==
 0000   34 OP_GET_LOCAL        0
 0002    | OP_GET_LOCAL        1
@@ -161,17 +161,17 @@
 0030    | OP_JUMP            30 -> 36
 0033    | OP_POP
 0034    | OP_CONSTANT         4 '1'
-0036    | OP_RETURN
+0036   35 OP_RETURN
 == first ==
 0000    6 OP_GET_GLOBAL       0 'Light'
 0002    | OP_GET_VARIANT      0 'Stop'
-0006    | OP_RETURN
+0006    7 OP_RETURN
 == Stop ==
 0000   11 OP_GET_LOCAL        0
 0002    | OP_GET_GLOBAL       0 'Light'
 0004    | OP_GET_VARIANT      0 'Stop'
 0008    | OP_EQUAL
-0009    | OP_RETURN
+0009   12 OP_RETURN
 == next ==
 0000   15 OP_GET_LOCAL        0
 0002    | OP_GET_GLOBAL       0 'Light'
@@ -185,4 +185,4 @@
 0022    | OP_POP
 0023    | OP_GET_GLOBAL       0 'Light'
 0025    | OP_GET_VARIANT      0 'Stop'
-0029    | OP_RETURN
+0029   16 OP_RETURN

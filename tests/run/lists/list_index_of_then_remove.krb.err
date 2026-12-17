@@ -1,5 +1,5 @@
 == <script> ==
-0000   20 OP_CLOSURE          1 <fn main>
+0000    2 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004   21 OP_UNIT
 0005    | OP_RETURN
@@ -40,8 +40,8 @@
 0067    | OP_JUMP            67 -> 72
 0070    | OP_POP
 0071    5 OP_NO_MATCH
-0072    | OP_CLOSE_BLOCK_EXPR    1
-0074    | OP_POP
+0072   10 OP_CLOSE_BLOCK_EXPR    1
+0074    5 OP_POP
 0075   12 OP_GET_GLOBAL       8 '@println'
 0077    | OP_GET_LOCAL        1
 0079    | OP_CALL             1
@@ -78,5 +78,5 @@
 0141    | OP_JUMP           141 -> 146
 0144    | OP_POP
 0145   14 OP_NO_MATCH
-0146    | OP_CLOSE_BLOCK_EXPR    1
-0148    | OP_RETURN
+0146   19 OP_CLOSE_BLOCK_EXPR    1
+0148   20 OP_RETURN

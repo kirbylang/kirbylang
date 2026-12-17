@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'via_trait'
 0008   21 OP_CLOSURE          5 <fn twice>
 0010    | OP_DEFINE_GLOBAL    4 'twice'
-0012   30 OP_CLOSURE          7 <fn main>
+0012   23 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
 0016    5 OP_STRUCT           8 'Shadowed'
 0018    | OP_DEFINE_GLOBAL    8 'Shadowed'

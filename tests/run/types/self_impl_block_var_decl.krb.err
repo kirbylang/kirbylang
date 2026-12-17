@@ -7,7 +7,7 @@
 0010    2 OP_FIELD            3 'value' private mutable
 0014    3 OP_POP
 0015    5 OP_GET_GLOBAL       2 'Struct'
-0017   14 OP_CLOSURE          5 <fn new>
+0017    6 OP_CLOSURE          5 <fn new>
 0019    | OP_METHOD           4 'new'
 0021   15 OP_POP
 0022   18 OP_UNIT
@@ -22,4 +22,4 @@
 0006    9 OP_STRUCT_INIT      1
 0008   11 OP_GET_LOCAL        2
 0010   13 OP_GET_LOCAL        3
-0012    | OP_RETURN
+0012   14 OP_RETURN

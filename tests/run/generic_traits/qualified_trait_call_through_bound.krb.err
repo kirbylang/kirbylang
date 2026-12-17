@@ -1,7 +1,7 @@
 == <script> ==
-0000   15 OP_CLOSURE          1 <fn twice>
+0000   14 OP_CLOSURE          1 <fn twice>
 0002    | OP_DEFINE_GLOBAL    0 'twice'
-0004   19 OP_CLOSURE          3 <fn main>
+0004   17 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    6 OP_STRUCT           4 'Counter'
 0010    | OP_DEFINE_GLOBAL    4 'Counter'

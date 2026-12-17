@@ -1,9 +1,9 @@
 == <script> ==
-0000    4 OP_CLOSURE          1 <fn fail>
+0000    2 OP_CLOSURE          1 <fn fail>
 0002    | OP_DEFINE_GLOBAL    0 'fail'
-0004   11 OP_CLOSURE          3 <fn pick>
+0004    6 OP_CLOSURE          3 <fn pick>
 0006    | OP_DEFINE_GLOBAL    2 'pick'
-0008   15 OP_CLOSURE          5 <fn main>
+0008   13 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012   16 OP_UNIT
 0013    | OP_RETURN
@@ -33,8 +33,8 @@
 0029    9 OP_CONSTANT         4 '4'
 0031    | OP_CONSTANT         5 '5'
 0033    | OP_ARRAY            2
-0035    | OP_CLOSE_BLOCK_EXPR    1
-0037    | OP_RETURN
+0035   10 OP_CLOSE_BLOCK_EXPR    1
+0037    7 OP_RETURN
 == main ==
 0000   14 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'pick'

@@ -1,11 +1,11 @@
 == <script> ==
-0000   14 OP_CLOSURE          1 <fn shop::listed>
+0000   12 OP_CLOSURE          1 <fn shop::listed>
 0002    | OP_DEFINE_GLOBAL    0 'shop::listed'
-0004   18 OP_CLOSURE          3 <fn shop::paired>
+0004   16 OP_CLOSURE          3 <fn shop::paired>
 0006    | OP_DEFINE_GLOBAL    2 'shop::paired'
-0008   22 OP_CLOSURE          5 <fn shop::priced>
+0008   20 OP_CLOSURE          5 <fn shop::priced>
 0010    | OP_DEFINE_GLOBAL    4 'shop::priced'
-0012   30 OP_CLOSURE          7 <fn shop::run>
+0012   24 OP_CLOSURE          7 <fn shop::run>
 0014    | OP_DEFINE_GLOBAL    6 'shop::run'
 0016    4 OP_STRUCT           8 'shop::Book'
 0018    | OP_DEFINE_GLOBAL    8 'shop::Book'
@@ -77,7 +77,7 @@
 0002    | OP_GET_PROPERTY     0 'price'
 0004    | OP_RETURN
 == <script> ==
-0000    3 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    4 OP_UNIT
 0005    | OP_RETURN

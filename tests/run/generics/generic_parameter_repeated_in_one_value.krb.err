@@ -15,7 +15,7 @@
 0026    | OP_DEFINE_GLOBAL   12 'identity'
 0028   17 OP_CLOSURE         15 <fn double>
 0030    | OP_DEFINE_GLOBAL   14 'double'
-0032   44 OP_CLOSURE         17 <fn main>
+0032   19 OP_CLOSURE         17 <fn main>
 0034    | OP_DEFINE_GLOBAL   16 'main'
 0036    4 OP_STRUCT          18 'Two'
 0038    | OP_DEFINE_GLOBAL   18 'Two'

@@ -32,9 +32,9 @@ void assert_ast(const char *path, const char *expected) {
 
   int outCount = 0;
   bool hadError = false;
-  int endLineOut = 0;
+  Span end = {0};
 
-  AstNode **ast = parse(source, &outCount, &hadError, &endLineOut);
+  AstNode **ast = parse(source, &outCount, &hadError, &end);
 
   StrBuf ast_sb = {0};
   sb_init(&ast_sb);
@@ -87,9 +87,9 @@ static ParseResult parseText(const char *source, bool isStdlib) {
 
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = isStdlib ? parseStdlib(source, &count, &hadError, &endLine)
-                           : parse(source, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = isStdlib ? parseStdlib(source, &count, &hadError, &end)
+                           : parse(source, &count, &hadError, &end);
 
   fflush(stderr);
   dup2(saved, STDERR_FILENO);

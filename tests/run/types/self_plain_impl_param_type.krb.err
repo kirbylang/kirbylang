@@ -1,5 +1,5 @@
 == <script> ==
-0000   19 OP_CLOSURE          1 <fn main>
+0000   15 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_STRUCT           2 'Point'
 0006    | OP_DEFINE_GLOBAL    2 'Point'
@@ -10,7 +10,7 @@
 0019    6 OP_GET_GLOBAL       2 'Point'
 0021    7 OP_CLOSURE          6 <fn origin>
 0023    | OP_METHOD           5 'origin'
-0025   10 OP_CLOSURE          8 <fn translate>
+0025    9 OP_CLOSURE          8 <fn translate>
 0027    | OP_METHOD           7 'translate'
 0029   12 OP_CLOSURE         10 <fn equals>
 0031    | OP_METHOD           9 'equals'

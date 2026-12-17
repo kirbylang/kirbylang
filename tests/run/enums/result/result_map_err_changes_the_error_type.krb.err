@@ -1,7 +1,7 @@
 == <script> ==
-0000   19 OP_CLOSURE          1 <fn sell>
+0000   13 OP_CLOSURE          1 <fn sell>
 0002    | OP_DEFINE_GLOBAL    0 'sell'
-0004   25 OP_CLOSURE          3 <fn main>
+0004   21 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'SaleError'
 0010    | OP_DEFINE_GLOBAL    4 'SaleError'
@@ -9,7 +9,7 @@
 0014    | OP_CALL             0
 0016    | OP_POP
 0017    6 OP_GET_GLOBAL       4 'SaleError'
-0019   10 OP_CLOSURE          7 <fn to_string>
+0019    7 OP_CLOSURE          7 <fn to_string>
 0021    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
 0024   11 OP_POP
 0025   26 OP_UNIT
@@ -35,7 +35,7 @@
 0033    | OP_NEW_VARIANT      0 'Err' (1 values)
 0038    | OP_RETURN
 0039   16 OP_JUMP            39 -> 43
-0042    | OP_POP
+0042   14 OP_POP
 0043   18 OP_GET_GLOBAL       0 'Result'
 0045    | OP_GET_LOCAL        1
 0047    | OP_GET_LOCAL        2
@@ -86,5 +86,5 @@
 0017    | OP_JUMP            17 -> 22
 0020    | OP_POP
 0021    8 OP_NO_MATCH
-0022    | OP_CLOSE_BLOCK_EXPR    1
+0022   10 OP_CLOSE_BLOCK_EXPR    1
 0024    | OP_RETURN

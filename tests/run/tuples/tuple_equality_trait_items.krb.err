@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'same'
 0004   33 OP_CLOSURE          3 <fn differ>
 0006    | OP_DEFINE_GLOBAL    2 'differ'
-0008   44 OP_CLOSURE          5 <fn main>
+0008   35 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012    1 OP_STRUCT           6 'Id'
 0014    | OP_DEFINE_GLOBAL    6 'Id'
@@ -21,11 +21,11 @@
 0038    | OP_CALL             0
 0040    | OP_POP
 0041    5 OP_GET_GLOBAL       6 'Id'
-0043    9 OP_CLOSURE         13 <fn equals>
+0043    6 OP_CLOSURE         13 <fn equals>
 0045    | OP_TRAIT_METHOD    12 'equals'   14 'Eq.equals'
 0048   10 OP_POP
 0049   16 OP_GET_GLOBAL      10 'Size'
-0051   20 OP_CLOSURE         15 <fn equals>
+0051   17 OP_CLOSURE         15 <fn equals>
 0053    | OP_TRAIT_METHOD    12 'equals'   14 'Eq.equals'
 0056   21 OP_POP
 0057   29 OP_GET_GLOBAL       6 'Id'

@@ -1,7 +1,7 @@
 == <script> ==
-0000   17 OP_CLOSURE          1 <fn same>
+0000   15 OP_CLOSURE          1 <fn same>
 0002    | OP_DEFINE_GLOBAL    0 'same'
-0004   26 OP_CLOSURE          3 <fn main>
+0004   19 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Shape'
 0010    | OP_DEFINE_GLOBAL    4 'Shape'
@@ -9,7 +9,7 @@
 0014    | OP_CALL             0
 0016    | OP_POP
 0017    8 OP_GET_GLOBAL       4 'Shape'
-0019   12 OP_CLOSURE          7 <fn equals>
+0019    9 OP_CLOSURE          7 <fn equals>
 0021    | OP_TRAIT_METHOD     6 'equals'    8 'Eq.equals'
 0024   13 OP_POP
 0025   27 OP_UNIT
@@ -18,7 +18,7 @@
 0000   16 OP_GET_LOCAL        1
 0002    | OP_GET_LOCAL        2
 0004    | OP_INVOKE        (1 args)    0 'Eq.equals'
-0007    | OP_RETURN
+0007   17 OP_RETURN
 == main ==
 0000   20 OP_GET_GLOBAL       0 'Shape'
 0002    | OP_CONSTANT         1 '1'
@@ -68,4 +68,4 @@
 0013    | OP_RETURN
 == equals ==
 0000   11 OP_TRUE
-0001    | OP_RETURN
+0001   12 OP_RETURN

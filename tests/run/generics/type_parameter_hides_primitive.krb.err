@@ -1,9 +1,9 @@
 == <script> ==
 0000   13 OP_CLOSURE          1 <fn id>
 0002    | OP_DEFINE_GLOBAL    0 'id'
-0004   18 OP_CLOSURE          3 <fn first>
+0004   15 OP_CLOSURE          3 <fn first>
 0006    | OP_DEFINE_GLOBAL    2 'first'
-0008   34 OP_CLOSURE          5 <fn main>
+0008   20 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012    1 OP_STRUCT           6 'Box'
 0014    | OP_DEFINE_GLOBAL    6 'Box'
@@ -26,7 +26,7 @@
 0002    | OP_CONSTANT         0 '0'
 0004    | OP_GET_INDEX
 0005   17 OP_GET_LOCAL        2
-0007    | OP_RETURN
+0007   18 OP_RETURN
 == main ==
 0000   21 OP_GET_GLOBAL       0 'id'
 0002    | OP_CONSTANT         1 '5'

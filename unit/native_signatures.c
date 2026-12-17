@@ -41,8 +41,8 @@ static int declaredCount = 0;
 static void readDeclaredNatives(void) {
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = parseStdlib(KIRBY_STDLIB, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = parseStdlib(KIRBY_STDLIB, &count, &hadError, &end);
   assert(!hadError);
 
   for (int i = 0; i < count; i++) {
@@ -133,8 +133,8 @@ static void test_every_native_name_is_snake_case(void) {
 static void checkStdlibIntoSession(void) {
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = parseStdlib(KIRBY_STDLIB, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = parseStdlib(KIRBY_STDLIB, &count, &hadError, &end);
   assert(!hadError);
   assert(typchkCheckStdlib(ast, count));
   free(ast);

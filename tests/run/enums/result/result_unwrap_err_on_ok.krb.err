@@ -1,5 +1,5 @@
 == <script> ==
-0000   16 OP_CLOSURE          1 <fn main>
+0000   12 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_ENUM             2 'Error'
 0006    | OP_DEFINE_GLOBAL    2 'Error'
@@ -7,7 +7,7 @@
 0010    | OP_CALL             0
 0012    | OP_POP
 0013    5 OP_GET_GLOBAL       2 'Error'
-0015    9 OP_CLOSURE          5 <fn to_string>
+0015    6 OP_CLOSURE          5 <fn to_string>
 0017    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0020   10 OP_POP
 0021   17 OP_UNIT
@@ -49,7 +49,7 @@
 0017    | OP_JUMP            17 -> 22
 0020    | OP_POP
 0021    7 OP_NO_MATCH
-0022    | OP_CLOSE_BLOCK_EXPR    1
+0022    9 OP_CLOSE_BLOCK_EXPR    1
 0024    | OP_RETURN
 panic: Trying to unwrap error on Result::Ok
 [line 1548] in unwrap_err()

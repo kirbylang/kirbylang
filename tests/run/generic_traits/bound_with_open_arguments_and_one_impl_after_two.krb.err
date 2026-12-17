@@ -1,7 +1,7 @@
 == <script> ==
 0000   24 OP_CLOSURE          1 <fn first>
 0002    | OP_DEFINE_GLOBAL    0 'first'
-0004   28 OP_CLOSURE          3 <fn main>
+0004   26 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    6 OP_STRUCT           4 'Counter'
 0010    | OP_DEFINE_GLOBAL    4 'Counter'

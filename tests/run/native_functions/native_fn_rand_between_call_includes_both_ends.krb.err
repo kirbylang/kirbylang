@@ -1,7 +1,7 @@
 == <script> ==
-0000   16 OP_CLOSURE          1 <fn seen>
+0000    2 OP_CLOSURE          1 <fn seen>
 0002    | OP_DEFINE_GLOBAL    0 'seen'
-0004   31 OP_CLOSURE          3 <fn main>
+0004   18 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008   32 OP_UNIT
 0009    | OP_RETURN
@@ -51,17 +51,17 @@
 0078   12 OP_UNIT
 0079    | OP_CLOSE_BLOCK_EXPR    0
 0081    | OP_JUMP            81 -> 86
-0084    | OP_POP
+0084   10 OP_POP
 0085    | OP_UNIT
-0086    | OP_POP
-0087   13 OP_POP
+0086   13 OP_POP
+0087    | OP_POP
 0088    | OP_LOOP            88 -> 16
 0091    | OP_POP
 0092    | OP_POP
 0093   15 OP_GET_GLOBAL       8 'list.len'
 0095    | OP_GET_LOCAL        3
 0097    | OP_CALL             1
-0099    | OP_RETURN
+0099   16 OP_RETURN
 == main ==
 0000   19 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'seen'

@@ -13,10 +13,10 @@
  * @param source The source code to parse
  * @param outCount The number of top-level declarations parsed.
  * @param hadError If any parse error was reported.
- * @param outEndLine The line of the EOF token
+ * @param outEnd The span of the EOF token
  */
 AstNode **parse(const char *source, int *outCount, bool *hadError,
-                int *outEndLine);
+                Span *outEnd);
 
 ```
 
@@ -436,6 +436,8 @@ typedef struct {
 
 ```c
 typedef struct {
+  // Set for a struct's field, which is not a node of its own
+  Span span;
   Token name;
   AstNode *initializer;
   /**
@@ -824,6 +826,7 @@ values, and `(variant Rect (named width f64 height f64))` for named ones.
 
 ```c
 typedef struct {
+  Span span;
   Token name;
   // The number literal written after `=`. NULL when there is none.
   AstNode *value;

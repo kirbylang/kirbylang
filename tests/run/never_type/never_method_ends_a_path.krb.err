@@ -1,5 +1,5 @@
 == <script> ==
-0000   24 OP_CLOSURE          1 <fn main>
+0000   20 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_STRUCT           2 'Account'
 0006    | OP_DEFINE_GLOBAL    2 'Account'
@@ -7,9 +7,9 @@
 0010    3 OP_FIELD            3 'balance' public mutable
 0014    4 OP_POP
 0015    6 OP_GET_GLOBAL       2 'Account'
-0017    9 OP_CLOSURE          5 <fn refuse>
+0017    7 OP_CLOSURE          5 <fn refuse>
 0019    | OP_METHOD           4 'refuse'
-0021   17 OP_CLOSURE          7 <fn status>
+0021   11 OP_CLOSURE          7 <fn status>
 0023    | OP_METHOD           6 'status'
 0025   18 OP_POP
 0026   25 OP_UNIT
@@ -46,11 +46,11 @@
 0014   14 OP_UNIT
 0015    | OP_CLOSE_BLOCK_EXPR    0
 0017    | OP_JUMP            17 -> 32
-0020    | OP_POP
+0020   12 OP_POP
 0021   15 OP_GET_LOCAL        0
 0023    | OP_CONSTANT         3 'insufficient funds'
 0025    | OP_INVOKE        (1 args)    2 'refuse'
 0028    | OP_POP
 0029   16 OP_UNIT
 0030    | OP_CLOSE_BLOCK_EXPR    0
-0032    | OP_RETURN
+0032   17 OP_RETURN

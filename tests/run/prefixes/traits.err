@@ -1,7 +1,7 @@
 == <script> ==
-0000   30 OP_CLOSURE          1 <fn shop::label>
+0000   28 OP_CLOSURE          1 <fn shop::label>
 0002    | OP_DEFINE_GLOBAL    0 'shop::label'
-0004   35 OP_CLOSURE          3 <fn shop::run>
+0004   32 OP_CLOSURE          3 <fn shop::run>
 0006    | OP_DEFINE_GLOBAL    2 'shop::run'
 0008   10 OP_STRUCT           4 'shop::Book'
 0010    | OP_DEFINE_GLOBAL    4 'shop::Book'
@@ -13,11 +13,11 @@
 0021   25 OP_FIELD            6 'item' public immutable
 0025   26 OP_POP
 0026   12 OP_GET_GLOBAL       4 'shop::Book'
-0028   15 OP_CLOSURE          8 <fn name>
+0028   13 OP_CLOSURE          8 <fn name>
 0030    | OP_TRAIT_METHOD     7 'name'    9 'shop::Named.name'
 0033   16 OP_POP
 0034   18 OP_GET_GLOBAL       4 'shop::Book'
-0036   21 OP_CLOSURE         11 <fn price>
+0036   19 OP_CLOSURE         11 <fn price>
 0038    | OP_TRAIT_METHOD    10 'price'   12 'shop::Priced.price'
 0041   22 OP_POP
 0042   36 OP_UNIT
@@ -61,7 +61,7 @@
 0000   20 OP_CONSTANT         0 '9'
 0002    | OP_RETURN
 == <script> ==
-0000    3 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    4 OP_UNIT
 0005    | OP_RETURN

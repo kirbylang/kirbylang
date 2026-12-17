@@ -14,8 +14,8 @@
 static bool compiles(const char *source, bool typecheck) {
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = parse(source, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = parse(source, &count, &hadError, &end);
   assert(!hadError);
 
   if (typecheck) {
@@ -25,7 +25,7 @@ static bool compiles(const char *source, bool typecheck) {
     assert(ok);
   }
 
-  CompiledUnit *unit = compile(ast, count, endLine, "<test>");
+  CompiledUnit *unit = compile(ast, count, end, "<test>");
   bool ok = unit != NULL;
 
   if (unit != NULL) {

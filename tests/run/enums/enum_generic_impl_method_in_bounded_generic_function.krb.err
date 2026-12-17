@@ -1,7 +1,7 @@
 == <script> ==
-0000   18 OP_CLOSURE          1 <fn headline>
+0000   16 OP_CLOSURE          1 <fn headline>
 0002    | OP_DEFINE_GLOBAL    0 'headline'
-0004   22 OP_CLOSURE          3 <fn main>
+0004   20 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Caption'
 0010    | OP_DEFINE_GLOBAL    4 'Caption'
@@ -9,7 +9,7 @@
 0014    | OP_CALL             0
 0016    | OP_POP
 0017    7 OP_GET_GLOBAL       4 'Caption'
-0019   13 OP_CLOSURE          7 <fn text>
+0019    8 OP_CLOSURE          7 <fn text>
 0021    | OP_METHOD           6 'text'
 0023   14 OP_POP
 0024   23 OP_UNIT
@@ -17,7 +17,7 @@
 == headline ==
 0000   17 OP_GET_LOCAL        1
 0002    | OP_INVOKE        (0 args)    0 'text'
-0005    | OP_RETURN
+0005   18 OP_RETURN
 == main ==
 0000   21 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'headline'
@@ -59,5 +59,5 @@
 0042    | OP_JUMP            42 -> 47
 0045    | OP_POP
 0046    9 OP_NO_MATCH
-0047    | OP_CLOSE_BLOCK_EXPR    1
-0049    | OP_RETURN
+0047   12 OP_CLOSE_BLOCK_EXPR    1
+0049   13 OP_RETURN

@@ -1,7 +1,7 @@
 == <script> ==
-0000   14 OP_CLOSURE          1 <fn main>
+0000   10 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    7 OP_CLOSURE          2 <fn installMethods>
+0004    6 OP_CLOSURE          2 <fn installMethods>
 0006    | OP_CALL             0
 0008    | OP_POP
 0009   15 OP_UNIT
@@ -21,7 +21,7 @@
 == installMethods ==
 0000    7 OP_CLOSURE          0 <fn next>
 0002    | OP_DEFINE_GLOBAL    1 'list.Source.next'
-0004    | OP_UNIT
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == next ==
 0000    7 OP_GET_LOCAL        1

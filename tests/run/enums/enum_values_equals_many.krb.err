@@ -1,5 +1,5 @@
 == <script> ==
-0000   24 OP_CLOSURE          1 <fn main>
+0000    7 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_ENUM             2 'Item'
 0006    | OP_DEFINE_GLOBAL    2 'Item'
@@ -35,7 +35,7 @@
 0049    | OP_SET_LOCAL        1
 0051    | OP_POP
 0052   14 OP_JUMP            52 -> 56
-0055    | OP_POP
+0055   12 OP_POP
 0056   16 OP_GET_GLOBAL       2 'Item'
 0058    | OP_CONSTANT        10 'x'
 0060    | OP_CONSTANT        11 'y'
@@ -58,7 +58,7 @@
 0099    | OP_SET_LOCAL        1
 0101    | OP_POP
 0102   18 OP_JUMP           102 -> 106
-0105    | OP_POP
+0105   16 OP_POP
 0106   20 OP_GET_LOCAL        2
 0108    | OP_CONSTANT         9 '1'
 0110    | OP_ADD

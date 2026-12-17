@@ -403,6 +403,8 @@ typedef struct {
 } TypeArrayNode;
 
 typedef struct {
+  // Set for a struct's field, which is not a node of its own
+  Span span;
   Token name;
   AstNode *initializer;
   /**
@@ -517,6 +519,7 @@ typedef struct {
 } StructNode;
 
 typedef struct {
+  Span span;
   Token name;
   // The number literal written after `=`. NULL when there is none.
   AstNode *value;

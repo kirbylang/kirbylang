@@ -1,7 +1,7 @@
 == <script> ==
-0000   12 OP_CLOSURE          1 <fn show>
+0000   10 OP_CLOSURE          1 <fn show>
 0002    | OP_DEFINE_GLOBAL    0 'show'
-0004   21 OP_CLOSURE          3 <fn main>
+0004   14 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Color'
 0010    | OP_DEFINE_GLOBAL    4 'Color'
@@ -9,7 +9,7 @@
 0014    | OP_CALL             0
 0016    | OP_POP
 0017    4 OP_GET_GLOBAL       4 'Color'
-0019    7 OP_CLOSURE          7 <fn to_string>
+0019    5 OP_CLOSURE          7 <fn to_string>
 0021    | OP_TRAIT_METHOD     6 'to_string'    8 'Display.to_string'
 0024    8 OP_POP
 0025   22 OP_UNIT
@@ -74,5 +74,5 @@
 0005    | OP_RETURN
 == to_string ==
 0000    6 OP_CONSTANT         0 'red'
-0002    | OP_RETURN
+0002    7 OP_RETURN
 red

@@ -1,0 +1,24 @@
+// A failed method call in a chain is reported on the line of the method's name
+struct Till {
+    pub takings: i64;
+}
+
+impl Till {
+    pub fun sell(self, price: i64): Till {
+        Till { takings: self.takings + price }
+    }
+
+    pub fun split(self, ways: i64): i64 {
+        self.takings / ways
+    }
+}
+
+fun main(): unit {
+    let share = Till { takings: 0 }
+        .sell(30)
+        .split(
+            0
+        );
+
+    @println(share);
+}

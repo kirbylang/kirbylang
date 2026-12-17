@@ -1,9 +1,9 @@
 == <script> ==
-0000   10 OP_CLOSURE          1 <fn nested>
+0000    1 OP_CLOSURE          1 <fn nested>
 0002    | OP_DEFINE_GLOBAL    0 'nested'
-0004   16 OP_CLOSURE          3 <fn after_locals>
+0004   12 OP_CLOSURE          3 <fn after_locals>
 0006    | OP_DEFINE_GLOBAL    2 'after_locals'
-0008   19 OP_CLOSURE          5 <fn main>
+0008   18 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012   20 OP_UNIT
 0013    | OP_RETURN
@@ -18,7 +18,7 @@
 0013    | OP_MULTIPLY
 0014    8 OP_CLOSE_BLOCK_EXPR    1
 0016    9 OP_GET_LOCAL        1
-0018    | OP_RETURN
+0018   10 OP_RETURN
 == after_locals ==
 0000   13 OP_CONSTANT         0 '100'
 0002   14 OP_CONSTANT         1 '5'
@@ -29,7 +29,7 @@
 0011   15 OP_GET_LOCAL        1
 0013    | OP_GET_LOCAL        2
 0015    | OP_ADD
-0016    | OP_RETURN
+0016   16 OP_RETURN
 == main ==
 0000   18 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'nested'

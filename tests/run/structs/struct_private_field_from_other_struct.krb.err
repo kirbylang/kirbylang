@@ -11,7 +11,7 @@
 0019    | OP_GET_GLOBAL       4 'Thief'
 0021    | OP_POP
 0022    5 OP_GET_GLOBAL       2 'Secret'
-0024    8 OP_CLOSURE          6 <fn new>
+0024    6 OP_CLOSURE          6 <fn new>
 0026    | OP_METHOD           5 'new'
 0028    9 OP_POP
 0029   13 OP_GET_GLOBAL       4 'Thief'

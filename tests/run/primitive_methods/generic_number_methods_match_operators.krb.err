@@ -13,7 +13,7 @@
 0022    | OP_DEFINE_GLOBAL   10 'neg'
 0024    7 OP_CLOSURE         13 <fn cmp>
 0026    | OP_DEFINE_GLOBAL   12 'cmp'
-0028   96 OP_CLOSURE         15 <fn main>
+0028    9 OP_CLOSURE         15 <fn main>
 0030    | OP_DEFINE_GLOBAL   14 'main'
 0032   97 OP_UNIT
 0033    | OP_RETURN

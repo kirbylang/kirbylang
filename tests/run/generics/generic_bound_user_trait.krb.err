@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'total_area'
 0004   27 OP_CLOSURE          3 <fn scaled>
 0006    | OP_DEFINE_GLOBAL    2 'scaled'
-0008   33 OP_CLOSURE          5 <fn main>
+0008   29 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012    6 OP_STRUCT           6 'Square'
 0014    | OP_DEFINE_GLOBAL    6 'Square'

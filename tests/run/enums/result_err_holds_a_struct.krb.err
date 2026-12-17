@@ -1,7 +1,7 @@
 == <script> ==
-0000   17 OP_CLOSURE          1 <fn checkName>
+0000   11 OP_CLOSURE          1 <fn checkName>
 0002    | OP_DEFINE_GLOBAL    0 'checkName'
-0004   24 OP_CLOSURE          3 <fn main>
+0004   19 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    3 OP_STRUCT           4 'ParseProblem'
 0010    | OP_DEFINE_GLOBAL    4 'ParseProblem'
@@ -28,11 +28,11 @@
 0019    | OP_NEW_VARIANT      0 'Err' (1 values)
 0024    | OP_RETURN
 0025   14 OP_JUMP            25 -> 29
-0028    | OP_POP
+0028   12 OP_POP
 0029   16 OP_GET_GLOBAL       1 'Result'
 0031    | OP_UNIT
 0032    | OP_NEW_VARIANT      1 'Ok' (1 values)
-0037    | OP_RETURN
+0037   17 OP_RETURN
 == main ==
 0000   20 OP_GET_GLOBAL       0 'checkName'
 0002    | OP_CONSTANT         1 ''
@@ -67,8 +67,8 @@
 0064    | OP_JUMP            64 -> 69
 0067    | OP_POP
 0068   20 OP_NO_MATCH
-0069    | OP_CLOSE_BLOCK_EXPR    1
-0071    | OP_RETURN
+0069   23 OP_CLOSE_BLOCK_EXPR    1
+0071   24 OP_RETURN
 == to_string ==
 0000    8 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_CONSTANT         1 'problem at '

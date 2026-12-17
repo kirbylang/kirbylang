@@ -5,7 +5,7 @@
 0006    | OP_DEFINE_GLOBAL    2 'square'
 0008   16 OP_CLOSURE          5 <fn gt>
 0010    | OP_DEFINE_GLOBAL    4 'gt'
-0012   28 OP_CLOSURE          7 <fn main>
+0012   18 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
 0016    1 OP_STRUCT           8 'Box'
 0018    | OP_DEFINE_GLOBAL    8 'Box'
@@ -17,7 +17,7 @@
 0031    | OP_METHOD          10 'new'
 0033    8 OP_CLOSURE         13 <fn get>
 0035    | OP_METHOD          12 'get'
-0037   11 OP_CLOSURE         15 <fn map>
+0037   10 OP_CLOSURE         15 <fn map>
 0039    | OP_METHOD          14 'map'
 0041   12 OP_POP
 0042   29 OP_UNIT

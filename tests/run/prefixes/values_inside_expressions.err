@@ -1,5 +1,5 @@
 == <script> ==
-0000   22 OP_CLOSURE          1 <fn shop::run>
+0000    6 OP_CLOSURE          1 <fn shop::run>
 0002    | OP_DEFINE_GLOBAL    0 'shop::run'
 0004    2 OP_CONSTANT         3 '1'
 0006    | OP_DEFINE_GLOBAL    2 'shop::LAST'
@@ -56,8 +56,8 @@
 0073    | OP_JUMP            73 -> 79
 0076    | OP_POP
 0077   16 OP_CONSTANT         7 'here'
-0079    | OP_CLOSE_BLOCK_EXPR    1
-0081    | OP_CALL             1
+0079   17 OP_CLOSE_BLOCK_EXPR    1
+0081   14 OP_CALL             1
 0083    | OP_POP
 0084   19 OP_CONSTANT         8 '0'
 0086    | OP_GET_LOCAL        4
@@ -82,7 +82,7 @@
 0121   22 OP_UNIT
 0122    | OP_RETURN
 == <script> ==
-0000    3 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    4 OP_UNIT
 0005    | OP_RETURN

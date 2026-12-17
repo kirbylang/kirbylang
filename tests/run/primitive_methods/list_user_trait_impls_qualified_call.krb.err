@@ -1,7 +1,7 @@
 == <script> ==
-0000   23 OP_CLOSURE          1 <fn main>
+0000   18 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004   15 OP_CLOSURE          2 <fn installMethods>
+0004   14 OP_CLOSURE          2 <fn installMethods>
 0006    | OP_CALL             0
 0008    | OP_POP
 0009   24 OP_UNIT
@@ -28,7 +28,7 @@
 0002    | OP_DEFINE_GLOBAL    1 'list.First.go'
 0004   15 OP_CLOSURE          2 <fn go>
 0006    | OP_DEFINE_GLOBAL    3 'list.Second.go'
-0008    | OP_UNIT
+0008   14 OP_UNIT
 0009    | OP_RETURN
 == go ==
 0000   11 OP_CONSTANT         0 'first'

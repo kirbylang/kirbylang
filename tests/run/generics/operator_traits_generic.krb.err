@@ -9,7 +9,7 @@
 0014    | OP_DEFINE_GLOBAL    6 'difference'
 0016   29 OP_CLOSURE          9 <fn remainder>
 0018    | OP_DEFINE_GLOBAL    8 'remainder'
-0020   37 OP_CLOSURE         11 <fn largest>
+0020   31 OP_CLOSURE         11 <fn largest>
 0022    | OP_DEFINE_GLOBAL   10 'largest'
 0024   39 OP_CLOSURE         13 <fn in_range>
 0026    | OP_DEFINE_GLOBAL   12 'in_range'
@@ -21,7 +21,7 @@
 0038    | OP_DEFINE_GLOBAL   18 'different'
 0040   47 OP_CLOSURE         21 <fn same_through_ord>
 0042    | OP_DEFINE_GLOBAL   20 'same_through_ord'
-0044   69 OP_CLOSURE         23 <fn main>
+0044   49 OP_CLOSURE         23 <fn main>
 0046    | OP_DEFINE_GLOBAL   22 'main'
 0048    1 OP_STRUCT          24 'Money'
 0050    | OP_DEFINE_GLOBAL   24 'Money'
@@ -85,7 +85,7 @@
 0014   33 OP_GET_LOCAL        1
 0016    | OP_RETURN
 0017   34 OP_JUMP            17 -> 21
-0020    | OP_POP
+0020   32 OP_POP
 0021   36 OP_GET_LOCAL        2
 0023    | OP_RETURN
 == in_range ==

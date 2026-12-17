@@ -1,7 +1,7 @@
 == <script> ==
-0000   11 OP_CLOSURE          1 <fn rainfall>
+0000    7 OP_CLOSURE          1 <fn rainfall>
 0002    | OP_DEFINE_GLOBAL    0 'rainfall'
-0004   18 OP_CLOSURE          3 <fn main>
+0004   13 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Measurement'
 0010    | OP_DEFINE_GLOBAL    4 'Measurement'
@@ -25,7 +25,7 @@
 0023    | OP_CONSTANT         3 '2'
 0025    | OP_CONSTANT         4 '12'
 0027    | OP_NEW_VARIANT      1 'Range' (2 values)
-0032    | OP_CLOSE_BLOCK_EXPR    1
+0032   11 OP_CLOSE_BLOCK_EXPR    1
 0034    | OP_RETURN
 == main ==
 0000   14 OP_GET_GLOBAL       0 'rainfall'
@@ -59,8 +59,8 @@
 0058    | OP_JUMP            58 -> 63
 0061    | OP_POP
 0062   14 OP_NO_MATCH
-0063    | OP_CLOSE_BLOCK_EXPR    1
-0065    | OP_RETURN
+0063   17 OP_CLOSE_BLOCK_EXPR    1
+0065   18 OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Measurement'
 0002    3 OP_VARIANT          1 'Empty' (0 values)

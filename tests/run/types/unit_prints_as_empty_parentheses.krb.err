@@ -1,9 +1,9 @@
 == <script> ==
-0000    8 OP_CLOSURE          1 <fn send>
+0000    2 OP_CLOSURE          1 <fn send>
 0002    | OP_DEFINE_GLOBAL    0 'send'
 0004   10 OP_CLOSURE          3 <fn describe>
 0006    | OP_DEFINE_GLOBAL    2 'describe'
-0008   26 OP_CLOSURE          5 <fn main>
+0008   12 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012   27 OP_UNIT
 0013    | OP_RETURN
@@ -18,11 +18,11 @@
 0013    | OP_NEW_VARIANT      0 'Err' (1 values)
 0018    | OP_RETURN
 0019    5 OP_JUMP            19 -> 23
-0022    | OP_POP
+0022    3 OP_POP
 0023    7 OP_GET_GLOBAL       1 'Result'
 0025    | OP_UNIT
 0026    | OP_NEW_VARIANT      1 'Ok' (1 values)
-0031    | OP_RETURN
+0031    8 OP_RETURN
 == describe ==
 0000   10 OP_GET_GLOBAL       0 '@str_concat'
 0002    | OP_CONSTANT         1 'got '

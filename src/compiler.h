@@ -125,7 +125,7 @@ typedef struct LoopCompiler {
  *
  * `sourceName` is the path of the file, or a name such as `<repl>`.
  */
-CompiledUnit *compile(AstNode **ast, int count, int endLine,
+CompiledUnit *compile(AstNode **ast, int count, Span end,
                       const char *sourceName);
 
 /**
