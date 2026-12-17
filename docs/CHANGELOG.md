@@ -2,6 +2,8 @@
 
 ## Next
 
+- Fix a crash when printing a tuple, list or array that holds an undefined variable
+
 ## 0.5.1
 
 - Fix `./scripts/increment-version.sh` script so it updates `unit/version.c` test. Prior to this fix the release pipeline fails unit tests since the test wasn't updated

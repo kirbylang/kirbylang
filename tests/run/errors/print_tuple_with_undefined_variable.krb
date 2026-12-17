@@ -1,0 +1,6 @@
+// Printing a tuple that holds a misspelled variable stops with an error
+fun main(): unit {
+    let total = 3;
+
+    @println((totl, total));
+}

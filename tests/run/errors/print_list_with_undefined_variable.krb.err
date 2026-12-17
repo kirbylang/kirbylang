@@ -1,0 +1,18 @@
+== <script> ==
+0000    2 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    8 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    3 OP_CONSTANT         0 '3'
+0002    4 OP_GET_GLOBAL       1 'totl'
+0004    | OP_GET_LOCAL        1
+0006    | OP_ARRAY            2
+0008    6 OP_GET_GLOBAL       2 '@println'
+0010    | OP_GET_LOCAL        2
+0012    | OP_CALL             1
+0014    | OP_POP
+0015    7 OP_UNIT
+0016    | OP_RETURN
+Undefined variable 'totl'.
+[./tests/run/errors/print_list_with_undefined_variable.krb:4:19] in main()

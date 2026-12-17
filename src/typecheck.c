@@ -2647,6 +2647,9 @@ static DisplayPlan *newDisplayPlan(DisplayPlanKind kind, int itemCount) {
 // only made when some item has a Display impl, so a list of numbers is printed
 // as before.
 static DisplayPlan *typchkDisplayPlan(TypeEnv *env, Type *type) {
+  if (type == NULL)
+    return NULL;
+
   switch (type->kind) {
   case TYPE_STRUCT:
   case TYPE_ENUM:
