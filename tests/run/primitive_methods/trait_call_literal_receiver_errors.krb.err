@@ -1,5 +1,5 @@
-[line 4] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
-[line 6] Error at '-': '-' needs two numbers of the same type, got string and i64.
-[line 7] Error: Expected i64, got string.
-[line 8] Error: Expected i64, got string. Argument 2 of 'equals' takes i64.
-[line 9] Error at ')': 'equals' expects 2 argument(s), got 1.
+[./tests/run/primitive_methods/trait_call_literal_receiver_errors.krb:4:24] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/primitive_methods/trait_call_literal_receiver_errors.krb:6:31] Error at '-': '-' needs two numbers of the same type, got string and i64.
+[./tests/run/primitive_methods/trait_call_literal_receiver_errors.krb:7:42] Error: Expected i64, got string.
+[./tests/run/primitive_methods/trait_call_literal_receiver_errors.krb:8:27] Error: Expected i64, got string. Argument 2 of 'equals' takes i64.
+[./tests/run/primitive_methods/trait_call_literal_receiver_errors.krb:9:25] Error at ')': 'equals' expects 2 argument(s), got 1.

@@ -1,1 +1,1 @@
-[line 1] Error at 'Missing': Unknown struct 'Missing'.
+[./tests/run/destructuring/destructure_top_level_unknown_struct_errors.krb:1:5] Error at 'Missing': Unknown struct 'Missing'.

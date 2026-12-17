@@ -1,1 +1,1 @@
-[line 9] Error at '==': Point needs 'impl Eq for Point' to support '=='.
+[./tests/run/types/trait_eq_required_errors.krb:9:31] Error at '==': Point needs 'impl Eq for Point' to support '=='.

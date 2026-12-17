@@ -1,1 +1,1 @@
-[line 3] Error: Expected f32, got f64. Argument 1 of 'max' takes f32.
+[./tests/run/primitive_methods/f32_method_not_on_f64_literal_errors.krb:3:20] Error: Expected f32, got f64. Argument 1 of 'max' takes f32.

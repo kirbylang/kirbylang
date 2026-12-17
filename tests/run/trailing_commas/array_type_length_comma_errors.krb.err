@@ -1,1 +1,1 @@
-[line 2] Error at ',': Expect ']' after array length.
+[./tests/run/trailing_commas/array_type_length_comma_errors.krb:2:32] Error at ',': Expect ']' after array length.

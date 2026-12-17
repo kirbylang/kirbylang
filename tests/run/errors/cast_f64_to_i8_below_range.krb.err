@@ -13,4 +13,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 can't convert f64 -129 to i8, expected an integer from -128 to 127.
-[line 1] in main()
+[./tests/run/errors/cast_f64_to_i8_below_range.krb:1:29] in main()

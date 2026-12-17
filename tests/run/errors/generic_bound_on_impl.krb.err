@@ -1,1 +1,1 @@
-[line 5] Error at ':': An impl's type parameters take their bounds from the type it is for.
+[./tests/run/errors/generic_bound_on_impl.krb:5:15] Error at ':': An impl's type parameters take their bounds from the type it is for.

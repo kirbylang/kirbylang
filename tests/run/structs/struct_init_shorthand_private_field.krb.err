@@ -17,4 +17,4 @@
 0010    8 OP_UNIT
 0011    | OP_RETURN
 Field 'x' is private to 'Point'.
-[line 7] in main()
+[./tests/run/structs/struct_init_shorthand_private_field.krb:7:27] in main()

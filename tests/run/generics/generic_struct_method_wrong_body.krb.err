@@ -1,1 +1,1 @@
-[line 6] Error: Expected type parameter T, got i64. 'broken' returns type parameter T.
+[./tests/run/generics/generic_struct_method_wrong_body.krb:6:29] Error: Expected type parameter T, got i64. 'broken' returns type parameter T.

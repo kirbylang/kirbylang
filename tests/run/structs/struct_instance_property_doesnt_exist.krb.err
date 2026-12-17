@@ -1,1 +1,1 @@
-[line 5] Error at 'hello': Struct has no field or method 'hello'.
+[./tests/run/structs/struct_instance_property_doesnt_exist.krb:5:38] Error at 'hello': Struct has no field or method 'hello'.

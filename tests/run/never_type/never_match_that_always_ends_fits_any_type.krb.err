@@ -36,5 +36,5 @@
 0038   14 OP_UNIT
 0039    | OP_RETURN
 panic: not one
-[line 3] in fail()
-[line 10] in main()
+[./tests/run/never_type/never_match_that_always_ends_fits_any_type.krb:3:5] in fail()
+[./tests/run/never_type/never_match_that_always_ends_fits_any_type.krb:10:14] in main()

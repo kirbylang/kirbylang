@@ -1,1 +1,1 @@
-[line 8] Error: This match doesn't cover Playlist[string]::Track(_, Playlist[string]::Track(_, _)). Add an arm for it or a '_' arm.
+[./tests/run/enums/enum_generic_match_enum_holding_itself_missing_case_errors.krb:8:3] Error: This match doesn't cover Playlist[string]::Track(_, Playlist[string]::Track(_, _)). Add an arm for it or a '_' arm.

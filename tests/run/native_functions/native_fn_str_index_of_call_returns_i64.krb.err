@@ -1,1 +1,1 @@
-[line 1] Error: Expected Option[f64], got Option[i64].
+[./tests/run/native_functions/native_fn_str_index_of_call_returns_i64.krb:1:45] Error: Expected Option[f64], got Option[i64].

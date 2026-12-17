@@ -1,1 +1,1 @@
-[line 3] Error at ')': '@list_join' expects 2 argument(s), got 3.
+[./tests/run/native_functions/native_fn_list_join_call_too_many_args.krb:3:51] Error at ')': '@list_join' expects 2 argument(s), got 3.

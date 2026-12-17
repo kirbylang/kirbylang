@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@file_exists' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_file_exists_call_no_args.krb:1:42] Error at ')': '@file_exists' expects 1 argument(s), got 0.

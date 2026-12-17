@@ -1,1 +1,1 @@
-[line 4] Error: u8 doesn't implement Neg, required by T.
+[./tests/run/generics/operator_unsigned_neg.krb:4:20] Error: u8 doesn't implement Neg, required by T.

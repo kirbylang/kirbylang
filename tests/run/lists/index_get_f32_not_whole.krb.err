@@ -1,1 +1,1 @@
-[line 2] Error: Array index must be an integer, got f32. Cast it with `as`.
+[./tests/run/lists/index_get_f32_not_whole.krb:2:34] Error: Array index must be an integer, got f32. Cast it with `as`.

@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@parse_float' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_parse_float_call_no_args.krb:1:46] Error at ')': '@parse_float' expects 1 argument(s), got 0.

@@ -1,1 +1,1 @@
-[line 8] Error: SaleFailure doesn't implement Display, required by F.
+[./tests/run/enums/result/result_map_err_to_type_without_display_errors.krb:8:34] Error: SaleFailure doesn't implement Display, required by F.

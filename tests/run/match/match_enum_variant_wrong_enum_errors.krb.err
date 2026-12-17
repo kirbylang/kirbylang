@@ -1,2 +1,2 @@
-[line 14] Error: This pattern is a Fruit, but the value it is matched against is a Color.
-[line 21] Error: This pattern is a Color, but the value it is matched against is an i64.
+[./tests/run/match/match_enum_variant_wrong_enum_errors.krb:14:9] Error: This pattern is a Fruit, but the value it is matched against is a Color.
+[./tests/run/match/match_enum_variant_wrong_enum_errors.krb:21:9] Error: This pattern is a Color, but the value it is matched against is an i64.

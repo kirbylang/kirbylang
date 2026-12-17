@@ -1,1 +1,1 @@
-[line 1] Error at 'status': Expect '(' after 'match'.
+[./tests/parse/match/match_missing_parentheses_errors.krb:1:7] Error at 'status': Expect '(' after 'match'.

@@ -1,2 +1,2 @@
-[line 4] Error: 'return' can't be used in a function that returns never.
-[line 8] Error: 'return' can't be used in a function that returns never.
+[./tests/run/never_type/never_function_with_return_errors.krb:4:5] Error: 'return' can't be used in a function that returns never.
+[./tests/run/never_type/never_function_with_return_errors.krb:8:5] Error: 'return' can't be used in a function that returns never.

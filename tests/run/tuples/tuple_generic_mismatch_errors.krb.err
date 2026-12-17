@@ -1,2 +1,2 @@
-[line 4] Error: Expected i64, got string. 'T' was already set to i64.
-[line 5] Error: Expected (_, _), got (i64, i64, i64).
+[./tests/run/tuples/tuple_generic_mismatch_errors.krb:4:23] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/tuples/tuple_generic_mismatch_errors.krb:5:19] Error: Expected (_, _), got (i64, i64, i64).

@@ -1,1 +1,1 @@
-[line 1] Error at ';': Expect '{' before enum body.
+[./tests/run/enums/enum_missing_body_errors.krb:1:12] Error at ';': Expect '{' before enum body.

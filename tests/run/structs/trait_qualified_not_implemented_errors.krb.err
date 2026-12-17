@@ -1,2 +1,2 @@
-[line 8] Error at 'Greet': S doesn't implement Greet.
-[line 9] Error at 'Greet': i64 doesn't implement Greet.
+[./tests/run/structs/trait_qualified_not_implemented_errors.krb:8:5] Error at 'Greet': S doesn't implement Greet.
+[./tests/run/structs/trait_qualified_not_implemented_errors.krb:9:5] Error at 'Greet': i64 doesn't implement Greet.

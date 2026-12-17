@@ -1,3 +1,4 @@
+#include "error_position.h"
 #include "sys/stat.h"
 #include <math.h>
 #include <stdarg.h>
@@ -121,8 +122,11 @@ void runtimeError(VM *vm, const char *format, ...) {
     ObjFunction *function = frame->closure->function;
     size_t instruction = frame->ip - function->chunk.code - 1;
 
-    fprintf(stderr, "[line %d] in ",
-            chunkSpan(&function->chunk, (int)instruction).startLine + 1);
+    Span span = chunkSpan(&function->chunk, (int)instruction);
+    printErrorPosition(
+        function->sourcePath == NULL ? NULL : function->sourcePath->chars,
+        span.startLine, span.startColumn);
+    fputs(" in ", stderr);
 
     if (function->name == NULL) {
       fprintf(stderr, "script\n");

@@ -14,4 +14,4 @@
 0013    | OP_UNIT
 0014    | OP_RETURN
 function @arr_len expects argument 1 to be an array.
-[line 3] in main()
+[./tests/run/native_functions/native_fn_arr_len_call_runtime_type_mismatch.krb:3:1] in main()

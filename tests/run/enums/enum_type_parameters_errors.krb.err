@@ -1,4 +1,4 @@
-[line 4] Error at 'Color': 'Color' takes 0 type parameter(s), but this impl declares 1.
-[line 10] Error at 'Color': 'Color' takes 0 type parameter(s), but this impl declares 1.
-[line 19] Error at 'Color': 'Color' doesn't take type arguments.
-[line 20] Error at 'Hue': 'Hue' doesn't take type arguments.
+[./tests/run/enums/enum_type_parameters_errors.krb:4:6] Error at 'Color': 'Color' takes 0 type parameter(s), but this impl declares 1.
+[./tests/run/enums/enum_type_parameters_errors.krb:10:21] Error at 'Color': 'Color' takes 0 type parameter(s), but this impl declares 1.
+[./tests/run/enums/enum_type_parameters_errors.krb:19:17] Error at 'Color': 'Color' doesn't take type arguments.
+[./tests/run/enums/enum_type_parameters_errors.krb:20:16] Error at 'Hue': 'Hue' doesn't take type arguments.

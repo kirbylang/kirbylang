@@ -46,5 +46,5 @@
 0018   14 OP_UNIT
 0019    | OP_RETURN
 panic: Trying to unwrap Result::Err: only 3 left, can't sell 5
-[line 1542] in unwrap()
-[line 11] in main()
+[stdlib/stdlib.krb:1542:33] in unwrap()
+[./tests/run/enums/result/result_unwrap_on_err_shows_the_error.krb:11:32] in main()

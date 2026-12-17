@@ -1,1 +1,1 @@
-[line 8] Error: The pattern for Shape::Rect doesn't list the values 'height' and 'depth'.
+[./tests/run/enums/enum_values_match_pattern_missing_value_errors.krb:8:9] Error: The pattern for Shape::Rect doesn't list the values 'height' and 'depth'.

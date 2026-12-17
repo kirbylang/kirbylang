@@ -11,4 +11,4 @@
 0008    3 OP_UNIT
 0009    | OP_RETURN
 Undefined variable 'Nope'.
-[line 2] in main()
+[./tests/run/structs/trait_qualified_undefined_name.krb:2:5] in main()

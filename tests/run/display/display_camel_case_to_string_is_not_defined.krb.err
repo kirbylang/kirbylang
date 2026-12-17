@@ -1,1 +1,1 @@
-[line 3] Error at 'toString': Can't access '.toString' on a i64.
+[./tests/run/display/display_camel_case_to_string_is_not_defined.krb:3:16] Error at 'toString': Can't access '.toString' on a i64.

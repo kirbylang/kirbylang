@@ -1,1 +1,1 @@
-[line 10] Error at 'cmp': 'cmp' doesn't match trait 'Ord': expected fun (Money) => i64, got fun (Money) => f64.
+[./tests/run/types/trait_ord_cmp_must_return_i64_errors.krb:10:13] Error at 'cmp': 'cmp' doesn't match trait 'Ord': expected fun (Money) => i64, got fun (Money) => f64.

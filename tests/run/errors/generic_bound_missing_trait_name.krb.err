@@ -1,1 +1,1 @@
-[line 1] Error at ']': Expect trait name after ':'.
+[./tests/run/errors/generic_bound_missing_trait_name.krb:1:12] Error at ']': Expect trait name after ':'.

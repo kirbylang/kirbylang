@@ -1,1 +1,1 @@
-[line 1] Error at '}': A match needs at least one arm.
+[./tests/parse/match/match_without_arms_errors.krb:1:17] Error at '}': A match needs at least one arm.

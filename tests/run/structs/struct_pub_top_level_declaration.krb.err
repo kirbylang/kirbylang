@@ -1,1 +1,1 @@
-[line 1] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[./tests/run/structs/struct_pub_top_level_declaration.krb:1:1] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.

@@ -12,4 +12,4 @@
 0004    | OP_UNIT
 0005    | OP_RETURN
 can't convert f64 -2147483649 to i32, expected an integer from -2147483648 to 2147483647.
-[line 3] in main()
+[./tests/run/errors/cast_f64_to_i32_below_range.krb:3:33] in main()

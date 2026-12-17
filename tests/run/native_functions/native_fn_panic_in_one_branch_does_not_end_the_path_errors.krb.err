@@ -1,2 +1,2 @@
-[line 2] Error at 'priceOf': 'priceOf' must return i64 on every path.
-[line 20] Error at 'label': 'label' might not be assigned yet.
+[./tests/run/native_functions/native_fn_panic_in_one_branch_does_not_end_the_path_errors.krb:2:5] Error at 'priceOf': 'priceOf' must return i64 on every path.
+[./tests/run/native_functions/native_fn_panic_in_one_branch_does_not_end_the_path_errors.krb:20:14] Error at 'label': 'label' might not be assigned yet.

@@ -1,1 +1,1 @@
-[line 2] Error: Expected f64, got i64.
+[./tests/run/errors/expected_type_does_not_change_variables.krb:2:14] Error: Expected f64, got i64.

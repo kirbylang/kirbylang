@@ -1,1 +1,1 @@
-[line 3] Error at 'abs': Can't access '.abs' on a u64.
+[./tests/run/primitive_methods/u64_has_no_abs_errors.krb:3:16] Error at 'abs': Can't access '.abs' on a u64.

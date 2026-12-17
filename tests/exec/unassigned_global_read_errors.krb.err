@@ -1,1 +1,1 @@
-[line 3] Error at 'total': 'total' might not be assigned yet.
+[<code>:3:14] Error at 'total': 'total' might not be assigned yet.

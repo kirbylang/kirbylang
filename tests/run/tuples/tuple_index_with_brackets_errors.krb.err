@@ -1,2 +1,2 @@
-[line 4] Error at '[': Tuples can not be indexed.
-[line 5] Error at '[': Tuples can not be indexed.
+[./tests/run/tuples/tuple_index_with_brackets_errors.krb:4:15] Error at '[': Tuples can not be indexed.
+[./tests/run/tuples/tuple_index_with_brackets_errors.krb:5:6] Error at '[': Tuples can not be indexed.

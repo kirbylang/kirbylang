@@ -1,2 +1,2 @@
-[line 6] Error at 'Self': U doesn't implement Display, required by Labeled.
-[line 6] Error: U doesn't implement Display, required by Labeled.
+[./tests/run/generics/generic_bound_struct_method_param.krb:6:42] Error at 'Self': U doesn't implement Display, required by Labeled.
+[./tests/run/generics/generic_bound_struct_method_param.krb:6:52] Error: U doesn't implement Display, required by Labeled.

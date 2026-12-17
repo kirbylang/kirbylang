@@ -1,1 +1,1 @@
-[line 14] Error at 'foo': 'foo' can't be both an instance method and a static method on 'S'.
+[./tests/run/types/method_name_clash_trait_instance_and_inherent_static_errors.krb:14:13] Error at 'foo': 'foo' can't be both an instance method and a static method on 'S'.

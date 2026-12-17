@@ -56,8 +56,8 @@ struct VM {
 
   GC *gc; // heap context (borrowed)
 
-  // Set before loading to keep what tools such as a debugger read: file names,
-  // variable names and columns. Off by default.
+  // Set before loading to keep what only tools such as a debugger read:
+  // variable names. Off by default.
   bool keepToolingData;
 };
 

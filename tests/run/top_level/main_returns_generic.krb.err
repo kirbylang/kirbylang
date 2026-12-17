@@ -1,1 +1,1 @@
-[line 3] Error at 'main': 'main' must be declared as 'fun main(): unit'.
+[./tests/run/top_level/main_returns_generic.krb:3:5] Error at 'main': 'main' must be declared as 'fun main(): unit'.

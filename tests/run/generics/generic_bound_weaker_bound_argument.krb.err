@@ -1,1 +1,1 @@
-[line 3] Error: U doesn't implement Ord, required by T.
+[./tests/run/generics/generic_bound_weaker_bound_argument.krb:3:45] Error: U doesn't implement Ord, required by T.

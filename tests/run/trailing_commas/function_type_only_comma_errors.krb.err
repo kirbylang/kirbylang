@@ -1,1 +1,1 @@
-[line 2] Error at ',': Expect type name.
+[./tests/run/trailing_commas/function_type_only_comma_errors.krb:2:26] Error at ',': Expect type name.

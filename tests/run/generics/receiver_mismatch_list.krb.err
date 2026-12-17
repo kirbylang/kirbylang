@@ -1,6 +1,6 @@
-[line 11] Error: Expected i64, got string.
-[line 13] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
-[line 15] Error: Expected [i64], got [string].
-[line 17] Error: Expected i64, got string.
-[line 19] Error: Expected i64, got string.
-[line 21] Error: Expected i64, got string.
+[./tests/run/generics/receiver_mismatch_list.krb:11:16] Error: Expected i64, got string.
+[./tests/run/generics/receiver_mismatch_list.krb:13:14] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/generics/receiver_mismatch_list.krb:15:18] Error: Expected [i64], got [string].
+[./tests/run/generics/receiver_mismatch_list.krb:17:16] Error: Expected i64, got string.
+[./tests/run/generics/receiver_mismatch_list.krb:19:16] Error: Expected i64, got string.
+[./tests/run/generics/receiver_mismatch_list.krb:21:23] Error: Expected i64, got string.

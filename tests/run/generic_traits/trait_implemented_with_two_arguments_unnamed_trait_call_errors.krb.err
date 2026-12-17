@@ -1,1 +1,1 @@
-[line 21] Error at 'Source': Counter implements Source[i64] and Source[string], so name the one to call, as in 'Source::[...].next(value)'.
+[./tests/run/generic_traits/trait_implemented_with_two_arguments_unnamed_trait_call_errors.krb:21:14] Error at 'Source': Counter implements Source[i64] and Source[string], so name the one to call, as in 'Source::[...].next(value)'.

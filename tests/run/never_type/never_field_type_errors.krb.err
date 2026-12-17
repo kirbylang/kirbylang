@@ -1,1 +1,1 @@
-[line 3] Error at 'never': 'never' can only be a return type or a type argument.
+[./tests/run/never_type/never_field_type_errors.krb:3:19] Error at 'never': 'never' can only be a return type or a type argument.

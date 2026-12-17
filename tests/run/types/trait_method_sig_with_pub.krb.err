@@ -1,1 +1,1 @@
-[line 2] Error at 'pub': Expect method signature in trait body.
+[./tests/run/types/trait_method_sig_with_pub.krb:2:5] Error at 'pub': Expect method signature in trait body.

@@ -1,1 +1,1 @@
-[line 1] Error at '{': Expect ']' after generic parameters.
+[./tests/run/errors/generic_struct_missing_close_bracket.krb:1:14] Error at '{': Expect ']' after generic parameters.

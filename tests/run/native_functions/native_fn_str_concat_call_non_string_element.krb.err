@@ -1,1 +1,1 @@
-[line 2] Error: Expected [string], got [i64]. Argument 1 of '@str_concat' takes [string].
+[./tests/run/native_functions/native_fn_str_concat_call_non_string_element.krb:2:41] Error: Expected [string], got [i64]. Argument 1 of '@str_concat' takes [string].

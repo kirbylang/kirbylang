@@ -1,1 +1,1 @@
-[line 1] Error at '@yes': '@' is a reserved character
+[./tests/run/assignments/assignment_reserved_character.krb:1:20] Error at '@yes': '@' is a reserved character

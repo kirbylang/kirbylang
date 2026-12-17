@@ -1,1 +1,1 @@
-[line 1] Error: Unterminated string.
+[./tests/run/errors/compiler_error_unterminated_string.krb:1:1] Error: Unterminated string.

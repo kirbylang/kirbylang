@@ -1,1 +1,1 @@
-[line 1] Error: Only declarations can appear at the top level of a file.
+[./tests/compile/top_level_statement.krb:1:1] Error: Only declarations can appear at the top level of a file.

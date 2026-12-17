@@ -60,6 +60,6 @@
 0031    | OP_CLOSE_BLOCK_EXPR    0
 0033    | OP_RETURN
 panic: insufficient funds
-[line 8] in refuse()
-[line 12] in withdraw()
-[line 20] in main()
+[./tests/run/never_type/never_method_fits_the_other_branch_type.krb:8:9] in refuse()
+[./tests/run/never_type/never_method_fits_the_other_branch_type.krb:12:50] in withdraw()
+[./tests/run/never_type/never_method_fits_the_other_branch_type.krb:20:22] in main()

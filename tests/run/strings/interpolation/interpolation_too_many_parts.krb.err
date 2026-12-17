@@ -1,1 +1,1 @@
-[line 2] Error: Too many parts in interpolated string.
+[./tests/run/strings/interpolation/interpolation_too_many_parts.krb:2:5] Error: Too many parts in interpolated string.

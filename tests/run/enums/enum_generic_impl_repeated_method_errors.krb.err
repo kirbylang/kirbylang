@@ -1,1 +1,1 @@
-[line 14] Error at 'isMissing': 'isMissing' is already declared on 'Reading'.
+[./tests/run/enums/enum_generic_impl_repeated_method_errors.krb:14:11] Error at 'isMissing': 'isMissing' is already declared on 'Reading'.

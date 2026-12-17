@@ -1,1 +1,1 @@
-[line 6] Error: The pattern for Box doesn't list the field 'value'.
+[./tests/run/destructuring/destructure_struct_empty_pattern_missing_field_errors.krb:6:9] Error: The pattern for Box doesn't list the field 'value'.

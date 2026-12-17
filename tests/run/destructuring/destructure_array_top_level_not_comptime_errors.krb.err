@@ -1,1 +1,1 @@
-[line 3] Error: A top-level 'let' can only be assigned a comptime value.
+[./tests/run/destructuring/destructure_array_top_level_not_comptime_errors.krb:3:1] Error: A top-level 'let' can only be assigned a comptime value.

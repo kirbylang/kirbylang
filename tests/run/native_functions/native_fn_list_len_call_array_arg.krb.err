@@ -1,1 +1,1 @@
-[line 2] Error: Expected [_], got [i64; 2].
+[./tests/run/native_functions/native_fn_list_len_call_array_arg.krb:2:30] Error: Expected [_], got [i64; 2].

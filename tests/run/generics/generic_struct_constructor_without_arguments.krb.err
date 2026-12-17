@@ -1,1 +1,1 @@
-[line 11] Error at ')': Can't tell what 'T' is from the arguments.
+[./tests/run/generics/generic_struct_constructor_without_arguments.krb:11:38] Error at ')': Can't tell what 'T' is from the arguments.

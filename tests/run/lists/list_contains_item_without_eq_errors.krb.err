@@ -1,1 +1,1 @@
-[line 9] Error at 'contains': Can't call 'contains' on [Cell]: Cell doesn't implement Eq, required by T.
+[./tests/run/lists/list_contains_item_without_eq_errors.krb:9:20] Error at 'contains': Can't call 'contains' on [Cell]: Cell doesn't implement Eq, required by T.

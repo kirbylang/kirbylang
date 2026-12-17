@@ -1,1 +1,1 @@
-[line 11] Error: Expected Other, got Box.
+[./tests/run/destructuring/destructure_struct_wrong_type_errors.krb:11:9] Error: Expected Other, got Box.

@@ -1,1 +1,1 @@
-[line 5] Error at 'Box': 'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.
+[./tests/run/generics/generic_struct_trait_impl_without_header_errors.krb:5:18] Error at 'Box': 'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.

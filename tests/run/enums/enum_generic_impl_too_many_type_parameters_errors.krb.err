@@ -1,1 +1,1 @@
-[line 7] Error at 'Reading': 'Reading' takes 1 type parameter(s), but this impl declares 2.
+[./tests/run/enums/enum_generic_impl_too_many_type_parameters_errors.krb:7:6] Error at 'Reading': 'Reading' takes 1 type parameter(s), but this impl declares 2.

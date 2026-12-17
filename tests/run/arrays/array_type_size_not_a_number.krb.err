@@ -1,1 +1,1 @@
-[line 2] Error at 'n': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_size_not_a_number.krb:2:14] Error at 'n': Array length must be a whole number, as in '[i64; 3]'.

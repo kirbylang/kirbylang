@@ -27,4 +27,4 @@
 0033    | OP_UNIT
 0034    | OP_RETURN
 index 10 out of bounds. list length: 2
-[line 5] in main()
+[./tests/run/native_functions/native_fn_list_insert_call_out_of_bounds.krb:5:1] in main()

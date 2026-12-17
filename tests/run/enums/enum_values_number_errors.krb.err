@@ -1,1 +1,1 @@
-[line 2] Error at '=': A variant with values can't have a number.
+[./tests/run/enums/enum_values_number_errors.krb:2:28] Error at '=': A variant with values can't have a number.

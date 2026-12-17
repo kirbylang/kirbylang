@@ -1,1 +1,1 @@
-[line 4] Error: Expected i32, got i64. Argument 1 of 'max' takes i32.
+[./tests/run/primitive_methods/i32_max_other_kind_errors.krb:4:20] Error: Expected i32, got i64. Argument 1 of 'max' takes i32.

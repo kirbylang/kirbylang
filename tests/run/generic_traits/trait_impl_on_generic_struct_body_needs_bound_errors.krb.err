@@ -1,1 +1,1 @@
-[line 5] Error at 'to_string': Can't access '.to_string' on a T.
+[./tests/run/generic_traits/trait_impl_on_generic_struct_body_needs_bound_errors.krb:5:48] Error at 'to_string': Can't access '.to_string' on a T.

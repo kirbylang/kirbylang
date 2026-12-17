@@ -1,4 +1,4 @@
-[line 15] Error: Expected Color, got Shade. 'T' is Color in Box[T].
-[line 16] Error: Expected Color, got Shade. Argument 1 of 'take_list' takes [Color].
-[line 17] Error: Expected Color, got Shade. Argument 1 of 'take_pair' takes (Color, i64).
-[line 18] Error: Expected fun (Color) => Shade, got fun (Color) => Color. Argument 1 of 'take_fn' takes fun (Color) => Shade.
+[./tests/run/enums/enum_inside_other_types_errors.krb:15:42] Error: Expected Color, got Shade. 'T' is Color in Box[T].
+[./tests/run/enums/enum_inside_other_types_errors.krb:16:16] Error: Expected Color, got Shade. Argument 1 of 'take_list' takes [Color].
+[./tests/run/enums/enum_inside_other_types_errors.krb:17:16] Error: Expected Color, got Shade. Argument 1 of 'take_pair' takes (Color, i64).
+[./tests/run/enums/enum_inside_other_types_errors.krb:18:13] Error: Expected fun (Color) => Shade, got fun (Color) => Color. Argument 1 of 'take_fn' takes fun (Color) => Shade.

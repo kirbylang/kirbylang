@@ -1,1 +1,1 @@
-[line 15] Error at 'Missing': Unknown type.
+[./tests/run/generic_traits/qualified_trait_call_unknown_type_errors.krb:15:23] Error at 'Missing': Unknown type.

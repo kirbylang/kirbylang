@@ -10,4 +10,4 @@
 0005    | OP_UNIT
 0006    | OP_RETURN
 Undefined variable a
-[line 1] in main()
+[./tests/run/undefined_variable_set.krb:1:20] in main()

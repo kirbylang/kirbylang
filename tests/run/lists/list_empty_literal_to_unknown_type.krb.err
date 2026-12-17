@@ -1,1 +1,1 @@
-[line 1] Error at 'Nope': Unknown type.
+[./tests/run/lists/list_empty_literal_to_unknown_type.krb:1:9] Error at 'Nope': Unknown type.

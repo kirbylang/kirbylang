@@ -1,1 +1,1 @@
-[line 1] Error at '1': Expect ';' after expression.
+[./tests/run/errors/compiler_error_missing_semicolon.krb:1:1] Error at '1': Expect ';' after expression.

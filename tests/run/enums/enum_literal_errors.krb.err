@@ -1,2 +1,2 @@
-[line 6] Error at 'Color': 'Color' is an enum, so it has no '{ }' literal. Write a variant with '::'.
-[line 7] Error at 'Colour': 'Colour' is an enum, so it has no '{ }' literal. Write a variant with '::'.
+[./tests/run/enums/enum_literal_errors.krb:6:13] Error at 'Color': 'Color' is an enum, so it has no '{ }' literal. Write a variant with '::'.
+[./tests/run/enums/enum_literal_errors.krb:7:20] Error at 'Colour': 'Colour' is an enum, so it has no '{ }' literal. Write a variant with '::'.

@@ -1,2 +1,2 @@
-[line 10] Error at 'Describe': 'Describe' has no type parameters, so it takes no arguments.
-[line 15] Error at 'describe': Counter has no field or method 'describe'.
+[./tests/run/generic_traits/impl_trait_argument_on_plain_trait_errors.krb:10:6] Error at 'Describe': 'Describe' has no type parameters, so it takes no arguments.
+[./tests/run/generic_traits/impl_trait_argument_on_plain_trait_errors.krb:15:35] Error at 'describe': Counter has no field or method 'describe'.

@@ -1,1 +1,1 @@
-[line 3] Error: Expected integer, got unit. Argument 3 of '@list_slice' takes integer.
+[./tests/run/native_functions/native_fn_list_slice_call_arg2_wrong_type.krb:3:54] Error: Expected integer, got unit. Argument 3 of '@list_slice' takes integer.

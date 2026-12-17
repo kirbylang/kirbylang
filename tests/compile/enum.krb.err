@@ -1,2 +1,2 @@
-[line 10] Error at 'Colour': Unknown type.
-[line 12] Error at 'other': Color has no field or method 'other'.
+[./tests/compile/enum.krb:10:12] Error at 'Colour': Unknown type.
+[./tests/compile/enum.krb:12:16] Error at 'other': Color has no field or method 'other'.

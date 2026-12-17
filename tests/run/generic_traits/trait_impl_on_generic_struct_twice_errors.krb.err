@@ -1,1 +1,1 @@
-[line 8] Error at 'Display': 'Box' already implements 'Display'.
+[./tests/run/generic_traits/trait_impl_on_generic_struct_twice_errors.krb:8:13] Error at 'Display': 'Box' already implements 'Display'.

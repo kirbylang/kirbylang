@@ -1,1 +1,1 @@
-[line 10] Error at '==': Result[Basket, string] doesn't implement Eq, required by '=='.
+[./tests/run/enums/result/result_equality_needs_eq_on_the_value_errors.krb:10:20] Error at '==': Result[Basket, string] doesn't implement Eq, required by '=='.

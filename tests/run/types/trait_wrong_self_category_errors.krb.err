@@ -1,2 +1,2 @@
-[line 6] Error at 'to_string': 'to_string' is an instance method on trait 'Display' -- add 'self'.
-[line 5] Error at 'Display': 'Point' is missing 'to_string', required by trait 'Display'.
+[./tests/run/types/trait_wrong_self_category_errors.krb:6:13] Error at 'to_string': 'to_string' is an instance method on trait 'Display' -- add 'self'.
+[./tests/run/types/trait_wrong_self_category_errors.krb:5:6] Error at 'Display': 'Point' is missing 'to_string', required by trait 'Display'.

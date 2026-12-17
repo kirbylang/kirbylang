@@ -1,1 +1,1 @@
-[line 2] Error at 'to_string': Can't access '.to_string' on a T.
+[./tests/run/generics/generic_function_opaque_method_call.krb:2:12] Error at 'to_string': Can't access '.to_string' on a T.

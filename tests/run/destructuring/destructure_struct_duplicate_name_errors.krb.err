@@ -1,1 +1,1 @@
-[line 7] Error at 'x': Already declared in this scope.
+[./tests/run/destructuring/destructure_struct_duplicate_name_errors.krb:7:25] Error at 'x': Already declared in this scope.

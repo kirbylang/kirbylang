@@ -1,1 +1,1 @@
-[line 1] Error at ':': A trait's type parameters can't have bounds.
+[./tests/parse/traits/trait_parameter_with_bound_errors.krb:1:15] Error at ':': A trait's type parameters can't have bounds.

@@ -1,1 +1,1 @@
-[line 1] Error: Expected number, got bool. Argument 1 of '@number_to_string' takes number.
+[./tests/run/native_functions/native_fn_number_to_string_call_arg_wrong_type_string_bool.krb:1:38] Error: Expected number, got bool. Argument 1 of '@number_to_string' takes number.

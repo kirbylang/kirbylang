@@ -1,1 +1,1 @@
-[line 15] Error at 'Source': Type arguments after '::' only go on a trait in a call, as in 'Source::[...].method(value)'.
+[./tests/run/generic_traits/trait_arguments_without_a_call_errors.krb:15:18] Error at 'Source': Type arguments after '::' only go on a trait in a call, as in 'Source::[...].method(value)'.

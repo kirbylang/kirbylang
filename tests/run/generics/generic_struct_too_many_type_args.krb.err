@@ -1,1 +1,1 @@
-[line 5] Error at 'Box': 'Box' takes 1 type argument(s), got 2.
+[./tests/run/generics/generic_struct_too_many_type_args.krb:5:8] Error at 'Box': 'Box' takes 1 type argument(s), got 2.

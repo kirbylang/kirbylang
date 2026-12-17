@@ -1,1 +1,1 @@
-[line 6] Error: Expected a list or an array with 1 item, got Box.
+[./tests/run/destructuring/destructure_array_from_struct_errors.krb:6:9] Error: Expected a list or an array with 1 item, got Box.

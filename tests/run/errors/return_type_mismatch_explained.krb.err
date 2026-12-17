@@ -1,6 +1,6 @@
-[line 9] Error: Expected i64, got string. 'total' returns i64.
-[line 15] Error: Expected i64, got string. 'last_value' returns i64.
-[line 20] Error: Expected i64, got string. 'early' returns i64.
-[line 24] Error: Expected i64, got string. 'short' returns i64.
-[line 28] Error: Expected i64, got string. 'items' returns (i64, i64).
-[line 33] Error: Expected i64, got string.
+[./tests/run/errors/return_type_mismatch_explained.krb:9:5] Error: Expected i64, got string. 'total' returns i64.
+[./tests/run/errors/return_type_mismatch_explained.krb:15:3] Error: Expected i64, got string. 'last_value' returns i64.
+[./tests/run/errors/return_type_mismatch_explained.krb:20:10] Error: Expected i64, got string. 'early' returns i64.
+[./tests/run/errors/return_type_mismatch_explained.krb:24:20] Error: Expected i64, got string. 'short' returns i64.
+[./tests/run/errors/return_type_mismatch_explained.krb:28:7] Error: Expected i64, got string. 'items' returns (i64, i64).
+[./tests/run/errors/return_type_mismatch_explained.krb:33:25] Error: Expected i64, got string.

@@ -1,1 +1,1 @@
-[line 9] Error at '::': A variant pattern can only be an arm of a match.
+[./tests/run/match/match_enum_variant_in_let_errors.krb:9:14] Error at '::': A variant pattern can only be an arm of a match.

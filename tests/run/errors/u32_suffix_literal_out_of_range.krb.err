@@ -1,1 +1,1 @@
-[line 1] Error at '4294967296u32': invalid u32 literal, expected an integer from 0 to 4294967295.
+[./tests/run/errors/u32_suffix_literal_out_of_range.krb:1:10] Error at '4294967296u32': invalid u32 literal, expected an integer from 0 to 4294967295.

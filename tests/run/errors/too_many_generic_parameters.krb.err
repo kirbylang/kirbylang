@@ -1,1 +1,1 @@
-[line 1] Error at 'T255': Can't have more than 255 generic parameters.
+[./tests/run/errors/too_many_generic_parameters.krb:1:1427] Error at 'T255': Can't have more than 255 generic parameters.

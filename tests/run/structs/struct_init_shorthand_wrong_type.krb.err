@@ -1,1 +1,1 @@
-[line 7] Error: Expected f64, got string. Field 'x' of Point is f64.
+[./tests/run/structs/struct_init_shorthand_wrong_type.krb:7:25] Error: Expected f64, got string. Field 'x' of Point is f64.

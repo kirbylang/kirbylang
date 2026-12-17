@@ -1,1 +1,1 @@
-[line 18] Error at 'MyOrd': 'Money' is missing 'clamp', required by trait 'MyOrd'.
+[./tests/run/types/trait_missing_method_errors.krb:18:6] Error at 'MyOrd': 'Money' is missing 'clamp', required by trait 'MyOrd'.

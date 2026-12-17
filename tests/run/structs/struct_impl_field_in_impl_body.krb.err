@@ -1,1 +1,1 @@
-[line 4] Error at 'var': Expect method declaration. Fields belong in the 'struct' declaration.
+[./tests/run/structs/struct_impl_field_in_impl_body.krb:4:5] Error at 'var': Expect method declaration. Fields belong in the 'struct' declaration.

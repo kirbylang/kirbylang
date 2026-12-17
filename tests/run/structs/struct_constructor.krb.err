@@ -33,5 +33,5 @@
 0011   11 OP_GET_LOCAL        2
 0013    | OP_RETURN
 Missing required field 'value'.
-[line 7] in new()
-[line 15] in main()
+[./tests/run/structs/struct_constructor.krb:7:32] in new()
+[./tests/run/structs/struct_constructor.krb:15:42] in main()

@@ -14,4 +14,4 @@
 0013    | OP_UNIT
 0014    | OP_RETURN
 function @pow can't raise a negative number (-8) to a fractional power (0.5).
-[line 1] in main()
+[./tests/run/native_functions/native_fn_pow_call_negative_base_fractional_power.krb:1:29] in main()

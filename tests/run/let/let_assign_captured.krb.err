@@ -1,1 +1,1 @@
-[line 5] Error at 'k': Cannot assign to immutable binding
+[./tests/run/let/let_assign_captured.krb:5:5] Error at 'k': Cannot assign to immutable binding

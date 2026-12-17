@@ -1,1 +1,1 @@
-[line 4] Error at 'self': 'self' must be the first parameter.
+[./tests/run/structs/struct_self_not_first_param.krb:4:21] Error at 'self': 'self' must be the first parameter.

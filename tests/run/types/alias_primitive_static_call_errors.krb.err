@@ -1,2 +1,2 @@
-[line 4] Error: Expected i64, got f64.
-[line 5] Error at 'missing': f64 has no static method 'missing'.
+[./tests/run/types/alias_primitive_static_call_errors.krb:4:18] Error: Expected i64, got f64.
+[./tests/run/types/alias_primitive_static_call_errors.krb:5:12] Error at 'missing': f64 has no static method 'missing'.

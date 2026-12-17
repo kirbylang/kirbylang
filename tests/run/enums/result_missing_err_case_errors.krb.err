@@ -1,1 +1,1 @@
-[line 7] Error: This match doesn't cover Result[i64, string]::Err(_). Add an arm for it or a '_' arm.
+[./tests/run/enums/result_missing_err_case_errors.krb:7:3] Error: This match doesn't cover Result[i64, string]::Err(_). Add an arm for it or a '_' arm.

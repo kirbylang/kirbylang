@@ -15,4 +15,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Integer overflow: 4294967295 + 1 doesn't fit in u32, which holds 0 to 4294967295.
-[line 2] in main()
+[./tests/run/u32/u32_overflow.krb:2:29] in main()

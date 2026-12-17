@@ -1,1 +1,1 @@
-[line 10] Error at 'total': 'total' might not be assigned yet.
+[./tests/run/definite_assignment/shadowing_assignment_errors.krb:10:14] Error at 'total': 'total' might not be assigned yet.

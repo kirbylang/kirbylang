@@ -110,7 +110,7 @@ capture "$BIN" build boom.krb -o boom
 capture ./boom
 check "stops with the runtime error exit code" "70" "$code"
 check "prints what ran before the error" "before" "$out"
-check_contains "reports the error with its line" "[line 3] in main()" "$err"
+check_contains "reports the error with its position" "[boom.krb:3:14] in main()" "$err"
 
 echo
 echo "Building over a program that exists"

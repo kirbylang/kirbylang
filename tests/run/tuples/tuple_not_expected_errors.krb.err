@@ -1,4 +1,4 @@
-[line 2] Error: Expected i64, got a tuple.
-[line 3] Error: Expected [i64], got a tuple.
-[line 4] Error: Expected (i64, i64), got i64.
-[line 5] Error: Expected (i64, i64), got an array.
+[./tests/run/tuples/tuple_not_expected_errors.krb:2:18] Error: Expected i64, got a tuple.
+[./tests/run/tuples/tuple_not_expected_errors.krb:3:20] Error: Expected [i64], got a tuple.
+[./tests/run/tuples/tuple_not_expected_errors.krb:4:25] Error: Expected (i64, i64), got i64.
+[./tests/run/tuples/tuple_not_expected_errors.krb:5:25] Error: Expected (i64, i64), got an array.

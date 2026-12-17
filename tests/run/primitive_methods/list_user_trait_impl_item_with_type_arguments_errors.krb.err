@@ -1,1 +1,1 @@
-[line 10] Error at 'Box': An impl names the item type with a type parameter, as in 'impl[T] [T]'.
+[./tests/run/primitive_methods/list_user_trait_impl_item_with_type_arguments_errors.krb:10:23] Error at 'Box': An impl names the item type with a type parameter, as in 'impl[T] [T]'.

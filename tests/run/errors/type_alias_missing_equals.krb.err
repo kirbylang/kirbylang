@@ -1,1 +1,1 @@
-[line 1] Error at 'f64': Expect '=' after type alias name.
+[./tests/run/errors/type_alias_missing_equals.krb:1:14] Error at 'f64': Expect '=' after type alias name.

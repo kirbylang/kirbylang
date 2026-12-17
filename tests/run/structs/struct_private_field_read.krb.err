@@ -30,4 +30,4 @@
 0006    8 OP_STRUCT_INIT      1
 0008    | OP_RETURN
 Field 'balance' is private to 'Account'.
-[line 13] in main()
+[./tests/run/structs/struct_private_field_read.krb:13:10] in main()

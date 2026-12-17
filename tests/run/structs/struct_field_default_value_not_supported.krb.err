@@ -1,3 +1,3 @@
-[line 2] Error at '=': Struct fields don't support default values
-[line 3] Error at '=': Struct fields don't support default values
-[line 4] Error at '=': Struct fields don't support default values
+[./tests/run/structs/struct_field_default_value_not_supported.krb:2:7] Error at '=': Struct fields don't support default values
+[./tests/run/structs/struct_field_default_value_not_supported.krb:3:11] Error at '=': Struct fields don't support default values
+[./tests/run/structs/struct_field_default_value_not_supported.krb:4:11] Error at '=': Struct fields don't support default values

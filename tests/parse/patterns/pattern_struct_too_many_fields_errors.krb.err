@@ -1,1 +1,1 @@
-[line 1] Error at 'a255': Can't have more than 255 fields.
+[./tests/parse/patterns/pattern_struct_too_many_fields_errors.krb:1:1431] Error at 'a255': Can't have more than 255 fields.

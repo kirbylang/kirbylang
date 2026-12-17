@@ -1,1 +1,1 @@
-[line 13] Error: Expected string, got i64. Argument 1 of 'log' takes string.
+[./tests/run/structs/struct_method_call_arg_wrong_type.krb:13:31] Error: Expected string, got i64. Argument 1 of 'log' takes string.

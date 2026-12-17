@@ -1,3 +1,3 @@
-[line 12] Error at 'hidden': Method 'hidden' is private to 'Point'.
-[line 13] Error at 'missing': Point has no static method 'missing'.
-[line 14] Error at 'missing': Point has no field 'missing'.
+[./tests/run/types/alias_private_and_missing_method_errors.krb:12:7] Error at 'hidden': Method 'hidden' is private to 'Point'.
+[./tests/run/types/alias_private_and_missing_method_errors.krb:13:7] Error at 'missing': Point has no static method 'missing'.
+[./tests/run/types/alias_private_and_missing_method_errors.krb:14:9] Error at 'missing': Point has no field 'missing'.

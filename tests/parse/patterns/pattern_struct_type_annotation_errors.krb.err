@@ -1,1 +1,1 @@
-[line 1] Error at ':': A pattern can't have a type.
+[./tests/parse/patterns/pattern_struct_type_annotation_errors.krb:1:18] Error at ':': A pattern can't have a type.

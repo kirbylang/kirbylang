@@ -1,1 +1,1 @@
-[line 5] Error at 'B': 'B' isn't used by the type the impl is for.
+[./tests/run/primitive_methods/tuple_user_trait_impl_parameter_unused_errors.krb:5:9] Error at 'B': 'B' isn't used by the type the impl is for.

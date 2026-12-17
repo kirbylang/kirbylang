@@ -1,1 +1,1 @@
-[line 3] Error: Expected i64, got string.
+[./tests/run/native_functions/native_fn_list_copy_call_returns_array_type.krb:3:18] Error: Expected i64, got string.

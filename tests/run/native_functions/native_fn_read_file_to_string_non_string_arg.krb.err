@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got bool. Argument 1 of '@read_file_to_string' takes string.
+[./tests/run/native_functions/native_fn_read_file_to_string_non_string_arg.krb:1:50] Error: Expected string, got bool. Argument 1 of '@read_file_to_string' takes string.

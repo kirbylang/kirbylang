@@ -1,1 +1,1 @@
-[line 17] Error: Counter implements Source[i64], not Source[string], required by S.
+[./tests/run/generic_traits/bound_argument_does_not_match_impl_errors.krb:17:20] Error: Counter implements Source[i64], not Source[string], required by S.

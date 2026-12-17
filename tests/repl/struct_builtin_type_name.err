@@ -4,7 +4,7 @@ kirby <version>
 
 Enter some code or type 'help' for help or 'exit' to quit.
 
-[line 1] Error at 'string': 'string' is a built-in type and can't be the name of a struct.
+[<repl>:1:8] Error at 'string': 'string' is a built-in type and can't be the name of a struct.
 Compiler Error!
 == <script> ==
 0000    1 OP_CLOSURE          1 <fn main>

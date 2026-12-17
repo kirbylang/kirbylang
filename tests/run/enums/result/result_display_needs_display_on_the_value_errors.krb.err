@@ -1,1 +1,1 @@
-[line 9] Error: Can't print Result[Basket, string]. An enum needs to implement Display to be printed.
+[./tests/run/enums/result/result_display_needs_display_on_the_value_errors.krb:9:14] Error: Can't print Result[Basket, string]. An enum needs to implement Display to be printed.

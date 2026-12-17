@@ -1,2 +1,2 @@
-[line 11] Error at 'radius': 'radius' might not be assigned yet.
-[line 12] Error at 'width': 'width' might not be assigned yet.
+[./tests/run/enums/enum_values_build_unassigned_errors.krb:11:19] Error at 'radius': 'radius' might not be assigned yet.
+[./tests/run/enums/enum_values_build_unassigned_errors.krb:12:39] Error at 'width': 'width' might not be assigned yet.

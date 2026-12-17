@@ -1,1 +1,1 @@
-[line 19] Error at 'create': 'create' is already provided to 'Order' by another trait.
+[./tests/run/types/trait_static_methods_same_name_errors.krb:19:9] Error at 'create': 'create' is already provided to 'Order' by another trait.

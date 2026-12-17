@@ -1,1 +1,1 @@
-[line 1] Error at '}': A pattern needs an initializer.
+[./tests/parse/patterns/pattern_struct_without_initializer_errors.krb:1:17] Error at '}': A pattern needs an initializer.

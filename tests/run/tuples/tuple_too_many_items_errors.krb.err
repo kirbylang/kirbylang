@@ -1,1 +1,1 @@
-[line 2] Error at '255': Too many items in a tuple.
+[./tests/run/tuples/tuple_too_many_items_errors.krb:2:1179] Error at '255': Too many items in a tuple.

@@ -1,1 +1,1 @@
-[line 14] Error: Expected i64, got string. 'T' is i64 in Stack[T].
+[./tests/run/generics/generic_return_only_param_from_annotation_mismatch.krb:14:8] Error: Expected i64, got string. 'T' is i64 in Stack[T].

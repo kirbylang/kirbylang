@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "definite_assignment.h"
+#include "error_position.h"
 #include "match_check.h"
 #include "native_signatures.h"
 #include "object.h"
@@ -66,7 +67,8 @@ void typchkErrorAtToken(Token *token, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  fprintf(stderr, "[line %d] Error", token->line + 1);
+  printErrorPosition(errorSourceName(), token->line, token->column);
+  fputs(" Error", stderr);
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
   } else if (token->type != TOKEN_ERROR) {
@@ -101,7 +103,9 @@ static void typchkErrorAtNode(AstNode *node, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  fprintf(stderr, "[line %d] Error: %s\n", node->span.startLine + 1, message);
+  printErrorPosition(errorSourceName(), node->span.startLine,
+                     node->span.startColumn);
+  fprintf(stderr, " Error: %s\n", message);
 }
 
 static void typchkErrorAtNodeFmt(AstNode *node, const char *fmt, ...) {

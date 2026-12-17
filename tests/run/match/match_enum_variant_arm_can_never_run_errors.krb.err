@@ -1,2 +1,2 @@
-[line 10] Error: This arm can never run, because earlier arms already cover every value it fits.
-[line 12] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/match/match_enum_variant_arm_can_never_run_errors.krb:10:9] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/match/match_enum_variant_arm_can_never_run_errors.krb:12:9] Error: This arm can never run, because earlier arms already cover every value it fits.

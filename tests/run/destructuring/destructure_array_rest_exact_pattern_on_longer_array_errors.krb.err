@@ -1,1 +1,1 @@
-[line 3] Error: Expected an array with 2 items, got [i64; 4].
+[./tests/run/destructuring/destructure_array_rest_exact_pattern_on_longer_array_errors.krb:3:9] Error: Expected an array with 2 items, got [i64; 4].

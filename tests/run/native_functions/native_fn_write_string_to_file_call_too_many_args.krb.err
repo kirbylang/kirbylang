@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@write_string_to_file' expects 2 argument(s), got 3.
+[./tests/run/native_functions/native_fn_write_string_to_file_call_too_many_args.krb:1:75] Error at ')': '@write_string_to_file' expects 2 argument(s), got 3.

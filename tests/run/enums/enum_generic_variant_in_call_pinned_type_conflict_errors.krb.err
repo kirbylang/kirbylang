@@ -1,1 +1,1 @@
-[line 5] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/enums/enum_generic_variant_in_call_pinned_type_conflict_errors.krb:5:45] Error: Expected i64, got string. 'T' was already set to i64.

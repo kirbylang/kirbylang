@@ -1,1 +1,1 @@
-[line 3] Error at 'sqrt': Can't access '.sqrt' on a i64.
+[./tests/run/primitive_methods/integer_has_no_f64_methods_errors.krb:3:16] Error at 'sqrt': Can't access '.sqrt' on a i64.

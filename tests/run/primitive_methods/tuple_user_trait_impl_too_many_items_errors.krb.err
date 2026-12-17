@@ -1,1 +1,1 @@
-[line 5] Error at '(A, B, C, D, E, F, G, H, I)': An impl can be for a tuple of up to 8 items.
+[./tests/run/primitive_methods/tuple_user_trait_impl_too_many_items_errors.krb:5:46] Error at '(A, B, C, D, E, F, G, H, I)': An impl can be for a tuple of up to 8 items.

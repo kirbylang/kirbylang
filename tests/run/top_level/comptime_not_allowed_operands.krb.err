@@ -1,12 +1,12 @@
-[line 7] Error at 'negated': A top-level 'var' can only be assigned a comptime value.
-[line 8] Error at 'grouped': A top-level 'var' can only be assigned a comptime value.
-[line 9] Error at 'left': A top-level 'var' can only be assigned a comptime value.
-[line 10] Error at 'right': A top-level 'var' can only be assigned a comptime value.
-[line 11] Error at 'both_left': A top-level 'var' can only be assigned a comptime value.
-[line 12] Error at 'both_right': A top-level 'var' can only be assigned a comptime value.
-[line 13] Error at 'inline_if': A top-level 'var' can only be assigned a comptime value.
-[line 14] Error at 'inline_block': A top-level 'var' can only be assigned a comptime value.
-[line 15] Error at 'builtin': A top-level 'var' can only be assigned a comptime value.
-[line 16] Error at 'copied': A top-level 'let' can only be assigned a comptime value.
-[line 17] Error at 'item': A top-level 'var' can only be assigned a comptime value.
-[line 18] Error at 'field': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:7:5] Error at 'negated': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:8:5] Error at 'grouped': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:9:5] Error at 'left': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:10:5] Error at 'right': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:11:5] Error at 'both_left': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:12:5] Error at 'both_right': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:13:5] Error at 'inline_if': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:14:5] Error at 'inline_block': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:15:5] Error at 'builtin': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:16:5] Error at 'copied': A top-level 'let' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:17:5] Error at 'item': A top-level 'var' can only be assigned a comptime value.
+[./tests/run/top_level/comptime_not_allowed_operands.krb:18:5] Error at 'field': A top-level 'var' can only be assigned a comptime value.

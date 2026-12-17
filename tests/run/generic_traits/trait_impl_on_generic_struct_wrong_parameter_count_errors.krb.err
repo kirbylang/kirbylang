@@ -1,1 +1,1 @@
-[line 4] Error at 'Box': 'Box' takes 1 type parameter(s), but this impl declares 2.
+[./tests/run/generic_traits/trait_impl_on_generic_struct_wrong_parameter_count_errors.krb:4:24] Error at 'Box': 'Box' takes 1 type parameter(s), but this impl declares 2.

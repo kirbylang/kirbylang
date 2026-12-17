@@ -1,1 +1,1 @@
-[line 17] Error at 'describe': Can't call 'describe' on [Cell]: Cell doesn't implement Display, required by T.
+[./tests/run/primitive_methods/list_user_trait_impl_bound_not_met_errors.krb:17:20] Error at 'describe': Can't call 'describe' on [Cell]: Cell doesn't implement Display, required by T.

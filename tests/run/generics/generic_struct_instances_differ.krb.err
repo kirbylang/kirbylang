@@ -1,1 +1,1 @@
-[line 6] Error: Expected Box[string], got Box[f64].
+[./tests/run/generics/generic_struct_instances_differ.krb:6:22] Error: Expected Box[string], got Box[f64].

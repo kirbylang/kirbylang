@@ -1,1 +1,1 @@
-[line 1] Error at '"a \{ b"': Invalid escape sequence: \{
+[./tests/run/strings/interpolation/string_brace_escape_not_interpolated.krb:1:10] Error at '"a \{ b"': Invalid escape sequence: \{

@@ -1,1 +1,1 @@
-[line 5] Error at 'NotATrait': Unknown trait 'NotATrait'.
+[./tests/run/types/trait_unknown_trait_errors.krb:5:6] Error at 'NotATrait': Unknown trait 'NotATrait'.

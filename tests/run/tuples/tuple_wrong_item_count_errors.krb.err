@@ -1,2 +1,2 @@
-[line 2] Error: Expected (f64, f64), got a tuple with 3 items.
-[line 3] Error: Expected (f64,), got a tuple with 2 items.
+[./tests/run/tuples/tuple_wrong_item_count_errors.krb:2:25] Error: Expected (f64, f64), got a tuple with 3 items.
+[./tests/run/tuples/tuple_wrong_item_count_errors.krb:3:23] Error: Expected (f64,), got a tuple with 2 items.

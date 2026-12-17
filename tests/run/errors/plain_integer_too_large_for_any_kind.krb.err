@@ -1,1 +1,1 @@
-[line 1] Error: Integer literal is too large for any number type.
+[./tests/run/errors/plain_integer_too_large_for_any_kind.krb:1:13] Error: Integer literal is too large for any number type.

@@ -14,5 +14,5 @@
 0014    3 OP_UNIT
 0015    | OP_RETURN
 panic: should be able to turn on debug mode: cannot set environment variable 'MODE=debug': Invalid argument
-[line 1554] in expect()
-[line 2] in main()
+[stdlib/stdlib.krb:1554:35] in expect()
+[./tests/run/native_functions/native_fn_setenv_call_expect_on_invalid_name.krb:2:32] in main()

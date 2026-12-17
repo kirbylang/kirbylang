@@ -1,1 +1,1 @@
-[line 1] Error at '"r"': Expect a number as the variant's value.
+[./tests/run/enums/enum_value_not_number_errors.krb:1:21] Error at '"r"': Expect a number as the variant's value.

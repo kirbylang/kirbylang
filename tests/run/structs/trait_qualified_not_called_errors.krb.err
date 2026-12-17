@@ -1,1 +1,1 @@
-[line 12] Error at 'hello': 'Greet' is a trait. Call its method as 'Greet.hello(value)'.
+[./tests/run/structs/trait_qualified_not_called_errors.krb:12:19] Error at 'hello': 'Greet' is a trait. Call its method as 'Greet.hello(value)'.

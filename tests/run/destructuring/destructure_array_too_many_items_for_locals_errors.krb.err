@@ -1,1 +1,1 @@
-[line 2] Error at 'a254': Too many local variables in function.
+[./tests/run/destructuring/destructure_array_too_many_items_for_locals_errors.krb:2:1424] Error at 'a254': Too many local variables in function.

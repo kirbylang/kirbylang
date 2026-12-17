@@ -1,1 +1,1 @@
-[line 4] Error at 'ticket': 'ticket' might not be assigned yet.
+[./tests/run/definite_assignment/expression_body_errors.krb:4:5] Error at 'ticket': 'ticket' might not be assigned yet.

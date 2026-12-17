@@ -1,1 +1,1 @@
-[line 2] Error at 'nope': f64 has no static method 'nope'.
+[./tests/run/primitive_methods/primitive_static_unknown_errors.krb:2:16] Error at 'nope': f64 has no static method 'nope'.

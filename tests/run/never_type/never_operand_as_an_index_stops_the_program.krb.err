@@ -36,5 +36,5 @@
 0036   12 OP_UNIT
 0037    | OP_RETURN
 panic: no position
-[line 3] in fail()
-[line 10] in main()
+[./tests/run/never_type/never_operand_as_an_index_stops_the_program.krb:3:5] in fail()
+[./tests/run/never_type/never_operand_as_an_index_stops_the_program.krb:10:22] in main()

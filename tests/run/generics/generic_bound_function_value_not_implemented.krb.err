@@ -1,1 +1,1 @@
-[line 7] Error: Rock doesn't implement Display, required by T.
+[./tests/run/generics/generic_bound_function_value_not_implemented.krb:7:31] Error: Rock doesn't implement Display, required by T.

@@ -1,5 +1,5 @@
-[line 10] Error: Expected bool, got i64.
-[line 11] Error: Expected bool, got string.
-[line 12] Error: Expected bool, got [string].
-[line 13] Error: Expected bool, got Option[i64].
-[line 14] Error: Expected bool, got unit.
+[./tests/run/operators/not_on_value_that_is_not_bool_errors.krb:10:22] Error: Expected bool, got i64.
+[./tests/run/operators/not_on_value_that_is_not_bool_errors.krb:11:20] Error: Expected bool, got string.
+[./tests/run/operators/not_on_value_that_is_not_bool_errors.krb:12:20] Error: Expected bool, got [string].
+[./tests/run/operators/not_on_value_that_is_not_bool_errors.krb:13:22] Error: Expected bool, got Option[i64].
+[./tests/run/operators/not_on_value_that_is_not_bool_errors.krb:14:23] Error: Expected bool, got unit.

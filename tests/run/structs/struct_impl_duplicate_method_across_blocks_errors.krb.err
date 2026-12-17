@@ -1,1 +1,1 @@
-[line 8] Error at 'dup': 'dup' is already declared on 'Struct'.
+[./tests/run/structs/struct_impl_duplicate_method_across_blocks_errors.krb:8:13] Error at 'dup': 'dup' is already declared on 'Struct'.

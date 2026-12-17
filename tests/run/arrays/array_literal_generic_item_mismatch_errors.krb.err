@@ -1,2 +1,2 @@
-[line 6] Error: Expected i64, got type parameter T.
-[line 12] Error: Expected type parameter T, got i64.
+[./tests/run/arrays/array_literal_generic_item_mismatch_errors.krb:6:21] Error: Expected i64, got type parameter T.
+[./tests/run/arrays/array_literal_generic_item_mismatch_errors.krb:12:24] Error: Expected type parameter T, got i64.

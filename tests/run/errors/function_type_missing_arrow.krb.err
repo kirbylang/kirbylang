@@ -1,1 +1,1 @@
-[line 1] Error at 'f64': Expect '=>' after function type parameters.
+[./tests/run/errors/function_type_missing_arrow.krb:1:18] Error at 'f64': Expect '=>' after function type parameters.

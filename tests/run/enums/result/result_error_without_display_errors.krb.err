@@ -1,1 +1,1 @@
-[line 7] Error at 'Result': SaleFailure doesn't implement Display, required by Result.
+[./tests/run/enums/result/result_error_without_display_errors.krb:7:18] Error at 'Result': SaleFailure doesn't implement Display, required by Result.

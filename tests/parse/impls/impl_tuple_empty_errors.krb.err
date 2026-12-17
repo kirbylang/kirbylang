@@ -1,1 +1,1 @@
-[line 1] Error at ')': Expect the item type's name after '('.
+[./tests/parse/impls/impl_tuple_empty_errors.krb:1:23] Error at ')': Expect the item type's name after '('.

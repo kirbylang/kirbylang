@@ -1,1 +1,1 @@
-[line 1] Error at 'nope': T's bounds 'Display + Eq' have no method 'nope'.
+[./tests/run/generics/generic_bound_multiple_method_missing.krb:1:45] Error at 'nope': T's bounds 'Display + Eq' have no method 'nope'.

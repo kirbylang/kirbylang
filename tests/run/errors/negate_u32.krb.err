@@ -1,1 +1,1 @@
-[line 2] Error at '-': Can't negate u32.
+[./tests/run/errors/negate_u32.krb:2:29] Error at '-': Can't negate u32.

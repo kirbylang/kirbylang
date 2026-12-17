@@ -1,1 +1,1 @@
-[line 1] Error at 'main': 'main' must be declared as 'fun main(): unit'.
+[./tests/run/top_level/main_var_not_a_function.krb:1:5] Error at 'main': 'main' must be declared as 'fun main(): unit'.

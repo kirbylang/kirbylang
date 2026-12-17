@@ -20,6 +20,7 @@
 
 ## Next
 
+- Errors show where they happened as `[path:line:column]` in place of `[line N]`
 - Compiled functions now keep a table of spans instead of line information
 - Each bytecode instruction now records the line where its code starts, or the method name's line for a method call, which changes some lines in runtime errors and bytecode listings
 - Compiled functions now record variable names, so a future debugger can show them

@@ -15,4 +15,4 @@
 0013    | OP_UNIT
 0014    | OP_RETURN
 function @is expects 2 argument(s) but got 3 instead.
-[line 1] in main()
+[./tests/run/stdlib/stdlib_is_call_too_many_args.krb:1:29] in main()

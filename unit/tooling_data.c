@@ -295,24 +295,24 @@ static ObjFunction *loadedFunction(const ObjFunction *script,
   return NULL;
 }
 
-static void test_a_normal_run_keeps_only_line_numbers(void) {
+static void test_a_normal_run_knows_where_code_is_but_no_variable_names(void) {
   initVM(0, NULL);
   CompiledUnit *unit = compileNamed(TILL, "till.krb");
 
   ObjFunction *script = loadUnit(&vm, unit, false);
   ObjFunction *till = loadedFunction(script, "till");
 
-  assert(till->sourcePath == NULL);
+  assert(strcmp(till->sourcePath->chars, "till.krb") == 0);
   assert(till->localCount == 0);
-  assert(till->chunk.spans.count == 0);
+  assert(till->upvalueNames == NULL);
   assert(chunkSpan(&till->chunk, 0).startLine == 1);
-  assert(chunkSpan(&till->chunk, 0).startColumn == NO_COLUMN);
+  assert(chunkSpan(&till->chunk, 0).startColumn == 14);
 
   freeUnit(unit);
   freeVM();
 }
 
-static void test_a_tool_can_ask_for_variable_names_and_columns(void) {
+static void test_a_tool_can_ask_for_variable_names(void) {
   initVM(0, NULL);
   vm.keepToolingData = true;
   CompiledUnit *unit = compileNamed(TILL, "till.krb");
@@ -418,8 +418,8 @@ int main(void) {
   test_the_file_name_is_written_into_built_programs();
   test_variable_names_are_not_written_into_built_programs();
   test_every_loaded_function_knows_its_file();
-  test_a_normal_run_keeps_only_line_numbers();
-  test_a_tool_can_ask_for_variable_names_and_columns();
+  test_a_normal_run_knows_where_code_is_but_no_variable_names();
+  test_a_tool_can_ask_for_variable_names();
 
   test_an_instruction_knows_where_its_code_starts_and_ends();
   test_a_method_call_points_at_the_method_name();

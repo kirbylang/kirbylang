@@ -1,1 +1,1 @@
-[line 3] Error at 'Display': 'Display' has no type parameters, so it takes no arguments.
+[./tests/run/generic_traits/qualified_trait_call_on_plain_trait_errors.krb:3:14] Error at 'Display': 'Display' has no type parameters, so it takes no arguments.

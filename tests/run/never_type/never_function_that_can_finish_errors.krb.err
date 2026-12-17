@@ -1,2 +1,2 @@
-[line 2] Error at 'fail': 'fail' returns never, so every path has to stop the program.
-[line 6] Error at 'maybeFail': 'maybeFail' returns never, so every path has to stop the program.
+[./tests/run/never_type/never_function_that_can_finish_errors.krb:2:5] Error at 'fail': 'fail' returns never, so every path has to stop the program.
+[./tests/run/never_type/never_function_that_can_finish_errors.krb:6:5] Error at 'maybeFail': 'maybeFail' returns never, so every path has to stop the program.

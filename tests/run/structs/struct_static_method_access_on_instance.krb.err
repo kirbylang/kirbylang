@@ -1,1 +1,1 @@
-[line 9] Error at 'hello': 'hello' is a static method. Access it on 'Struct' instead of an instance.
+[./tests/run/structs/struct_static_method_access_on_instance.krb:9:38] Error at 'hello': 'hello' is a static method. Access it on 'Struct' instead of an instance.

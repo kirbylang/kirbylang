@@ -1,1 +1,1 @@
-[line 3] Error: Array index must be an integer, got bool.
+[./tests/run/lists/array_index_get_non_number_index.krb:3:35] Error: Array index must be an integer, got bool.

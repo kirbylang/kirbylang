@@ -1,1 +1,1 @@
-[line 5] Error: Expected fun ([string]) => i64, got fun ([string]) => string.
+[./tests/run/generics/generic_function_value_wrong_list_item.krb:5:32] Error: Expected fun ([string]) => i64, got fun ([string]) => string.

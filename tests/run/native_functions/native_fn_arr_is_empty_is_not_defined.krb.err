@@ -13,4 +13,4 @@
 0007    | OP_UNIT
 0008    | OP_RETURN
 Undefined variable '@arrIsEmpty'.
-[line 2] in main()
+[./tests/run/native_functions/native_fn_arr_is_empty_is_not_defined.krb:2:20] in main()

@@ -1,1 +1,1 @@
-[line 1] Error at 'cmp': T's bound 'Eq' has no method 'cmp'.
+[./tests/run/generics/generic_bound_subtrait_method.krb:1:41] Error at 'cmp': T's bound 'Eq' has no method 'cmp'.

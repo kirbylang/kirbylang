@@ -17,4 +17,4 @@
 0019    6 OP_UNIT
 0020    | OP_RETURN
 Expected a list with at least 1 item, got a list with 0 items.
-[line 3] in main()
+[./tests/run/destructuring/destructure_array_rest_list_one_item_errors.krb:3:9] in main()

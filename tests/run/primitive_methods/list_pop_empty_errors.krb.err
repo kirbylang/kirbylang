@@ -13,5 +13,5 @@
 0012    4 OP_UNIT
 0013    | OP_RETURN
 panic: Trying to unwrap Option::None
-[line 1479] in unwrap()
-[line 3] in main()
+[stdlib/stdlib.krb:1479:29] in unwrap()
+[./tests/run/primitive_methods/list_pop_empty_errors.krb:3:14] in main()

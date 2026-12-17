@@ -1,1 +1,1 @@
-[line 2] Error at 'Struct': Already declared in this scope.
+[./tests/run/structs/struct_shadowed_by_struct.krb:2:8] Error at 'Struct': Already declared in this scope.

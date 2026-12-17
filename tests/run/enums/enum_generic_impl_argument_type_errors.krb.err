@@ -1,1 +1,1 @@
-[line 19] Error: Expected f64, got string. 'T' is f64 in Reading[T].
+[./tests/run/enums/enum_generic_impl_argument_type_errors.krb:19:23] Error: Expected f64, got string. 'T' is f64 in Reading[T].

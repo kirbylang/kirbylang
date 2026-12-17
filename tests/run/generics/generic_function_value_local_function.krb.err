@@ -1,1 +1,1 @@
-[line 8] Error: Expected fun (i64) => string, got fun (i64) => i64.
+[./tests/run/generics/generic_function_value_local_function.krb:8:34] Error: Expected fun (i64) => string, got fun (i64) => i64.

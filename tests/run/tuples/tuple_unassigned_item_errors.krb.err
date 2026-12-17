@@ -1,1 +1,1 @@
-[line 4] Error at 'x': 'x' might not be assigned yet.
+[./tests/run/tuples/tuple_unassigned_item_errors.krb:4:15] Error at 'x': 'x' might not be assigned yet.

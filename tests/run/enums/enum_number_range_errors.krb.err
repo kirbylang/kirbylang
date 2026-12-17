@@ -1,10 +1,10 @@
-[line 1] Error at 'X': 256 doesn't fit in u8.
-[line 3] Error at 'X': -1 doesn't fit in u8.
-[line 5] Error at 'X': -1 doesn't fit in u8.
-[line 7] Error at 'X': -129 doesn't fit in i8.
-[line 9] Error at 'X': 9223372036854775808 doesn't fit in i64.
-[line 11] Error at 'X': Integer literal is too large for any number type.
-[line 13] Error at 'Y': The number after 255 doesn't fit in u8. Give 'Y' a value.
-[line 15] Error at 'Y': The number after 18446744073709551615 doesn't fit in u64. Give 'Y' a value.
-[line 17] Error at 'Y': The number after 9223372036854775807 doesn't fit in i64. Give 'Y' a value.
-[line 19] Error at 'X': 400 doesn't fit in u8.
+[./tests/run/enums/enum_number_range_errors.krb:1:14] Error at 'X': 256 doesn't fit in u8.
+[./tests/run/enums/enum_number_range_errors.krb:3:14] Error at 'X': -1 doesn't fit in u8.
+[./tests/run/enums/enum_number_range_errors.krb:5:10] Error at 'X': -1 doesn't fit in u8.
+[./tests/run/enums/enum_number_range_errors.krb:7:14] Error at 'X': -129 doesn't fit in i8.
+[./tests/run/enums/enum_number_range_errors.krb:9:10] Error at 'X': 9223372036854775808 doesn't fit in i64.
+[./tests/run/enums/enum_number_range_errors.krb:11:15] Error at 'X': Integer literal is too large for any number type.
+[./tests/run/enums/enum_number_range_errors.krb:13:23] Error at 'Y': The number after 255 doesn't fit in u8. Give 'Y' a value.
+[./tests/run/enums/enum_number_range_errors.krb:15:41] Error at 'Y': The number after 18446744073709551615 doesn't fit in u64. Give 'Y' a value.
+[./tests/run/enums/enum_number_range_errors.krb:17:35] Error at 'Y': The number after 9223372036854775807 doesn't fit in i64. Give 'Y' a value.
+[./tests/run/enums/enum_number_range_errors.krb:19:10] Error at 'X': 400 doesn't fit in u8.

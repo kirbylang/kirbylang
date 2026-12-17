@@ -1,1 +1,1 @@
-[line 6] Error: Expected a list or an array with 2 items, got i64.
+[./tests/run/match/match_list_pattern_wrong_type_errors.krb:6:9] Error: Expected a list or an array with 2 items, got i64.

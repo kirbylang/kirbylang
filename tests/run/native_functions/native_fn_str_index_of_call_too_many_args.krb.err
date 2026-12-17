@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@str_index_of' expects 2 argument(s), got 4.
+[./tests/run/native_functions/native_fn_str_index_of_call_too_many_args.krb:1:57] Error at ')': '@str_index_of' expects 2 argument(s), got 4.

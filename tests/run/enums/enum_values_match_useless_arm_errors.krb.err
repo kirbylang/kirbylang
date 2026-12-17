@@ -1,1 +1,1 @@
-[line 10] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/enums/enum_values_match_useless_arm_errors.krb:10:9] Error: This arm can never run, because earlier arms already cover every value it fits.

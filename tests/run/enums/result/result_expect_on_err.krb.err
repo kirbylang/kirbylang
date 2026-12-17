@@ -47,5 +47,5 @@
 0020   14 OP_UNIT
 0021    | OP_RETURN
 panic: the shop had enough loaves: only 3 left, can't sell 5
-[line 1554] in expect()
-[line 11] in main()
+[stdlib/stdlib.krb:1554:35] in expect()
+[./tests/run/enums/result/result_expect_on_err.krb:11:32] in main()

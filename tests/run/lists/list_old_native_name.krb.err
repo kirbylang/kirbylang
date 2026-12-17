@@ -15,4 +15,4 @@
 0009    | OP_UNIT
 0010    | OP_RETURN
 Undefined variable '@arrPush'.
-[line 2] in main()
+[./tests/run/lists/list_old_native_name.krb:2:20] in main()

@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@list_pop' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_list_pop_call_no_args.krb:1:30] Error at ')': '@list_pop' expects 1 argument(s), got 0.

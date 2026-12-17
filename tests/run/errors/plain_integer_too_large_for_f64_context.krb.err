@@ -1,1 +1,1 @@
-[line 1] Error: Integer literal 9007199254740993 can't be stored exactly in f64, which holds whole numbers from -9007199254740992 to 9007199254740992 exactly.
+[./tests/run/errors/plain_integer_too_large_for_f64_context.krb:1:14] Error: Integer literal 9007199254740993 can't be stored exactly in f64, which holds whole numbers from -9007199254740992 to 9007199254740992 exactly.

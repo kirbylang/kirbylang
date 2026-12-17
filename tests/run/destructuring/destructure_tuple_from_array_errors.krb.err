@@ -1,1 +1,1 @@
-[line 2] Error: Expected a tuple with 2 items, got [i64; 2].
+[./tests/run/destructuring/destructure_tuple_from_array_errors.krb:2:9] Error: Expected a tuple with 2 items, got [i64; 2].

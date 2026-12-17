@@ -1,1 +1,1 @@
-[line 1] Error: Integer literal 2147483648 doesn't fit in i32, which holds -2147483648 to 2147483647.
+[./tests/run/errors/i32_out_of_range_in_i32_context.krb:1:14] Error: Integer literal 2147483648 doesn't fit in i32, which holds -2147483648 to 2147483647.

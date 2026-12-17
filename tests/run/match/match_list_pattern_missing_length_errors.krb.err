@@ -1,1 +1,1 @@
-[line 3] Error: This match doesn't cover [_]. Add an arm for it or a '_' arm.
+[./tests/run/match/match_list_pattern_missing_length_errors.krb:3:12] Error: This match doesn't cover [_]. Add an arm for it or a '_' arm.

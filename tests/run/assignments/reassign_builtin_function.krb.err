@@ -1,1 +1,1 @@
-[line 1] Error at '@version': '@' is a reserved character
+[./tests/run/assignments/reassign_builtin_function.krb:1:20] Error at '@version': '@' is a reserved character

@@ -1,2 +1,2 @@
-[line 10] Error at 'cart': 'cart' might not be assigned yet.
-[line 11] Error at 'slots': 'slots' might not be assigned yet.
+[./tests/run/definite_assignment/fields_and_items_are_reads_errors.krb:10:5] Error at 'cart': 'cart' might not be assigned yet.
+[./tests/run/definite_assignment/fields_and_items_are_reads_errors.krb:11:5] Error at 'slots': 'slots' might not be assigned yet.

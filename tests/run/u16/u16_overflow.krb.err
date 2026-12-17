@@ -15,4 +15,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Integer overflow: 65535 + 1 doesn't fit in u16, which holds 0 to 65535.
-[line 2] in main()
+[./tests/run/u16/u16_overflow.krb:2:29] in main()

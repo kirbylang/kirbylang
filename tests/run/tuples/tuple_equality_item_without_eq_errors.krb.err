@@ -1,6 +1,6 @@
-[line 8] Error at '==': Can't use '==' on ([fun (i64) => i64; 1], i64): fun (i64) => i64 doesn't implement Eq.
-[line 9] Error at '!=': Can't use '!=' on (i64, (i64, [fun (i64) => i64; 1])): fun (i64) => i64 doesn't implement Eq.
-[line 10] Error at '==': Can't use '==' on (Point, i64): Point doesn't implement Eq.
-[line 11] Error at '==': Can't use '==' on (fun (i64) => i64,): fun (i64) => i64 doesn't implement Eq.
-[line 15] Error at '==': Can't use '==' on (<unknown>, i64): the type of an item isn't known.
-[line 18] Error at '==': Can't use '==' on (T, i64): T doesn't implement Eq.
+[./tests/run/tuples/tuple_equality_item_without_eq_errors.krb:8:28] Error at '==': Can't use '==' on ([fun (i64) => i64; 1], i64): fun (i64) => i64 doesn't implement Eq.
+[./tests/run/tuples/tuple_equality_item_without_eq_errors.krb:9:33] Error at '!=': Can't use '!=' on (i64, (i64, [fun (i64) => i64; 1])): fun (i64) => i64 doesn't implement Eq.
+[./tests/run/tuples/tuple_equality_item_without_eq_errors.krb:10:34] Error at '==': Can't use '==' on (Point, i64): Point doesn't implement Eq.
+[./tests/run/tuples/tuple_equality_item_without_eq_errors.krb:11:24] Error at '==': Can't use '==' on (fun (i64) => i64,): fun (i64) => i64 doesn't implement Eq.
+[./tests/run/tuples/tuple_equality_item_without_eq_errors.krb:15:22] Error at '==': Can't use '==' on (<unknown>, i64): the type of an item isn't known.
+[./tests/run/tuples/tuple_equality_item_without_eq_errors.krb:18:40] Error at '==': Can't use '==' on (T, i64): T doesn't implement Eq.

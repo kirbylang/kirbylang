@@ -1,4 +1,4 @@
-[line 1] Error at 'A': Type alias 'A' is circular.
-[line 2] Error at 'A': Unknown type.
-[line 1] Error at 'B': Unknown type.
-[line 4] Error at 'A': Unknown type.
+[./tests/run/types/type_alias_cycle_errors.krb:1:6] Error at 'A': Type alias 'A' is circular.
+[./tests/run/types/type_alias_cycle_errors.krb:2:10] Error at 'A': Unknown type.
+[./tests/run/types/type_alias_cycle_errors.krb:1:10] Error at 'B': Unknown type.
+[./tests/run/types/type_alias_cycle_errors.krb:4:12] Error at 'A': Unknown type.

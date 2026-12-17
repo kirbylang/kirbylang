@@ -14,4 +14,4 @@
 0013    3 OP_UNIT
 0014    | OP_RETURN
 Value has no tuple position 0.
-[line 2] in main()
+[./tests/run/tuples/tuple_unknown_value_errors.krb:2:14] in main()

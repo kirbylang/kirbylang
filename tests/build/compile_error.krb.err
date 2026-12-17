@@ -1,1 +1,1 @@
-[line 2] Error at 'number': Unknown type.
+[./tests/build/compile_error.krb:2:12] Error at 'number': Unknown type.

@@ -1,1 +1,1 @@
-[line 5] Error at 'i64': 'i64' is a type. An impl names the item type with a type parameter, as in 'impl[A, B] (A, B)'.
+[./tests/run/primitive_methods/tuple_user_trait_impl_names_item_with_type_parameter_errors.krb:5:26] Error at 'i64': 'i64' is a type. An impl names the item type with a type parameter, as in 'impl[A, B] (A, B)'.

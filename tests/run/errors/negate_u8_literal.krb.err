@@ -1,1 +1,1 @@
-[line 1] Error at '-': Can't negate u8.
+[./tests/run/errors/negate_u8_literal.krb:1:29] Error at '-': Can't negate u8.

@@ -1,1 +1,1 @@
-[line 6] Error at '=': Invalid assignment target.
+[./tests/run/assignments/assignment_edge_case.krb:6:7] Error at '=': Invalid assignment target.

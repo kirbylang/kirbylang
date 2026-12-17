@@ -1,1 +1,1 @@
-[line 14] Error: Rock doesn't implement Display, required by T.
+[./tests/run/generics/generic_bound_struct_static_not_implemented.krb:14:23] Error: Rock doesn't implement Display, required by T.

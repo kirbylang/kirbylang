@@ -1,1 +1,1 @@
-[line 1] Error: Expected integer, got bool. Argument 1 of '@argv' takes integer.
+[./tests/run/native_functions/native_fn_argv_call_arg1_type_mismatch.krb:1:35] Error: Expected integer, got bool. Argument 1 of '@argv' takes integer.

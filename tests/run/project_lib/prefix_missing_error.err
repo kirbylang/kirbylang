@@ -155,4 +155,4 @@
 0028    | OP_STRUCT_INIT      1
 0030    | OP_STRUCT_INIT      2
 0032    | OP_RETURN
-[line 2] Error at 'Logger': Unknown type.
+[examples/missing_prefix_error.krb:2:14] Error at 'Logger': Unknown type.

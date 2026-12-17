@@ -1,1 +1,1 @@
-[line 1] Error: Expected [string], got string. Argument 1 of '@str_concat' takes [string].
+[./tests/run/native_functions/native_fn_str_concat_call_arg_wrong_type.krb:1:32] Error: Expected [string], got string. Argument 1 of '@str_concat' takes [string].

@@ -1,2 +1,2 @@
-[line 1] Error: Expected i64, got bool. Argument 1 of '@rand_between' takes i64.
-[line 1] Error: Expected i64, got bool. Argument 2 of '@rand_between' takes i64.
+[./tests/run/native_functions/native_fn_rand_between_call_args_type_mismatches.krb:1:34] Error: Expected i64, got bool. Argument 1 of '@rand_between' takes i64.
+[./tests/run/native_functions/native_fn_rand_between_call_args_type_mismatches.krb:1:40] Error: Expected i64, got bool. Argument 2 of '@rand_between' takes i64.

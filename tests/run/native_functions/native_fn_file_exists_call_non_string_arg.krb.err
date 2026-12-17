@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got bool. Argument 1 of '@file_exists' takes string.
+[./tests/run/native_functions/native_fn_file_exists_call_non_string_arg.krb:1:42] Error: Expected string, got bool. Argument 1 of '@file_exists' takes string.

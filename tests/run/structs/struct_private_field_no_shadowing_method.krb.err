@@ -1,1 +1,1 @@
-[line 6] Error at ')': f64 isn't callable.
+[./tests/run/structs/struct_private_field_no_shadowing_method.krb:6:56] Error at ')': f64 isn't callable.

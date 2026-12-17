@@ -23,4 +23,4 @@
 0020    8 OP_UNIT
 0021    | OP_RETURN
 Undefined variable 'b'.
-[line 7] in main()
+[./tests/run/destructuring/destructure_struct_initializer_cannot_see_pattern_names_errors.krb:7:35] in main()

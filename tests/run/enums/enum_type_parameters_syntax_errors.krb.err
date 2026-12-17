@@ -1,3 +1,3 @@
-[line 2] Error at ']': Expect generic parameter name.
-[line 6] Error at '{': Expect ']' after generic parameters.
-[line 10] Error at 'const': A program can declare 'const' parameters only on an impl for a list or array.
+[./tests/run/enums/enum_type_parameters_syntax_errors.krb:2:12] Error at ']': Expect generic parameter name.
+[./tests/run/enums/enum_type_parameters_syntax_errors.krb:6:17] Error at '{': Expect ']' after generic parameters.
+[./tests/run/enums/enum_type_parameters_syntax_errors.krb:10:13] Error at 'const': A program can declare 'const' parameters only on an impl for a list or array.

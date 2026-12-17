@@ -1,1 +1,1 @@
-[line 1] Error: Integer literal 256 doesn't fit in u8, which holds 0 to 255.
+[./tests/run/errors/u8_out_of_range_in_u8_context.krb:1:13] Error: Integer literal 256 doesn't fit in u8, which holds 0 to 255.

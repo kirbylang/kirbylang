@@ -1,2 +1,2 @@
-[line 256] Error at 'field254': Too many constants in one chunk.
-[line 257] Error at 'field255': Too many constants in one chunk.
+[./tests/run/structs/struct_field_too_many_let.krb:256:3] Error at 'field254': Too many constants in one chunk.
+[./tests/run/structs/struct_field_too_many_let.krb:257:3] Error at 'field255': Too many constants in one chunk.

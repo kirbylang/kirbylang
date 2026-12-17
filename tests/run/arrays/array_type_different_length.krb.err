@@ -1,1 +1,1 @@
-[line 3] Error: Expected [i64; 2], got [i64; 3]. Argument 1 of 'f' takes [i64; 2].
+[./tests/run/arrays/array_type_different_length.krb:3:5] Error: Expected [i64; 2], got [i64; 3]. Argument 1 of 'f' takes [i64; 2].

@@ -1,1 +1,1 @@
-[line 11] Error: (i64, Cell) doesn't implement Display, required by T.
+[./tests/run/generics/generic_bound_tuple_item_without_impl_errors.krb:11:23] Error: (i64, Cell) doesn't implement Display, required by T.

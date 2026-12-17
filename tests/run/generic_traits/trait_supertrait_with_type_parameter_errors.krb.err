@@ -1,1 +1,1 @@
-[line 6] Error at 'Source': A supertrait with type parameters isn't supported yet.
+[./tests/run/generic_traits/trait_supertrait_with_type_parameter_errors.krb:6:17] Error at 'Source': A supertrait with type parameters isn't supported yet.

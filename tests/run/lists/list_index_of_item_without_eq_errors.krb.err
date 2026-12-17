@@ -1,1 +1,1 @@
-[line 9] Error at 'index_of': Can't call 'index_of' on [Cell]: Cell doesn't implement Eq, required by T.
+[./tests/run/lists/list_index_of_item_without_eq_errors.krb:9:20] Error at 'index_of': Can't call 'index_of' on [Cell]: Cell doesn't implement Eq, required by T.

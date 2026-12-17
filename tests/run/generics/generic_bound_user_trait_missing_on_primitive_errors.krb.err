@@ -1,1 +1,1 @@
-[line 13] Error: string doesn't implement Describe, required by T.
+[./tests/run/generics/generic_bound_user_trait_missing_on_primitive_errors.krb:13:24] Error: string doesn't implement Describe, required by T.

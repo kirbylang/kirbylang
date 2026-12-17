@@ -14,4 +14,4 @@
 0009    | OP_UNIT
 0010    | OP_RETURN
 can't convert i64 -1 to u32, expected an integer from 0 to 4294967295.
-[line 2] in main()
+[./tests/run/errors/cast_i64_to_u32_negative.krb:2:29] in main()

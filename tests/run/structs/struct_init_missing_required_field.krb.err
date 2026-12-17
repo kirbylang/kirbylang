@@ -18,4 +18,4 @@
 0000    8 OP_UNIT
 0001    | OP_RETURN
 Missing required field 'y'.
-[line 6] in script
+[./tests/run/structs/struct_init_missing_required_field.krb:6:26] in script

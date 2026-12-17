@@ -1,1 +1,1 @@
-[line 3] Error at ')': Can't tell what 'T' is from the arguments.
+[./tests/run/generics/generic_return_only_param_no_hint.krb:3:35] Error at ')': Can't tell what 'T' is from the arguments.

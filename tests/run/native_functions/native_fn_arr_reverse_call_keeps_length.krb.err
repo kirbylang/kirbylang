@@ -1,1 +1,1 @@
-[line 2] Error: Index 2 is out of range for [i64; 2].
+[./tests/run/native_functions/native_fn_arr_reverse_call_keeps_length.krb:2:12] Error: Index 2 is out of range for [i64; 2].

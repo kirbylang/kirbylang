@@ -1,1 +1,1 @@
-[line 2] Error: Expected type parameter T, got bool. 'bad' returns type parameter T.
+[./tests/run/generics/generic_function_body_wrong_return.krb:2:10] Error: Expected type parameter T, got bool. 'bad' returns type parameter T.

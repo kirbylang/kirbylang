@@ -32,6 +32,6 @@
 0012   13 OP_UNIT
 0013    | OP_RETURN
 panic: giving up
-[line 3] in fail()
-[line 7] in give_up()
-[line 12] in main()
+[./tests/run/never_type/never_function_ends_with_another_never_function.krb:3:5] in fail()
+[./tests/run/never_type/never_function_ends_with_another_never_function.krb:7:5] in give_up()
+[./tests/run/never_type/never_function_ends_with_another_never_function.krb:12:5] in main()

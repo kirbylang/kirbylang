@@ -1,1 +1,1 @@
-[line 1] Error: Expected f64, got string. Argument 1 of '@min' takes f64.
+[./tests/run/native_functions/native_fn_min_call_arg1_type_mismatch.krb:1:34] Error: Expected f64, got string. Argument 1 of '@min' takes f64.

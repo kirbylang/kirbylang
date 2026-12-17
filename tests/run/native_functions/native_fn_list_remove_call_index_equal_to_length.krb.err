@@ -16,4 +16,4 @@
 0009    | OP_UNIT
 0010    | OP_RETURN
 index 2 out of bounds. list length: 2
-[line 3] in main()
+[./tests/run/native_functions/native_fn_list_remove_call_index_equal_to_length.krb:3:20] in main()

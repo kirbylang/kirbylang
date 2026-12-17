@@ -1,7 +1,7 @@
-[line 5] Error at '==': Both sides of '==' must be the same type, got Color and Size.
-[line 6] Error at '==': Both sides of '==' must be the same type, got Color and i64.
-[line 7] Error at '<': Color doesn't implement Ord, required by '<'.
-[line 8] Error at '+': Color doesn't implement Add, required by '+'.
-[line 9] Error at '-': Color doesn't implement Neg, required by '-'.
-[line 10] Error at 'as': Can't cast Color to i64, as 'Color' has no numbers.
-[line 11] Error: Can't interpolate Color. Only string, numbers, bool, and types that implement Display can be interpolated.
+[./tests/run/enums/enum_comparison_errors.krb:5:16] Error at '==': Both sides of '==' must be the same type, got Color and Size.
+[./tests/run/enums/enum_comparison_errors.krb:6:16] Error at '==': Both sides of '==' must be the same type, got Color and i64.
+[./tests/run/enums/enum_comparison_errors.krb:7:16] Error at '<': Color doesn't implement Ord, required by '<'.
+[./tests/run/enums/enum_comparison_errors.krb:8:16] Error at '+': Color doesn't implement Add, required by '+'.
+[./tests/run/enums/enum_comparison_errors.krb:9:5] Error at '-': Color doesn't implement Neg, required by '-'.
+[./tests/run/enums/enum_comparison_errors.krb:10:16] Error at 'as': Can't cast Color to i64, as 'Color' has no numbers.
+[./tests/run/enums/enum_comparison_errors.krb:11:17] Error: Can't interpolate Color. Only string, numbers, bool, and types that implement Display can be interpolated.

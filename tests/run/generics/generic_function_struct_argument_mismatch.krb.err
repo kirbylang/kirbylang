@@ -1,1 +1,1 @@
-[line 10] Error: Expected f64, got Point.
+[./tests/run/generics/generic_function_struct_argument_mismatch.krb:10:33] Error: Expected f64, got Point.

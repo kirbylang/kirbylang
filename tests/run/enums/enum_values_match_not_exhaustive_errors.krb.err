@@ -1,2 +1,2 @@
-[line 9] Error: This match doesn't cover Shape::Rect { width: _, height: _ }. Add an arm for it or a '_' arm.
-[line 16] Error: This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.
+[./tests/run/enums/enum_values_match_not_exhaustive_errors.krb:9:12] Error: This match doesn't cover Shape::Rect { width: _, height: _ }. Add an arm for it or a '_' arm.
+[./tests/run/enums/enum_values_match_not_exhaustive_errors.krb:16:12] Error: This match doesn't cover Shape::Circle(_). Add an arm for it or a '_' arm.

@@ -1,1 +1,1 @@
-[line 8] Error at 'depth': Variant 'Rect' has no value 'depth'. Its values are 'width' and 'height'.
+[./tests/run/enums/enum_values_match_pattern_unknown_value_errors.krb:8:38] Error at 'depth': Variant 'Rect' has no value 'depth'. Its values are 'width' and 'height'.

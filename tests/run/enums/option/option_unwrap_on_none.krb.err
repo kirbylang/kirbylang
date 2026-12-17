@@ -14,5 +14,5 @@
 0016    5 OP_UNIT
 0017    | OP_RETURN
 panic: Trying to unwrap Option::None
-[line 1479] in unwrap()
-[line 4] in main()
+[stdlib/stdlib.krb:1479:29] in unwrap()
+[./tests/run/enums/option/option_unwrap_on_none.krb:4:20] in main()

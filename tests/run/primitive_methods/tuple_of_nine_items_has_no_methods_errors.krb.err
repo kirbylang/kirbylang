@@ -1,1 +1,1 @@
-[line 4] Error at 'to_string': Can't access '.to_string' on a (i64, i64, i64, i64, i64, i64, i64, i64, i64).
+[./tests/run/primitive_methods/tuple_of_nine_items_has_no_methods_errors.krb:4:19] Error at 'to_string': Can't access '.to_string' on a (i64, i64, i64, i64, i64, i64, i64, i64, i64).

@@ -1,1 +1,1 @@
-[line 3] Error at ')': '@list_slice' expects 3 argument(s), got 2.
+[./tests/run/native_functions/native_fn_list_slice_call_too_few_args_2.krb:3:52] Error at ')': '@list_slice' expects 3 argument(s), got 2.

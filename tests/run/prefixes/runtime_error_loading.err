@@ -6,4 +6,4 @@
 0007    2 OP_UNIT
 0008    | OP_RETURN
 function / expects argument 1 to be a non-zero number but got 0.
-[line 1] in script
+[src/lib.krb:1:13] in script

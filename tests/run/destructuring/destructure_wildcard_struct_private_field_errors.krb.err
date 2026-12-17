@@ -33,4 +33,4 @@
 0006    | OP_STRUCT_INIT      1
 0008    | OP_RETURN
 Field 'balance' is private to 'Account'.
-[line 12] in main()
+[./tests/run/destructuring/destructure_wildcard_struct_private_field_errors.krb:12:28] in main()

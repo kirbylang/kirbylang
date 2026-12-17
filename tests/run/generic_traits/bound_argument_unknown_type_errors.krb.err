@@ -1,1 +1,1 @@
-[line 6] Error at 'Missing': Unknown type.
+[./tests/run/generic_traits/bound_argument_unknown_type_errors.krb:6:21] Error at 'Missing': Unknown type.

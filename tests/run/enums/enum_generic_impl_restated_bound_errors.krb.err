@@ -1,1 +1,1 @@
-[line 7] Error at ':': An impl's type parameters take their bounds from the type it is for.
+[./tests/run/enums/enum_generic_impl_restated_bound_errors.krb:7:15] Error at ':': An impl's type parameters take their bounds from the type it is for.

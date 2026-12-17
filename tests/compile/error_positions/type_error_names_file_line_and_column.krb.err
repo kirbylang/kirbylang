@@ -1,0 +1,1 @@
+[./tests/compile/error_positions/type_error_names_file_line_and_column.krb:3:5] Error: Expected i64, got string.

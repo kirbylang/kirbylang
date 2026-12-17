@@ -1,1 +1,1 @@
-[line 15] Error at 'describe': Can't call 'describe' on (i64, Cell): Cell doesn't implement Display, required by B.
+[./tests/run/primitive_methods/tuple_user_trait_impl_item_without_bound_errors.krb:15:35] Error at 'describe': Can't call 'describe' on (i64, Cell): Cell doesn't implement Display, required by B.

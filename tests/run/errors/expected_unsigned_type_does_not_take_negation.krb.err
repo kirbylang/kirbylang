@@ -1,1 +1,1 @@
-[line 1] Error: u8 can't be negative.
+[./tests/run/errors/expected_unsigned_type_does_not_take_negation.krb:1:13] Error: u8 can't be negative.

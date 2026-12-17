@@ -1,1 +1,1 @@
-[line 4] Error at ')': 'c' expects 0 argument(s), got 2.
+[./tests/run/functions/function_test.krb:4:18] Error at ')': 'c' expects 0 argument(s), got 2.

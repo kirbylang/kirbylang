@@ -1,1 +1,1 @@
-[line 23] Error at 'total': Method 'total' is in both Priced and Counted. Call it as 'Priced.total(value)'.
+[./tests/run/types/trait_methods_same_name_different_args_errors.krb:23:20] Error at 'total': Method 'total' is in both Priced and Counted. Call it as 'Priced.total(value)'.

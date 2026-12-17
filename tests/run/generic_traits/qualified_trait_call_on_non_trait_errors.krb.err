@@ -1,1 +1,1 @@
-[line 7] Error at 'Box': 'Box' isn't a trait, so it takes no type arguments after '::'.
+[./tests/run/generic_traits/qualified_trait_call_on_non_trait_errors.krb:7:14] Error at 'Box': 'Box' isn't a trait, so it takes no type arguments after '::'.

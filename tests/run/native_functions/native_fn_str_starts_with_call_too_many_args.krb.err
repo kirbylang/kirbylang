@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@str_starts_with' expects 2 argument(s), got 4.
+[./tests/run/native_functions/native_fn_str_starts_with_call_too_many_args.krb:1:62] Error at ')': '@str_starts_with' expects 2 argument(s), got 4.

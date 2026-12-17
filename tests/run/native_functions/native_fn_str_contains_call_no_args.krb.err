@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@str_contains' expects 2 argument(s), got 0.
+[./tests/run/native_functions/native_fn_str_contains_call_no_args.krb:1:43] Error at ')': '@str_contains' expects 2 argument(s), got 0.

@@ -1,1 +1,1 @@
-[line 2] Error: Expected i64, got f64. 'T' was already set to i64.
+[./tests/run/native_functions/native_fn_list_push_call_element_type_mismatch.krb:2:40] Error: Expected i64, got f64. 'T' was already set to i64.

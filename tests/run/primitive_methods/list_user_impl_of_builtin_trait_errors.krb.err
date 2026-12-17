@@ -1,2 +1,2 @@
-[line 2] Error at 'Display': Only the standard library can implement 'Display' for '[T]'.
-[line 6] Error at 'Eq': Only the standard library can implement 'Eq' for '[T; N]'.
+[./tests/run/primitive_methods/list_user_impl_of_builtin_trait_errors.krb:2:9] Error at 'Display': Only the standard library can implement 'Display' for '[T]'.
+[./tests/run/primitive_methods/list_user_impl_of_builtin_trait_errors.krb:6:18] Error at 'Eq': Only the standard library can implement 'Eq' for '[T; N]'.

@@ -59,7 +59,7 @@ Type *typchkTypeEnvLookupTrait(TypeEnv *env, Token name);
 
 // Resolve an AstNode to a Type pointer
 //
-// Returns NULL and reports a [line N] Error diagnostic
+// Returns NULL and reports a `[path:line:column] Error`
 Type *typchkResolveType(TypeEnv *env, AstNode *typeAnnotation);
 
 void typchkTypeEnvSetSelfType(TypeEnv *env, Type *selfType);

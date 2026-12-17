@@ -1,1 +1,1 @@
-[line 13] Error: Expected fun (string) => Box[i64], got fun (string) => Box[string]. Argument 1 of 'make' takes fun (string) => Box[i64].
+[./tests/run/generics/generic_static_method_as_value_mismatch.krb:13:34] Error: Expected fun (string) => Box[i64], got fun (string) => Box[string]. Argument 1 of 'make' takes fun (string) => Box[i64].

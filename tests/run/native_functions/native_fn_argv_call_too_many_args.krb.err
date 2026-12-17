@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@argv' expects 1 argument(s), got 3.
+[./tests/run/native_functions/native_fn_argv_call_too_many_args.krb:1:42] Error at ')': '@argv' expects 1 argument(s), got 3.

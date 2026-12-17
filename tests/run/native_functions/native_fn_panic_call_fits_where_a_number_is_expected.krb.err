@@ -26,4 +26,4 @@
 0022    9 OP_UNIT
 0023    | OP_RETURN
 panic: no value
-[line 8] in main()
+[./tests/run/native_functions/native_fn_panic_call_fits_where_a_number_is_expected.krb:8:21] in main()

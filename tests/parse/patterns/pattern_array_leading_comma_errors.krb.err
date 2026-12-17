@@ -1,1 +1,1 @@
-[line 1] Error at ',': Expect a pattern.
+[./tests/parse/patterns/pattern_array_leading_comma_errors.krb:1:6] Error at ',': Expect a pattern.

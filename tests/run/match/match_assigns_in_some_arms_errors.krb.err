@@ -1,1 +1,1 @@
-[line 12] Error at 'message': 'message' might not be assigned yet.
+[./tests/run/match/match_assigns_in_some_arms_errors.krb:12:14] Error at 'message': 'message' might not be assigned yet.

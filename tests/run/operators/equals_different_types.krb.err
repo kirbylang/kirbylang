@@ -1,1 +1,1 @@
-[line 1] Error at '==': Both sides of '==' must be the same type, got string and i64.
+[./tests/run/operators/equals_different_types.krb:1:37] Error at '==': Both sides of '==' must be the same type, got string and i64.

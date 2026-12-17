@@ -15,4 +15,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 Integer overflow: 32767 + 1 doesn't fit in i16, which holds -32768 to 32767.
-[line 2] in main()
+[./tests/run/i16/i16_overflow.krb:2:29] in main()

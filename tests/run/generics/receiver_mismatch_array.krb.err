@@ -1,3 +1,3 @@
-[line 8] Error: Expected i64, got string.
-[line 10] Error: Expected [i64; _], got [string; 1].
-[line 12] Error: Expected i64, got string.
+[./tests/run/generics/receiver_mismatch_array.krb:8:20] Error: Expected i64, got string.
+[./tests/run/generics/receiver_mismatch_array.krb:10:18] Error: Expected [i64; _], got [string; 1].
+[./tests/run/generics/receiver_mismatch_array.krb:12:16] Error: Expected i64, got string.

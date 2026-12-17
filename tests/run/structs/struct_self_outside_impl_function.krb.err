@@ -1,1 +1,1 @@
-[line 2] Error: 'self' isn't valid here.
+[./tests/run/structs/struct_self_outside_impl_function.krb:2:14] Error: 'self' isn't valid here.

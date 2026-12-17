@@ -1,1 +1,1 @@
-[line 1] Error: Expected i64, got f64. Argument 2 of '@str_repeat' takes i64.
+[./tests/run/native_functions/native_fn_str_repeat_call_fractional_count.krb:1:47] Error: Expected i64, got f64. Argument 2 of '@str_repeat' takes i64.

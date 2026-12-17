@@ -1,1 +1,1 @@
-[line 3] Error: A top-level 'var' can only be assigned a comptime value.
+[./tests/run/destructuring/destructure_top_level_var_not_comptime_errors.krb:3:1] Error: A top-level 'var' can only be assigned a comptime value.

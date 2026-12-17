@@ -1,1 +1,1 @@
-[line 3] Error: Expected integer, got unit. Argument 2 of '@list_insert' takes integer.
+[./tests/run/native_functions/native_fn_list_insert_call_arg1_wrong_type.krb:3:40] Error: Expected integer, got unit. Argument 2 of '@list_insert' takes integer.

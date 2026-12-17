@@ -1,1 +1,1 @@
-[line 11] Error at ')': 'greet' expects 1 argument(s), got 2.
+[./tests/run/structs/struct_method_arity_excludes_self.krb:11:50] Error at ')': 'greet' expects 1 argument(s), got 2.

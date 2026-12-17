@@ -1,8 +1,8 @@
-[line 11] Error: Expected i64, got fun ([_]) => _. 'retry_limit' returns i64.
-[line 15] Error: Expected i64, got fun ([_]) => _.
-[line 16] Error: Expected bool, got fun ([_]) => _.
-[line 17] Error: Expected [string], got fun ([_]) => _.
-[line 18] Error: Expected i64, got fun ([_]) => _. Field 'retries' of Settings is i64.
-[line 19] Error: Expected i64, got fun ([_]) => _. Argument 1 of 'countdown' takes i64.
-[line 20] Error at '+': '+' needs two numbers of the same type or two strings, got fun ([_]) => _ and i64.
-[line 21] Error at '-': Can't negate fun ([_]) => _.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:11:10] Error: Expected i64, got fun ([_]) => _. 'retry_limit' returns i64.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:15:20] Error: Expected i64, got fun ([_]) => _.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:16:23] Error: Expected bool, got fun ([_]) => _.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:17:25] Error: Expected [string], got fun ([_]) => _.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:18:38] Error: Expected i64, got fun ([_]) => _. Field 'retries' of Settings is i64.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:19:25] Error: Expected i64, got fun ([_]) => _. Argument 1 of 'countdown' takes i64.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:20:24] Error at '+': '+' needs two numbers of the same type or two strings, got fun ([_]) => _ and i64.
+[./tests/run/generics/generic_function_value_not_a_function_errors.krb:21:17] Error at '-': Can't negate fun ([_]) => _.

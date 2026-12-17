@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@str_trim' expects 1 argument(s), got 3.
+[./tests/run/native_functions/native_fn_str_trim_call_too_many_args.krb:1:50] Error at ')': '@str_trim' expects 1 argument(s), got 3.

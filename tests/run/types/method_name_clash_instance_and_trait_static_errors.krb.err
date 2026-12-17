@@ -1,1 +1,1 @@
-[line 14] Error at 'foo': 'foo' can't be both an instance method and a static method on 'S'.
+[./tests/run/types/method_name_clash_instance_and_trait_static_errors.krb:14:9] Error at 'foo': 'foo' can't be both an instance method and a static method on 'S'.

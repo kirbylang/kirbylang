@@ -1,1 +1,1 @@
-[line 3] Error at '<': '<' needs two numbers of the same type, got u8 and f64.
+[./tests/run/errors/u8_mixed_compare_error.krb:3:31] Error at '<': '<' needs two numbers of the same type, got u8 and f64.

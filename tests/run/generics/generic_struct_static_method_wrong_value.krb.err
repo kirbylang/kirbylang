@@ -1,1 +1,1 @@
-[line 6] Error: Expected type parameter T, got i64.
+[./tests/run/generics/generic_struct_static_method_wrong_value.krb:6:43] Error: Expected type parameter T, got i64.

@@ -1,1 +1,1 @@
-[line 1] Error at ')': A pattern needs an initializer.
+[./tests/parse/patterns/pattern_tuple_without_initializer_errors.krb:1:10] Error at ')': A pattern needs an initializer.

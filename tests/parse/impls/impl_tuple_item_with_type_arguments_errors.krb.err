@@ -1,1 +1,1 @@
-[line 1] Error at 'Box': An impl names the item type with a type parameter, as in 'impl[A, B] (A, B)'.
+[./tests/parse/impls/impl_tuple_item_with_type_arguments_errors.krb:1:26] Error at 'Box': An impl names the item type with a type parameter, as in 'impl[A, B] (A, B)'.

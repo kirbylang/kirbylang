@@ -1,1 +1,1 @@
-[line 1] Error at 'string': Only the standard library can add methods to 'string'.
+[./tests/run/types/impl_primitive_outside_stdlib_errors.krb:1:6] Error at 'string': Only the standard library can add methods to 'string'.

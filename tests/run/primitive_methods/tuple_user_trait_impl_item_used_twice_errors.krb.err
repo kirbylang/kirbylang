@@ -1,1 +1,1 @@
-[line 5] Error at 'A': Each item of the tuple needs its own type parameter. 'A' is used twice.
+[./tests/run/primitive_methods/tuple_user_trait_impl_item_used_twice_errors.krb:5:26] Error at 'A': Each item of the tuple needs its own type parameter. 'A' is used twice.

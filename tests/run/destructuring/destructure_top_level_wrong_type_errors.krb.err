@@ -1,1 +1,1 @@
-[line 1] Error: Expected a tuple with 2 items, got (i64, i64, i64).
+[./tests/run/destructuring/destructure_top_level_wrong_type_errors.krb:1:5] Error: Expected a tuple with 2 items, got (i64, i64, i64).

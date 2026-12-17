@@ -1,1 +1,1 @@
-[line 8] Error: (i64, Cell) doesn't implement Eq, required by T.
+[./tests/run/tuples/tuple_trait_bound_item_without_impl_errors.krb:8:19] Error: (i64, Cell) doesn't implement Eq, required by T.

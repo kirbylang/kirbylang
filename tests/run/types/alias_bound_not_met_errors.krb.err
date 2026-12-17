@@ -1,2 +1,2 @@
-[line 14] Error: Plain doesn't implement Display, required by Any.
-[line 15] Error: Plain doesn't implement Display, required by T.
+[./tests/run/types/alias_bound_not_met_errors.krb:14:13] Error: Plain doesn't implement Display, required by Any.
+[./tests/run/types/alias_bound_not_met_errors.krb:15:21] Error: Plain doesn't implement Display, required by T.

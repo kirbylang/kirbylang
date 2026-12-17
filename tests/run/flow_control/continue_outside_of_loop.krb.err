@@ -1,1 +1,1 @@
-[line 1] Error: Can't use 'continue' outside of a loop.
+[./tests/run/flow_control/continue_outside_of_loop.krb:1:20] Error: Can't use 'continue' outside of a loop.

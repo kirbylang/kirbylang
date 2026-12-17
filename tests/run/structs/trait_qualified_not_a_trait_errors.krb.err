@@ -1,1 +1,1 @@
-[line 10] Error at 'hello': S has no static method 'hello'.
+[./tests/run/structs/trait_qualified_not_a_trait_errors.krb:10:16] Error at 'hello': S has no static method 'hello'.

@@ -16,5 +16,5 @@
 0016    4 OP_UNIT
 0017    | OP_RETURN
 Integer overflow: -(-128) doesn't fit in i8, which holds -128 to 127.
-[line 296] in abs()
-[line 3] in main()
+[stdlib/stdlib.krb:296:43] in abs()
+[./tests/run/primitive_methods/i8_abs_of_smallest_errors.krb:3:17] in main()

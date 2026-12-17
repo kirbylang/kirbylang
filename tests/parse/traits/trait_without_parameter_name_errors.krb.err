@@ -1,1 +1,1 @@
-[line 1] Error at ']': Expect generic parameter name.
+[./tests/parse/traits/trait_without_parameter_name_errors.krb:1:14] Error at ']': Expect generic parameter name.

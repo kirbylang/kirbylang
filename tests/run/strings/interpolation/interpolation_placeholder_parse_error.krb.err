@@ -1,1 +1,1 @@
-[line 1] Error at '} b"': Expect expression.
+[./tests/run/strings/interpolation/interpolation_placeholder_parse_error.krb:1:19] Error at '} b"': Expect expression.

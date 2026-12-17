@@ -12,4 +12,4 @@
 0009    | OP_UNIT
 0010    | OP_RETURN
 can't convert f32 1.5 to i32, expected an integer from -2147483648 to 2147483647.
-[line 1] in main()
+[./tests/run/errors/cast_f32_to_i32_non_integer.krb:1:29] in main()

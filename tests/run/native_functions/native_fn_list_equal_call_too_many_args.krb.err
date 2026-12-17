@@ -1,1 +1,1 @@
-[line 4] Error at ')': '@list_equal' expects 2 argument(s), got 3.
+[./tests/run/native_functions/native_fn_list_equal_call_too_many_args.krb:4:30] Error at ')': '@list_equal' expects 2 argument(s), got 3.

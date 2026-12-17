@@ -1,1 +1,1 @@
-[line 4] Error at ',': Expect a pattern.
+[./tests/run/trailing_commas/match_arms_double_comma_errors.krb:4:32] Error at ',': Expect a pattern.

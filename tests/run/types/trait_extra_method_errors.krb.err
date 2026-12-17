@@ -1,1 +1,1 @@
-[line 7] Error at 'extra': 'extra' isn't a method defined by trait 'Display'.
+[./tests/run/types/trait_extra_method_errors.krb:7:13] Error at 'extra': 'extra' isn't a method defined by trait 'Display'.

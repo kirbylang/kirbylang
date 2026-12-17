@@ -1,1 +1,1 @@
-[line 3] Error at 'Point': Cannot assign to immutable binding
+[<code>:3:1] Error at 'Point': Cannot assign to immutable binding

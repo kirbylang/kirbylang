@@ -54,5 +54,5 @@
 0007   12 OP_UNIT
 0008    | OP_RETURN
 Field 'value' is immutable
-[line 11] in set_value()
-[line 19] in main()
+[./tests/run/structs/struct_field_let_private.krb:11:9] in set_value()
+[./tests/run/structs/struct_field_let_private.krb:19:5] in main()

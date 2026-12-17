@@ -1,1 +1,1 @@
-[line 7] Error at 'greet': Method 'greet' is private to 'Greeter'.
+[./tests/run/structs/struct_private_method_from_function.krb:7:37] Error at 'greet': Method 'greet' is private to 'Greeter'.

@@ -1,4 +1,4 @@
-[line 2] Error at 'x': Field 'x' needs a type.
-[line 3] Error at 'y': Field 'y' needs a type.
-[line 7] Error at 'x': Parameter 'x' needs a type.
-[line 7] Error at 'y': Parameter 'y' needs a type.
+[./tests/run/types/struct_field_no_annotation.krb:2:11] Error at 'x': Field 'x' needs a type.
+[./tests/run/types/struct_field_no_annotation.krb:3:11] Error at 'y': Field 'y' needs a type.
+[./tests/run/types/struct_field_no_annotation.krb:7:15] Error at 'x': Parameter 'x' needs a type.
+[./tests/run/types/struct_field_no_annotation.krb:7:18] Error at 'y': Parameter 'y' needs a type.

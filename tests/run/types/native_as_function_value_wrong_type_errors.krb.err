@@ -1,1 +1,1 @@
-[line 1] Error: Expected fun (string) => string, got fun (f64) => f64.
+[./tests/run/types/native_as_function_value_wrong_type_errors.krb:1:56] Error: Expected fun (string) => string, got fun (f64) => f64.

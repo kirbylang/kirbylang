@@ -155,5 +155,5 @@
 0028    | OP_STRUCT_INIT      1
 0030    | OP_STRUCT_INIT      2
 0032    | OP_RETURN
-[line 1] Error at 'logger::shout': A declared name can't start with a prefix.
-[line 4] Error at 'logger::count': A declared name can't start with a prefix.
+[examples/declare_in_prefix_error.krb:1:5] Error at 'logger::shout': A declared name can't start with a prefix.
+[examples/declare_in_prefix_error.krb:4:9] Error at 'logger::count': A declared name can't start with a prefix.

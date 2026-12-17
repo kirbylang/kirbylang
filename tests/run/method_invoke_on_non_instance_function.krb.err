@@ -1,1 +1,1 @@
-[line 3] Error at 'fn': Can't access '.fn' on a fun () => unit.
+[./tests/run/method_invoke_on_non_instance_function.krb:3:23] Error at 'fn': Can't access '.fn' on a fun () => unit.

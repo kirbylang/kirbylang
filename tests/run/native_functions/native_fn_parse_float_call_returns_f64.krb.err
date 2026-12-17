@@ -1,1 +1,1 @@
-[line 1] Error: Expected Result[i64, string], got Result[f64, string].
+[./tests/run/native_functions/native_fn_parse_float_call_returns_f64.krb:1:54] Error: Expected Result[i64, string], got Result[f64, string].

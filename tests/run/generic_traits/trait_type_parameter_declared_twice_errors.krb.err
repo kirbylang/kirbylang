@@ -1,1 +1,1 @@
-[line 2] Error at 'T': Generic parameter 'T' is already declared.
+[./tests/run/generic_traits/trait_type_parameter_declared_twice_errors.krb:2:20] Error at 'T': Generic parameter 'T' is already declared.

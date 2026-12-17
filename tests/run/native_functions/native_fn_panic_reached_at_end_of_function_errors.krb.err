@@ -41,5 +41,5 @@
 0022   13 OP_UNIT
 0023    | OP_RETURN
 panic: no price for juice
-[line 7] in priceOf()
-[line 12] in main()
+[./tests/run/native_functions/native_fn_panic_reached_at_end_of_function_errors.krb:7:5] in priceOf()
+[./tests/run/native_functions/native_fn_panic_reached_at_end_of_function_errors.krb:12:14] in main()

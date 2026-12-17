@@ -1,1 +1,1 @@
-[line 7] Error: Can't use 'break' outside of a loop.
+[./tests/run/definite_assignment/break_in_lambda_inside_endless_loop_errors.krb:7:37] Error: Can't use 'break' outside of a loop.

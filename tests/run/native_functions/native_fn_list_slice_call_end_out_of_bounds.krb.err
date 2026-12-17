@@ -19,4 +19,4 @@
 0010    | OP_UNIT
 0011    | OP_RETURN
 index 100 out of bounds. list length: 5
-[line 3] in main()
+[./tests/run/native_functions/native_fn_list_slice_call_end_out_of_bounds.krb:3:32] in main()

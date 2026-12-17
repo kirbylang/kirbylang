@@ -1,2 +1,2 @@
-[line 7] Error at 'never': 'never' can only be a return type or a type argument.
-[line 8] Error at 'never': 'never' can only be a return type or a type argument.
+[./tests/run/never_type/never_variable_type_errors.krb:7:16] Error at 'never': 'never' can only be a return type or a type argument.
+[./tests/run/never_type/never_variable_type_errors.krb:8:16] Error at 'never': 'never' can only be a return type or a type argument.

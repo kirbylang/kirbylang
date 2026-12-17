@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got bool. Argument 1 of '@setenv' takes string.
+[./tests/run/native_functions/native_fn_setenv_call_arg1_type_mismatch.krb:1:37] Error: Expected string, got bool. Argument 1 of '@setenv' takes string.

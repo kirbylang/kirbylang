@@ -1,1 +1,1 @@
-[line 8] Error at 'Showable': Rock doesn't implement Display, required by Showable.
+[./tests/run/generics/generic_bound_alias_not_implemented.krb:8:14] Error at 'Showable': Rock doesn't implement Display, required by Showable.

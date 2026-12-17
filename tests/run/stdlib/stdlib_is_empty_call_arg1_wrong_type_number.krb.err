@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64. Argument 1 of '@str_is_empty' takes string.
+[./tests/run/stdlib/stdlib_is_empty_call_arg1_wrong_type_number.krb:1:43] Error: Expected string, got i64. Argument 1 of '@str_is_empty' takes string.

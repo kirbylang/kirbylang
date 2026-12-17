@@ -1,1 +1,1 @@
-[line 3] Error: Expected i64, got Option[i64].
+[./tests/run/lists/list_index_of_returns_option_errors.krb:3:25] Error: Expected i64, got Option[i64].

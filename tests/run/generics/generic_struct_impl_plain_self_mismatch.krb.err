@@ -1,1 +1,1 @@
-[line 11] Error: Expected Box[i64], got Box[string]. 'T' is i64 in Box[T].
+[./tests/run/generics/generic_struct_impl_plain_self_mismatch.krb:11:27] Error: Expected Box[i64], got Box[string]. 'T' is i64 in Box[T].

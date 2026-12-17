@@ -1,1 +1,1 @@
-[line 10] Error: This match doesn't cover (Shape::Circle(_), false). Add an arm for it or a '_' arm.
+[./tests/run/enums/enum_values_match_in_tuple_errors.krb:10:5] Error: This match doesn't cover (Shape::Circle(_), false). Add an arm for it or a '_' arm.

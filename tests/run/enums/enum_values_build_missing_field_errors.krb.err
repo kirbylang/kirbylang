@@ -1,2 +1,2 @@
-[line 5] Error at 'Rect': Variant 'Rect' needs the value 'height'.
-[line 6] Error at 'Rect': Variant 'Rect' needs the values 'width' and 'height'.
+[./tests/run/enums/enum_values_build_missing_field_errors.krb:5:12] Error at 'Rect': Variant 'Rect' needs the value 'height'.
+[./tests/run/enums/enum_values_build_missing_field_errors.krb:6:12] Error at 'Rect': Variant 'Rect' needs the values 'width' and 'height'.

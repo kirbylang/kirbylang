@@ -1,1 +1,1 @@
-[line 2] Error at 'Color': Already declared in this scope.
+[./tests/run/enums/enum_struct_same_name_errors.krb:2:6] Error at 'Color': Already declared in this scope.

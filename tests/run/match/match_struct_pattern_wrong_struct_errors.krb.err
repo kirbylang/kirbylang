@@ -1,1 +1,1 @@
-[line 14] Error: Expected Letter, got Parcel.
+[./tests/run/match/match_struct_pattern_wrong_struct_errors.krb:14:9] Error: Expected Letter, got Parcel.

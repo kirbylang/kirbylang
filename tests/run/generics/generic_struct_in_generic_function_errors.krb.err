@@ -1,2 +1,2 @@
-[line 11] Error: Expected i64, got type parameter T.
-[line 17] Error: Expected i64, got type parameter T.
+[./tests/run/generics/generic_struct_in_generic_function_errors.krb:11:39] Error: Expected i64, got type parameter T.
+[./tests/run/generics/generic_struct_in_generic_function_errors.krb:17:17] Error: Expected i64, got type parameter T.

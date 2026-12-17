@@ -1,1 +1,1 @@
-[line 5] Error at 'Ord': 'Money' also needs 'impl Eq for Money' -- 'Ord' requires it.
+[./tests/run/types/trait_supertrait_missing_errors.krb:5:6] Error at 'Ord': 'Money' also needs 'impl Eq for Money' -- 'Ord' requires it.

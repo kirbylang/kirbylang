@@ -1,1 +1,1 @@
-[line 1] Error at '(A, B)': Only the standard library can add methods to '(A, B)'.
+[./tests/run/primitive_methods/tuple_user_inherent_impl_errors.krb:1:12] Error at '(A, B)': Only the standard library can add methods to '(A, B)'.

@@ -1,2 +1,2 @@
-[line 5] Error at 'Box': 'Box' doesn't take type arguments.
-[line 7] Error at 'string': 'string' doesn't take type arguments.
+[./tests/run/generics/type_parameter_takes_no_type_arguments_errors.krb:5:15] Error at 'Box': 'Box' doesn't take type arguments.
+[./tests/run/generics/type_parameter_takes_no_type_arguments_errors.krb:7:18] Error at 'string': 'string' doesn't take type arguments.

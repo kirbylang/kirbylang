@@ -15,4 +15,4 @@
 0015    | OP_UNIT
 0016    | OP_RETURN
 function @str_slice expects argument 2 to be between 0 and 5 but got 6.
-[line 1] in main()
+[./tests/run/native_functions/native_fn_str_slice_call_start_out_of_bounds.krb:1:29] in main()

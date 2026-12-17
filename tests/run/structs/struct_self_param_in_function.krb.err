@@ -1,1 +1,1 @@
-[line 1] Error at 'self': Only methods in an 'impl' block can declare a 'self' parameter.
+[./tests/run/structs/struct_self_param_in_function.krb:1:11] Error at 'self': Only methods in an 'impl' block can declare a 'self' parameter.

@@ -1,1 +1,1 @@
-[line 1] Error at ';': Declare the parameters after 'impl', as in 'impl[T, const N] [T; N]'.
+[./tests/run/primitive_methods/array_user_impl_errors.krb:1:8] Error at ';': Declare the parameters after 'impl', as in 'impl[T, const N] [T; N]'.

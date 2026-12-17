@@ -1,1 +1,1 @@
-[line 8] Error at 'Celsius': Unknown type.
+[./tests/run/enums/enum_generic_variant_bad_annotation_errors.krb:8:20] Error at 'Celsius': Unknown type.

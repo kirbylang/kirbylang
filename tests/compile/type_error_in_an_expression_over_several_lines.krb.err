@@ -1,1 +1,1 @@
-[line 4] Error: Expected string, got i64.
+[./tests/compile/type_error_in_an_expression_over_several_lines.krb:4:5] Error: Expected string, got i64.

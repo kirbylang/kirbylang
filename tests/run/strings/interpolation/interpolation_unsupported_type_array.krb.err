@@ -1,1 +1,1 @@
-[line 5] Error: Can't interpolate [Cell; 1]. Only string, numbers, bool, and types that implement Display can be interpolated.
+[./tests/run/strings/interpolation/interpolation_unsupported_type_array.krb:5:38] Error: Can't interpolate [Cell; 1]. Only string, numbers, bool, and types that implement Display can be interpolated.

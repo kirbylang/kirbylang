@@ -14,4 +14,4 @@
 0013    | OP_UNIT
 0014    | OP_RETURN
 function @is_number expects 1 argument(s) but got 2 instead.
-[line 1] in main()
+[./tests/run/stdlib/stdlib_is_number_call_too_many_args.krb:1:29] in main()

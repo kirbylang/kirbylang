@@ -1,5 +1,5 @@
-[line 5] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
-[line 11] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
-[line 15] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
-[line 22] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
-[line 28] Error: An 'if' without 'else' is unit, but its branch gives string. Add an 'else', or discard the value with ';'.
+[./tests/run/flow_control/if/if_without_else_value_errors.krb:5:18] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[./tests/run/flow_control/if/if_without_else_value_errors.krb:11:5] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[./tests/run/flow_control/if/if_without_else_value_errors.krb:15:5] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[./tests/run/flow_control/if/if_without_else_value_errors.krb:22:9] Error: An 'if' without 'else' is unit, but its branch gives i64. Add an 'else', or discard the value with ';'.
+[./tests/run/flow_control/if/if_without_else_value_errors.krb:28:14] Error: An 'if' without 'else' is unit, but its branch gives string. Add an 'else', or discard the value with ';'.

@@ -1,1 +1,1 @@
-[line 3] Error: Expected string, got Option[string].
+[./tests/run/native_functions/native_fn_argv_option_is_not_a_string_errors.krb:3:22] Error: Expected string, got Option[string].

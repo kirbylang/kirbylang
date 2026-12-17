@@ -1,1 +1,1 @@
-[line 2] Error at '+': Expect a pattern.
+[./tests/parse/match/match_arm_not_a_pattern_errors.krb:2:3] Error at '+': Expect a pattern.

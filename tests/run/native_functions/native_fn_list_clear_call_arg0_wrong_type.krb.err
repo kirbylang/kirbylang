@@ -1,1 +1,1 @@
-[line 1] Error: Expected [_], got bool.
+[./tests/run/native_functions/native_fn_list_clear_call_arg0_wrong_type.krb:1:32] Error: Expected [_], got bool.

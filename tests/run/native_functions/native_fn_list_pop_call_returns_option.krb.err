@@ -1,1 +1,1 @@
-[line 3] Error: Expected i64, got Option[i64].
+[./tests/run/native_functions/native_fn_list_pop_call_returns_option.krb:3:21] Error: Expected i64, got Option[i64].

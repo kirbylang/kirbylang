@@ -1,1 +1,1 @@
-[line 1] Error: Expected string, got i64.
+[./tests/run/native_functions/native_fn_now_call_assign_wrong_type.krb:1:38] Error: Expected string, got i64.

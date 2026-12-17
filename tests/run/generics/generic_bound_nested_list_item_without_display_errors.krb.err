@@ -1,1 +1,1 @@
-[line 11] Error: [[Cell]] doesn't implement Display, required by T.
+[./tests/run/generics/generic_bound_nested_list_item_without_display_errors.krb:11:23] Error: [[Cell]] doesn't implement Display, required by T.

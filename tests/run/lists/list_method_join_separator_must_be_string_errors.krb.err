@@ -1,1 +1,1 @@
-[line 5] Error: Expected string, got i64. Argument 1 of 'join' takes string.
+[./tests/run/lists/list_method_join_separator_must_be_string_errors.krb:5:26] Error: Expected string, got i64. Argument 1 of 'join' takes string.

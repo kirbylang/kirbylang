@@ -1,1 +1,1 @@
-[line 8] Error at 'fee': 'fee' might not be assigned yet.
+[./tests/run/definite_assignment/or_right_operand_assignment_errors.krb:8:14] Error at 'fee': 'fee' might not be assigned yet.

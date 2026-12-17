@@ -1,1 +1,1 @@
-[line 3] Error: Expected i64, got string.
+[./tests/run/native_functions/native_fn_str_split_call_returns_string_array.krb:3:18] Error: Expected i64, got string.

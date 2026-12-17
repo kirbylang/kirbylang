@@ -1,1 +1,1 @@
-[line 2] Error: Expected a tuple with 1 item, got (i64, i64).
+[./tests/run/destructuring/destructure_tuple_one_item_from_pair_errors.krb:2:9] Error: Expected a tuple with 1 item, got (i64, i64).

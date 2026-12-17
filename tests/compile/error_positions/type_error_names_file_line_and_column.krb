@@ -1,0 +1,4 @@
+fun main(): unit {
+  let total: i64 =
+    "ten";
+}

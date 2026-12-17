@@ -1,1 +1,1 @@
-[line 4] Error at '=': Invalid assignment target.
+[./tests/run/enums/enum_assign_variant_errors.krb:4:16] Error at '=': Invalid assignment target.

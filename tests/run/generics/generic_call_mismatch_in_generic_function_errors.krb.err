@@ -1,3 +1,3 @@
-[line 8] Error: Expected i64, got type parameter T.
-[line 13] Error: Expected type parameter T, got i64.
-[line 18] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/generics/generic_call_mismatch_in_generic_function_errors.krb:8:11] Error: Expected i64, got type parameter T.
+[./tests/run/generics/generic_call_mismatch_in_generic_function_errors.krb:13:14] Error: Expected type parameter T, got i64.
+[./tests/run/generics/generic_call_mismatch_in_generic_function_errors.krb:18:11] Error: Expected i64, got string. 'T' was already set to i64.

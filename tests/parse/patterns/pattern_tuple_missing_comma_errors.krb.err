@@ -1,1 +1,1 @@
-[line 1] Error at 'b': Expect ',' after the first item of a tuple pattern.
+[./tests/parse/patterns/pattern_tuple_missing_comma_errors.krb:1:8] Error at 'b': Expect ',' after the first item of a tuple pattern.

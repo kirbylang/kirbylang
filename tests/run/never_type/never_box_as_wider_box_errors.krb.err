@@ -1,2 +1,2 @@
-[line 7] Error: Expected Box[i64], got Box[never]. 'widen' returns Box[i64].
-[line 11] Error: Expected Box[never], got Box[i64]. 'narrow' returns Box[never].
+[./tests/run/never_type/never_box_as_wider_box_errors.krb:7:12] Error: Expected Box[i64], got Box[never]. 'widen' returns Box[i64].
+[./tests/run/never_type/never_box_as_wider_box_errors.krb:11:12] Error: Expected Box[never], got Box[i64]. 'narrow' returns Box[never].

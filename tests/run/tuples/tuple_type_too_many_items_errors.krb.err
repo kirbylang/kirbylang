@@ -1,1 +1,1 @@
-[line 1] Error at 'i64': Too many types in a tuple type.
+[./tests/run/tuples/tuple_type_too_many_items_errors.krb:1:1288] Error at 'i64': Too many types in a tuple type.

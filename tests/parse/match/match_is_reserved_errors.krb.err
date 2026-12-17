@@ -1,1 +1,1 @@
-[line 1] Error at 'match': Expect variable name.
+[./tests/parse/match/match_is_reserved_errors.krb:1:5] Error at 'match': Expect variable name.

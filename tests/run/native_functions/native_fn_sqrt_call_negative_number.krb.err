@@ -16,4 +16,4 @@
 0011    | OP_UNIT
 0012    | OP_RETURN
 function @sqrt expects argument 1 to be a non-negative number but got -4.
-[line 2] in main()
+[./tests/run/native_functions/native_fn_sqrt_call_negative_number.krb:2:29] in main()

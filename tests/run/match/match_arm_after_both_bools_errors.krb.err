@@ -1,1 +1,1 @@
-[line 6] Error: This arm can never run, because earlier arms already cover every value it fits.
+[./tests/run/match/match_arm_after_both_bools_errors.krb:6:9] Error: This arm can never run, because earlier arms already cover every value it fits.

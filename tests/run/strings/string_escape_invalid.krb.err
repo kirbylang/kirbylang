@@ -1,1 +1,1 @@
-[line 1] Error at '"Hello\kWorld"': Invalid escape sequence: \k
+[./tests/run/strings/string_escape_invalid.krb:1:10] Error at '"Hello\kWorld"': Invalid escape sequence: \k

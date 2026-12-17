@@ -1,1 +1,1 @@
-[line 1] Error: Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_size_negative.krb:1:16] Error: Array length must be a whole number, as in '[i64; 3]'.

@@ -1,1 +1,1 @@
-[line 15] Error: [i64] doesn't implement Describe, required by T.
+[./tests/run/primitive_methods/list_user_trait_impl_item_without_impl_errors.krb:15:19] Error: [i64] doesn't implement Describe, required by T.

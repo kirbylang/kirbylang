@@ -16,5 +16,5 @@
 0018    5 OP_UNIT
 0019    | OP_RETURN
 panic: ratio should be a number: expected a number such as 1.5 or 2.5e-4 but got ""
-[line 1554] in expect()
-[line 2] in main()
+[stdlib/stdlib.krb:1554:35] in expect()
+[./tests/run/native_functions/native_fn_parse_float_call_expect_on_bad_text.krb:2:34] in main()

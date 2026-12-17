@@ -1,1 +1,1 @@
-[line 14] Error at 'Source': 'Box' already implements 'Source'.
+[./tests/run/generic_traits/trait_implemented_on_generic_struct_with_other_arguments_errors.krb:14:9] Error at 'Source': 'Box' already implements 'Source'.

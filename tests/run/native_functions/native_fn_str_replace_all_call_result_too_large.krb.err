@@ -21,4 +21,4 @@
 0027    | OP_UNIT
 0028    | OP_RETURN
 function @str_replace_all result is too large.
-[line 1] in main()
+[./tests/run/native_functions/native_fn_str_replace_all_call_result_too_large.krb:1:29] in main()

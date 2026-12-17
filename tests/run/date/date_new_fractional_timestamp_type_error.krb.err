@@ -1,1 +1,1 @@
-[line 1] Error: Expected i64, got f64. Argument 1 of 'new' takes i64.
+[./tests/run/date/date_new_fractional_timestamp_type_error.krb:1:40] Error: Expected i64, got f64. Argument 1 of 'new' takes i64.

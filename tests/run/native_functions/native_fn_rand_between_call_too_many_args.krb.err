@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@rand_between' expects 2 argument(s), got 3.
+[./tests/run/native_functions/native_fn_rand_between_call_too_many_args.krb:1:41] Error at ')': '@rand_between' expects 2 argument(s), got 3.

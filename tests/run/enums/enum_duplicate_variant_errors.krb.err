@@ -1,1 +1,1 @@
-[line 4] Error at 'Red': Variant 'Red' is already declared in 'Color'.
+[./tests/run/enums/enum_duplicate_variant_errors.krb:4:5] Error at 'Red': Variant 'Red' is already declared in 'Color'.

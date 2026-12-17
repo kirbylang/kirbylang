@@ -1,2 +1,2 @@
-[line 11] Error: Expected string, got i64.
-[line 12] Error: Expected i64, got string. 'T' was already set to i64.
+[./tests/run/never_type/never_item_before_a_conflict_still_reports_it_errors.krb:11:44] Error: Expected string, got i64.
+[./tests/run/never_type/never_item_before_a_conflict_still_reports_it_errors.krb:12:31] Error: Expected i64, got string. 'T' was already set to i64.

@@ -1,1 +1,1 @@
-[line 1] Error: Expected f64, got unit.
+[./tests/run/types/unit_literal_wrong_type_errors.krb:1:18] Error: Expected f64, got unit.

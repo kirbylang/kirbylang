@@ -1,1 +1,1 @@
-[line 3] Error: Expected [i64; 0], got [never; 0]. 'widen' returns [i64; 0].
+[./tests/run/never_type/never_array_as_wider_array_errors.krb:3:12] Error: Expected [i64; 0], got [never; 0]. 'widen' returns [i64; 0].

@@ -1,1 +1,1 @@
-[line 6] Error at '==': Tuples are too large to compare.
+[./tests/run/tuples/tuple_equality_too_large_errors.krb:6:32] Error at '==': Tuples are too large to compare.

@@ -1,1 +1,1 @@
-[line 5] Error: This match doesn't cover every i64 value. Add a '_' arm.
+[./tests/run/match/match_integer_without_catch_all_errors.krb:5:20] Error: This match doesn't cover every i64 value. Add a '_' arm.

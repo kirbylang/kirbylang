@@ -1,1 +1,1 @@
-[line 1] Error at 'a255': Too many items in a tuple pattern.
+[./tests/parse/patterns/pattern_tuple_too_many_items_errors.krb:1:1426] Error at 'a255': Too many items in a tuple pattern.

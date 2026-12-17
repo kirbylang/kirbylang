@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@assert' expects 2 argument(s), got 0.
+[./tests/run/native_functions/native_fn_assert_call_no_args.krb:1:28] Error at ')': '@assert' expects 2 argument(s), got 0.

@@ -32,4 +32,4 @@
 0050    4 OP_UNIT
 0051    | OP_RETURN
 Expected a list with 2 items, got a list with 1 item.
-[line 3] in main()
+[./tests/run/destructuring/destructure_array_nested_length_errors.krb:3:18] in main()

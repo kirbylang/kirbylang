@@ -32,5 +32,5 @@
 0028   10 OP_UNIT
 0029    | OP_RETURN
 panic: no total
-[line 3] in fail()
-[line 8] in main()
+[./tests/run/never_type/never_operand_in_arithmetic_stops_the_program.krb:3:5] in fail()
+[./tests/run/never_type/never_operand_in_arithmetic_stops_the_program.krb:8:18] in main()

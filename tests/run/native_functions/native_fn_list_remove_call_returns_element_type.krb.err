@@ -1,1 +1,1 @@
-[line 2] Error: Expected i64, got string.
+[./tests/run/native_functions/native_fn_list_remove_call_returns_element_type.krb:2:37] Error: Expected i64, got string.

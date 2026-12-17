@@ -1,1 +1,1 @@
-[line 8] Error at 'x': Duplicate field in struct initializer.
+[./tests/run/structs/struct_init_shorthand_duplicate.krb:8:34] Error at 'x': Duplicate field in struct initializer.

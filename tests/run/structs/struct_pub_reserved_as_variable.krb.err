@@ -1,2 +1,2 @@
-[line 2] Error at 'pub': Expect variable name.
-[line 2] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.
+[./tests/run/structs/struct_pub_reserved_as_variable.krb:2:5] Error at 'pub': Expect variable name.
+[./tests/run/structs/struct_pub_reserved_as_variable.krb:2:5] Error at 'pub': 'pub' is only valid on struct fields and 'impl' methods.

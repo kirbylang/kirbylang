@@ -1,1 +1,1 @@
-[line 1] Error at ')': '@round' expects 1 argument(s), got 0.
+[./tests/run/native_functions/native_fn_round_call_no_args.krb:1:36] Error at ')': '@round' expects 1 argument(s), got 0.
