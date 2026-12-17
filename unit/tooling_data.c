@@ -273,11 +273,81 @@ static void test_captured_variables_are_named(void) {
   freeUnit(unit);
 }
 
+// The bytecode position of the first `opcode` in `function`
+static int positionOf(const CompiledFn *function, uint8_t opcode) {
+  for (int i = 0; i < function->codeCount; i++) {
+    if (function->code[i] == opcode)
+      return i;
+  }
+
+  assert(!"opcode not found");
+  return -1;
+}
+
+static void test_an_instruction_knows_where_its_code_starts_and_ends(void) {
+  CompiledUnit *unit =
+      compileNamed("fun total(a: i64): i64 {\n  a +\n    2\n}", "a");
+  CompiledFn *total = cuGetFnByIndex(unit, 1);
+
+  Span add = spanTableFind(&total->spans, positionOf(total, OP_ADD));
+
+  assert(add.startLine == 1 && add.startColumn == 2);
+  assert(add.endLine == 2 && add.endColumn == 5);
+  freeUnit(unit);
+}
+
+static void test_a_method_call_points_at_the_method_name(void) {
+  CompiledUnit *unit = compileNamed("struct Till {}\n"
+                                    "impl Till { fun ring(self): unit {} }\n"
+                                    "fun sell(till: Till): unit {\n"
+                                    "  till\n"
+                                    "    .ring();\n"
+                                    "}",
+                                    "a");
+  CompiledFn *sell = NULL;
+
+  for (int i = 0; i < unit->functionCount; i++) {
+    CompiledFn *function = cuGetFnByIndex(unit, i);
+
+    for (int j = 0; j < function->codeCount; j++) {
+      if (function->code[j] == OP_INVOKE)
+        sell = function;
+    }
+  }
+
+  assert(sell != NULL);
+  Span call = spanTableFind(&sell->spans, positionOf(sell, OP_INVOKE));
+
+  assert(call.startLine == 4 && call.startColumn == 5);
+  freeUnit(unit);
+}
+
+static void test_a_new_entry_starts_only_when_the_place_changes(void) {
+  CompiledUnit *unit = compileNamed("fun pay(): unit {\n  1;\n}", "a");
+  CompiledFn *pay = cuGetFnByIndex(unit, 1);
+  const SpanTable *spans = &pay->spans;
+
+  assert(spans->count > 1 && spans->count < pay->codeCount);
+  assert(spans->entries[0].pc == 0);
+
+  for (int i = 1; i < spans->count; i++) {
+    assert(spans->entries[i].pc > spans->entries[i - 1].pc);
+    assert(memcmp(&spans->entries[i].span, &spans->entries[i - 1].span,
+                  sizeof(Span)) != 0);
+  }
+
+  freeUnit(unit);
+}
+
 int main(void) {
   test_a_unit_records_the_file_it_came_from();
   test_the_file_name_is_not_written_into_built_programs();
   test_variable_names_are_not_written_into_built_programs();
   test_every_loaded_function_knows_its_file();
+
+  test_an_instruction_knows_where_its_code_starts_and_ends();
+  test_a_method_call_points_at_the_method_name();
+  test_a_new_entry_starts_only_when_the_place_changes();
 
   test_parameters_have_a_value_from_the_first_instruction();
   test_a_variable_starts_after_its_initializer();

@@ -121,7 +121,8 @@ void runtimeError(VM *vm, const char *format, ...) {
     ObjFunction *function = frame->closure->function;
     size_t instruction = frame->ip - function->chunk.code - 1;
 
-    fprintf(stderr, "[line %d] in ", function->chunk.lines[instruction] + 1);
+    fprintf(stderr, "[line %d] in ",
+            chunkSpan(&function->chunk, (int)instruction).startLine + 1);
 
     if (function->name == NULL) {
       fprintf(stderr, "script\n");

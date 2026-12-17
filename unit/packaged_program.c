@@ -67,7 +67,8 @@ static CompiledUnit *newUnit(int functionCount) {
 
   for (int i = 0; i < functionCount; i++) {
     int index = cuAddFunction(unit);
-    cuWriteByte(cuGetFnByIndex(unit, index), (uint8_t)i, 1);
+    cuWriteByte(cuGetFnByIndex(unit, index), (uint8_t)i,
+                (Span){.startLine = 1});
   }
 
   return unit;

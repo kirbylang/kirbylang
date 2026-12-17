@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "number_kind.h"
+#include "span_table.h"
 #include "stringset.h"
 
 typedef enum {
@@ -64,7 +65,7 @@ typedef struct {
   uint8_t *code; // Bytecode opcodes
   int codeCount;
   int codeCapacity;
-  int *codeLines; // Which line is a bytecode op on?
+  SpanTable spans; // Where each bytecode op came from
 
   // Function Constants
 
@@ -173,7 +174,7 @@ CompiledFn *cuGetFnByIndex(CompiledUnit *compiledUnit, int index);
 /**
  * Write a single byte to the compiled function
  */
-void cuWriteByte(CompiledFn *compiledFn, uint8_t byte, int line);
+void cuWriteByte(CompiledFn *compiledFn, uint8_t byte, Span span);
 
 int cuAddConstant(CompiledFn *compiledFn, CompiledConst compiledConst);
 

@@ -73,6 +73,7 @@ set(KIRBY_SOURCES
     src/lexer.c
     src/namespaces.c
     src/compiled_unit.c
+    src/span_table.c
     src/definite_assignment.c
     src/gc.c
     src/loader.c
@@ -242,6 +243,7 @@ set(KIRBY_RUNTIME_SOURCES
     src/chunk.c
     src/common.c
     src/compiled_unit.c
+    src/span_table.c
     src/gc.c
     src/hashtable.c
     src/loader.c
@@ -790,6 +792,23 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-tooling-data-unit-test
         COMMAND kirby-tooling-data-unit-test
+    )
+
+    add_executable(kirby-span-table-unit-test
+        unit/span_table.c
+    )
+
+    target_link_libraries(kirby-span-table-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-span-table-unit-test)
+    enable_coverage(kirby-span-table-unit-test)
+
+    add_test(
+        NAME kirby-span-table-unit-test
+        COMMAND kirby-span-table-unit-test
     )
 
     add_executable(kirby-spans-unit-test

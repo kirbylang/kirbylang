@@ -109,7 +109,7 @@ static void encodeFunction(StrBuf *out, const CompiledFn *fn) {
     sb_append_bytes(out, fn->code, (size_t)fn->codeCount);
   }
   for (int i = 0; i < fn->codeCount; i++) {
-    putI32(out, fn->codeLines[i]);
+    putI32(out, spanTableFind(&fn->spans, i).startLine);
   }
 
   putU32(out, (uint32_t)fn->constantCount);
@@ -373,7 +373,6 @@ static void readFunction(Reader *reader, const CompiledUnit *unit,
   }
 
   fn->code = (uint8_t *)allocateArray(codeCount, sizeof(uint8_t));
-  fn->codeLines = (int *)allocateArray(codeCount, sizeof(int));
   fn->codeCount = (int)codeCount;
   fn->codeCapacity = (int)codeCount;
 
@@ -384,7 +383,8 @@ static void readFunction(Reader *reader, const CompiledUnit *unit,
   }
 
   for (uint32_t i = 0; i < codeCount; i++) {
-    fn->codeLines[i] = readI32(reader);
+    // The bytes hold only a line for each op
+    spanTableAdd(&fn->spans, (int)i, spanOfLine(readI32(reader)));
   }
 
   uint32_t constantCount = readU32(reader);

@@ -93,7 +93,7 @@ CompiledFn *cuGetFnByIndex(CompiledUnit *compiledUnit, int index) {
 /**
  * Write a single byte to a compiled function's bytecode.
  */
-void cuWriteByte(CompiledFn *compiledFn, uint8_t byte, int line) {
+void cuWriteByte(CompiledFn *compiledFn, uint8_t byte, Span span) {
   if (compiledFn->codeCount + 1 > compiledFn->codeCapacity) {
     int cap = compiledFn->codeCapacity < CU_FN_CODE_MIN_SIZE
                   ? CU_FN_CODE_MIN_SIZE
@@ -101,13 +101,11 @@ void cuWriteByte(CompiledFn *compiledFn, uint8_t byte, int line) {
 
     compiledFn->code =
         (uint8_t *)xrealloc(compiledFn->code, sizeof(uint8_t) * (size_t)cap);
-    compiledFn->codeLines =
-        (int *)xrealloc(compiledFn->codeLines, sizeof(int) * (size_t)cap);
     compiledFn->codeCapacity = cap;
   }
 
   compiledFn->code[compiledFn->codeCount] = byte;
-  compiledFn->codeLines[compiledFn->codeCount] = line;
+  spanTableAdd(&compiledFn->spans, compiledFn->codeCount, span);
   compiledFn->codeCount++;
 }
 
@@ -203,7 +201,7 @@ static void freeCompiledUnitFns(CompiledUnit *compiledUnit) {
   for (int i = 0; i < compiledUnit->functionCount; i++) {
     CompiledFn *fn = &compiledUnit->functions[i];
     free(fn->code);
-    free(fn->codeLines);
+    spanTableFree(&fn->spans);
     free(fn->constants);
     free(fn->upvalues);
     free(fn->locals);
@@ -233,7 +231,7 @@ static void cuInitFn(CompiledFn *compiledFn) {
   compiledFn->code = NULL;
   compiledFn->codeCount = 0;
   compiledFn->codeCapacity = 0;
-  compiledFn->codeLines = NULL;
+  compiledFn->spans = (SpanTable){0};
   compiledFn->constants = NULL;
   compiledFn->constantCount = 0;
   compiledFn->constantCapacity = 0;

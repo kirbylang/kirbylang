@@ -108,7 +108,7 @@ static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
 static void writeByteCodeOpToChunk(GC *gc, const CompiledFn *compiledFn,
                                    Chunk *chunk, int byteCodeIndex) {
   uint8_t byte = compiledFn->code[byteCodeIndex];
-  int line = compiledFn->codeLines[byteCodeIndex];
+  int line = spanTableFind(&compiledFn->spans, byteCodeIndex).startLine;
 
   writeChunk(gc, chunk, byte, line);
 }
