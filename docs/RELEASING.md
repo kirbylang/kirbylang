@@ -45,12 +45,13 @@ Options:
 4. Writes the new version to `VERSION.txt`.
 5. Moves the `## Next` entries under a new `## X.Y.Z` heading and leaves an
    empty `## Next` above it.
-6. Builds, which regenerates `version.c` from `VERSION.txt`.
-7. Runs the full test suite.
-8. Refuses to continue if any file other than `VERSION.txt` and
-   `docs/CHANGELOG.md` changed.
-9. Commits as `Increment version to vX.Y.Z` and creates the tag `vX.Y.Z`.
-10. Pushes the commit and the tag together. Both land or neither does.
+6. Changes the version that `unit/version.c` expects.
+7. Builds, which regenerates `version.c` from `VERSION.txt`.
+8. Runs all the test suites (`scripts/verify.sh`).
+9. Refuses to continue if any file other than `VERSION.txt`,
+   `docs/CHANGELOG.md` and `unit/version.c` changed.
+10. Commits as `Increment version to vX.Y.Z` and creates the tag `vX.Y.Z`.
+11. Pushes the commit and the tag together. Both land or neither does.
 
 If anything fails before the push, the script puts the repo back exactly as it
 found it: no leftover edits, commit, or tag.
