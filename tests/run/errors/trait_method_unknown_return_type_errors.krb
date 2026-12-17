@@ -1,0 +1,8 @@
+// A trait method that returns a type that does not exist is reported
+struct Invoice {}
+
+impl Display for Invoice {
+    fun to_string(self): Strin = "invoice";
+}
+
+fun main(): unit {}

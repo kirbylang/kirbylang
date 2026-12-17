@@ -1,0 +1,2 @@
+[./tests/run/errors/trait_method_unknown_return_type_errors.krb:5:26] Error at 'Strin': Unknown type.
+[./tests/run/errors/trait_method_unknown_return_type_errors.krb:5:9] Error at 'to_string': 'to_string' doesn't match trait 'Display': expected fun () => string, got fun () => <unknown>.
