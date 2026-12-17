@@ -1,23 +1,5 @@
 # Change Log
 
-## Future State
-
-- [Array comprehensions](https://github.com/kirbylang/kirbylang/issues/18)
-- [Modules](https://github.com/kirbylang/kirbylang/issues/14)
-- Documentation Comments
-- Tooling
-  - Version Manager `krb version use 1.2.3`
-  - Linter `krb lint`
-  - Formatter `krb format`
-  - [Test Framework/Runner](https://github.com/kirbylang/kirbylang/issues/34) /w Code Coverage `krb test`
-- Debugger (compatible with VS Code)
-- [Type System](https://github.com/kirbylang/kirbylang/issues/17)
-- Lambda body expressions `var sum = fun (a, b) a + b;`
-- Native Functions
-  - [ ] `arr_sort(array, fn)`
-  - [ ] `arr_map(array, fn)`
-- Macros
-
 ## Next
 
 - Errors show where they happened as `[path:line:column]` in place of `[line N]`
