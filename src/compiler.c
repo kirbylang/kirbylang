@@ -529,7 +529,7 @@ static void resetStackHeight(int height) {
 }
 
 static void emitByte(uint8_t byte) {
-  cuWriteByte(currentFn(), byte, currentSpan.startLine);
+  cuWriteByte(currentFn(), byte, currentSpan);
 }
 
 // An instruction followed by a variant's position in its enum and its name. The

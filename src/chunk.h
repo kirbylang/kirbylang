@@ -4,6 +4,7 @@
 #include "common.h"
 #include "gc.h"
 #include "opcode.h"
+#include "span.h"
 #include "value.h"
 
 /**
@@ -32,6 +33,12 @@ void freeChunk(GC *gc, Chunk *chunk);
  * Write a single byte to the chunk
  */
 void writeChunk(GC *gc, Chunk *chunk, uint8_t byte, int line);
+
+/**
+ * Where the instruction at `offset` came from. Only the first
+ * line is known.
+ */
+Span chunkSpan(const Chunk *chunk, int offset);
 
 /**
  * Add a new value to a chunk's constant pool

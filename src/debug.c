@@ -109,10 +109,12 @@ static int newVariantInstruction(const char *name, Chunk *chunk, int offset) {
 int disassembleInstruction(Chunk *chunk, int offset) {
   fprintf(stderr, "%04d ", offset);
 
-  if (offset > 0 && chunk->lines[offset] == chunk->lines[offset - 1]) {
+  int line = chunkSpan(chunk, offset).startLine;
+
+  if (offset > 0 && line == chunkSpan(chunk, offset - 1).startLine) {
     fprintf(stderr, "   | ");
   } else {
-    fprintf(stderr, "%4d ", chunk->lines[offset] + 1);
+    fprintf(stderr, "%4d ", line + 1);
   }
 
   uint8_t instruction = chunk->code[offset];

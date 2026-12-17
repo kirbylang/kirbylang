@@ -44,3 +44,7 @@ int addConstantToChunk(GC *gc, Chunk *chunk, Value value) {
 
   return newIndex;
 }
+
+Span chunkSpan(const Chunk *chunk, int offset) {
+  return spanOfLine(chunk->lines[offset]);
+}

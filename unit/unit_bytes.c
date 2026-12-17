@@ -48,7 +48,7 @@ static CompiledUnit *newSampleUnit(void) {
   CompiledFn *script = cuGetFnByIndex(unit, scriptIndex);
   const uint8_t code[] = {0, 1, 2, 255};
   for (int i = 0; i < 4; i++) {
-    cuWriteByte(script, code[i], 1 + i * 100);
+    cuWriteByte(script, code[i], (Span){.startLine = 1 + i * 100});
   }
 
   cuAddConstant(script, (CompiledConst){.kind = CONST_NUMBER,
@@ -100,7 +100,7 @@ static CompiledUnit *newSampleUnit(void) {
   addFn->nameLength = 3;
   cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = true, .index = 0});
   cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = false, .index = 255});
-  cuWriteByte(addFn, 7, 5);
+  cuWriteByte(addFn, 7, (Span){.startLine = 5});
   cuAddConstant(addFn, (CompiledConst){.kind = CONST_NUMBER,
                                        .as.number = {.kind = NUMBER_KIND_F64,
                                                      .as.f64 = 1.0}});
@@ -140,8 +140,11 @@ static void assertUnitsEqual(const CompiledUnit *a, const CompiledUnit *b) {
     assert(x->codeCount == y->codeCount);
     if (x->codeCount > 0) {
       assert(memcmp(x->code, y->code, (size_t)x->codeCount) == 0);
-      assert(memcmp(x->codeLines, y->codeLines,
-                    sizeof(int) * (size_t)x->codeCount) == 0);
+
+      for (int pc = 0; pc < x->codeCount; pc++) {
+        assert(spanTableFind(&x->spans, pc).startLine ==
+               spanTableFind(&y->spans, pc).startLine);
+      }
     }
 
     assert(x->constantCount == y->constantCount);
@@ -218,6 +221,11 @@ static void testRoundTripKeepsEverything(void) {
   assert(status == UNIT_DECODE_OK);
   assert(decoded != NULL);
   assertUnitsEqual(original, decoded);
+
+  // Only lines are written
+  Span span = spanTableFind(&cuGetFnByIndex(decoded, 0)->spans, 0);
+  assert(span.startColumn == NO_COLUMN);
+  assert(span.endLine == NO_LINE && span.endColumn == NO_COLUMN);
 
   freeUnit(decoded);
   sb_free(&bytes);
