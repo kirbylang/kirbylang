@@ -4,6 +4,6 @@
 #include "../src/version.h"
 
 int main(void) {
-  assert(strcmp(KIRBY_VERSION, "0.5.0") == 0);
+  assert(strcmp(KIRBY_VERSION, "0.5.1") == 0);
   return 0;
 }
