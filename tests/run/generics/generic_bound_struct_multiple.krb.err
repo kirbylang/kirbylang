@@ -1,5 +1,5 @@
 == <script> ==
-0000   31 OP_CLOSURE          1 <fn main>
+0000   28 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_STRUCT           2 'Money'
 0006    | OP_DEFINE_GLOBAL    2 'Money'
@@ -21,7 +21,7 @@
 0042    | OP_TRAIT_METHOD    10 'equals'   12 'Eq.equals'
 0045   11 OP_POP
 0046   18 OP_GET_GLOBAL       4 'Pair'
-0048   25 OP_CLOSURE         14 <fn describe>
+0048   19 OP_CLOSURE         14 <fn describe>
 0050    | OP_METHOD          13 'describe'
 0052   26 OP_POP
 0053   32 OP_UNIT
@@ -80,7 +80,7 @@
 0028    | OP_CALL             1
 0030    | OP_RETURN
 0031   22 OP_JUMP            31 -> 35
-0034    | OP_POP
+0034   20 OP_POP
 0035   24 OP_GET_GLOBAL       3 '@str_concat'
 0037    | OP_GET_LOCAL        0
 0039    | OP_GET_PROPERTY     0 'left'

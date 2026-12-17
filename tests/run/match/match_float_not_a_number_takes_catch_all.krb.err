@@ -1,7 +1,7 @@
 == <script> ==
-0000    7 OP_CLOSURE          1 <fn describeReading>
+0000    2 OP_CLOSURE          1 <fn describeReading>
 0002    | OP_DEFINE_GLOBAL    0 'describeReading'
-0004   20 OP_CLOSURE          3 <fn main>
+0004    9 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008   21 OP_UNIT
 0009    | OP_RETURN
@@ -16,8 +16,8 @@
 0013    | OP_JUMP            13 -> 19
 0016    | OP_POP
 0017    5 OP_CONSTANT         2 'other'
-0019    | OP_CLOSE_BLOCK_EXPR    1
-0021    | OP_RETURN
+0019    6 OP_CLOSE_BLOCK_EXPR    1
+0021    3 OP_RETURN
 == main ==
 0000   10 OP_CONSTANT         0 '10'
 0002   12 OP_CONSTANT         1 '0'

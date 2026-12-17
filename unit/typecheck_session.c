@@ -21,10 +21,10 @@ static bool checkUnitParsedAs(const char *source, bool parsedAsStdlib,
 
   int count = 0;
   bool hadParseError = false;
-  int endLine = 0;
+  Span end = {0};
   AstNode **ast = parsedAsStdlib
-                      ? parseStdlib(owned, &count, &hadParseError, &endLine)
-                      : parse(owned, &count, &hadParseError, &endLine);
+                      ? parseStdlib(owned, &count, &hadParseError, &end)
+                      : parse(owned, &count, &hadParseError, &end);
   assert(!hadParseError);
 
   bool ok =

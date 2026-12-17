@@ -1,11 +1,11 @@
 == <script> ==
 0000    2 OP_CLOSURE          1 <fn record_visit>
 0002    | OP_DEFINE_GLOBAL    0 'record_visit'
-0004    6 OP_CLOSURE          3 <fn greet>
+0004    4 OP_CLOSURE          3 <fn greet>
 0006    | OP_DEFINE_GLOBAL    2 'greet'
-0008   10 OP_CLOSURE          5 <fn log_visit>
+0008    8 OP_CLOSURE          5 <fn log_visit>
 0010    | OP_DEFINE_GLOBAL    4 'log_visit'
-0012   22 OP_CLOSURE          7 <fn main>
+0012   12 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
 0016   23 OP_UNIT
 0017    | OP_RETURN
@@ -25,7 +25,7 @@
 0016    | OP_JUMP            16 -> 21
 0019    | OP_POP
 0020    | OP_UNIT
-0021    | OP_RETURN
+0021    6 OP_RETURN
 == log_visit ==
 0000    9 OP_GET_LOCAL        1
 0002    | OP_JUMP_IF_FALSE    2 -> 17
@@ -37,7 +37,7 @@
 0014    | OP_JUMP            14 -> 19
 0017    | OP_POP
 0018    | OP_UNIT
-0019    | OP_RETURN
+0019   10 OP_RETURN
 == main ==
 0000   13 OP_TRUE
 0001   14 OP_CONSTANT         0 '0'

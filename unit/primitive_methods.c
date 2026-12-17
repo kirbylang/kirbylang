@@ -36,9 +36,9 @@ static InterpretResult run(const char *source, bool isStdlib) {
 
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = isStdlib ? parseStdlib(source, &count, &hadError, &endLine)
-                           : parse(source, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = isStdlib ? parseStdlib(source, &count, &hadError, &end)
+                           : parse(source, &count, &hadError, &end);
 
   if (hadError) {
     astFreeAll();
@@ -48,7 +48,7 @@ static InterpretResult run(const char *source, bool isStdlib) {
 
   bool ok =
       isStdlib ? typchkCheckStdlib(ast, count) : typchkCheckProgram(ast, count);
-  CompiledUnit *unit = ok ? compile(ast, count, endLine, "<test>") : NULL;
+  CompiledUnit *unit = ok ? compile(ast, count, end, "<test>") : NULL;
 
   astFreeAll();
   free(ast);

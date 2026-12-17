@@ -20,6 +20,7 @@
 
 ## Next
 
+- Each bytecode instruction now records the line where its code starts, or the method name's line for a method call, which changes some lines in runtime errors and bytecode listings
 - Compiled functions now record variable names, so a future debugger can show them
 - Add span information for tooling support
   - Tokens now store the starting line, not their ending line. This mostly affected multiline strings

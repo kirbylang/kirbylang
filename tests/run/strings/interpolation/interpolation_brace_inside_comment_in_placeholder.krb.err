@@ -1,5 +1,5 @@
 == <script> ==
-0000    8 OP_CLOSURE          1 <fn main>
+0000    4 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_CONSTANT         3 '1'
 0006    | OP_DEFINE_GLOBAL    2 'a'
@@ -20,10 +20,10 @@
 0017    | OP_GET_GLOBAL       2 'a'
 0019    | OP_CALL             1
 0021    7 OP_CONSTANT         4 ' and '
-0023    | OP_GET_GLOBAL       1 '@number_to_string'
-0025    | OP_GET_GLOBAL       5 'b'
-0027    | OP_CALL             1
-0029    6 OP_LIST             3
+0023    6 OP_GET_GLOBAL       1 '@number_to_string'
+0025    7 OP_GET_GLOBAL       5 'b'
+0027    6 OP_CALL             1
+0029    | OP_LIST             3
 0031    | OP_CALL             1
 0033    | OP_CALL             1
 0035    | OP_POP

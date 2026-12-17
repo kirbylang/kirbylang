@@ -1,9 +1,9 @@
 == <script> ==
-0000   10 OP_CLOSURE          1 <fn shop::after_block>
+0000    4 OP_CLOSURE          1 <fn shop::after_block>
 0002    | OP_DEFINE_GLOBAL    0 'shop::after_block'
-0004   16 OP_CLOSURE          3 <fn shop::after_loop>
+0004   12 OP_CLOSURE          3 <fn shop::after_loop>
 0006    | OP_DEFINE_GLOBAL    2 'shop::after_loop'
-0008   27 OP_CLOSURE          5 <fn shop::after_match_arm>
+0008   18 OP_CLOSURE          5 <fn shop::after_match_arm>
 0010    | OP_DEFINE_GLOBAL    4 'shop::after_match_arm'
 0012    2 OP_CONSTANT         7 'file'
 0014    | OP_DEFINE_GLOBAL    6 'shop::title'
@@ -56,10 +56,10 @@
 0036   25 OP_GET_LOCAL        2
 0038    | OP_GET_GLOBAL       4 'shop::title'
 0040    | OP_CLOSE_BLOCK_EXPR    1
-0042    | OP_CLOSE_BLOCK_EXPR    1
-0044    | OP_RETURN
+0042   26 OP_CLOSE_BLOCK_EXPR    1
+0044   19 OP_RETURN
 == <script> ==
-0000    5 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    6 OP_UNIT
 0005    | OP_RETURN

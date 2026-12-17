@@ -1,7 +1,7 @@
 == <script> ==
-0000   13 OP_CLOSURE          1 <fn isRaining>
+0000    7 OP_CLOSURE          1 <fn isRaining>
 0002    | OP_DEFINE_GLOBAL    0 'isRaining'
-0004   18 OP_CLOSURE          3 <fn main>
+0004   15 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Reading'
 0010    | OP_DEFINE_GLOBAL    4 'Reading'
@@ -44,8 +44,8 @@
 0061    | OP_JUMP            61 -> 66
 0064    | OP_POP
 0065    8 OP_NO_MATCH
-0066    | OP_CLOSE_BLOCK_EXPR    1
-0068    | OP_RETURN
+0066   12 OP_CLOSE_BLOCK_EXPR    1
+0068   13 OP_RETURN
 == main ==
 0000   16 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'isRaining'

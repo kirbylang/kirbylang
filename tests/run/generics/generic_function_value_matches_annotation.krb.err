@@ -1,11 +1,11 @@
 == <script> ==
-0000    3 OP_CLOSURE          1 <fn id>
+0000    1 OP_CLOSURE          1 <fn id>
 0002    | OP_DEFINE_GLOBAL    0 'id'
-0004    7 OP_CLOSURE          3 <fn first>
+0004    5 OP_CLOSURE          3 <fn first>
 0006    | OP_DEFINE_GLOBAL    2 'first'
-0008   11 OP_CLOSURE          5 <fn head>
+0008    9 OP_CLOSURE          5 <fn head>
 0010    | OP_DEFINE_GLOBAL    4 'head'
-0012   21 OP_CLOSURE          7 <fn main>
+0012   18 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
 0016   13 OP_GET_GLOBAL       0 'id'
 0018    | OP_DEFINE_GLOBAL    8 'f'

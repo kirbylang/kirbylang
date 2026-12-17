@@ -1,9 +1,9 @@
 == <script> ==
-0000   11 OP_CLOSURE          1 <fn describe>
+0000    6 OP_CLOSURE          1 <fn describe>
 0002    | OP_DEFINE_GLOBAL    0 'describe'
-0004   17 OP_CLOSURE          3 <fn span>
+0004   13 OP_CLOSURE          3 <fn span>
 0006    | OP_DEFINE_GLOBAL    2 'span'
-0008   23 OP_CLOSURE          5 <fn main>
+0008   19 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012    2 OP_ENUM             6 'Segment'
 0014    | OP_DEFINE_GLOBAL    6 'Segment'
@@ -54,8 +54,8 @@
 0079    | OP_JUMP            79 -> 84
 0082    | OP_POP
 0083    7 OP_NO_MATCH
-0084    | OP_CLOSE_BLOCK_EXPR    1
-0086    | OP_RETURN
+0084   10 OP_CLOSE_BLOCK_EXPR    1
+0086    7 OP_RETURN
 == span ==
 0000   14 OP_GET_LOCAL        1
 0002   15 OP_GET_LOCAL        2
@@ -73,8 +73,8 @@
 0027    | OP_JUMP            27 -> 32
 0030    | OP_POP
 0031   14 OP_NO_MATCH
-0032    | OP_CLOSE_BLOCK_EXPR    1
-0034    | OP_RETURN
+0032   16 OP_CLOSE_BLOCK_EXPR    1
+0034   14 OP_RETURN
 == main ==
 0000   20 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'describe'

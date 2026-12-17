@@ -1,11 +1,11 @@
 == <script> ==
-0000   21 OP_CLOSURE          1 <fn first_of>
+0000   19 OP_CLOSURE          1 <fn first_of>
 0002    | OP_DEFINE_GLOBAL    0 'first_of'
-0004   25 OP_CLOSURE          3 <fn swap>
+0004   23 OP_CLOSURE          3 <fn swap>
 0006    | OP_DEFINE_GLOBAL    2 'swap'
-0008   29 OP_CLOSURE          5 <fn apply>
+0008   27 OP_CLOSURE          5 <fn apply>
 0010    | OP_DEFINE_GLOBAL    4 'apply'
-0012   50 OP_CLOSURE          7 <fn main>
+0012   31 OP_CLOSURE          7 <fn main>
 0014    | OP_DEFINE_GLOBAL    6 'main'
 0016    3 OP_ENUM             8 'Color'
 0018    | OP_DEFINE_GLOBAL    8 'Color'
@@ -28,7 +28,7 @@
 0051    | OP_FIELD           15 'color' public immutable
 0055    | OP_POP
 0056   13 OP_GET_GLOBAL       8 'Color'
-0058   16 OP_CLOSURE         17 <fn to_string>
+0058   14 OP_CLOSURE         17 <fn to_string>
 0060    | OP_TRAIT_METHOD    16 'to_string'   18 'Display.to_string'
 0063   17 OP_POP
 0064   51 OP_UNIT
@@ -37,19 +37,19 @@
 0000   20 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 '0'
 0004    | OP_GET_INDEX
-0005    | OP_RETURN
+0005   21 OP_RETURN
 == swap ==
 0000   24 OP_GET_LOCAL        1
 0002    | OP_GET_TUPLE_ITEM    1
 0004    | OP_GET_LOCAL        1
 0006    | OP_GET_TUPLE_ITEM    0
 0008    | OP_TUPLE            2
-0010    | OP_RETURN
+0010   25 OP_RETURN
 == apply ==
 0000   28 OP_GET_LOCAL        1
 0002    | OP_GET_LOCAL        2
 0004    | OP_CALL             1
-0006    | OP_RETURN
+0006   29 OP_RETURN
 == main ==
 0000   32 OP_GET_GLOBAL       0 'Box'
 0002    | OP_CONSTANT         1 'value'
@@ -168,4 +168,4 @@
 0015    | OP_JUMP            15 -> 21
 0018    | OP_POP
 0019    | OP_CONSTANT         3 'green'
-0021    | OP_RETURN
+0021   16 OP_RETURN

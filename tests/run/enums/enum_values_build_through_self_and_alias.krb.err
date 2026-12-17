@@ -1,5 +1,5 @@
 == <script> ==
-0000   29 OP_CLOSURE          1 <fn main>
+0000   19 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_ENUM             2 'Shape'
 0006    | OP_DEFINE_GLOBAL    2 'Shape'
@@ -7,9 +7,9 @@
 0010    | OP_CALL             0
 0012    | OP_POP
 0013    9 OP_GET_GLOBAL       2 'Shape'
-0015   12 OP_CLOSURE          5 <fn unit_circle>
+0015   10 OP_CLOSURE          5 <fn unit_circle>
 0017    | OP_METHOD           4 'unit_circle'
-0019   16 OP_CLOSURE          7 <fn tall>
+0019   14 OP_CLOSURE          7 <fn tall>
 0021    | OP_METHOD           6 'tall'
 0023   17 OP_POP
 0024   30 OP_UNIT
@@ -23,7 +23,7 @@
 0012   22 OP_GET_GLOBAL       0 'Shape'
 0014    | OP_CONSTANT         4 '2'
 0016    | OP_NEW_VARIANT      0 'Circle' (1 values)
-0021   25 OP_CLOSURE          6 <fn lambda0x1>
+0021   23 OP_CLOSURE          6 <fn lambda0x1>
 0023   27 OP_GET_LOCAL        4
 0025    | OP_CONSTANT         7 '1'
 0027    | OP_CALL             1

@@ -1,5 +1,5 @@
 == <script> ==
-0000   31 OP_CLOSURE          1 <fn main>
+0000   27 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_ENUM             2 'Door'
 0006    | OP_DEFINE_GLOBAL    2 'Door'
@@ -7,15 +7,15 @@
 0010    | OP_CALL             0
 0012    | OP_POP
 0013    4 OP_GET_GLOBAL       2 'Door'
-0015    7 OP_CLOSURE          5 <fn label>
+0015    5 OP_CLOSURE          5 <fn label>
 0017    | OP_METHOD           4 'label'
-0019   11 OP_CLOSURE          7 <fn make>
+0019    9 OP_CLOSURE          7 <fn make>
 0021    | OP_METHOD           6 'make'
-0023   15 OP_CLOSURE          9 <fn describe>
+0023   13 OP_CLOSURE          9 <fn describe>
 0025    | OP_METHOD           8 'describe'
-0027   20 OP_CLOSURE         11 <fn describe_later>
+0027   17 OP_CLOSURE         11 <fn describe_later>
 0029    | OP_METHOD          10 'describe_later'
-0031   24 OP_CLOSURE         13 <fn fresh>
+0031   22 OP_CLOSURE         13 <fn fresh>
 0033    | OP_METHOD          12 'fresh'
 0035   25 OP_POP
 0036   32 OP_UNIT
@@ -65,21 +65,21 @@
 0015    | OP_JUMP            15 -> 21
 0018    | OP_POP
 0019    | OP_CONSTANT         3 'shut'
-0021    | OP_RETURN
+0021    7 OP_RETURN
 == make ==
 0000   10 OP_GET_GLOBAL       0 'Door'
 0002    | OP_GET_VARIANT      1 'Shut'
-0006    | OP_RETURN
+0006   11 OP_RETURN
 == describe ==
 0000   14 OP_GET_LOCAL        0
 0002    | OP_INVOKE        (0 args)    0 'label'
-0005    | OP_RETURN
+0005   15 OP_RETURN
 == describe_later ==
 0000   18 OP_CLOSURE          0 <fn lambda0x1>
 0002      |                     local 0
 0004   19 OP_GET_LOCAL        1
 0006    | OP_CALL             0
-0008    | OP_RETURN
+0008   20 OP_RETURN
 == lambda0x1 ==
 0000   18 OP_GET_UPVALUE      0
 0002    | OP_INVOKE        (0 args)    0 'label'
@@ -88,4 +88,4 @@
 0000   23 OP_GET_GLOBAL       0 'Door'
 0002    | OP_INVOKE        (0 args)    1 'make'
 0005    | OP_INVOKE        (0 args)    2 'label'
-0008    | OP_RETURN
+0008   24 OP_RETURN

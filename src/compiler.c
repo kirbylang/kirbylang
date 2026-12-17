@@ -27,7 +27,8 @@ static int lambdaCount = 0;
 /**
  * The line most recently entered via compileExpr()/compileStmt()
  */
-static int currentLine = 0;
+// Where the code being compiled is. Every instruction takes this span.
+static Span currentSpan;
 
 static Token currentImplTargetName;
 static bool hasCurrentImplTargetName = false;
@@ -94,7 +95,7 @@ static void compilerErrorAtToken(Token *token, const char *message) {
 }
 
 static void compilerErrorAtNode(AstNode *node, const char *message) {
-  compilerErrorAt(node->line, NULL, 0, message);
+  compilerErrorAt(node->span.startLine, NULL, 0, message);
 }
 
 /**
@@ -108,13 +109,32 @@ static void checkStackHeight(bool ok, int line) {
                     "Internal compiler error: stack height mismatch.");
 }
 
+// The span of the last byte of `span`, such as the `}` of a block
+static Span closingSpan(Span span) {
+  span.startOffset = span.endOffset - 1;
+  span.startLine = span.endLine;
+  span.startColumn = span.endColumn - 1;
+  return span;
+}
+
+// The span of the name in `object.name`, which ends the node
+static Span memberNameSpan(const AstNode *get) {
+  const Token *name = &get->as.get.name;
+  Span span = get->span;
+
+  span.startOffset = span.endOffset - name->length;
+  span.startLine = name->line;
+  span.startColumn = name->column;
+  return span;
+}
+
 /**
  * Generic error handler
  *
  * Line number is recorded as 0.
  */
 static void compilerError(const char *message) {
-  compilerErrorAt(currentLine, NULL, 0, message);
+  compilerErrorAt(currentSpan.startLine, NULL, 0, message);
 }
 
 /**
@@ -381,8 +401,6 @@ static uint8_t parseVariableFromToken(Token *name, bool isMutable) {
   if (current->scopeDepth > 0)
     return 0;
 
-  currentLine = name->line;
-
   checkImmutableRedeclaration(name);
 
   // identifierConstant() interns the name into the chunk's constant table,
@@ -476,7 +494,7 @@ static void countEmittedCode(void) {
     // can't go on.
     if (info == NULL || !info->isKnownOp) {
       if (!hadError)
-        compilerErrorAt(currentLine, NULL, 0,
+        compilerErrorAt(currentSpan.startLine, NULL, 0,
                         "Internal compiler error: opcode has no OpInfo entry.");
       current->bytesCounted = currentFn()->codeCount;
       return;
@@ -511,7 +529,7 @@ static void resetStackHeight(int height) {
 }
 
 static void emitByte(uint8_t byte) {
-  cuWriteByte(currentFn(), byte, currentLine);
+  cuWriteByte(currentFn(), byte, currentSpan.startLine);
 }
 
 // An instruction followed by a variant's position in its enum and its name. The
@@ -562,7 +580,7 @@ static void patchJump(int offset) {
   int height = currentStackHeight();
 
   if (current->isReachable) {
-    checkStackHeight(height == heightAtJump, currentLine);
+    checkStackHeight(height == heightAtJump, currentSpan.startLine);
   } else {
     resetStackHeight(heightAtJump);
     current->isReachable = true;
@@ -826,7 +844,6 @@ static void compileVariantCall(CallNode *c) {
   for (int i = 0; i < c->argCount; i++)
     compileExpr(c->args[i]);
 
-  currentLine = c->paren.line;
   emitVariantOp(OP_NEW_VARIANT, variant->index, &variant->name);
   emitByte((uint8_t)c->argCount);
 }
@@ -847,7 +864,7 @@ static void compileVariantInit(StructInitNode *si) {
     beginScope();
 
   for (int i = 0; i < si->fieldCount && !inOrder; i++) {
-    int hidden = addHiddenLocal(si->fields[i].name.line);
+    int hidden = addHiddenLocal(si->fields[i].value->span.startLine);
     if (hidden < 0)
       return;
 
@@ -856,7 +873,6 @@ static void compileVariantInit(StructInitNode *si) {
     markInitialized();
   }
 
-  currentLine = variant->name.line;
   emitBytes(OP_GET_GLOBAL, identifierConstant(&variant->enumName));
 
   for (int position = 0; position < si->fieldCount; position++) {
@@ -871,7 +887,7 @@ static void compileVariantInit(StructInitNode *si) {
     }
   }
 
-  currentLine = si->endLine;
+  currentSpan = closingSpan(currentSpan);
   emitVariantOp(OP_NEW_VARIANT, variant->index, &variant->name);
   emitByte((uint8_t)si->fieldCount);
 
@@ -1006,7 +1022,7 @@ static void emitPrintPlan(const DisplayPlan *plan, uint8_t slot,
 // program's native is called last with an empty string, so that it ends the
 // line and gives the call its value.
 static void compilePrintWithPlan(CallNode *c) {
-  int line = c->callee->line;
+  int line = c->callee->span.startLine;
   const char *name = c->callee->as.variable.name.start;
   const char *piece = name[1] == 'e' ? "@eprint" : "@print";
 
@@ -1063,6 +1079,8 @@ static void compileCall(CallNode *c) {
     // The checker matched the count to the method, which has at most 254
     // parameters plus the receiver
     assert(argCount + 1 <= UINT8_MAX);
+    Span name = memberNameSpan(c->callee);
+    currentSpan = name;
     emitGetPrimitiveMethod(g);
     // A static method has no receiver value
     int receiverCount = g->primitiveIsStatic ? 0 : 1;
@@ -1071,6 +1089,7 @@ static void compileCall(CallNode *c) {
     for (int i = 0; i < argCount; i++) {
       compileExpr(args[i]);
     }
+    currentSpan = name;
     emitBytes(OP_CALL, (uint8_t)(argCount + receiverCount));
     return;
   }
@@ -1083,6 +1102,7 @@ static void compileCall(CallNode *c) {
     for (int i = 0; i < argCount; i++) {
       compileExpr(args[i]);
     }
+    currentSpan = memberNameSpan(c->callee);
     emitBytes(OP_INVOKE, name);
     emitByte((uint8_t)argCount);
     return;
@@ -1114,10 +1134,9 @@ static void emitGetNative(const char *name) {
  */
 static void emitNativeStrConcatStart(void) { emitGetNative("@str_concat"); }
 
-static void emitNativeStrConcatEnd(int count, int line) {
+static void emitNativeStrConcatEnd(int count) {
   assert(count <= UINT8_MAX);
 
-  currentLine = line;
   emitBytes(OP_LIST, (uint8_t)count);
   emitBytes(OP_CALL, 1);
 }
@@ -1187,7 +1206,7 @@ static void compileInterpString(AstNode *node) {
                     interpString->parts[i].conversion);
   }
 
-  emitNativeStrConcatEnd(interpString->count, node->line);
+  emitNativeStrConcatEnd(interpString->count);
 }
 
 /**
@@ -1257,16 +1276,13 @@ static bool compileStringConcatChain(AstNode *node) {
 
   collectStringConcatOperands(node, operands, &collected);
 
-  // Start at the first string's line, not the last `+`'s, so line numbers
-  // don't jump backwards partway through the expression.
-  currentLine = operands[0]->line;
   emitNativeStrConcatStart();
 
   for (int i = 0; i < count; i++) {
     compileExpr(operands[i]);
   }
 
-  emitNativeStrConcatEnd(count, node->line);
+  emitNativeStrConcatEnd(count);
   return true;
 }
 
@@ -1442,12 +1458,20 @@ static bool selfInScope(void) {
   return false;
 }
 
+static void compileExprNode(AstNode *node);
+
+// Instructions take the span of the innermost node being compiled
 static void compileExpr(AstNode *node) {
   if (node == NULL)
     return;
 
-  currentLine = node->line;
+  Span outer = currentSpan;
+  currentSpan = node->span;
+  compileExprNode(node);
+  currentSpan = outer;
+}
 
+static void compileExprNode(AstNode *node) {
   switch (node->kind) {
   case NODE_LITERAL: {
     LiteralNode *literal = &node->as.literal;
@@ -1641,13 +1665,13 @@ static void compileExpr(AstNode *node) {
     for (int i = 0; i < si->fieldCount; i++) {
       StructInitFieldNode *field = &si->fields[i];
 
-      currentLine = field->name.line;
+      currentSpan = field->value->span;
       emitBytes(OP_CONSTANT, identifierConstant(&field->name));
 
       compileExpr(field->value);
     }
 
-    currentLine = si->endLine;
+    currentSpan = closingSpan(node->span);
     emitBytes(OP_STRUCT_INIT, (uint8_t)si->fieldCount);
     break;
   }
@@ -1773,7 +1797,9 @@ static void compileExpr(AstNode *node) {
     emitByte(OP_POP);
     compileBranchValue(f->thenBranch);
 
+    currentSpan = closingSpan(f->thenBranch->span);
     int elseJump = emitJump(OP_JUMP);
+    currentSpan = node->span;
 
     patchJump(thenJump);
     emitByte(OP_POP);
@@ -1796,17 +1822,16 @@ static void compileExpr(AstNode *node) {
   case NODE_BLOCK: {
     beginScope();
     BlockNode *blk = &node->as.block;
+    currentSpan = closingSpan(node->span);
     for (int i = 0; i < blk->count; i++) {
       compileStmt(blk->stmts[i]);
     }
     if (blk->value != NULL) {
       compileExpr(blk->value);
     } else {
-      currentLine = blk->endLine;
       emitByte(OP_UNIT);
     }
 
-    currentLine = blk->endLine;
     compileBlockExprClose();
     break;
   }
@@ -1934,7 +1959,7 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
                                 const PatternStep *path, int *failJumps,
                                 int *failCount) {
   if (pattern->kind == NODE_PATTERN_LITERAL) {
-    currentLine = pattern->line;
+    currentSpan = pattern->span;
     emitBytes(OP_GET_LOCAL, slot);
     emitPatternPath(path);
     compileExpr(pattern->as.patternLiteral.value);
@@ -1944,7 +1969,7 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
   } else if (pattern->kind == NODE_PATTERN_VARIANT) {
     PatternVariantNode *pv = &pattern->as.patternVariant;
 
-    currentLine = pattern->line;
+    currentSpan = pattern->span;
     emitBytes(OP_GET_LOCAL, slot);
     emitPatternPath(path);
 
@@ -1987,7 +2012,7 @@ static void compilePatternTests(AstNode *pattern, uint8_t slot,
     PatternArrayNode *pa = &pattern->as.patternArray;
 
     if (arrayPatternTestsLength(pa)) {
-      currentLine = pattern->line;
+      currentSpan = pattern->span;
       emitBytes(OP_GET_LOCAL, slot);
       emitPatternPath(path);
       emitBytes(pa->hasRest ? OP_TEST_MIN_LENGTH : OP_TEST_LENGTH,
@@ -2014,7 +2039,7 @@ static void compileMatch(AstNode *node) {
 
   beginScope();
 
-  int hidden = addHiddenLocal(node->line);
+  int hidden = addHiddenLocal(node->span.startLine);
   if (hidden < 0)
     return;
   uint8_t slot = (uint8_t)current->locals[hidden].slot;
@@ -2037,7 +2062,8 @@ static void compileMatch(AstNode *node) {
                       (armPattern->kind == NODE_PATTERN_VARIANT &&
                        armPattern->as.patternVariant.itemCount > 0);
 
-    currentLine = armPattern->line;
+    Span matchSpan = currentSpan;
+    currentSpan = armPattern->span;
 
     if (patternCanFail(armPattern)) {
       failJumps =
@@ -2060,6 +2086,7 @@ static void compileMatch(AstNode *node) {
     }
 
     compileBranchValue(m->arms[i].body);
+    currentSpan = closingSpan(m->arms[i].body->span);
 
     if (hasName || takesApart)
       compileBlockExprClose();
@@ -2074,10 +2101,10 @@ static void compileMatch(AstNode *node) {
     }
 
     free(failJumps);
+    currentSpan = matchSpan;
   }
 
   if (!takesAnyValue) {
-    currentLine = node->line;
     emitByte(OP_NO_MATCH);
   }
 
@@ -2086,6 +2113,7 @@ static void compileMatch(AstNode *node) {
 
   free(endJumps);
 
+  currentSpan = closingSpan(node->span);
   compileBlockExprClose();
 }
 
@@ -2097,7 +2125,7 @@ static void compileOptionOrElse(AstNode *node) {
 
   beginScope();
 
-  int hidden = addHiddenLocal(node->line);
+  int hidden = addHiddenLocal(node->span.startLine);
   if (hidden < 0)
     return;
   uint8_t slot = (uint8_t)current->locals[hidden].slot;
@@ -2145,10 +2173,8 @@ static void compileVarDecl(AstNode *node) {
   if (vd->initializer != NULL) {
     compileExpr(vd->initializer);
   } else {
-    currentLine = vd->name.line;
     emitByte(OP_UNIT);
   }
-  currentLine = vd->declEndLine;
   defineVariable(global);
 }
 
@@ -2173,9 +2199,12 @@ static int addHiddenLocal(int line) {
 
 // Declares the variables of one part of a pattern. The part is read from the
 // value in the local at `slot` with `readOp`.
-static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
-                               bool lengthsTested, OpCode readOp,
-                               uint8_t operand, int line) {
+static void compilePatternPartIn(AstNode *part, uint8_t slot, bool isMutable,
+                                 bool lengthsTested, OpCode readOp,
+                                 uint8_t operand, Span span) {
+  // Every instruction for a part takes the part's span
+  currentSpan = span;
+
   bool isGlobal = current->scopeDepth == 0;
 
   // A literal, or a variant that holds no values, is tested before any name is
@@ -2189,7 +2218,6 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
   // field fails the same way as for a name.
   if (part->kind == NODE_PATTERN_WILDCARD) {
     if (readOp == OP_GET_PROPERTY) {
-      currentLine = line;
       emitBytes(OP_GET_LOCAL, slot);
       emitBytes(readOp, operand);
       emitByte(OP_POP);
@@ -2201,7 +2229,6 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
     uint8_t global =
         parseVariableFromToken(&part->as.patternName.name, isMutable);
 
-    currentLine = line;
     emitBytes(OP_GET_LOCAL, slot);
     emitBytes(readOp, operand);
     defineVariable(global);
@@ -2214,13 +2241,12 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
   uint8_t partSlot = (uint8_t)currentStackHeight();
 
   if (!isGlobal) {
-    int hidden = addHiddenLocal(line);
+    int hidden = addHiddenLocal(span.startLine);
     if (hidden < 0)
       return;
     partSlot = (uint8_t)current->locals[hidden].slot;
   }
 
-  currentLine = line;
   emitBytes(OP_GET_LOCAL, slot);
   emitBytes(readOp, operand);
   markInitialized();
@@ -2229,6 +2255,15 @@ static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
 
   if (isGlobal)
     emitByte(OP_POP);
+}
+
+static void compilePatternPart(AstNode *part, uint8_t slot, bool isMutable,
+                               bool lengthsTested, OpCode readOp,
+                               uint8_t operand, Span span) {
+  Span outer = currentSpan;
+  compilePatternPartIn(part, slot, isMutable, lengthsTested, readOp, operand,
+                       span);
+  currentSpan = outer;
 }
 
 // Declares the variables of `pattern`. Each is read from the value held in
@@ -2244,26 +2279,26 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
 
       compilePatternPart(field->pattern, slot, isMutable, lengthsTested,
                          OP_GET_PROPERTY, identifierConstant(&field->name),
-                         field->name.line);
+                         field->pattern->span);
     }
   } else if (pattern->kind == NODE_PATTERN_TUPLE) {
     PatternTupleNode *pt = &pattern->as.patternTuple;
 
     for (int i = 0; i < pt->count; i++)
       compilePatternPart(pt->items[i], slot, isMutable, lengthsTested,
-                         OP_GET_TUPLE_ITEM, (uint8_t)i, pt->items[i]->line);
+                         OP_GET_TUPLE_ITEM, (uint8_t)i, pt->items[i]->span);
   } else if (pattern->kind == NODE_PATTERN_VARIANT) {
     PatternVariantNode *pv = &pattern->as.patternVariant;
 
     for (int i = 0; i < pv->itemCount; i++)
       compilePatternPart(pv->items[i], slot, isMutable, lengthsTested,
                          OP_GET_VARIANT_VALUE, (uint8_t)pv->positions[i],
-                         pv->items[i]->line);
+                         pv->items[i]->span);
   } else if (pattern->kind == NODE_PATTERN_ARRAY) {
     PatternArrayNode *pa = &pattern->as.patternArray;
 
     if (!lengthsTested && arrayPatternTestsLength(pa)) {
-      currentLine = pattern->line;
+      currentSpan = pattern->span;
       emitBytes(OP_GET_LOCAL, slot);
       emitBytes(pa->hasRest ? OP_ASSERT_MIN_LENGTH : OP_ASSERT_LENGTH,
                 (uint8_t)pa->count);
@@ -2271,7 +2306,7 @@ static void compilePatternFrom(AstNode *pattern, uint8_t slot, bool isMutable,
 
     for (int i = 0; i < pa->count; i++)
       compilePatternPart(pa->items[i], slot, isMutable, lengthsTested,
-                         OP_GET_FIXED_INDEX, (uint8_t)i, pa->items[i]->line);
+                         OP_GET_FIXED_INDEX, (uint8_t)i, pa->items[i]->span);
   }
 }
 
@@ -2284,7 +2319,6 @@ static void compilePatternDecl(AstNode *node) {
     uint8_t slot = (uint8_t)currentStackHeight();
 
     compileExpr(pd->initializer);
-    currentLine = pd->declEndLine;
     compilePatternFrom(pd->pattern, slot, pd->isMutable,
                        /*lengthsTested=*/false);
     emitByte(OP_POP);
@@ -2292,20 +2326,24 @@ static void compilePatternDecl(AstNode *node) {
   }
 
   // Inside a function the value stays in a hidden local until the scope ends.
-  int hidden = addHiddenLocal(node->line);
+  int hidden = addHiddenLocal(node->span.startLine);
   if (hidden < 0)
     return;
 
   uint8_t slot = (uint8_t)current->locals[hidden].slot;
 
   compileExpr(pd->initializer);
-  currentLine = pd->declEndLine;
   markInitialized();
   compilePatternFrom(pd->pattern, slot, pd->isMutable,
                      /*lengthsTested=*/false);
 }
 
 static void compileFunction(FunctionNode *fn, FunctionType type) {
+  Span outer = currentSpan;
+  Span span = astFunctionSpan(fn);
+  // For the returns that end the body. The body's nodes set their own spans.
+  currentSpan = closingSpan(span);
+
   FnCompiler compiler;
   initCompiler(&compiler, type, fn->isLambda ? NULL : &fn->name);
   current->fn->isPublic = fn->isPublic;
@@ -2338,8 +2376,6 @@ static void compileFunction(FunctionNode *fn, FunctionType type) {
     compileBlockContents(&fn->body, /*returnsValue=*/true);
   }
 
-  currentLine = fn->bodyEndLine;
-
   int compiledIndex = endCompiler();
   int compiledUpvalueCount =
       cuGetFnByIndex(compilingUnit, compiledIndex)->upvalueCount;
@@ -2347,12 +2383,15 @@ static void compileFunction(FunctionNode *fn, FunctionType type) {
   CompiledConst k;
   k.kind = CONST_FUNCTION;
   k.as.functionIndex = compiledIndex;
+  currentSpan = span;
   emitBytes(OP_CLOSURE, makeConstant(k, NULL));
 
   for (int i = 0; i < compiledUpvalueCount; i++) {
     emitByte(compiler.upvalues[i].isLocal ? 1 : 0);
     emitByte(compiler.upvalues[i].index);
   }
+
+  currentSpan = outer;
 }
 
 static void compileFunctionDeclStmt(AstNode *node) {
@@ -2387,16 +2426,14 @@ static void compileStructDecl(AstNode *node) {
   for (int i = 0; i < sn->fieldCount; i++) {
     VarDeclNode *field = &sn->fields[i];
 
-    currentLine = field->name.line;
+    currentSpan = field->span;
     uint8_t constant = identifierConstant(&field->name);
-
-    currentLine = field->declEndLine;
     emitBytes(OP_FIELD, constant);
     emitByte(field->isPublic ? 1 : 0);
     emitByte(field->isMutable ? 1 : 0);
   }
 
-  currentLine = sn->endLine;
+  currentSpan = closingSpan(node->span);
   emitByte(OP_POP);
 }
 
@@ -2442,7 +2479,7 @@ static void compilePrimitiveImpls(AstNode **ast, int count) {
       continue;
 
     ImplNode *impl = &ast[i]->as.impl;
-    currentLine = impl->targetName.line;
+    currentSpan = ast[i]->span;
 
     for (int j = 0; j < impl->methodCount; j++) {
       FunctionNode *method = impl->methods[j];
@@ -2457,6 +2494,9 @@ static void compilePrimitiveImpls(AstNode **ast, int count) {
         open = true;
       }
 
+      Span implSpan = currentSpan;
+      currentSpan = astFunctionSpan(method);
+
       // A static method has no receiver, so it is an ordinary function
       compileFunction(method,
                       method->hasSelf ? TYPE_PRIMITIVE_METHOD : TYPE_FUNCTION);
@@ -2466,6 +2506,7 @@ static void compilePrimitiveImpls(AstNode **ast, int count) {
                     impl->hasTraitName ? impl->traitName.start : NULL,
                     impl->hasTraitName ? impl->traitName.length : 0,
                     &method->name));
+      currentSpan = implSpan;
     }
   }
 
@@ -2503,7 +2544,7 @@ static void emitDefaultEnumEquals(void) {
 // The `Eq` method of an enum with values. A variant with values is equal to one
 // of the same variant whose values are all equal. A variant with no values is
 // one shared object, so those are compared by identity.
-static void emitEnumValuesEquals(const EnumNode *en) {
+static void emitEnumValuesEquals(const EnumNode *en, Span enumEnd) {
   FnCompiler compiler;
   Token name = tokenFromCString("equals");
   initCompiler(&compiler, TYPE_METHOD, &name);
@@ -2525,7 +2566,7 @@ static void emitEnumValuesEquals(const EnumNode *en) {
     if (variant->valueCount == 0)
       continue;
 
-    currentLine = variant->name.line;
+    currentSpan = variant->span;
     emitBytes(OP_GET_LOCAL, 0);
     emitVariantOp(OP_TEST_VARIANT, i, (Token *)&variant->name);
     int notThisVariant = emitJump(OP_JUMP_IF_FALSE);
@@ -2562,7 +2603,7 @@ static void emitEnumValuesEquals(const EnumNode *en) {
     emitByte(OP_POP);
   }
 
-  currentLine = en->endLine;
+  currentSpan = enumEnd;
   emitBytes(OP_GET_LOCAL, 0);
   emitBytes(OP_GET_LOCAL, 1);
   emitByte(OP_EQUAL);
@@ -2621,7 +2662,7 @@ static void compileEnumDecl(AstNode *node) {
     for (int i = first;
          i < en->variantCount && i < first + VARIANTS_PER_INSTALLER; i++) {
       EnumVariantNode *variant = &en->variants[i];
-      currentLine = variant->name.line;
+      currentSpan = variant->span;
       uint8_t name = identifierConstant(&variant->name);
       emitBytes(OP_VARIANT, name);
       emitByte((uint8_t)variant->valueCount);
@@ -2632,11 +2673,11 @@ static void compileEnumDecl(AstNode *node) {
       }
     }
 
-    currentLine = en->endLine;
+    currentSpan = closingSpan(node->span);
 
     if (first == 0 && en->generateEquals) {
       if (enumHasValues(en))
-        emitEnumValuesEquals(en);
+        emitEnumValuesEquals(en, currentSpan);
       else
         emitDefaultEnumEquals();
     }
@@ -2648,8 +2689,6 @@ static void compileEnumDecl(AstNode *node) {
 
 static void compileImplDecl(AstNode *node) {
   ImplNode *impl = &node->as.impl;
-
-  currentLine = impl->targetName.line;
 
   assert(impl->primitiveOwner == NULL); // compilePrimitiveImpls handles those
 
@@ -2667,6 +2706,7 @@ static void compileImplDecl(AstNode *node) {
 
   for (int i = 0; i < impl->methodCount; i++) {
     FunctionNode *method = impl->methods[i];
+    currentSpan = astFunctionSpan(method);
     uint8_t constant = identifierConstant(&method->name);
 
     FunctionType type = method->hasSelf ? TYPE_METHOD : TYPE_STATIC_METHOD;
@@ -2692,7 +2732,7 @@ static void compileImplDecl(AstNode *node) {
   currentImplTargetName = previousImplTargetName;
   hasCurrentImplTargetName = hadCurrentImplTargetName;
 
-  currentLine = impl->endLine;
+  currentSpan = closingSpan(node->span);
   emitByte(OP_POP); // pop the struct off the stack
 }
 
@@ -2768,7 +2808,9 @@ static void compileIf(AstNode *node) {
   emitByte(OP_POP);
   compileStmt(f->thenBranch);
 
+  currentSpan = closingSpan(f->thenBranch->span);
   int elseJump = emitJump(OP_JUMP);
+  currentSpan = node->span;
 
   patchJump(thenJump);
   emitByte(OP_POP);
@@ -2797,6 +2839,7 @@ static void compileWhile(AstNode *node) {
 
   compileStmt(w->body);
 
+  currentSpan = closingSpan(node->span);
   emitLoop(loopStart);
 
   patchJump(exitJump);
@@ -2826,8 +2869,10 @@ static void compileFor(AstNode *node) {
     int bodyJump = emitJump(OP_JUMP);
     int incrementStart = currentFn()->codeCount;
     compileExpr(f->increment);
+    currentSpan = f->increment->span;
     emitByte(OP_POP);
     emitLoop(loopStart);
+    currentSpan = node->span;
     loopStart = incrementStart;
     patchJump(bodyJump);
   }
@@ -2839,6 +2884,7 @@ static void compileFor(AstNode *node) {
 
   compileStmt(f->body);
 
+  currentSpan = closingSpan(node->span);
   emitLoop(loopStart);
 
   patchJump(exitJump);
@@ -2871,14 +2917,21 @@ static void compileBlockContents(BlockNode *block, bool returnsValue) {
   }
 }
 
+static void compileStmtNode(AstNode *node);
+
 static void compileStmt(AstNode *node) {
   if (node == NULL)
     return;
 
+  Span outer = currentSpan;
+  currentSpan = node->span;
+  compileStmtNode(node);
+  currentSpan = outer;
+}
+
+static void compileStmtNode(AstNode *node) {
   int heightBefore = currentStackHeight();
   int localsBefore = current->localCount;
-
-  currentLine = node->line;
 
   switch (node->kind) {
   case NODE_EXPR_STMT:
@@ -2896,8 +2949,8 @@ static void compileStmt(AstNode *node) {
 
   case NODE_BLOCK:
     beginScope();
+    currentSpan = closingSpan(node->span);
     compileBlockContents(&node->as.block, /*returnsValue=*/false);
-    currentLine = node->as.block.endLine;
     endScope();
     break;
 
@@ -2973,10 +3026,10 @@ static void compileStmt(AstNode *node) {
   checkStackHeight(!current->isReachable ||
                        current->stackHeight - heightBefore ==
                            current->localCount - localsBefore,
-                   node->line);
+                   node->span.startLine);
 }
 
-CompiledUnit *compile(AstNode **ast, int count, int endLine,
+CompiledUnit *compile(AstNode **ast, int count, Span end,
                       const char *sourceName) {
   TRACELN("  compiler.compile()");
 
@@ -3030,7 +3083,7 @@ CompiledUnit *compile(AstNode **ast, int count, int endLine,
       compileStmt(ast[i]);
   }
 
-  currentLine = endLine;
+  currentSpan = end;
 
   endCompiler();
 

@@ -1,13 +1,13 @@
 == <script> ==
-0000   13 OP_CLOSURE          1 <fn fail>
+0000   11 OP_CLOSURE          1 <fn fail>
 0002    | OP_DEFINE_GLOBAL    0 'fail'
-0004   17 OP_CLOSURE          3 <fn pick>
+0004   15 OP_CLOSURE          3 <fn pick>
 0006    | OP_DEFINE_GLOBAL    2 'pick'
-0008   23 OP_CLOSURE          5 <fn boxes>
+0008   19 OP_CLOSURE          5 <fn boxes>
 0010    | OP_DEFINE_GLOBAL    4 'boxes'
-0012   27 OP_CLOSURE          7 <fn pair>
+0012   25 OP_CLOSURE          7 <fn pair>
 0014    | OP_DEFINE_GLOBAL    6 'pair'
-0016   32 OP_CLOSURE          9 <fn main>
+0016   29 OP_CLOSURE          9 <fn main>
 0018    | OP_DEFINE_GLOBAL    8 'main'
 0020    2 OP_STRUCT          10 'Box'
 0022    | OP_DEFINE_GLOBAL   10 'Box'

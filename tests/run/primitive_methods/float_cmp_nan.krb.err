@@ -3,7 +3,7 @@
 0002    | OP_DEFINE_GLOBAL    0 'order'
 0004    4 OP_CLOSURE          3 <fn less_than>
 0006    | OP_DEFINE_GLOBAL    2 'less_than'
-0008   40 OP_CLOSURE          5 <fn main>
+0008    6 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012   41 OP_UNIT
 0013    | OP_RETURN

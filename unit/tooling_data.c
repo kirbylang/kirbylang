@@ -15,11 +15,11 @@
 static CompiledUnit *compileNamed(const char *source, const char *name) {
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = parse(source, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = parse(source, &count, &hadError, &end);
   assert(!hadError);
 
-  CompiledUnit *unit = compile(ast, count, endLine, name);
+  CompiledUnit *unit = compile(ast, count, end, name);
   assert(unit != NULL);
 
   astFreeAll();

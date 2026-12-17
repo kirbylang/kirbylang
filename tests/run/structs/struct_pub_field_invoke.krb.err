@@ -10,7 +10,7 @@
 0017    6 OP_CONSTANT         3 'callback'
 0019    | OP_CLOSURE          5 <fn lambda0x1>
 0021    7 OP_STRUCT_INIT      1
-0023    | OP_DEFINE_GLOBAL    4 'h'
+0023    5 OP_DEFINE_GLOBAL    4 'h'
 0025   10 OP_UNIT
 0026    | OP_RETURN
 == main ==

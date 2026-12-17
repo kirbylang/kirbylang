@@ -1,5 +1,5 @@
 == <script> ==
-0000   20 OP_CLOSURE          1 <fn main>
+0000   18 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_ENUM             2 'Shape'
 0006    | OP_DEFINE_GLOBAL    2 'Shape'
@@ -7,7 +7,7 @@
 0010    | OP_CALL             0
 0012    | OP_POP
 0013    8 OP_GET_GLOBAL       2 'Shape'
-0015   15 OP_CLOSURE          5 <fn to_string>
+0015    9 OP_CLOSURE          5 <fn to_string>
 0017    | OP_TRAIT_METHOD     4 'to_string'    6 'Display.to_string'
 0020   16 OP_POP
 0021   21 OP_UNIT
@@ -176,5 +176,5 @@
 0097    | OP_JUMP            97 -> 102
 0100    | OP_POP
 0101   10 OP_NO_MATCH
-0102    | OP_CLOSE_BLOCK_EXPR    1
-0104    | OP_RETURN
+0102   14 OP_CLOSE_BLOCK_EXPR    1
+0104   10 OP_RETURN

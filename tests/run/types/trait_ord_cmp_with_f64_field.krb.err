@@ -1,5 +1,5 @@
 == <script> ==
-0000   19 OP_CLOSURE          1 <fn main>
+0000   17 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    1 OP_STRUCT           2 'Weight'
 0006    | OP_DEFINE_GLOBAL    2 'Weight'
@@ -11,7 +11,7 @@
 0019    | OP_TRAIT_METHOD     4 'equals'    6 'Eq.equals'
 0022    7 OP_POP
 0023    9 OP_GET_GLOBAL       2 'Weight'
-0025   11 OP_CLOSURE          8 <fn cmp>
+0025   10 OP_CLOSURE          8 <fn cmp>
 0027    | OP_TRAIT_METHOD     7 'cmp'    9 'Ord.cmp'
 0030   12 OP_POP
 0031   14 OP_GET_GLOBAL       2 'Weight'

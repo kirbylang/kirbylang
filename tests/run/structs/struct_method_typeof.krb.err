@@ -6,7 +6,7 @@
 0008    | OP_GET_GLOBAL       2 'Greeter'
 0010    | OP_POP
 0011    3 OP_GET_GLOBAL       2 'Greeter'
-0013    6 OP_CLOSURE          4 <fn greet>
+0013    4 OP_CLOSURE          4 <fn greet>
 0015    | OP_METHOD           3 'greet'
 0017    7 OP_POP
 0018    9 OP_GET_GLOBAL       2 'Greeter'

@@ -1,15 +1,15 @@
 == <script> ==
-0000   15 OP_CLOSURE          1 <fn relay>
+0000   13 OP_CLOSURE          1 <fn relay>
 0002    | OP_DEFINE_GLOBAL    0 'relay'
-0004   19 OP_CLOSURE          3 <fn pass>
+0004   17 OP_CLOSURE          3 <fn pass>
 0006    | OP_DEFINE_GLOBAL    2 'pass'
-0008   23 OP_CLOSURE          5 <fn passThrough>
+0008   21 OP_CLOSURE          5 <fn passThrough>
 0010    | OP_DEFINE_GLOBAL    4 'passThrough'
-0012   27 OP_CLOSURE          7 <fn many>
+0012   25 OP_CLOSURE          7 <fn many>
 0014    | OP_DEFINE_GLOBAL    6 'many'
-0016   31 OP_CLOSURE          9 <fn nested>
+0016   29 OP_CLOSURE          9 <fn nested>
 0018    | OP_DEFINE_GLOBAL    8 'nested'
-0020   35 OP_CLOSURE         11 <fn main>
+0020   33 OP_CLOSURE         11 <fn main>
 0022    | OP_DEFINE_GLOBAL   10 'main'
 0024    2 OP_ENUM            12 'Reading'
 0026    | OP_DEFINE_GLOBAL   12 'Reading'
@@ -25,23 +25,23 @@
 0045    | OP_RETURN
 == relay ==
 0000   14 OP_GET_LOCAL        1
-0002    | OP_RETURN
+0002   15 OP_RETURN
 == pass ==
 0000   18 OP_GET_LOCAL        1
-0002    | OP_RETURN
+0002   19 OP_RETURN
 == passThrough ==
 0000   22 OP_GET_GLOBAL       0 'pass'
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
-0006    | OP_RETURN
+0006   23 OP_RETURN
 == many ==
 0000   26 OP_GET_LOCAL        1
-0002    | OP_RETURN
+0002   27 OP_RETURN
 == nested ==
 0000   30 OP_GET_GLOBAL       0 'pass'
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
-0006    | OP_RETURN
+0006   31 OP_RETURN
 == main ==
 0000   34 OP_GET_GLOBAL       0 '@println'
 0002    | OP_CONSTANT         1 'typed'

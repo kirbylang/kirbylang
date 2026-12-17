@@ -1,7 +1,7 @@
 == <script> ==
-0000    2 OP_CLOSURE          1 <fn make>
+0000    1 OP_CLOSURE          1 <fn make>
 0002    | OP_DEFINE_GLOBAL    0 'make'
-0004   16 OP_CLOSURE          3 <fn main>
+0004    4 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008   17 OP_UNIT
 0009    | OP_RETURN
@@ -59,10 +59,10 @@
 0058   11 OP_UNIT
 0059    | OP_CLOSE_BLOCK_EXPR    0
 0061    | OP_JUMP            61 -> 66
-0064    | OP_POP
+0064    9 OP_POP
 0065    | OP_UNIT
-0066    | OP_POP
-0067   12 OP_POP
+0066   12 OP_POP
+0067    | OP_POP
 0068    | OP_LOOP            68 -> 20
 0071    | OP_POP
 0072    | OP_POP

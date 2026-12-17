@@ -1,5 +1,5 @@
 == <script> ==
-0000   33 OP_CLOSURE          1 <fn main>
+0000   26 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_ENUM             2 'Light'
 0006    | OP_DEFINE_GLOBAL    2 'Light'
@@ -7,9 +7,9 @@
 0010    | OP_CALL             0
 0012    | OP_POP
 0013    8 OP_GET_GLOBAL       2 'Light'
-0015   15 OP_CLOSURE          5 <fn next>
+0015    9 OP_CLOSURE          5 <fn next>
 0017    | OP_METHOD           4 'next'
-0019   23 OP_CLOSURE          7 <fn label>
+0019   17 OP_CLOSURE          7 <fn label>
 0021    | OP_METHOD           6 'label'
 0023   24 OP_POP
 0024   34 OP_UNIT
@@ -92,8 +92,8 @@
 0067    | OP_JUMP            67 -> 72
 0070    | OP_POP
 0071   10 OP_NO_MATCH
-0072    | OP_CLOSE_BLOCK_EXPR    1
-0074    | OP_RETURN
+0072   14 OP_CLOSE_BLOCK_EXPR    1
+0074   10 OP_RETURN
 == label ==
 0000   18 OP_GET_LOCAL        0
 0002   19 OP_GET_LOCAL        1
@@ -124,5 +124,5 @@
 0055    | OP_JUMP            55 -> 60
 0058    | OP_POP
 0059   18 OP_NO_MATCH
-0060    | OP_CLOSE_BLOCK_EXPR    1
-0062    | OP_RETURN
+0060   22 OP_CLOSE_BLOCK_EXPR    1
+0062   18 OP_RETURN

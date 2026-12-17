@@ -11,8 +11,8 @@
 
 static AstNode **parseProgram(const char *source, int *count) {
   bool hadParseError = false;
-  int endLine = 0;
-  AstNode **ast = parse(source, count, &hadParseError, &endLine);
+  Span end = {0};
+  AstNode **ast = parse(source, count, &hadParseError, &end);
   assert(!hadParseError);
   return ast;
 }
@@ -61,8 +61,8 @@ static void test_rejected_program_leaves_no_trace_in_the_session(void) {
 static bool typecheckSource(const char *source) {
   int outCount = 0;
   bool hadParseError = false;
-  int endLine = 0;
-  AstNode **ast = parse(source, &outCount, &hadParseError, &endLine);
+  Span end = {0};
+  AstNode **ast = parse(source, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   return typchkCheckProgram(ast, outCount);
 }

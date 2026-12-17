@@ -7,7 +7,7 @@
 0010    | OP_DEFINE_GLOBAL    4 'same'
 0012   23 OP_CLOSURE          7 <fn same_when_ordered>
 0014    | OP_DEFINE_GLOBAL    6 'same_when_ordered'
-0016   28 OP_CLOSURE          9 <fn main>
+0016   25 OP_CLOSURE          9 <fn main>
 0018    | OP_DEFINE_GLOBAL    8 'main'
 0020    1 OP_STRUCT          10 'Money'
 0022    | OP_DEFINE_GLOBAL   10 'Money'

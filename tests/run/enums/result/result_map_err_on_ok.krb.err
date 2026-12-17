@@ -1,7 +1,7 @@
 == <script> ==
-0000    8 OP_CLOSURE          1 <fn sell>
+0000    2 OP_CLOSURE          1 <fn sell>
 0002    | OP_DEFINE_GLOBAL    0 'sell'
-0004   17 OP_CLOSURE          3 <fn main>
+0004   10 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008   18 OP_UNIT
 0009    | OP_RETURN
@@ -26,7 +26,7 @@
 0033    | OP_NEW_VARIANT      0 'Err' (1 values)
 0038    | OP_RETURN
 0039    5 OP_JUMP            39 -> 43
-0042    | OP_POP
+0042    3 OP_POP
 0043    7 OP_GET_GLOBAL       0 'Result'
 0045    | OP_GET_LOCAL        1
 0047    | OP_GET_LOCAL        2
@@ -38,7 +38,7 @@
 0002    | OP_CONSTANT         1 '12'
 0004    | OP_CONSTANT         2 '5'
 0006    | OP_CALL             2
-0008   14 OP_CLOSURE          4 <fn lambda0x1>
+0008    | OP_CLOSURE          4 <fn lambda0x1>
 0010    | OP_INVOKE        (1 args)    3 'map_err'
 0013   16 OP_GET_GLOBAL       5 '@println'
 0015    | OP_GET_LOCAL        1
@@ -57,4 +57,4 @@
 0011    | OP_GET_LOCAL        1
 0013    | OP_LIST             2
 0015    | OP_CALL             1
-0017    | OP_RETURN
+0017   14 OP_RETURN

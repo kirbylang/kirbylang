@@ -1,7 +1,7 @@
 == <script> ==
-0000   22 OP_CLOSURE          1 <fn main>
+0000   18 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004   15 OP_CLOSURE          2 <fn installMethods>
+0004   14 OP_CLOSURE          2 <fn installMethods>
 0006    | OP_CALL             0
 0008    | OP_POP
 0009   23 OP_UNIT
@@ -22,7 +22,7 @@
 0002    | OP_DEFINE_GLOBAL    1 'list.Named.name'
 0004   15 OP_CLOSURE          2 <fn greet>
 0006    | OP_DEFINE_GLOBAL    3 'list.Greeter.greet'
-0008    | OP_UNIT
+0008   14 OP_UNIT
 0009    | OP_RETURN
 == name ==
 0000   11 OP_CONSTANT         0 'list'

@@ -374,8 +374,8 @@ static void expectLib(const char *path, const char *prefix) {
   char *source = readFile(path);
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
-  AstNode **ast = parse(source, &count, &hadError, &endLine);
+  Span end = {0};
+  AstNode **ast = parse(source, &count, &hadError, &end);
 
   if (hadError) {
     fprintf(stderr, "Could not load \"%s\".\n", path);
@@ -802,10 +802,10 @@ static int cmdParse(int argc, char *argv[]) {
 
   int outCount = 0;
   bool hadError = false;
-  int endLine = 0;
+  Span end = {0};
 
-  const char *source = readFile(argv[2]);
-  AstNode **ast = parse(source, &outCount, &hadError, &endLine);
+  char *source = readFile(argv[2]);
+  AstNode **ast = parse(source, &outCount, &hadError, &end);
 
   for (int i = 0; i < outCount; i++) {
     StrBuf ast_node_sb;
@@ -819,6 +819,7 @@ static int cmdParse(int argc, char *argv[]) {
 
   astFreeAll();
   free(ast);
+  free(source);
   return 0;
 }
 
@@ -1091,10 +1092,10 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
 
   int count = 0;
   bool hadError = false;
-  int endLine = 0;
+  Span end = {0};
   AstNode **ast = kind == SOURCE_STDLIB
-                      ? parseStdlib(source, &count, &hadError, &endLine)
-                      : parse(source, &count, &hadError, &endLine);
+                      ? parseStdlib(source, &count, &hadError, &end)
+                      : parse(source, &count, &hadError, &end);
 
   if (!hadError && kind != SOURCE_STDLIB &&
       !namespacesApply(ast, count, prefix)) {
@@ -1120,8 +1121,7 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
     hadError = true;
   }
 
-  CompiledUnit *unit =
-      hadError ? NULL : compile(ast, count, endLine, sourceName);
+  CompiledUnit *unit = hadError ? NULL : compile(ast, count, end, sourceName);
 
   astFreeAll();
   free(ast);

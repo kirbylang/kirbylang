@@ -2296,6 +2296,7 @@ static AstNode *structDeclaration(Parser *p) {
           (VarDeclNode *)realloc(fieldBuf, fieldCap * sizeof(VarDeclNode));
     }
 
+    Span fieldStart = token_span(p, &p->current);
     bool isPublic = match(p, TOKEN_PUB);
     bool isMutable = match(p, TOKEN_VAR);
     bool hasVarOrLet = isMutable || match(p, TOKEN_LET);
@@ -2326,6 +2327,7 @@ static AstNode *structDeclaration(Parser *p) {
 
       consume(p, TOKEN_SEMICOLON, "Expect ';' after field.");
 
+      fieldBuf[fieldCount].span = span_to_previous(p, fieldStart);
       fieldBuf[fieldCount].name = fieldName;
       fieldBuf[fieldCount].initializer = NULL;
       fieldBuf[fieldCount].declaredType = fieldType;
@@ -3021,6 +3023,7 @@ static bool enumVariantValues(Parser *p, EnumVariantNode *variant) {
 static bool enumVariant(Parser *p, EnumVariantNode *variant) {
   consumeDeclarationIdentifier(p, "Expect variant name.");
   variant->name = p->previous;
+  variant->span = token_span(p, &p->previous);
   variant->value = NULL;
   variant->isNegative = false;
   variant->hasNumber = false;
@@ -3089,6 +3092,9 @@ static AstNode *enumDeclaration(Parser *p) {
 
     if (!enumVariant(p, &variantBuf[variantCount]))
       break;
+
+    variantBuf[variantCount].span =
+        span_to_previous(p, variantBuf[variantCount].span);
 
     variantCount++;
 
@@ -3206,7 +3212,7 @@ static void initParser(Parser *parser, const char *source,
 }
 
 static AstNode **parseProgram(const char *source, bool isStdlib, int *outCount,
-                              bool *hadError, int *outEndLine) {
+                              bool *hadError, Span *outEnd) {
   TokenStream tokens = lex(source);
 
   Parser parser;
@@ -3225,7 +3231,7 @@ static AstNode **parseProgram(const char *source, bool isStdlib, int *outCount,
     ast[count++] = declaration(&parser);
   }
 
-  *outEndLine = parser.current.line; // the EOF token itself
+  *outEnd = token_span(&parser, &parser.current); // the EOF token itself
 
   tsFree(&tokens);
 
@@ -3236,13 +3242,13 @@ static AstNode **parseProgram(const char *source, bool isStdlib, int *outCount,
 }
 
 AstNode **parse(const char *source, int *outCount, bool *hadError,
-                int *outEndLine) {
-  return parseProgram(source, false, outCount, hadError, outEndLine);
+                Span *outEnd) {
+  return parseProgram(source, false, outCount, hadError, outEnd);
 }
 
 AstNode **parseStdlib(const char *source, int *outCount, bool *hadError,
-                      int *outEndLine) {
-  return parseProgram(source, true, outCount, hadError, outEndLine);
+                      Span *outEnd) {
+  return parseProgram(source, true, outCount, hadError, outEnd);
 }
 
 AstNode *parseTypeText(const char *source, bool *hadError) {

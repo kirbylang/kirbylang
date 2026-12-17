@@ -1,13 +1,13 @@
 == <script> ==
-0000    9 OP_CLOSURE          0 <fn installMethods>
+0000    6 OP_CLOSURE          0 <fn installMethods>
 0002    | OP_CALL             0
 0004    | OP_POP
 0005   11 OP_UNIT
 0006    | OP_RETURN
 == installMethods ==
-0000    9 OP_CLOSURE          0 <fn shout>
+0000    7 OP_CLOSURE          0 <fn shout>
 0002    | OP_DEFINE_GLOBAL    1 'string.shop::Shout.shout'
-0004    | OP_UNIT
+0004    6 OP_UNIT
 0005    | OP_RETURN
 == shout ==
 0000    8 OP_GET_GLOBAL       0 '@str_concat'
@@ -17,7 +17,7 @@
 0008    | OP_CALL             1
 0010    | OP_RETURN
 == <script> ==
-0000    4 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    5 OP_UNIT
 0005    | OP_RETURN

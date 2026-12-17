@@ -1,5 +1,5 @@
 == <script> ==
-0000   14 OP_CLOSURE          1 <fn main>
+0000    7 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_STRUCT           2 'Folder'
 0006    | OP_DEFINE_GLOBAL    2 'Folder'
@@ -63,8 +63,8 @@
 0100    | OP_JUMP           100 -> 105
 0103    | OP_POP
 0104   10 OP_NO_MATCH
-0105    | OP_CLOSE_BLOCK_EXPR    1
-0107    | OP_CALL             1
+0105   13 OP_CLOSE_BLOCK_EXPR    1
+0107   10 OP_CALL             1
 0109    | OP_POP
 0110   14 OP_UNIT
 0111    | OP_RETURN

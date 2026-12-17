@@ -1,11 +1,11 @@
 == <script> ==
-0000   12 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004   13 OP_UNIT
 0005    | OP_RETURN
 == main ==
 0000    2 OP_CONSTANT         0 '0'
-0002    6 OP_CLOSURE          1 <fn lambda0x1>
+0002    3 OP_CLOSURE          1 <fn lambda0x1>
 0004      |                     local 1
 0006    8 OP_GET_LOCAL        2
 0008    | OP_CALL             0
@@ -36,4 +36,4 @@
 0008    5 OP_CONSTANT         0 '1'
 0010    | OP_CONSTANT         1 '2'
 0012    | OP_LIST             2
-0014    | OP_RETURN
+0014    6 OP_RETURN

@@ -1,7 +1,7 @@
 == <script> ==
-0000   12 OP_CLOSURE          1 <fn describe>
+0000    7 OP_CLOSURE          1 <fn describe>
 0002    | OP_DEFINE_GLOBAL    0 'describe'
-0004   17 OP_CLOSURE          3 <fn main>
+0004   14 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Level'
 0010    | OP_DEFINE_GLOBAL    4 'Level'
@@ -31,8 +31,8 @@
 0036    | OP_JUMP            36 -> 41
 0039    | OP_POP
 0040    8 OP_NO_MATCH
-0041    | OP_CLOSE_BLOCK_EXPR    1
-0043    | OP_RETURN
+0041   11 OP_CLOSE_BLOCK_EXPR    1
+0043    8 OP_RETURN
 == main ==
 0000   15 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'describe'

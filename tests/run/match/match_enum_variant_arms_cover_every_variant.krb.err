@@ -1,7 +1,7 @@
 == <script> ==
-0000   14 OP_CLOSURE          1 <fn name>
+0000    8 OP_CLOSURE          1 <fn name>
 0002    | OP_DEFINE_GLOBAL    0 'name'
-0004   20 OP_CLOSURE          3 <fn main>
+0004   16 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Color'
 0010    | OP_DEFINE_GLOBAL    4 'Color'
@@ -40,8 +40,8 @@
 0055    | OP_JUMP            55 -> 60
 0058    | OP_POP
 0059    9 OP_NO_MATCH
-0060    | OP_CLOSE_BLOCK_EXPR    1
-0062    | OP_RETURN
+0060   13 OP_CLOSE_BLOCK_EXPR    1
+0062    9 OP_RETURN
 == main ==
 0000   17 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'name'

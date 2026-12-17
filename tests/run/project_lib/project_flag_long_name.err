@@ -7,7 +7,7 @@
 0011    1 OP_CONSTANT         3 'Corner Books'
 0013    | OP_DEFINE_GLOBAL    2 'SHOP_NAME'
 0015    7 OP_GET_GLOBAL       0 'Book'
-0017   10 OP_CLOSURE          5 <fn label>
+0017    8 OP_CLOSURE          5 <fn label>
 0019    | OP_METHOD           4 'label'
 0021   11 OP_POP
 0022   12 OP_UNIT
@@ -22,7 +22,7 @@
 0012    | OP_CALL             1
 0014    | OP_RETURN
 == <script> ==
-0000    5 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    6 OP_UNIT
 0005    | OP_RETURN

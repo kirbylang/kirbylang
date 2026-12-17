@@ -1,9 +1,9 @@
 == <script> ==
-0000    6 OP_CLOSURE          1 <fn apply>
+0000    4 OP_CLOSURE          1 <fn apply>
 0002    | OP_DEFINE_GLOBAL    0 'apply'
-0004   10 OP_CLOSURE          3 <fn with_value>
+0004    8 OP_CLOSURE          3 <fn with_value>
 0006    | OP_DEFINE_GLOBAL    2 'with_value'
-0008   18 OP_CLOSURE          5 <fn main>
+0008   12 OP_CLOSURE          5 <fn main>
 0010    | OP_DEFINE_GLOBAL    4 'main'
 0012   19 OP_UNIT
 0013    | OP_RETURN
@@ -11,12 +11,12 @@
 0000    5 OP_GET_LOCAL        1
 0002    | OP_CONSTANT         0 '1'
 0004    | OP_CALL             1
-0006    | OP_RETURN
+0006    6 OP_RETURN
 == with_value ==
 0000    9 OP_GET_LOCAL        2
 0002    | OP_GET_LOCAL        1
 0004    | OP_CALL             1
-0006    | OP_RETURN
+0006   10 OP_RETURN
 == main ==
 0000   13 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'apply'

@@ -1,5 +1,5 @@
 == <script> ==
-0000   13 OP_CLOSURE          1 <fn main>
+0000    6 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_ENUM             2 'Reservation'
 0006    | OP_DEFINE_GLOBAL    2 'Reservation'
@@ -39,8 +39,8 @@
 0059    | OP_JUMP            59 -> 64
 0062    | OP_POP
 0063    9 OP_NO_MATCH
-0064    | OP_CLOSE_BLOCK_EXPR    1
-0066    | OP_RETURN
+0064   12 OP_CLOSE_BLOCK_EXPR    1
+0066   13 OP_RETURN
 == installMethods ==
 0000    2 OP_GET_GLOBAL       0 'Reservation'
 0002    3 OP_VARIANT          1 'Confirmed' (1 values)

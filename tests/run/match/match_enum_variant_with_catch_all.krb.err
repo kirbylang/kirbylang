@@ -1,7 +1,7 @@
 == <script> ==
-0000   20 OP_CLOSURE          1 <fn describe>
+0000   15 OP_CLOSURE          1 <fn describe>
 0002    | OP_DEFINE_GLOBAL    0 'describe'
-0004   26 OP_CLOSURE          3 <fn main>
+0004   22 OP_CLOSURE          3 <fn main>
 0006    | OP_DEFINE_GLOBAL    2 'main'
 0008    2 OP_ENUM             4 'Weekday'
 0010    | OP_DEFINE_GLOBAL    4 'Weekday'
@@ -9,7 +9,7 @@
 0014    | OP_CALL             0
 0016    | OP_POP
 0017    9 OP_GET_GLOBAL       4 'Weekday'
-0019   12 OP_CLOSURE          7 <fn isWeekend>
+0019   10 OP_CLOSURE          7 <fn isWeekend>
 0021    | OP_METHOD           6 'isWeekend'
 0023   13 OP_POP
 0024   27 OP_UNIT
@@ -37,8 +37,8 @@
 0040    | OP_CONSTANT         5 'midweek'
 0042    | OP_CLOSE_BLOCK_EXPR    0
 0044    | OP_CLOSE_BLOCK_EXPR    1
-0046    | OP_CLOSE_BLOCK_EXPR    1
-0048    | OP_RETURN
+0046   19 OP_CLOSE_BLOCK_EXPR    1
+0048   16 OP_RETURN
 == main ==
 0000   23 OP_GET_GLOBAL       0 '@println'
 0002    | OP_GET_GLOBAL       1 'describe'

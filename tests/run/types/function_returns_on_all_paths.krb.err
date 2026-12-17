@@ -1,13 +1,13 @@
 == <script> ==
-0000    7 OP_CLOSURE          1 <fn branches>
+0000    1 OP_CLOSURE          1 <fn branches>
 0002    | OP_DEFINE_GLOBAL    0 'branches'
-0004   12 OP_CLOSURE          3 <fn trailing_value>
+0004    9 OP_CLOSURE          3 <fn trailing_value>
 0006    | OP_DEFINE_GLOBAL    2 'trailing_value'
-0008   20 OP_CLOSURE          5 <fn after_a_loop>
+0008   14 OP_CLOSURE          5 <fn after_a_loop>
 0010    | OP_DEFINE_GLOBAL    4 'after_a_loop'
-0012   24 OP_CLOSURE          7 <fn returns_unit>
+0012   22 OP_CLOSURE          7 <fn returns_unit>
 0014    | OP_DEFINE_GLOBAL    6 'returns_unit'
-0016   30 OP_CLOSURE          9 <fn main>
+0016   26 OP_CLOSURE          9 <fn main>
 0018    | OP_DEFINE_GLOBAL    8 'main'
 0020   31 OP_UNIT
 0021    | OP_RETURN
@@ -20,18 +20,18 @@
 0009    4 OP_UNIT
 0010    | OP_CLOSE_BLOCK_EXPR    0
 0012    | OP_JUMP            12 -> 22
-0015    | OP_POP
+0015    2 OP_POP
 0016    5 OP_CONSTANT         1 '2'
 0018    | OP_RETURN
 0019    6 OP_UNIT
 0020    | OP_CLOSE_BLOCK_EXPR    0
-0022    | OP_RETURN
+0022    7 OP_RETURN
 == trailing_value ==
 0000   10 OP_CONSTANT         0 '2'
 0002    | OP_CONSTANT         0 '2'
 0004    | OP_MULTIPLY
 0005   11 OP_GET_LOCAL        1
-0007    | OP_RETURN
+0007   12 OP_RETURN
 == after_a_loop ==
 0000   15 OP_CONSTANT         0 '0'
 0002    | OP_GET_LOCAL        1

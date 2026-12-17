@@ -1,5 +1,5 @@
 == <script> ==
-0000   11 OP_CLOSURE          1 <fn main>
+0000    9 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    2 OP_STRUCT           2 'Pair'
 0006    | OP_DEFINE_GLOBAL    2 'Pair'
@@ -8,7 +8,7 @@
 0014    | OP_FIELD            4 'second' public mutable
 0018    | OP_POP
 0019    4 OP_GET_GLOBAL       2 'Pair'
-0021    6 OP_CLOSURE          6 <fn to_string>
+0021    5 OP_CLOSURE          6 <fn to_string>
 0023    | OP_TRAIT_METHOD     5 'to_string'    7 'Display.to_string'
 0026    7 OP_POP
 0027   12 OP_UNIT

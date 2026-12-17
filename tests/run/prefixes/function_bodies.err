@@ -1,11 +1,11 @@
 == <script> ==
 0000    4 OP_CLOSURE          1 <fn shop::short>
 0002    | OP_DEFINE_GLOBAL    0 'shop::short'
-0004    8 OP_CLOSURE          3 <fn shop::trailing>
+0004    6 OP_CLOSURE          3 <fn shop::trailing>
 0006    | OP_DEFINE_GLOBAL    2 'shop::trailing'
-0008   13 OP_CLOSURE          5 <fn shop::echo>
+0008   11 OP_CLOSURE          5 <fn shop::echo>
 0010    | OP_DEFINE_GLOBAL    4 'shop::echo'
-0012   17 OP_CLOSURE          7 <fn shop::after_echo>
+0012   15 OP_CLOSURE          7 <fn shop::after_echo>
 0014    | OP_DEFINE_GLOBAL    6 'shop::after_echo'
 0016    2 OP_CONSTANT         9 '40'
 0018    | OP_DEFINE_GLOBAL    8 'shop::PRICE'
@@ -18,7 +18,7 @@
 0000    7 OP_GET_GLOBAL       0 'shop::PRICE'
 0002    | OP_CONSTANT         1 '1'
 0004    | OP_ADD
-0005    | OP_RETURN
+0005    8 OP_RETURN
 == shop::echo ==
 0000   12 OP_GET_LOCAL        1
 0002    | OP_RETURN
@@ -28,7 +28,7 @@
 0004    | OP_ADD
 0005    | OP_RETURN
 == <script> ==
-0000    5 OP_CLOSURE          1 <fn main>
+0000    1 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
 0004    6 OP_UNIT
 0005    | OP_RETURN

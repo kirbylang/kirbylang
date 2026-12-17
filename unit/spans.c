@@ -15,9 +15,9 @@ typedef struct {
 static Program parseSource(const char *source) {
   Program program = {.source = source};
   bool hadError = false;
-  int endLine = 0;
+  Span end = {0};
 
-  program.ast = parse(source, &program.count, &hadError, &endLine);
+  program.ast = parse(source, &program.count, &hadError, &end);
   assert(!hadError);
   return program;
 }
@@ -256,6 +256,18 @@ static void test_a_struct_covers_its_body(void) {
   freeProgram(&program);
 }
 
+static void test_struct_fields_and_enum_variants_have_spans(void) {
+  Program program = parseSource("struct Order {\n  pub total: i64;\n}\n"
+                                "enum Size {\n  Small = 1,\n  Big(i64),\n}");
+  StructNode *order = &program.ast[0]->as.struct_;
+  EnumNode *size = &program.ast[1]->as.enum_;
+
+  assertSpan(program.source, order->fields[0].span, "pub total: i64;");
+  assertSpan(program.source, size->variants[0].span, "Small = 1");
+  assertSpan(program.source, size->variants[1].span, "Big(i64)");
+  freeProgram(&program);
+}
+
 static void test_a_struct_literal_starts_at_the_struct_name(void) {
   Program program = parseSource("Order { total: 5, id };\n"
                                 "Shape::Square { side: 2 };");
@@ -437,6 +449,7 @@ int main(void) {
   test_jumps_include_their_semicolon();
   test_a_function_runs_from_fun_to_the_end_of_its_body();
   test_a_struct_covers_its_body();
+  test_struct_fields_and_enum_variants_have_spans();
   test_a_struct_literal_starts_at_the_struct_name();
   test_an_impl_and_its_methods_have_spans();
   test_a_trait_and_its_signatures_have_spans();

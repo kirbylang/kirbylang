@@ -1,0 +1,13 @@
+// A failed call written over several lines is reported on its first line
+fun divide(total: i64, people: i64): i64 {
+    total / people
+}
+
+fun main(): unit {
+    let share = divide(
+        100,
+        0
+    );
+
+    @println(share);
+}
