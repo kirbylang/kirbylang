@@ -1,5 +1,5 @@
 .\" Man page for krb, the Kirby command line tool (src/main.c).
-.TH KRB 1 "November 26, 2026" "Kirby" "Kirby Manual"
+.TH KRB 1 "December 17, 2026" "Kirby" "Kirby Manual"
 .SH NAME
 krb \- run, build and explore programs written in Kirby
 .SH SYNOPSIS
@@ -86,6 +86,21 @@ say so and suggest
 .TP
 \fBdocs\fR
 Open the Kirby documentation in the default browser.
+.TP
+\fBlsp\fR [\fB\-\-stdio\fR]
+Run the language server, which an editor starts and talks to with the
+Language Server Protocol on standard input and output.
+It answers
+.BR initialize ,
+.B shutdown
+and
+.BR exit ,
+and has no editor features yet.
+.B \-\-stdio
+is accepted because editors may pass it, and changes nothing.
+It ends with status 0 if the editor sent
+.B shutdown
+before the server stopped, and 1 otherwise.
 .TP
 \fBrepl\fR
 Start an interactive session.
@@ -222,7 +237,9 @@ Success, or the REPL was left.
 .TP
 .B 1
 .B krb run
-was given no path and the project has no bin file.
+was given no path and the project has no bin file, or
+.B krb lsp
+stopped without being told to shut down.
 .TP
 .B 64
 The command line was wrong: no command, a command that does not exist, or

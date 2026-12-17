@@ -1,0 +1,296 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <unistd.h>
+
+#include "../lib/cjson/cJSON.h"
+#include "common.h"
+#include "lsp.h"
+
+/* Error codes defined by JSON-RPC and the Language Server Protocol */
+#define PARSE_ERROR -32700
+#define INVALID_REQUEST -32600
+#define METHOD_NOT_FOUND -32601
+#define SERVER_NOT_INITIALIZED -32002
+
+#define MAX_HEADER_LINE 1024
+#define MAX_CONTENT_LENGTH (64 * 1024 * 1024)
+
+typedef struct {
+  FILE *out;
+  bool initialized;
+  bool shuttingDown;
+} Server;
+
+typedef enum {
+  READ_MESSAGE,
+  READ_END, /* the input closed between two messages */
+  READ_FAILED
+} ReadStatus;
+
+static void *checkAllocation(void *pointer) {
+  if (pointer == NULL) {
+    fprintf(stderr, "krb lsp: not enough memory\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  return pointer;
+}
+
+static ReadStatus readError(const char *message) {
+  fprintf(stderr, "krb lsp: %s\n", message);
+  return READ_FAILED;
+}
+
+/* Reads a header line without its line ending */
+static ReadStatus readHeaderLine(FILE *in, char *line, bool atMessageStart) {
+  size_t length = 0;
+  int c;
+
+  while ((c = getc(in)) != '\n') {
+    if (c == EOF) {
+      if (atMessageStart && length == 0)
+        return READ_END;
+
+      return readError("the input ended inside a message");
+    }
+
+    if (length == MAX_HEADER_LINE - 1)
+      return readError("a message header line is too long");
+
+    line[length++] = (char)c;
+  }
+
+  if (length > 0 && line[length - 1] == '\r')
+    length--;
+
+  line[length] = '\0';
+  return READ_MESSAGE;
+}
+
+static bool parseContentLength(const char *text, size_t *length) {
+  while (*text == ' ' || *text == '\t')
+    text++;
+
+  size_t value = 0;
+  const char *digit = text;
+
+  for (; *digit >= '0' && *digit <= '9'; digit++) {
+    value = value * 10 + (size_t)(*digit - '0');
+
+    if (value > MAX_CONTENT_LENGTH)
+      return false;
+  }
+
+  if (digit == text || *digit != '\0')
+    return false;
+
+  *length = value;
+  return true;
+}
+
+/* Reads one message. On READ_MESSAGE the caller frees `*body`, which holds
+ * `*length` bytes and a terminating zero. */
+static ReadStatus readMessage(FILE *in, char **body, size_t *length) {
+  static const char name[] = "Content-Length:";
+  char line[MAX_HEADER_LINE];
+  bool atMessageStart = true;
+  bool hasLength = false;
+
+  for (;;) {
+    ReadStatus status = readHeaderLine(in, line, atMessageStart);
+
+    if (status != READ_MESSAGE)
+      return status;
+
+    atMessageStart = false;
+
+    if (line[0] == '\0')
+      break;
+
+    /* Other headers, such as Content-Type, are not needed */
+    if (strncasecmp(line, name, strlen(name)) == 0) {
+      if (!parseContentLength(line + strlen(name), length))
+        return readError("a message header has an invalid Content-Length");
+
+      hasLength = true;
+    }
+  }
+
+  if (!hasLength)
+    return readError("a message header has no Content-Length");
+
+  *body = checkAllocation(malloc(*length + 1));
+
+  if (fread(*body, 1, *length, in) != *length) {
+    free(*body);
+    return readError("the input ended inside a message");
+  }
+
+  (*body)[*length] = '\0';
+  return READ_MESSAGE;
+}
+
+/* Frees `message` after sending it */
+static void sendMessage(Server *server, cJSON *message) {
+  char *text = checkAllocation(cJSON_PrintUnformatted(message));
+
+  fprintf(server->out, "Content-Length: %zu\r\n\r\n%s", strlen(text), text);
+  fflush(server->out);
+
+  cJSON_free(text);
+  cJSON_Delete(message);
+}
+
+/* A response to the request `id`, or to an unknown request if `id` is NULL */
+static cJSON *newResponse(const cJSON *id) {
+  cJSON *response = checkAllocation(cJSON_CreateObject());
+  cJSON *idCopy = id != NULL ? cJSON_Duplicate(id, true) : cJSON_CreateNull();
+
+  checkAllocation(cJSON_AddStringToObject(response, "jsonrpc", "2.0"));
+  cJSON_AddItemToObject(response, "id", checkAllocation(idCopy));
+  return response;
+}
+
+/* Takes ownership of `result` */
+static void sendResult(Server *server, const cJSON *id, cJSON *result) {
+  cJSON *response = newResponse(id);
+
+  cJSON_AddItemToObject(response, "result", checkAllocation(result));
+  sendMessage(server, response);
+}
+
+static void sendError(Server *server, const cJSON *id, int code,
+                      const char *message) {
+  cJSON *response = newResponse(id);
+  cJSON *error = checkAllocation(cJSON_AddObjectToObject(response, "error"));
+
+  checkAllocation(cJSON_AddNumberToObject(error, "code", code));
+  checkAllocation(cJSON_AddStringToObject(error, "message", message));
+  sendMessage(server, response);
+}
+
+static cJSON *initializeResult(void) {
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddObjectToObject(result, "capabilities"));
+
+  cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
+  checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
+  return result;
+}
+
+static void handleRequest(Server *server, const cJSON *id, const char *method) {
+  if (server->shuttingDown) {
+    sendError(server, id, INVALID_REQUEST, "The server is shutting down");
+  } else if (strcmp(method, "initialize") == 0) {
+    if (server->initialized) {
+      sendError(server, id, INVALID_REQUEST,
+                "The server is already initialized");
+    } else {
+      server->initialized = true;
+      sendResult(server, id, initializeResult());
+    }
+  } else if (!server->initialized) {
+    sendError(server, id, SERVER_NOT_INITIALIZED,
+              "The server has not been initialized");
+  } else if (strcmp(method, "shutdown") == 0) {
+    server->shuttingDown = true;
+    sendResult(server, id, cJSON_CreateNull());
+  } else {
+    sendError(server, id, METHOD_NOT_FOUND, "Method not found");
+  }
+}
+
+/* Returns false when the client asks the server to exit */
+static bool handleMessage(Server *server, const cJSON *message) {
+  if (!cJSON_IsObject(message)) {
+    sendError(server, NULL, INVALID_REQUEST, "Invalid request");
+    return true;
+  }
+
+  const cJSON *version = cJSON_GetObjectItemCaseSensitive(message, "jsonrpc");
+  const cJSON *id = cJSON_GetObjectItemCaseSensitive(message, "id");
+  const cJSON *method = cJSON_GetObjectItemCaseSensitive(message, "method");
+
+  bool validId = id == NULL || cJSON_IsNumber(id) || cJSON_IsString(id);
+  bool isResponse =
+      method == NULL &&
+      (cJSON_GetObjectItemCaseSensitive(message, "result") != NULL ||
+       cJSON_GetObjectItemCaseSensitive(message, "error") != NULL);
+
+  /* The server sends no requests, so it expects no responses */
+  if (isResponse)
+    return true;
+
+  if (!validId || !cJSON_IsString(method) || !cJSON_IsString(version) ||
+      strcmp(version->valuestring, "2.0") != 0) {
+    sendError(server, validId ? id : NULL, INVALID_REQUEST, "Invalid request");
+    return true;
+  }
+
+  /* A message without an id is a notification, which is never answered */
+  if (id == NULL)
+    return strcmp(method->valuestring, "exit") != 0;
+
+  handleRequest(server, id, method->valuestring);
+  return true;
+}
+
+/* Returns false when the client asks the server to exit */
+static bool handleBody(Server *server, const char *body, size_t length) {
+  const char *end = NULL;
+  cJSON *message = cJSON_ParseWithLengthOpts(body, length + 1, &end, true);
+
+  /* A zero byte inside the body would end the parse early */
+  if (message == NULL || end != body + length) {
+    cJSON_Delete(message);
+    sendError(server, NULL, PARSE_ERROR, "Parse error");
+    return true;
+  }
+
+  bool keepGoing = handleMessage(server, message);
+  cJSON_Delete(message);
+  return keepGoing;
+}
+
+/* The protocol gets its own handle to stdout, and anything else printed to
+ * stdout goes to stderr so it cannot break a message. */
+static FILE *takeStdout(void) {
+  int descriptor = dup(STDOUT_FILENO);
+
+  if (descriptor == -1 || dup2(STDERR_FILENO, STDOUT_FILENO) == -1)
+    return NULL;
+
+  return fdopen(descriptor, "w");
+}
+
+int lspServe(void) {
+  Server server = {.out = takeStdout()};
+
+  if (server.out == NULL) {
+    perror("krb lsp: could not set up output");
+    return EXIT_CODE_OS_ERR;
+  }
+
+  bool keepGoing = true;
+  ReadStatus status = READ_MESSAGE;
+
+  while (keepGoing && status == READ_MESSAGE) {
+    char *body = NULL;
+    size_t length = 0;
+    status = readMessage(stdin, &body, &length);
+
+    if (status == READ_MESSAGE) {
+      keepGoing = handleBody(&server, body, length);
+      free(body);
+    }
+  }
+
+  fclose(server.out);
+  return status != READ_FAILED && server.shuttingDown ? 0 : 1;
+}

@@ -1,0 +1,7 @@
+Content-Length: 81
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{},"serverInfo":{"name":"krb"}}}Content-Length: 85
+
+{"jsonrpc":"2.0","id":"hover-1","error":{"code":-32601,"message":"Method not found"}}Content-Length: 38
+
+{"jsonrpc":"2.0","id":2,"result":null}

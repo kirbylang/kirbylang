@@ -147,6 +147,25 @@ To run one test at a time:
 Press Ctrl-C to stop a run. It names the tests that were still running, which is
 how to find a test that hangs.
 
+## Language Server Tests
+
+The tests in [`tests/lsp`](./lsp) send messages to `krb lsp`. Each message is
+sent after a header that gives its length in bytes, so the `.in` file is not
+written by hand. Write the messages in a `.jsonl` file, one per line, and run:
+
+```shell
+./scripts/new-lsp-test.sh tests/lsp/new_test.jsonl
+```
+
+This writes `new_test.jsonl.in`, and `new_test.jsonl.argv` if it is missing. The
+`.jsonl` file is the test's `$file`. Run the script again after changing it.
+Then [update the snapshots](#update-snapshots).
+
+End the messages with a `shutdown` request and an `exit` notification, so the
+exit code shows that the server stopped cleanly. A test that needs input the
+script cannot make, such as a broken header, has its own `.in` and `.argv`
+files and no `.jsonl`.
+
 ## Packaged Programs
 
 `krb build` turns a program into an executable.

@@ -23,6 +23,16 @@ Start an interactive prompt to run Kirby code.
 krb repl
 ```
 
+## Language Server
+
+```shell
+krb lsp
+```
+
+Editors start this and talk to it with the
+[Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
+on stdin and stdout. It starts and stops, and has no editor features yet.
+
 ## Run A File
 
 ```shell
