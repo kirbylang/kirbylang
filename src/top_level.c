@@ -163,7 +163,7 @@ static bool checkPatternDecl(const AstNode *node, ComptimeNames *names) {
     snprintf(message, sizeof message,
              "A top-level '%s' can only be assigned a comptime value.",
              keyword);
-    errorAtLine(node->line, message);
+    errorAtLine(node->span.startLine, message);
     return false;
   }
 
@@ -271,7 +271,7 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
   for (int i = 0; i < count; i++) {
     if (!isDeclaration(ast[i])) {
       // Statement nodes have a line but no token, so there is no `at 'x'`.
-      errorAtLine(ast[i]->line,
+      errorAtLine(ast[i]->span.startLine,
                   "Only declarations can appear at the top level of a file.");
       ok = false;
     } else if (ast[i]->kind == NODE_VAR_DECL) {

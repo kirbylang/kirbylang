@@ -1,0 +1,6 @@
+// A type error about an expression is reported on the line where it starts
+fun main(): unit {
+  let total: string =
+    1
+    + 2;
+}
