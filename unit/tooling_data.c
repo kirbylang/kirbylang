@@ -86,6 +86,7 @@ static void test_variable_names_are_not_written_into_built_programs(void) {
 
 static void test_every_loaded_function_knows_its_file(void) {
   initVM(0, NULL);
+  vm.keepToolingData = true;
   CompiledUnit *unit = compileNamed("fun pay(): unit {}", "till.krb");
 
   ObjFunction *script = loadUnit(&vm, unit, false);
@@ -273,6 +274,79 @@ static void test_captured_variables_are_named(void) {
   freeUnit(unit);
 }
 
+// A function with a parameter, a captured variable and a local of its own
+static const char *TILL = "fun till(float: i64): unit {\n"
+                          "  let count = fun (): i64 {\n"
+                          "    float\n"
+                          "  };\n"
+                          "}";
+
+static ObjFunction *loadedFunction(const ObjFunction *script,
+                                   const char *name) {
+  for (int i = 0; i < script->chunk.constants.count; i++) {
+    Value constant = script->chunk.constants.values[i];
+
+    if (IS_FUNCTION(constant) && AS_FUNCTION(constant)->name != NULL &&
+        strcmp(AS_FUNCTION(constant)->name->chars, name) == 0)
+      return AS_FUNCTION(constant);
+  }
+
+  assert(!"function not found");
+  return NULL;
+}
+
+static void test_a_normal_run_keeps_only_line_numbers(void) {
+  initVM(0, NULL);
+  CompiledUnit *unit = compileNamed(TILL, "till.krb");
+
+  ObjFunction *script = loadUnit(&vm, unit, false);
+  ObjFunction *till = loadedFunction(script, "till");
+
+  assert(till->sourcePath == NULL);
+  assert(till->localCount == 0);
+  assert(till->chunk.spans.count == 0);
+  assert(chunkSpan(&till->chunk, 0).startLine == 1);
+  assert(chunkSpan(&till->chunk, 0).startColumn == NO_COLUMN);
+
+  freeUnit(unit);
+  freeVM();
+}
+
+static void test_a_tool_can_ask_for_variable_names_and_columns(void) {
+  initVM(0, NULL);
+  vm.keepToolingData = true;
+  CompiledUnit *unit = compileNamed(TILL, "till.krb");
+
+  ObjFunction *script = loadUnit(&vm, unit, false);
+  pushOnStack(OBJ_VAL(script));
+  collectGarbage(vm.gc);
+
+  ObjFunction *till = loadedFunction(script, "till");
+  ObjFunction *count = NULL;
+
+  for (int i = 0; i < till->chunk.constants.count; i++) {
+    if (IS_FUNCTION(till->chunk.constants.values[i]))
+      count = AS_FUNCTION(till->chunk.constants.values[i]);
+  }
+
+  assert(till->localCount == 2);
+  assert(strcmp(till->locals[0].name->chars, "float") == 0);
+  assert(till->locals[0].slot == 1);
+  assert(till->locals[0].startPc == 0);
+  assert(till->locals[0].endPc == till->chunk.count);
+  assert(strcmp(till->locals[1].name->chars, "count") == 0);
+
+  assert(count != NULL && count->upvalueCount == 1);
+  assert(strcmp(count->upvalueNames[0]->chars, "float") == 0);
+
+  assert(chunkSpan(&till->chunk, 0).startLine == 1);
+  assert(chunkSpan(&till->chunk, 0).startColumn == 14);
+
+  popFromStack();
+  freeUnit(unit);
+  freeVM();
+}
+
 // The bytecode position of the first `opcode` in `function`
 static int positionOf(const CompiledFn *function, uint8_t opcode) {
   for (int i = 0; i < function->codeCount; i++) {
@@ -344,6 +418,8 @@ int main(void) {
   test_the_file_name_is_not_written_into_built_programs();
   test_variable_names_are_not_written_into_built_programs();
   test_every_loaded_function_knows_its_file();
+  test_a_normal_run_keeps_only_line_numbers();
+  test_a_tool_can_ask_for_variable_names_and_columns();
 
   test_an_instruction_knows_where_its_code_starts_and_ends();
   test_a_method_call_points_at_the_method_name();

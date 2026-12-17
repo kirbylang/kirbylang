@@ -55,6 +55,10 @@ struct VM {
   ObjUpvalue *openUpvalues;
 
   GC *gc; // heap context (borrowed)
+
+  // Set before loading to keep what tools such as a debugger read: file names,
+  // variable names and columns. Off by default.
+  bool keepToolingData;
 };
 
 extern VM vm;

@@ -112,6 +112,9 @@ ObjFunction *newFunction(GC *gc) {
   function->upvalueCount = 0;
   function->name = NULL;
   function->sourcePath = NULL;
+  function->locals = NULL;
+  function->localCount = 0;
+  function->upvalueNames = NULL;
   function->isStatic = false;
   function->isPublic = false;
   initChunk(&function->chunk);

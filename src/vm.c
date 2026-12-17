@@ -140,6 +140,7 @@ void initVM(int argc, char *argv[]) {
   resetStack();
   vm.argc = argc;
   vm.argv = argv;
+  vm.keepToolingData = false;
 
   vm.gc = &gcInstance;
   vm.gc->objects = NULL;
