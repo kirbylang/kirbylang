@@ -84,11 +84,10 @@ Span astFunctionSpan(const FunctionNode *function) {
   return ((const AstNode *)start)->span;
 }
 
-AstNode *astAlloc(NodeKind kind, int line, Span span) {
+AstNode *astAlloc(NodeKind kind, Span span) {
   AstNode *node = (AstNode *)astAllocRaw(sizeof(AstNode));
   memset(node, 0, sizeof(AstNode));
   node->kind = kind;
-  node->line = line;
   node->span = span;
 
   return node;

@@ -413,7 +413,6 @@ typedef struct {
    * NULL if not present.
    */
   AstNode *declaredType;
-  int declEndLine;
   bool isMutable;
   bool isPublic;
 } VarDeclNode;
@@ -422,7 +421,6 @@ typedef struct {
   AstNode **stmts;
   int count;
   AstNode *value;
-  int endLine;
 } BlockNode;
 
 typedef struct {
@@ -475,7 +473,6 @@ typedef struct {
    * NULL if not present.
    */
   AstNode *returnType;
-  int bodyEndLine;
   bool isMethod;
   bool hasSelf;
   bool isLambda;
@@ -515,7 +512,6 @@ typedef struct {
   GenericBounds *genericBounds;
   VarDeclNode *fields;
   int fieldCount;
-  int endLine;
 } StructNode;
 
 typedef struct {
@@ -565,7 +561,6 @@ typedef struct {
    */
   EnumVariantNode *variants;
   int variantCount;
-  int endLine;
   /**
    * Set by the type checker when the enum gets an `equals` without an `impl
    * Eq`
@@ -601,7 +596,6 @@ typedef struct {
   AstNode *variant;
   StructInitFieldNode *fields;
   int fieldCount;
-  int endLine;
   // The struct's name when `name` is a type alias of it, as for VariableNode
   Token structName;
 } StructInitNode;
@@ -662,7 +656,6 @@ typedef struct {
   int traitArgCount;
   FunctionNode **methods;
   int methodCount;
-  int endLine;
   /**
    * Set by the type checker when the block adds methods to a primitive type,
    * such as "string" or "u8", or implements a trait for one. NULL for every
@@ -685,7 +678,6 @@ typedef struct {
    */
   FunctionNode **methods;
   int methodCount;
-  int endLine;
   bool isBuiltin;
 } TraitNode;
 
@@ -745,7 +737,6 @@ typedef struct {
 typedef struct {
   AstNode *pattern;
   AstNode *initializer;
-  int declEndLine;
   bool isMutable;
 } PatternDeclNode;
 
@@ -864,7 +855,6 @@ void arrayNodeDataFree(ArrayNodeData *and);
 
 struct AstNode {
   NodeKind kind;
-  int line;
   Span span;
   union {
     LiteralNode literal;
@@ -925,7 +915,7 @@ void astPatternForEachName(const AstNode *pattern,
 // The span of the node that holds `function`, such as a method of an impl
 Span astFunctionSpan(const FunctionNode *function);
 
-AstNode *astAlloc(NodeKind kind, int line, Span span);
+AstNode *astAlloc(NodeKind kind, Span span);
 void *astAllocRaw(size_t size);
 void astFreeAll(void);
 

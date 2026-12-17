@@ -65,7 +65,6 @@ A struct's field and an enum's variant are not nodes, so each holds its own
 ```c
 struct AstNode {
   NodeKind kind;
-  int line;
   Span span;
   union {
     LiteralNode literal;
@@ -446,7 +445,6 @@ typedef struct {
    * NULL if not present.
    */
   AstNode *declaredType;
-  int declEndLine;
   bool isMutable;
   bool isPublic;
 } VarDeclNode;
@@ -479,7 +477,6 @@ typedef struct {
    */
   AstNode *pattern;
   AstNode *initializer;
-  int declEndLine;
   bool isMutable;
 } PatternDeclNode;
 
@@ -647,7 +644,6 @@ typedef struct {
   AstNode **stmts;
   int count;
   AstNode *value;
-  int endLine;
 } BlockNode;
 ```
 
@@ -745,7 +741,6 @@ typedef struct {
    * NULL if not present.
    */
   AstNode *returnType;
-  int bodyEndLine;
   bool isMethod;
   bool hasSelf;
   bool isLambda;
@@ -789,7 +784,6 @@ typedef struct {
   GenericBounds *genericBounds;
   VarDeclNode *fields;
   int fieldCount;
-  int endLine;
 } StructNode;
 ```
 
@@ -811,7 +805,6 @@ typedef struct {
   AstNode *variant;
   StructInitFieldNode *fields;
   int fieldCount;
-  int endLine;
   // The struct's name when `name` is a type alias of it, as for VariableNode
   Token structName;
 } StructInitNode;
@@ -865,7 +858,6 @@ typedef struct {
    */
   EnumVariantNode *variants;
   int variantCount;
-  int endLine;
   /**
    * Set by the type checker when the enum gets an `equals` without an `impl
    * Eq`
@@ -941,7 +933,6 @@ typedef struct {
   int traitArgCount;
   FunctionNode **methods;
   int methodCount;
-  int endLine;
   /**
    * Set by the type checker when the block adds methods to a primitive type,
    * such as "string" or "u8", or implements a trait for one. NULL for every
@@ -966,7 +957,6 @@ typedef struct {
    */
   FunctionNode **methods;
   int methodCount;
-  int endLine;
   bool isBuiltin;
 } TraitNode;
 ```

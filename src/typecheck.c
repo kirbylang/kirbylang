@@ -101,7 +101,7 @@ static void typchkErrorAtNode(AstNode *node, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  fprintf(stderr, "[line %d] Error: %s\n", node->line + 1, message);
+  fprintf(stderr, "[line %d] Error: %s\n", node->span.startLine + 1, message);
 }
 
 static void typchkErrorAtNodeFmt(AstNode *node, const char *fmt, ...) {
