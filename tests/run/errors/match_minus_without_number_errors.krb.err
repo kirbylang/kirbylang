@@ -1,0 +1,1 @@
+[./tests/run/errors/match_minus_without_number_errors.krb:7:11] Error at '=>': Expect expression.
