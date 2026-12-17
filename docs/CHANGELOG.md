@@ -3,6 +3,7 @@
 ## Next
 
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
+- Fix crashes after an unknown return type, in a trait method or in a function used as a value
 
 ## 0.5.1
 

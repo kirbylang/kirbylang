@@ -1,0 +1,2 @@
+[./tests/run/errors/unknown_return_type_joined_function_errors.krb:2:24] Error at 'Strin': Unknown type.
+[./tests/run/errors/unknown_return_type_joined_function_errors.krb:9:17] Error: if/else branches must produce the same type, got fun () => <unknown> and fun () => string.

@@ -1,0 +1,10 @@
+// Choosing between two functions, one with a return type that does not exist
+fun formal_greeting(): Strin = "Good day";
+
+fun casual_greeting(): string = "Hi";
+
+fun main(): unit {
+    let is_formal = true;
+
+    let greet = if (is_formal) { formal_greeting } else { casual_greeting };
+}

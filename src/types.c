@@ -278,6 +278,7 @@ bool typeMethodFitsTrait(const Type *required, const Type *method) {
   if (required == NULL || method == NULL || required->kind != TYPE_FN ||
       method->kind != TYPE_FN ||
       required->as.function.paramCount != method->as.function.paramCount ||
+      method->as.function.returnType == NULL ||
       method->as.function.returnType->kind != TYPE_NEVER)
     return false;
 

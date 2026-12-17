@@ -1751,7 +1751,7 @@ static uint64_t typchkLargestExactInteger(NumberKind kind) {
 // never returns, which fits any function with the same parameters.
 static bool typchkIsNeverLike(const Type *type) {
   return type->kind == TYPE_NEVER ||
-         (type->kind == TYPE_FN &&
+         (type->kind == TYPE_FN && type->as.function.returnType != NULL &&
           type->as.function.returnType->kind == TYPE_NEVER);
 }
 
