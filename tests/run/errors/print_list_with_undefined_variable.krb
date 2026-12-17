@@ -1,0 +1,7 @@
+// Printing a list that holds a misspelled variable stops with an error
+fun main(): unit {
+    let total = 3;
+    let totals = [totl, total];
+
+    @println(totals);
+}
