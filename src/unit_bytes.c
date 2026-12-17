@@ -9,11 +9,13 @@
 
 static const char MAGIC[4] = {'K', 'R', 'B', 'C'};
 
-// The smallest a function can be: its fixed fields and three empty lists.
-#define MIN_FUNCTION_BYTES (4 + 4 + 1 + 4 + 4 + 4 + 4 + 4)
+// The smallest a function can be: its fixed fields and four empty lists.
+#define MIN_FUNCTION_BYTES (4 + 4 + 1 + 4 + 4 + 4 + 4 + 4 + 4)
 
-// One code byte takes a byte, and its line takes four.
-#define CODE_BYTES_EACH (1 + 4)
+#define CODE_BYTES_EACH 1
+
+// A span entry is its position, line and column.
+#define SPAN_BYTES_EACH (4 + 4 + 4)
 
 // A constant takes at least its kind byte.
 #define MIN_CONSTANT_BYTES 1
@@ -96,6 +98,37 @@ static void encodeConstant(StrBuf *out, const CompiledConst *constant) {
   }
 }
 
+// Whether entry `i` starts somewhere else than the one before it
+static bool startsNewPlace(const SpanTable *spans, int i) {
+  if (i == 0)
+    return true;
+
+  const Span *span = &spans->entries[i].span;
+  const Span *before = &spans->entries[i - 1].span;
+
+  return span->startLine != before->startLine ||
+         span->startColumn != before->startColumn;
+}
+
+// Only where each span starts is written
+static void encodeSpans(StrBuf *out, const SpanTable *spans) {
+  uint32_t count = 0;
+
+  for (int i = 0; i < spans->count; i++)
+    count += startsNewPlace(spans, i);
+
+  putU32(out, count);
+
+  for (int i = 0; i < spans->count; i++) {
+    if (!startsNewPlace(spans, i))
+      continue;
+
+    putI32(out, spans->entries[i].pc);
+    putI32(out, spans->entries[i].span.startLine);
+    putI32(out, spans->entries[i].span.startColumn);
+  }
+}
+
 static void encodeFunction(StrBuf *out, const CompiledFn *fn) {
   putI32(out, fn->arity);
   putI32(out, fn->upvalueCount);
@@ -108,9 +141,7 @@ static void encodeFunction(StrBuf *out, const CompiledFn *fn) {
   if (fn->codeCount > 0) {
     sb_append_bytes(out, fn->code, (size_t)fn->codeCount);
   }
-  for (int i = 0; i < fn->codeCount; i++) {
-    putI32(out, spanTableFind(&fn->spans, i).startLine);
-  }
+  encodeSpans(out, &fn->spans);
 
   putU32(out, (uint32_t)fn->constantCount);
   for (int i = 0; i < fn->constantCount; i++) {
@@ -135,6 +166,15 @@ void unitEncode(const CompiledUnit *unit, StrBuf *out) {
   putU32(out, (uint32_t)unit->strings.arenaLen);
   if (unit->strings.arenaLen > 0) {
     sb_append_bytes(out, unit->strings.arena, (size_t)unit->strings.arenaLen);
+  }
+
+  // The name of the source, or nothing
+  const CompiledSource *source =
+      unit->sourceCount > 0 ? &unit->sources[0] : NULL;
+  putU32(out, source == NULL ? 0 : (uint32_t)source->length);
+  if (source != NULL && source->length > 0) {
+    sb_append_bytes(out, unit->toolingStrings.arena + source->offset,
+                    (size_t)source->length);
   }
 
   putU32(out, (uint32_t)unit->functionCount);
@@ -342,6 +382,37 @@ static void readConstant(Reader *reader, const CompiledUnit *unit,
   }
 }
 
+// Entries are in order of position, and the first covers the first code byte
+static void readSpans(Reader *reader, CompiledFn *fn) {
+  uint32_t count = readU32(reader);
+
+  if (!countFits(reader, count, SPAN_BYTES_EACH)) {
+    return;
+  }
+
+  if (count == 0 && fn->codeCount > 0) {
+    fail(reader, UNIT_DECODE_INVALID);
+    return;
+  }
+
+  int previous = -1;
+
+  for (uint32_t i = 0; i < count; i++) {
+    int pc = readI32(reader);
+    int line = readI32(reader);
+    int column = readI32(reader);
+
+    if ((i == 0 ? pc != 0 : pc <= previous) || pc >= fn->codeCount ||
+        line < NO_LINE || column < NO_COLUMN) {
+      fail(reader, UNIT_DECODE_INVALID);
+      return;
+    }
+
+    spanTableAdd(&fn->spans, pc, spanOfStart(line, column));
+    previous = pc;
+  }
+}
+
 static void readFunction(Reader *reader, const CompiledUnit *unit,
                          CompiledFn *fn) {
   fn->arity = readI32(reader);
@@ -382,9 +453,10 @@ static void readFunction(Reader *reader, const CompiledUnit *unit,
     memcpy(fn->code, code, codeCount);
   }
 
-  for (uint32_t i = 0; i < codeCount; i++) {
-    // The bytes hold only a line for each op
-    spanTableAdd(&fn->spans, (int)i, spanOfLine(readI32(reader)));
+  readSpans(reader, fn);
+
+  if (reader->status != UNIT_DECODE_OK) {
+    return;
   }
 
   uint32_t constantCount = readU32(reader);
@@ -473,6 +545,13 @@ CompiledUnit *unitDecode(const uint8_t *bytes, size_t length,
   }
 
   const uint8_t *blob = take(&reader, blobLength);
+  uint32_t nameLength = readU32(&reader);
+
+  if (reader.status == UNIT_DECODE_OK && nameLength > INT_MAX) {
+    fail(&reader, UNIT_DECODE_INVALID);
+  }
+
+  const uint8_t *name = take(&reader, nameLength);
   uint32_t functionCount = readU32(&reader);
 
   if (reader.status == UNIT_DECODE_OK && functionCount == 0) {
@@ -497,6 +576,14 @@ CompiledUnit *unitDecode(const uint8_t *bytes, size_t length,
     memcpy(unit->strings.arena, blob, blobLength);
     unit->strings.arenaLen = (int)blobLength;
     unit->strings.arenaCapacity = (int)blobLength;
+  }
+
+  if (nameLength > 0) {
+    char *terminated = (char *)allocateArray(nameLength + 1, sizeof(char));
+    memcpy(terminated, name, nameLength);
+    terminated[nameLength] = '\0';
+    cuAddSource(unit, terminated);
+    free(terminated);
   }
 
   unit->functions =
