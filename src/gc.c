@@ -152,6 +152,12 @@ static void blackenObject(GC *gc, Obj *object) {
     ObjFunction *function = (ObjFunction *)object;
     markObject(gc, (Obj *)function->name);
     markObject(gc, (Obj *)function->sourcePath);
+    for (int i = 0; i < function->localCount; i++)
+      markObject(gc, (Obj *)function->locals[i].name);
+    if (function->upvalueNames != NULL) {
+      for (int i = 0; i < function->upvalueCount; i++)
+        markObject(gc, (Obj *)function->upvalueNames[i]);
+    }
     markArray(gc, &function->chunk.constants);
     break;
   }
@@ -233,6 +239,10 @@ static void freeObject(GC *gc, Obj *object) {
   case OBJ_FUNCTION: {
     ObjFunction *function = (ObjFunction *)object;
     freeChunk(gc, &function->chunk);
+    FREE_ARRAY(gc, LocalVariable, function->locals, function->localCount);
+    if (function->upvalueNames != NULL)
+      FREE_ARRAY(gc, ObjString *, function->upvalueNames,
+                 function->upvalueCount);
     FREE(gc, ObjFunction, object);
     break;
   }

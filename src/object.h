@@ -99,6 +99,14 @@ typedef struct ObjUpvalue {
   struct ObjUpvalue *next;
 } ObjUpvalue;
 
+// A named local variable of a function
+typedef struct {
+  ObjString *name;
+  uint8_t slot;
+  int startPc; // First bytecode position where the variable has a value
+  int endPc;   // First bytecode position after the variable is gone
+} LocalVariable;
+
 typedef struct {
   Obj obj;
   int arity;
@@ -107,6 +115,11 @@ typedef struct {
   ObjString *name;
   // The source the function came from, or NULL if not recorded
   ObjString *sourcePath;
+  // Only filled when the VM keeps tooling data
+  LocalVariable *locals;
+  int localCount;
+  // One name for each upvalue, or NULL
+  ObjString **upvalueNames;
   bool isStatic;
   bool isPublic;
 } ObjFunction;

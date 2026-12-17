@@ -11,6 +11,7 @@ void initChunk(Chunk *chunk) {
   chunk->code = NULL;
   chunk->lines = NULL;
   initValueArray(&chunk->constants);
+  chunk->spans = (SpanTable){0};
 }
 
 void writeChunk(GC *gc, Chunk *chunk, uint8_t byte, int line) {
@@ -32,6 +33,7 @@ void freeChunk(GC *gc, Chunk *chunk) {
   FREE_ARRAY(gc, uint8_t, chunk->code, chunk->capacity);
   FREE_ARRAY(gc, int, chunk->lines, chunk->capacity);
   freeValueArray(gc, &chunk->constants);
+  spanTableFree(&chunk->spans);
   initChunk(chunk);
 }
 
@@ -46,5 +48,8 @@ int addConstantToChunk(GC *gc, Chunk *chunk, Value value) {
 }
 
 Span chunkSpan(const Chunk *chunk, int offset) {
+  if (chunk->spans.count > 0)
+    return spanTableFind(&chunk->spans, offset);
+
   return spanOfLine(chunk->lines[offset]);
 }

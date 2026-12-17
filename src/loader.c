@@ -14,7 +14,10 @@
 #endif
 
 static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
-                              ObjFunction **byIndex, int n);
+                              ObjFunction **byIndex, int functionCount,
+                              bool keepToolingData);
+static void copyToolingData(GC *gc, const CompiledUnit *compiledUnit,
+                            const CompiledFn *compiledFn, ObjFunction *fnObj);
 static void writeByteCodeOpToChunk(GC *gc, const CompiledFn *compiledFn,
                                    Chunk *chunk, int byteCodeIndex);
 static void resolveConstsInFunctionsToValues(GC *gc,
@@ -43,7 +46,8 @@ ObjFunction *loadUnit(VM *vm, const CompiledUnit *compiledUnit,
     exit(EXIT_CODE_OS_ERR);
   }
 
-  allocateFunctions(vm->gc, compiledUnit, byIndex, functionCount);
+  allocateFunctions(vm->gc, compiledUnit, byIndex, functionCount,
+                    vm->keepToolingData);
   resolveConstsInFunctionsToValues(vm->gc, compiledUnit, byIndex,
                                    functionCount);
 
@@ -71,7 +75,8 @@ ObjFunction *loadUnit(VM *vm, const CompiledUnit *compiledUnit,
  * Allocate every function and copy its bytecode/lines verbatim.
  */
 static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
-                              ObjFunction **byIndex, int functionCount) {
+                              ObjFunction **byIndex, int functionCount,
+                              bool keepToolingData) {
   for (int i = 0; i < functionCount; i++) {
     const CompiledFn *compiledFn = &compiledUnit->functions[i];
     ObjFunction *fnObj = newFunction(gc);
@@ -90,18 +95,69 @@ static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
       fnObj->name = NULL;
     }
 
-    if (compiledUnit->sourceCount > 0) {
-      const CompiledSource *source = &compiledUnit->sources[0];
-      fnObj->sourcePath =
-          copyString(gc, compiledUnit->toolingStrings.arena + source->offset,
-                     source->length);
-    }
-
     for (int j = 0; j < compiledFn->codeCount; j++) {
       writeByteCodeOpToChunk(gc, compiledFn, &fnObj->chunk, j);
     }
 
+    if (keepToolingData)
+      copyToolingData(gc, compiledUnit, compiledFn, fnObj);
+
     byIndex[i] = fnObj;
+  }
+}
+
+static ObjString *toolingString(GC *gc, const CompiledUnit *compiledUnit,
+                                int offset, int length) {
+  return copyString(gc, compiledUnit->toolingStrings.arena + offset, length);
+}
+
+// Copies what only tools read. `fnObj` must be reachable by the collector.
+static void copyToolingData(GC *gc, const CompiledUnit *compiledUnit,
+                            const CompiledFn *compiledFn, ObjFunction *fnObj) {
+  if (compiledUnit->sourceCount > 0) {
+    const CompiledSource *source = &compiledUnit->sources[0];
+    fnObj->sourcePath =
+        toolingString(gc, compiledUnit, source->offset, source->length);
+  }
+
+  for (int i = 0; i < compiledFn->spans.count; i++) {
+    const SpanEntry *entry = &compiledFn->spans.entries[i];
+    spanTableAdd(&fnObj->chunk.spans, entry->pc, entry->span);
+  }
+
+  // The counts cover only the entries the collector can already mark
+  if (compiledFn->localCount > 0) {
+    fnObj->locals = ALLOCATE(gc, LocalVariable, compiledFn->localCount);
+
+    for (int i = 0; i < compiledFn->localCount; i++)
+      fnObj->locals[i].name = NULL;
+
+    fnObj->localCount = compiledFn->localCount;
+
+    for (int i = 0; i < compiledFn->localCount; i++) {
+      const CompiledLocal *local = &compiledFn->locals[i];
+      fnObj->locals[i].slot = local->slot;
+      fnObj->locals[i].startPc = local->startPc;
+      fnObj->locals[i].endPc = local->endPc;
+      fnObj->locals[i].name =
+          toolingString(gc, compiledUnit, local->nameOffset, local->nameLength);
+    }
+  }
+
+  if (compiledFn->upvalueCount > 0 &&
+      compiledFn->upvalueDescCount == compiledFn->upvalueCount) {
+    ObjString **names = ALLOCATE(gc, ObjString *, compiledFn->upvalueCount);
+
+    for (int i = 0; i < compiledFn->upvalueCount; i++)
+      names[i] = NULL;
+
+    fnObj->upvalueNames = names;
+
+    for (int i = 0; i < compiledFn->upvalueCount; i++) {
+      const CompiledUpvalue *upvalue = &compiledFn->upvalues[i];
+      names[i] = toolingString(gc, compiledUnit, upvalue->nameOffset,
+                               upvalue->nameLength);
+    }
   }
 }
 
