@@ -2,6 +2,8 @@
 
 ## Next
 
+- Fix `./scripts/increment-version.sh` script so it updates `unit/version.c` test. Prior to this fix the release pipeline fails unit tests since the test wasn't updated
+
 ## 0.5.0
 
 - Errors show where they happened as `[path:line:column]` in place of `[line N]`
