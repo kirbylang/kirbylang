@@ -119,8 +119,8 @@ Run `./scripts/clean.sh` or `just clean` to remove build artifacts.
 
 ## Increment Language Version
 
-Cuts a release: updates [`VERSION.txt`](../VERSION.txt) and the changelog, runs
-the tests, commits, tags `vX.Y.Z` and pushes. See
+Cuts a release: updates [`VERSION.txt`](../VERSION.txt), the changelog and the
+version unit test, runs all the test suites, commits, tags `vX.Y.Z` and pushes. See
 [Releasing](../docs/RELEASING.md).
 
 ```shell

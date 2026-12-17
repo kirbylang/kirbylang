@@ -17,8 +17,8 @@ set -euo pipefail
 #                       (omit this if .github/workflows/release.yml does it)
 #   -h, --help          Show this help
 #
-# The release commit contains VERSION.txt and docs/CHANGELOG.md. The changelog
-# entries under "## Next" move under a new "## X.Y.Z" heading.
+# The release commit contains VERSION.txt, docs/CHANGELOG.md and unit/version.c.
+# The changelog entries under "## Next" move under a new "## X.Y.Z" heading.
 #
 # Env: REMOTE (default: origin), RELEASE_BRANCH (default: main)
 # -----------------------------------------------------------------------------
@@ -62,6 +62,8 @@ set_bump() {
 }
 
 CHANGELOG="docs/CHANGELOG.md"
+VERSION_TEST="unit/version.c"
+RELEASE_FILES=(VERSION.txt "$CHANGELOG" "$VERSION_TEST")
 
 changelog_has_next_heading() {
     grep -qE '^## Next[[:space:]]*$' "$CHANGELOG"
@@ -93,6 +95,15 @@ rotate_changelog() {
     ' "$CHANGELOG" >"$tmp"
     cat "$tmp" >"$CHANGELOG"
     rm -f "$tmp"
+}
+
+# Change the version that the unit test expects from $1 to $2.
+update_version_test() {
+    local old="KIRBY_VERSION, \"$1\"" new="KIRBY_VERSION, \"$2\"" content
+    content="$(cat "$VERSION_TEST")"
+    [[ "$content" == *"$old"* ]] ||
+        die "${VERSION_TEST} does not expect version $1."
+    printf '%s\n' "${content//"$old"/$new}" >"$VERSION_TEST"
 }
 
 rollback() {
@@ -240,24 +251,31 @@ else
     rotate_changelog "$VERSION"
 fi
 
+echo "==> Updating ${VERSION_TEST}"
+if $DRY_RUN; then
+    printf '   [dry-run] expect version %s in %s\n' "$VERSION" "$VERSION_TEST"
+else
+    update_version_test "$OLD_VERSION" "$VERSION"
+fi
+
 # The build regenerates version.c from VERSION.txt, so the tests below see
 # the new version.
 echo "==> Building"
-run ./scripts/build.sh
+run ./scripts/build-tests.sh
 
-echo "==> Running test suite"
-run ./scripts/tests.sh
+echo "==> Running test suites"
+run ./scripts/verify.sh
 
-# The release commit must hold exactly these two files. Anything else means
+# The release commit must hold only the release files. Any other change means
 # a build or test step changed something it should not have.
 if ! $DRY_RUN; then
-    unexpected="$(git status --porcelain | grep -vE ' (VERSION\.txt|docs/CHANGELOG\.md)$' || true)"
+    unexpected="$(git status --porcelain -- . "${RELEASE_FILES[@]/#/:(exclude)}")"
     [[ -z "$unexpected" ]] ||
         die "Unexpected changes, refusing to commit:"$'\n'"${unexpected}"
 fi
 
 echo "==> Committing"
-run git add VERSION.txt "$CHANGELOG"
+run git add "${RELEASE_FILES[@]}"
 if ! $DRY_RUN; then
     git commit -m "Increment version to ${TAG}"
 fi
