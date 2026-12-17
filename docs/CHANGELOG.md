@@ -4,6 +4,7 @@
 
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
+- Fix a crash on a `match` pattern that is a `-` with no number after it
 
 ## 0.5.1
 

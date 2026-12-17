@@ -1,0 +1,10 @@
+// A minus with no number after it is not a pattern
+fun main(): unit {
+    let temperature = -1;
+
+    let label = match (temperature) {
+        0 => "freezing",
+        - => "below freezing",
+        _ => "mild",
+    };
+}

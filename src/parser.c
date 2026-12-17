@@ -1620,6 +1620,7 @@ static AstNode *literalPattern(Parser *p) {
       value != NULL &&
       (value->kind == NODE_LITERAL ||
        (value->kind == NODE_UNARY && value->as.unary.op.type == TOKEN_MINUS &&
+        value->as.unary.operand != NULL &&
         value->as.unary.operand->kind == NODE_LITERAL &&
         value->as.unary.operand->as.literal.kind == LITERAL_NUMBER));
 
