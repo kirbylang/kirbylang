@@ -1,0 +1,1 @@
+[./tests/run/undefined_names/primitive_type_as_value_errors.krb:2:14] Error at 'f64': Undefined variable 'f64'.

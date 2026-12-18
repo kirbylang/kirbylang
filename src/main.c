@@ -301,6 +301,7 @@ static void sessionBegin(int argc, char *argv[]) {
 static void sessionEnd(void) {
   compilerSessionEnd();
   typchkSessionEnd();
+  namespacesEnd();
   freeVM();
 }
 
@@ -1102,8 +1103,12 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
                       ? parseStdlib(source, &count, &hadError, &end)
                       : parse(source, &count, &hadError, &end);
 
-  if (!hadError && kind != SOURCE_STDLIB &&
-      !namespacesApply(ast, count, prefix)) {
+  NamesResult names = NAMES_OK;
+  if (!hadError && kind != SOURCE_STDLIB) {
+    names = namespacesApply(ast, count, prefix);
+  }
+
+  if (names == NAMES_INVALID) {
     hadError = true;
   }
 
@@ -1122,7 +1127,9 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
     }
   }
 
-  if (!topLevelOk) {
+  // An undefined name does not stop the type check, so one run shows both
+  // kinds of error.
+  if (!topLevelOk || names == NAMES_UNDEFINED) {
     hadError = true;
   }
 

@@ -1,0 +1,20 @@
+================================================================================
+kirby <version>
+================================================================================
+
+Enter some code or type 'help' for help or 'exit' to quit.
+
+[<repl>:1:21] Error at 'later': Undefined variable 'later'.
+Compiler Error!
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn later>
+0002    | OP_DEFINE_GLOBAL    0 'later'
+0004    | OP_UNIT
+0005    | OP_RETURN
+== later ==
+0000    1 OP_GET_GLOBAL       0 '@println'
+0002    | OP_CONSTANT         1 'later ran'
+0004    | OP_CALL             1
+0006    | OP_POP
+0007    | OP_UNIT
+0008    | OP_RETURN

@@ -1,0 +1,10 @@
+fun main(): unit {
+    fun countdown(n: i64): unit {
+        if (n > 0) {
+            @println(n);
+            countdown(n - 1);
+        }
+    }
+
+    countdown(2);
+}

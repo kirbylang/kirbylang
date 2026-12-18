@@ -1,0 +1,7 @@
+fun main(): unit {
+    {
+        let price = 3;
+    }
+
+    @println(price);
+}

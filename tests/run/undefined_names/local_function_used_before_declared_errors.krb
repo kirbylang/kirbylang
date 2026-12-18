@@ -1,0 +1,9 @@
+fun main(): unit {
+    fun first(): unit {
+        second();
+    }
+
+    fun second(): unit {}
+
+    first();
+}

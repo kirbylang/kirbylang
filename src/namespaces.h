@@ -25,13 +25,23 @@ void namespacesJoinPaths(TokenStream *tokens);
 // name before its file has loaded can be reported. `prefix` can be NULL.
 void namespacesExpect(AstNode **ast, int count, const char *prefix);
 
+typedef enum {
+  NAMES_OK,
+  // A name is undefined. The later checks can still run, so one run also shows
+  // the type errors.
+  NAMES_UNDEFINED,
+  // A name is declared or used wrongly. The later checks are skipped.
+  NAMES_INVALID,
+} NamesResult;
+
 /*
  * Gives the names a file declares under `prefix` their full names, and rewrites
  * the file's references to the prefix's names to match. `prefix` is NULL for a
- * file with no prefix. Returns false after reporting a name that can't be
- * declared, or the use of a name from a later file.
+ * file with no prefix. Reports a name that can't be declared, the use of a
+ * name from a later file, and a name that nothing declares. When more than one
+ * kind is reported, the result is the last one in `NamesResult`.
  */
-bool namespacesApply(AstNode **ast, int count, const char *prefix);
+NamesResult namespacesApply(AstNode **ast, int count, const char *prefix);
 
 // Forgets the registered prefixes and the names declared under them
 void namespacesEnd(void);

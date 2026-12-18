@@ -1,0 +1,5 @@
+> fun ok(): unit { @println("fine"); }
+> fun again(): unit { ok(); }
+> again();
+fine
+> 

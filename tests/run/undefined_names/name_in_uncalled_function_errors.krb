@@ -1,0 +1,7 @@
+fun report(): unit {
+    @println(totl);
+}
+
+fun main(): unit {
+    @println("nothing runs");
+}
