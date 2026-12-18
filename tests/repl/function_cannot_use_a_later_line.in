@@ -1,0 +1,2 @@
+fun greet(): unit { later(); }
+fun later(): unit { @println("later ran"); }

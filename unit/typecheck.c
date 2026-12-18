@@ -905,13 +905,9 @@ static void test_uninitialized_var_without_type_errors(void) {
   typchkResetError();
 }
 
-static void test_unresolved_variable_is_presumed_native_not_an_error(void) {
+static void test_unresolved_variable_has_no_type_and_no_type_error(void) {
   typchkResetError();
-  // No such Kirby-level declaration anywhere -- presumed native, per
-  // typchkInferVariable()'s documented design. A real typo still surfaces, just
-  // at runtime ("Undefined variable"), not statically -- there's no way
-  // to distinguish the two cases without a native signature to check
-  // against.
+  // An undefined name is reported by the name check, not the type checker.
   TypeEnv *env = checkProgram("var x = bogus;");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("x")) == NULL);
@@ -1768,7 +1764,7 @@ int main(void) {
   test_var_with_annotation_checks_initializer();
   test_uninitialized_var_with_type_is_fine();
   test_uninitialized_var_without_type_errors();
-  test_unresolved_variable_is_presumed_native_not_an_error();
+  test_unresolved_variable_has_no_type_and_no_type_error();
   test_nested_function_and_closure();
 
   test_struct_private_instance_method_uncallable_from_outside();

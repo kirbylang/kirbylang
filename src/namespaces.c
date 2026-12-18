@@ -4,6 +4,7 @@
 #include "common.h"
 #include "lexer.h"
 #include "namespaces.h"
+#include "native.h"
 #include "stringset.h"
 #include "typecheck.h"
 
@@ -34,12 +35,12 @@ typedef struct {
   Tokens typeLocals;
   // The variables and parameters in scope
   Tokens valueLocals;
-  bool ok;
+  NamesResult result;
 } Walker;
 
 static void *checkAllocated(void *allocated) {
   if (allocated == NULL) {
-    fprintf(stderr, "Not enough memory to read the project's prefixes.\n");
+    fprintf(stderr, "Not enough memory to check the names of a file.\n");
     exit(EXIT_CODE_OS_ERR);
   }
 
@@ -211,11 +212,11 @@ static bool isFromLaterFile(const char *full, int length) {
          !stringSetContains(&declaredValues, full, length);
 }
 
-// Reports `name` if a later file with the same prefix declares it. `name` is
-// written with or without the prefix.
-static bool checkNotLaterInPrefix(Walker *w, const Token *name) {
+// Reports `name` if a later file with the same prefix declares it, and returns
+// true if it did. `name` is written with or without the prefix.
+static bool reportLaterFileInPrefix(Walker *w, const Token *name) {
   if (w->prefix == NULL)
-    return true;
+    return false;
 
   int prefixLength = (int)strlen(w->prefix);
   Token bare = *name;
@@ -223,14 +224,14 @@ static bool checkNotLaterInPrefix(Walker *w, const Token *name) {
   if (isQualified(name)) {
     if (name->length <= prefixLength + 2 ||
         memcmp(name->start, w->prefix, (size_t)prefixLength) != 0)
-      return true;
+      return false;
 
     bare.start += prefixLength + 2;
     bare.length -= prefixLength + 2;
 
     // The name belongs to a longer prefix
     if (isQualified(&bare))
-      return true;
+      return false;
   }
 
   char *full = fullName(w->prefix, &bare);
@@ -242,29 +243,72 @@ static bool checkNotLaterInPrefix(Walker *w, const Token *name) {
                           "'%.*s' is declared by a later file under \"%s\". "
                           "List that file first.",
                           bare.length, bare.start, w->prefix);
-    w->ok = false;
+    w->result = NAMES_INVALID;
   }
 
-  return !later;
+  return later;
 }
 
-// Reports the use of a name that a later file declares
-static void checkNotLater(Walker *w, const Token *name) {
-  if (!checkNotLaterInPrefix(w, name) ||
-      !isFromLaterFile(name->start, name->length))
-    return;
+// Reports `name` if a later file declares it, and returns true if it did
+static bool reportLaterFile(Walker *w, const Token *name) {
+  if (reportLaterFileInPrefix(w, name))
+    return true;
+
+  if (!isFromLaterFile(name->start, name->length))
+    return false;
 
   typchkErrorAtTokenFmt((Token *)name,
                         "'%.*s' is declared by a later file. List that file "
                         "first.",
                         name->length, name->start);
-  w->ok = false;
+  w->result = NAMES_INVALID;
+  return true;
+}
+
+static bool isNative(const Token *name) {
+  for (int i = 0; i < nativeDefinitionCount; i++) {
+    if (tokenTextEquals(name, nativeDefinitions[i].name))
+      return true;
+  }
+
+  return false;
+}
+
+// True if `name` is a native, or a loaded file declares it, this one included.
+// The standard library's names are only in the type checker's environment.
+static bool isDeclared(Token *name) {
+  TypeEnv *env = typchkSessionEnv();
+
+  return isNative(name) ||
+         stringSetContains(&declaredValues, name->start, name->length) ||
+         stringSetContains(&declaredTypes, name->start, name->length) ||
+         typchkTypeEnvLookupFunction(env, *name) != NULL ||
+         typchkTypeEnvLookupDeclared(env, *name) != NULL ||
+         typchkTypeEnvLookupTrait(env, *name) != NULL ||
+         typchkTypeEnvLookupAlias(env, *name) != NULL;
+}
+
+// True for a name that a type is known by where a value is read
+static bool isTypeName(const Token *name) {
+  return typchkIsBuiltinTypeName(name) || tokenTextEquals(name, "Self");
+}
+
+static bool isTypeNameVariable(const AstNode *node) {
+  return node->kind == NODE_VARIABLE && isTypeName(&node->as.variable.name);
+}
+
+static void reportUndefined(Walker *w, const Token *name) {
+  typchkErrorAtTokenFmt((Token *)name, "Undefined variable '%.*s'.",
+                        name->length, name->start);
+
+  if (w->result == NAMES_OK)
+    w->result = NAMES_UNDEFINED;
 }
 
 static void useType(Walker *w, Token *name) {
   if (!containsToken(&w->typeLocals, name) &&
       !resolveIn(w, &declaredTypes, name))
-    checkNotLater(w, name);
+    reportLaterFile(w, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -273,9 +317,14 @@ static void useValue(Walker *w, Token *name) {
       containsToken(&w->typeLocals, name))
     return;
 
-  if (!resolveIn(w, &declaredValues, name) &&
-      !resolveIn(w, &declaredTypes, name))
-    checkNotLater(w, name);
+  if (resolveIn(w, &declaredValues, name) || resolveIn(w, &declaredTypes, name))
+    return;
+
+  if (reportLaterFile(w, name))
+    return;
+
+  if (!isDeclared(name))
+    reportUndefined(w, name);
 }
 
 // Only a file's prefix can put a name under a prefix
@@ -284,7 +333,7 @@ static bool checkDeclaredName(Walker *w, Token *name) {
     return true;
 
   typchkErrorAtToken(name, "A declared name can't start with a prefix.");
-  w->ok = false;
+  w->result = NAMES_INVALID;
   return false;
 }
 
@@ -325,7 +374,7 @@ static void declareType(Walker *w, Token *name) {
   // `prefix::Variant` would read as the prefix's name, not as a variant
   if (isPrefix(name->start, name->length)) {
     typchkErrorAtToken(name, "A type can't have the same name as a prefix.");
-    w->ok = false;
+    w->result = NAMES_INVALID;
   }
 }
 
@@ -409,6 +458,30 @@ static void walkFunction(Walker *w, FunctionNode *fn) {
   w->valueLocals.count = values;
 }
 
+// The type checker says why a native can't be assigned, so it is not looked up
+static void walkAssignTarget(Walker *w, Token *name) {
+  if (name->start[0] != '@')
+    useValue(w, name);
+}
+
+// `f[i64](x)` is reported by the type checker as type arguments on a call, so
+// the `i64` in it is not looked up
+static void walkCallee(Walker *w, AstNode *callee) {
+  if (callee->kind == NODE_INDEX_GET &&
+      isTypeNameVariable(callee->as.indexGet.index))
+    walk(w, callee->as.indexGet.object);
+  else
+    walk(w, callee);
+}
+
+// `f64` and `Self` are values only in front of a method, as in `f64.max`
+static void walkGetObject(Walker *w, AstNode *object) {
+  if (isTypeNameVariable(object))
+    walkAll(w, object->as.variable.typeArgs, object->as.variable.typeArgCount);
+  else
+    walk(w, object);
+}
+
 static void walk(Walker *w, AstNode *node) {
   if (node == NULL)
     return;
@@ -447,7 +520,7 @@ static void walk(Walker *w, AstNode *node) {
     walkAll(w, node->as.variable.typeArgs, node->as.variable.typeArgCount);
     return;
   case NODE_ASSIGN:
-    useValue(w, &node->as.assign.name);
+    walkAssignTarget(w, &node->as.assign.name);
     walk(w, node->as.assign.value);
     return;
   case NODE_AND:
@@ -457,11 +530,11 @@ static void walk(Walker *w, AstNode *node) {
     walk(w, node->as.logical.right);
     return;
   case NODE_CALL:
-    walk(w, node->as.call.callee);
+    walkCallee(w, node->as.call.callee);
     walkAll(w, node->as.call.args, node->as.call.argCount);
     return;
   case NODE_GET:
-    walk(w, node->as.get.object);
+    walkGetObject(w, node->as.get.object);
     return;
   case NODE_SET:
     walk(w, node->as.set.object);
@@ -709,16 +782,12 @@ static void declareName(Walker *w, Token *name, bool isType) {
 }
 
 void namespacesExpect(AstNode **ast, int count, const char *prefix) {
-  Walker w = {.prefix = prefix, .ok = true};
+  Walker w = {.prefix = prefix};
   forEachDeclaration(&w, ast, count, expectName);
 }
 
-bool namespacesApply(AstNode **ast, int count, const char *prefix) {
-  // Nothing to rename or check
-  if (prefixes.count == 0 && expectedNames.count == 0)
-    return true;
-
-  Walker w = {.prefix = prefix, .ok = true};
+NamesResult namespacesApply(AstNode **ast, int count, const char *prefix) {
+  Walker w = {.prefix = prefix};
 
   // Every declaration first, so a file can use a name before declaring it
   forEachDeclaration(&w, ast, count, declareName);
@@ -742,7 +811,7 @@ bool namespacesApply(AstNode **ast, int count, const char *prefix) {
 
   free(w.typeLocals.items);
   free(w.valueLocals.items);
-  return w.ok;
+  return w.result;
 }
 
 void namespacesEnd(void) {

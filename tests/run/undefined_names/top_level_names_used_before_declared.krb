@@ -1,0 +1,15 @@
+fun main(): unit {
+    greet(Person { name: "Ada" });
+    @println(greeting);
+    visits = visits + 1;
+    @println(visits);
+}
+
+fun greet(person: Person): unit {
+    @println(person.name);
+}
+
+struct Person { pub let name: string; }
+
+let greeting = "hello";
+var visits = 0;

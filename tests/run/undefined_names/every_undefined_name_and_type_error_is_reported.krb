@@ -1,0 +1,5 @@
+fun main(): unit {
+    @println(width);
+    height = 2;
+    let label: string = 5;
+}

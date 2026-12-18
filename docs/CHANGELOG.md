@@ -5,6 +5,7 @@
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it
+- **Breaking:** An undefined name is now a compile error, in place of a runtime error. So a REPL function can't use a name from a later line, and a project library can't use a name that only the program declares
 
 ## 0.5.1
 

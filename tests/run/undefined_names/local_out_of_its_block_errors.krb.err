@@ -1,0 +1,1 @@
+[./tests/run/undefined_names/local_out_of_its_block_errors.krb:6:14] Error at 'price': Undefined variable 'price'.
