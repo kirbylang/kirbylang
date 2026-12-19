@@ -18,7 +18,7 @@ static AstNode *parseFirstVarType(const char *source) {
   int outCount = 0;
   bool hadError = false;
   Span end = {0};
-  AstNode **ast = parse(source, &outCount, &hadError, &end);
+  AstNode **ast = parse(source, 0, &outCount, &hadError, &end);
   assert(!hadError);
   assert(outCount >= 1);
   assert(ast[0]->kind == NODE_VAR_DECL);
@@ -33,7 +33,7 @@ static void checkStdlibIntoSession(void) {
   int count = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parseStdlib(KIRBY_STDLIB, &count, &hadParseError, &end);
+  AstNode **ast = parseStdlib(KIRBY_STDLIB, 0, &count, &hadParseError, &end);
   assert(!hadParseError);
   assert(typchkCheckStdlib(ast, count));
   astFreeAll();
@@ -186,7 +186,7 @@ static TypeEnv *checkProgram(const char *source) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parse(source, &outCount, &hadParseError, &end);
+  AstNode **ast = parse(source, 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
 
   TypeEnv *env = typchkTypeEnvCreate();
@@ -365,12 +365,13 @@ static TypeEnv *checkProgramWithNatives(const char *declarations,
   Span end = {0};
 
   typchkSessionBegin();
-  AstNode **natives = parseStdlib(declarations, &count, &hadParseError, &end);
+  AstNode **natives =
+      parseStdlib(declarations, 0, &count, &hadParseError, &end);
   assert(!hadParseError);
   assert(typchkCheckStdlib(natives, count));
   free(natives);
 
-  AstNode **ast = parse(source, &count, &hadParseError, &end);
+  AstNode **ast = parse(source, 0, &count, &hadParseError, &end);
   assert(!hadParseError);
 
   TypeEnv *env = typchkSessionEnv();
@@ -490,7 +491,7 @@ static void test_struct_instance_field_and_method_access(void) {
   bool hadParseError = false;
   Span end = {0};
   AstNode **ast = parse("var balance = a.balance; var result = a.deposit(50);",
-                        &outCount, &hadParseError, &end);
+                        0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   for (int i = 0; i < outCount; i++)
     typchkCheckStmt(env, ast[i]);
@@ -520,7 +521,7 @@ static void test_struct_static_method_access(void) {
   bool hadParseError = false;
   Span end = {0};
   AstNode **ast =
-      parse("var p = Point.new(1, 2);", &outCount, &hadParseError, &end);
+      parse("var p = Point.new(1, 2);", 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   for (int i = 0; i < outCount; i++)
     typchkCheckStmt(env, ast[i]);
@@ -561,7 +562,7 @@ static void test_local_variable_shadows_struct_name_for_get(void) {
   bool hadParseError = false;
   Span end = {0};
   AstNode **ast =
-      parse("var result = Point.x;", &outCount, &hadParseError, &end);
+      parse("var result = Point.x;", 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   typchkCheckStmt(env, ast[0]);
 
@@ -581,7 +582,7 @@ static void test_struct_unknown_field_errors(void) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parse("var x = p.bogus;", &outCount, &hadParseError, &end);
+  AstNode **ast = parse("var x = p.bogus;", 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   typchkCheckStmt(env, ast[0]);
 
@@ -602,8 +603,8 @@ static void test_struct_init(void) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast =
-      parse("var p = Point { x: 1, y: 2 };", &outCount, &hadParseError, &end);
+  AstNode **ast = parse("var p = Point { x: 1, y: 2 };", 0, &outCount,
+                        &hadParseError, &end);
   assert(!hadParseError);
   typchkCheckStmt(env, ast[0]);
 
@@ -623,8 +624,8 @@ static void test_struct_init_wrong_field_type_errors(void) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast =
-      parse("var p = Point { x: \"wrong\" };", &outCount, &hadParseError, &end);
+  AstNode **ast = parse("var p = Point { x: \"wrong\" };", 0, &outCount,
+                        &hadParseError, &end);
   assert(!hadParseError);
   typchkCheckStmt(env, ast[0]);
 
@@ -645,7 +646,7 @@ static void test_self_type(void) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parse("var x = self;", &outCount, &hadParseError, &end);
+  AstNode **ast = parse("var x = self;", 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   typchkCheckStmt(env, ast[0]);
 
@@ -668,7 +669,7 @@ static void test_self_outside_method_errors(void) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parse("var x = self;", &outCount, &hadParseError, &end);
+  AstNode **ast = parse("var x = self;", 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   typchkCheckStmt(env, ast[0]);
 
@@ -931,8 +932,8 @@ static bool typecheckSourceParsedAs(const char *source, bool parsedAsStdlib) {
   bool hadParseError = false;
   Span end = {0};
   AstNode **ast = parsedAsStdlib
-                      ? parseStdlib(source, &outCount, &hadParseError, &end)
-                      : parse(source, &outCount, &hadParseError, &end);
+                      ? parseStdlib(source, 0, &outCount, &hadParseError, &end)
+                      : parse(source, 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   bool ok = typchkCheckProgram(ast, outCount);
 
@@ -1517,7 +1518,7 @@ static void test_trait_qualified_call_keeps_the_written_tree(void) {
                         "}\n"
                         "let b = Box { n: 2 };\n"
                         "let r = Scale.scale(b, 3);\n",
-                        &outCount, &hadParseError, &end);
+                        0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   assert(typchkCheckProgram(ast, outCount));
 

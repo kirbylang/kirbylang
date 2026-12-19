@@ -16,7 +16,7 @@ static CompiledUnit *compileNamed(const char *source, const char *name) {
   int count = 0;
   bool hadError = false;
   Span end = {0};
-  AstNode **ast = parse(source, &count, &hadError, &end);
+  AstNode **ast = parse(source, 0, &count, &hadError, &end);
   assert(!hadError);
 
   CompiledUnit *unit = compile(ast, count, end, name);
@@ -176,7 +176,8 @@ static void test_a_variable_starts_after_its_initializer(void) {
 static void test_two_blocks_can_reuse_a_slot(void) {
   // 0: OP_CONSTANT, 2: OP_POP, 3: OP_CONSTANT, 5: OP_POP
   CompiledUnit *unit = compileNamed(
-      "fun till(): unit { { let apples = 1; } { let pears = 2; } return; }", "a");
+      "fun till(): unit { { let apples = 1; } { let pears = 2; } return; }",
+      "a");
   Variable expected[] = {{"apples", 1, 2, 3}, {"pears", 1, 5, 6}};
 
   assertVariables(unit, functionNamed(unit, "till"), expected, 2);

@@ -10,7 +10,7 @@ static InterpretResult run(const char *source) {
   int count = 0;
   bool hadError = false;
   Span end = {0};
-  AstNode **ast = parse(source, &count, &hadError, &end);
+  AstNode **ast = parse(source, 0, &count, &hadError, &end);
 
   CompiledUnit *unit = hadError ? NULL : compile(ast, count, end, "<test>");
 

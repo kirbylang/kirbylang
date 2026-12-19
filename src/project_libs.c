@@ -99,7 +99,8 @@ static bool expectLib(const char *source, const char *path,
   bool hadError = false;
   Span end = {0};
   errorSetSourceName(path);
-  AstNode **ast = parse(source, &count, &hadError, &end);
+  // The tree is only read for declarations, so its file id is never read
+  AstNode **ast = parse(source, 0, &count, &hadError, &end);
 
   if (!hadError)
     namespacesExpect(ast, count, prefix);
@@ -126,9 +127,9 @@ void projectLibsFree(ProjectLibs *libs) {
 
 /* Reads and compiles the libraries in `entries`. Returns false on a problem,
  * with the units and sources freed. */
-static bool compileEntries(const FileSource *fileSource, const char *root,
-                           const ProjectLib *entries, int count,
-                           ProjectLibs *libs, ProjectError *error) {
+static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
+                           const char *root, const ProjectLib *entries,
+                           int count, ProjectLibs *libs, ProjectError *error) {
   char **sources = calloc((size_t)count + 1, sizeof(char *));
   bool ok = sources != NULL;
 
@@ -163,9 +164,9 @@ static bool compileEntries(const FileSource *fileSource, const char *root,
   }
 
   for (int i = 0; ok && i < count; i++) {
-    CompiledUnit *unit = compileSource(sources[i], SOURCE_LIBRARY_FILE,
-                                       entries[i].path, entries[i].prefix,
-                                       /*typecheck=*/true);
+    CompiledUnit *unit =
+        compileSource(sources[i], files, SOURCE_LIBRARY_FILE, entries[i].path,
+                      entries[i].prefix, /*typecheck=*/true);
 
     if (unit == NULL) {
       failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",
@@ -189,9 +190,9 @@ static bool compileEntries(const FileSource *fileSource, const char *root,
   return ok;
 }
 
-bool projectLibsCompile(const FileSource *fileSource, const char *root,
-                        const char *path, bool forced, ProjectLibs *libs,
-                        ProjectError *error) {
+bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
+                        const char *root, const char *path, bool forced,
+                        ProjectLibs *libs, ProjectError *error) {
   *libs = (ProjectLibs){0};
 
   char *projectFile = projectPath(root, "kirby.project.toml");
@@ -247,7 +248,7 @@ bool projectLibsCompile(const FileSource *fileSource, const char *root,
 
   libs->project = project;
 
-  if (!compileEntries(fileSource, root, entries, count, libs, error)) {
+  if (!compileEntries(fileSource, files, root, entries, count, libs, error)) {
     projectLibsFree(libs);
     return false;
   }

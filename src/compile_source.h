@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "compiled_unit.h"
+#include "source_file_set.h"
 
 #define STDLIB_SOURCE_NAME "stdlib/stdlib.krb"
 
@@ -21,10 +22,11 @@ typedef enum {
 /**
  * Parses, checks and compiles `source`. Errors go to stderr, or to the source
  * error sink. Returns NULL if there were any. The type checker session must
- * have begun. `sourceName` names the source in errors.
+ * have begun. `sourceName` names the source in errors. The source is added to
+ * `files`, which the caller keeps for every source of the run.
  */
-CompiledUnit *compileSource(const char *source, SourceKind kind,
-                            const char *sourceName, const char *prefix,
-                            bool typecheck);
+CompiledUnit *compileSource(const char *source, SourceFileSet *files,
+                            SourceKind kind, const char *sourceName,
+                            const char *prefix, bool typecheck);
 
 #endif

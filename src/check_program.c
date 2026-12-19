@@ -15,8 +15,8 @@ static void freeUnit(CompiledUnit *unit) {
 }
 
 /* Compiles the program after the libraries are in place. */
-static bool checkFile(const FileSource *fileSource, const char *path,
-                      SourceKind kind, ProjectError *error) {
+static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
+                      const char *path, SourceKind kind, ProjectError *error) {
   char *source = fileSourceRead(fileSource, path);
 
   if (source == NULL) {
@@ -27,7 +27,7 @@ static bool checkFile(const FileSource *fileSource, const char *path,
   }
 
   CompiledUnit *unit =
-      compileSource(source, kind, path, NULL, /*typecheck=*/true);
+      compileSource(source, files, kind, path, NULL, /*typecheck=*/true);
   free(source);
 
   error->exitCode = EXIT_CODE_COMPILER_ERR;
@@ -47,9 +47,12 @@ bool checkProgram(const FileSource *fileSource, const char *root,
 
   typchkSessionBegin();
 
+  SourceFileSet files;
+  fileSetInit(&files);
+
   CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
-                    /*typecheck=*/true);
+      compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME,
+                    NULL, /*typecheck=*/true);
 
   if (stdlib == NULL) {
     error->exitCode = EXIT_CODE_COMPILER_ERR;
@@ -60,15 +63,17 @@ bool checkProgram(const FileSource *fileSource, const char *root,
 
     ProjectLibs libs;
 
-    if (projectLibsCompile(fileSource, root, path, withLibs, &libs, error)) {
+    if (projectLibsCompile(fileSource, &files, root, path, withLibs, &libs,
+                           error)) {
       for (int i = 0; i < libs.count; i++)
         freeUnit(libs.units[i]);
 
-      ok = checkFile(fileSource, path, kind, error);
+      ok = checkFile(fileSource, &files, path, kind, error);
       projectLibsFree(&libs);
     }
   }
 
+  fileSetFree(&files);
   compilerSessionEnd();
   typchkSessionEnd();
   return ok;

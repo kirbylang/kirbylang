@@ -12,7 +12,7 @@
 static AstNode **parseProgram(const char *source, int *count) {
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parse(source, count, &hadParseError, &end);
+  AstNode **ast = parse(source, 0, count, &hadParseError, &end);
   assert(!hadParseError);
   return ast;
 }
@@ -62,7 +62,7 @@ static bool typecheckSource(const char *source) {
   int outCount = 0;
   bool hadParseError = false;
   Span end = {0};
-  AstNode **ast = parse(source, &outCount, &hadParseError, &end);
+  AstNode **ast = parse(source, 0, &outCount, &hadParseError, &end);
   assert(!hadParseError);
   return typchkCheckProgram(ast, outCount);
 }

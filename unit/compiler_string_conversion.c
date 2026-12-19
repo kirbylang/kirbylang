@@ -15,7 +15,7 @@ static bool compiles(const char *source, bool typecheck) {
   int count = 0;
   bool hadError = false;
   Span end = {0};
-  AstNode **ast = parse(source, &count, &hadError, &end);
+  AstNode **ast = parse(source, 0, &count, &hadError, &end);
   assert(!hadError);
 
   if (typecheck) {
