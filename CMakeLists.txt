@@ -90,6 +90,7 @@ set(KIRBY_SOURCES
     src/resolved_impl_targets.c
     src/scanner.c
     src/strbuf.c
+    src/source_error.c
     src/error_position.c
     src/stringset.c
     src/token_stream.c
@@ -256,6 +257,7 @@ set(KIRBY_RUNTIME_SOURCES
     src/random.c
     src/stringset.c
     src/strbuf.c
+    src/source_error.c
     src/error_position.c
     src/unit_bytes.c
     src/value.c
@@ -811,6 +813,23 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-error-position-unit-test
         COMMAND kirby-error-position-unit-test
+    )
+
+    add_executable(kirby-source-error-unit-test
+        unit/source_error.c
+    )
+
+    target_link_libraries(kirby-source-error-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-source-error-unit-test)
+    enable_coverage(kirby-source-error-unit-test)
+
+    add_test(
+        NAME kirby-source-error-unit-test
+        COMMAND kirby-source-error-unit-test
     )
 
     add_executable(kirby-span-table-unit-test

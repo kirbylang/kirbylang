@@ -13,6 +13,7 @@
 #include "lexer.h"
 #include "object.h"
 #include "parser.h"
+#include "source_error.h"
 #include "token.h"
 #include "token_stream.h"
 #include "types.h"
@@ -3212,14 +3213,7 @@ static void parse_error_at(Parser *p, Token *token, const char *message) {
   p->panicMode = true;
   p->hadError = true;
 
-  printErrorPosition(errorSourceName(), token->line, token->column);
-  fputs(" Error", stderr);
-  if (token->type == TOKEN_EOF) {
-    fprintf(stderr, " at end");
-  } else if (token->type != TOKEN_ERROR) {
-    fprintf(stderr, " at '%.*s'", token->length, token->start);
-  }
-  fprintf(stderr, ": %s\n", message);
+  sourceErrorAtToken(token, message);
 }
 
 static void error_at_current(Parser *p, const char *message) {

@@ -11,6 +11,7 @@
 #include "native_signatures.h"
 #include "object.h"
 #include "resolved_impl_targets.h"
+#include "source_error.h"
 #include "typecheck.h"
 
 static bool hadError = false;
@@ -67,14 +68,7 @@ void typchkErrorAtToken(Token *token, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  printErrorPosition(errorSourceName(), token->line, token->column);
-  fputs(" Error", stderr);
-  if (token->type == TOKEN_EOF) {
-    fprintf(stderr, " at end");
-  } else if (token->type != TOKEN_ERROR) {
-    fprintf(stderr, " at '%.*s'", token->length, token->start);
-  }
-  fprintf(stderr, ": %s\n", message);
+  sourceErrorAtToken(token, message);
 }
 
 // Formats a message of any length. It lasts as long as the types do.
@@ -103,9 +97,7 @@ static void typchkErrorAtNode(AstNode *node, const char *message) {
 
   hadError = true;
   typchkErrorCount++;
-  printErrorPosition(errorSourceName(), node->span.startLine,
-                     node->span.startColumn);
-  fprintf(stderr, " Error: %s\n", message);
+  sourceErrorAtSpan(node->span, NULL, 0, message);
 }
 
 static void typchkErrorAtNodeFmt(AstNode *node, const char *fmt, ...) {
