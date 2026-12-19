@@ -1,4 +1,5 @@
-#include "../lib/toml-c/toml-c.h"
+#define _POSIX_C_SOURCE 200809L
+
 #include "error_position.h"
 #include <getopt.h>
 #include <readline/history.h>
@@ -48,7 +49,6 @@ static CompiledUnit *compileSource(const char *source, SourceKind kind,
                                    bool typecheck);
 static void runFile(const char *path);
 static void loadFile(const char *source);
-static char *readFileNoExit(const char *path);
 static void runCode(const char *source, bool disassembleCode);
 static void compileFile(const char *path, SourceKind kind);
 static void compileCode(const char *source, SourceKind kind,
@@ -130,143 +130,30 @@ static int usageError(void) {
   return 64;
 }
 
-/* Reads one entry of "libs": a path, or a [prefix, path] pair. */
-static bool readLib(const toml_array_t *array, int i, KirbyProject *project) {
-  ProjectLib lib = {0};
-  toml_array_t *pair = toml_array_array(array, i);
+/* Reads kirby.project.toml from the current directory, if present, and exits if
+ * it isn't valid TOML. The caller frees the result with projectFree(). */
+static KirbyProject loadProject(void) {
+  KirbyProject project;
+  ProjectError error;
 
-  if (pair == NULL) {
-    toml_value_t path = toml_array_string(array, i);
-
-    if (!path.ok)
-      return false;
-
-    lib.path = path.u.s;
-  } else {
-    if (toml_array_len(pair) != 2)
-      return false;
-
-    toml_value_t prefix = toml_array_string(pair, 0);
-    toml_value_t path = toml_array_string(pair, 1);
-    lib.prefix = prefix.ok ? prefix.u.s : NULL;
-    lib.path = path.ok ? path.u.s : NULL;
+  if (!projectLoad(&diskFileSource, NULL, &project, &error)) {
+    fprintf(stderr, "%s\n", error.message);
+    exit(error.exitCode);
   }
 
-  // Added even when incomplete, so freeProject() frees its strings
-  project->libs[project->libCount++] = lib;
-  return lib.path != NULL && (pair == NULL || lib.prefix != NULL);
-}
-
-/* Reads the "libs" list of a project. */
-static void readLibs(const toml_table_t *table, KirbyProject *project) {
-  toml_array_t *array = toml_table_array(table, "libs");
-
-  if (array == NULL) {
-    project->libsInvalid = toml_table_unparsed(table, "libs") != NULL ||
-                           toml_table_table(table, "libs") != NULL;
-    return;
-  }
-
-  int length = toml_array_len(array);
-  // One extra, so an empty list isn't NULL
-  project->libs = malloc(sizeof(ProjectLib) * (size_t)(length + 1));
-
-  if (project->libs == NULL) {
-    fprintf(stderr, "Not enough memory to read \"libs\".\n");
-    exit(EXIT_CODE_OS_ERR);
-  }
-
-  for (int i = 0; i < length; i++) {
-    if (!readLib(array, i, project)) {
-      project->libsInvalid = true;
-      return;
-    }
-
-    char *prefix = project->libs[i].prefix;
-
-    if (prefix != NULL && !namespacesIsValidPrefix(prefix)) {
-      project->badPrefix = prefix;
-      return;
-    }
-  }
+  return project;
 }
 
 /* Reports what is wrong with "libs", if anything. */
 static bool checkLibs(const KirbyProject *project) {
-  if (project->libsInvalid) {
-    fprintf(stderr, "\"libs\" in kirby.project.toml must be a list of paths or "
-                    "[prefix, path] pairs, such as libs = [\"src/lib.krb\", "
-                    "[\"logger\", \"src/logger.krb\"]].\n");
-    return false;
-  }
+  ProjectError error;
 
-  if (project->badPrefix != NULL) {
-    fprintf(stderr,
-            "\"%s\" in \"libs\" isn't a valid prefix. A prefix is a name, or "
-            "names joined by \"::\", such as \"app::logger\".\n",
-            project->badPrefix);
+  if (!projectCheckLibs(project, &error)) {
+    fprintf(stderr, "%s\n", error.message);
     return false;
   }
 
   return true;
-}
-
-/* Reads kirby.project.toml from the current directory, if present, and exits if
- * it isn't valid TOML. The caller frees the result with freeProject(). */
-static KirbyProject loadProject(void) {
-  KirbyProject krb_project = {0};
-
-  char errbuf[200];
-
-  char *tomlsource = readFileNoExit("kirby.project.toml");
-
-  if (tomlsource != NULL) {
-    toml_table_t *project = toml_parse(tomlsource, errbuf, sizeof(errbuf));
-
-    free(tomlsource);
-
-    if (project == NULL) {
-      // The parser says "internal error" for a missing ',' or ']', and adds the
-      // path of its own source
-      const char *reason = strncmp(errbuf, "internal error", 14) == 0
-                               ? "syntax error, such as a missing ',' or ']'"
-                               : errbuf;
-
-      fprintf(stderr, "Could not read kirby.project.toml: %s\n", reason);
-      exit(EXIT_CODE_COMPILER_ERR);
-    }
-
-    toml_value_t bin_value = toml_table_string(project, "bin");
-
-    if (bin_value.ok) {
-      krb_project.bin = bin_value.u.s;
-    }
-
-    toml_value_t examples_value = toml_table_string(project, "examples");
-
-    if (examples_value.ok) {
-      krb_project.examples = examples_value.u.s;
-    }
-
-    readLibs(project, &krb_project);
-
-    toml_free(project);
-  }
-
-  return krb_project;
-}
-
-static void freeProject(KirbyProject *project) {
-  free(project->bin);
-  free(project->examples);
-
-  for (int i = 0; i < project->libCount; i++) {
-    free(project->libs[i].path);
-    free(project->libs[i].prefix);
-  }
-
-  free(project->libs);
-  *project = (KirbyProject){0};
 }
 
 /* The arguments a script sees: the program first, then its own arguments from
@@ -421,7 +308,7 @@ static ProjectLibs compileProjectLibs(const char *path, bool forced) {
   KirbyProject project = loadProject();
 
   if (!forced && !isProjectProgram(&project, path)) {
-    freeProject(&project);
+    projectFree(&project);
     return libs;
   }
 
@@ -476,7 +363,7 @@ static ProjectLibs compileProjectLibs(const char *path, bool forced) {
 static void endProjectLibs(ProjectLibs *libs) {
   namespacesEnd();
 
-  freeProject(&libs->project);
+  projectFree(&libs->project);
   free(libs->units);
   *libs = (ProjectLibs){0};
 }
@@ -553,7 +440,7 @@ static int cmdRun(int argc, char *argv[]) {
   }
 
   runProgram(argc, argv, file, pathIndex + 1, withLibs);
-  freeProject(&project);
+  projectFree(&project);
   return 0;
 }
 
@@ -605,7 +492,7 @@ static int cmdExample(int argc, char *argv[]) {
 
   runProgram(argc, argv, file, 3, /*withLibs=*/false);
   free(file);
-  freeProject(&project);
+  projectFree(&project);
   return 0;
 }
 
@@ -883,7 +770,7 @@ static int cmdConfig(int argc, char *argv[]) {
         }
       }
 
-      freeProject(&krb_project);
+      projectFree(&krb_project);
       break;
     }
 
@@ -1049,35 +936,6 @@ static char *readFile(const char *path) {
   if (file == NULL) {
     fprintf(stderr, "Could not open file \"%s\".\n", path);
     exit(EXIT_CODE_OS_ERR);
-  }
-
-  fseek(file, 0L, SEEK_END);
-  size_t fileSize = ftell(file);
-  rewind(file);
-
-  char *buffer = (char *)malloc(fileSize + 1);
-
-  if (buffer == NULL) {
-    fprintf(stderr, "Not enough memory to read \"%s\".\n", path);
-    exit(EXIT_CODE_OS_ERR);
-  }
-  size_t bytesRead = fread(buffer, sizeof(char), fileSize, file);
-  buffer[bytesRead] = '\0';
-
-  fclose(file);
-  return buffer;
-}
-
-static char *readFileNoExit(const char *path) {
-  if (path == NULL) {
-    fprintf(stderr, "%s", help_message);
-    exit(64);
-  }
-
-  FILE *file = fopen(path, "rb");
-
-  if (file == NULL) {
-    return NULL;
   }
 
   fseek(file, 0L, SEEK_END);
