@@ -76,7 +76,12 @@ krb exec '@println("Hello World");'
 ## Language Server
 
 `krb lsp` talks to an editor with the Language Server Protocol on stdin and
-stdout. It starts and stops, and has no editor features yet.
+stdout.
+
+It keeps the text of each file the editor has open, including changes that are
+not saved, and checks the file whenever it is opened or changed. The errors are
+sent to the editor as diagnostics, the same errors `krb compile` finds in that
+file. It has no other editor features yet.
 
 ## Docs
 

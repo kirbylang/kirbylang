@@ -109,9 +109,11 @@ set(KIRBY_SOURCES
 # The language server is part of the CLI, not of the Kirby libraries
 set(KIRBY_CLI_SOURCES
     src/main.c
+    src/collect_errors.c
     src/documents.c
     src/file_uri.c
     src/lsp.c
+    src/text_range.c
     src/check_program.c
     src/project.c
     src/project_libs.c

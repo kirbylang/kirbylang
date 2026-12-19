@@ -2,7 +2,8 @@
 
 ## Next
 
-- Add `krb lsp`, the start of the language server. It answers `initialize`, `shutdown` and `exit`, and has no editor features yet
+- Add `krb lsp`, the start of the language server. It answers `initialize`, `shutdown` and `exit`
+- `krb lsp` keeps the text of the files the editor has open and sends their errors as diagnostics, as `krb compile` would find them. Positions are counted in UTF-16 units
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

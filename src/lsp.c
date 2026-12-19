@@ -8,10 +8,12 @@
 #include <unistd.h>
 
 #include "../lib/cjson/cJSON.h"
+#include "collect_errors.h"
 #include "common.h"
 #include "documents.h"
 #include "file_uri.h"
 #include "lsp.h"
+#include "text_range.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
 #define PARSE_ERROR -32700
@@ -179,6 +181,81 @@ static void sendError(Server *server, const cJSON *id, int code,
   sendMessage(server, response);
 }
 
+static void sendNotification(Server *server, const char *method,
+                             cJSON *params) {
+  cJSON *message = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(message, "jsonrpc", "2.0"));
+  checkAllocation(cJSON_AddStringToObject(message, "method", method));
+  cJSON_AddItemToObject(message, "params", checkAllocation(params));
+  sendMessage(server, message);
+}
+
+static cJSON *positionJson(TextPosition position) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddNumberToObject(json, "line", position.line));
+  checkAllocation(
+      cJSON_AddNumberToObject(json, "character", position.character));
+  return json;
+}
+
+static cJSON *diagnosticJson(const char *text, const CollectedError *error) {
+  TextRange range =
+      textRangeFromBytes(text, error->startLine, error->startColumn,
+                         error->endLine, error->endColumn);
+  cJSON *diagnostic = checkAllocation(cJSON_CreateObject());
+  cJSON *rangeJson =
+      checkAllocation(cJSON_AddObjectToObject(diagnostic, "range"));
+
+  cJSON_AddItemToObject(rangeJson, "start", positionJson(range.start));
+  cJSON_AddItemToObject(rangeJson, "end", positionJson(range.end));
+  checkAllocation(cJSON_AddNumberToObject(diagnostic, "severity", 1));
+  checkAllocation(cJSON_AddStringToObject(diagnostic, "source", "kirby"));
+  checkAllocation(
+      cJSON_AddStringToObject(diagnostic, "message", error->message));
+  return diagnostic;
+}
+
+/* Sends the errors found in `document`. A NULL `document` sends an empty list
+ * for `uri`, which clears what the editor shows. */
+static void publishDiagnostics(Server *server, const char *uri,
+                               const Document *document,
+                               const CollectedErrors *errors) {
+  cJSON *params = checkAllocation(cJSON_CreateObject());
+  cJSON *list;
+
+  checkAllocation(cJSON_AddStringToObject(params, "uri", uri));
+
+  if (document != NULL)
+    checkAllocation(
+        cJSON_AddNumberToObject(params, "version", document->version));
+
+  list = checkAllocation(cJSON_AddArrayToObject(params, "diagnostics"));
+
+  for (int i = 0; document != NULL && i < errors->count; i++) {
+    if (strcmp(errors->items[i].path, document->path) == 0)
+      cJSON_AddItemToArray(list,
+                           diagnosticJson(document->text, &errors->items[i]));
+  }
+
+  sendNotification(server, "textDocument/publishDiagnostics", params);
+}
+
+static void checkDocument(Server *server, const char *uri) {
+  const Document *document = documentsFindUri(&server->documents, uri);
+
+  if (document == NULL)
+    return;
+
+  FileSource source = documentsFileSource(&server->documents);
+  CollectedErrors errors = {0};
+
+  collectErrors(&source, server->root, document->path, &errors);
+  publishDiagnostics(server, uri, document, &errors);
+  collectedErrorsFree(&errors);
+}
+
 static cJSON *initializeResult(void) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
@@ -293,15 +370,21 @@ static void handleNotification(Server *server, const char *method,
   if (strcmp(method, "textDocument/didOpen") == 0) {
     const char *text = stringField(document, "text");
 
-    if (text != NULL)
+    if (text != NULL) {
       documentsOpen(&server->documents, uri, versionNumber, text);
+      checkDocument(server, uri);
+    }
   } else if (strcmp(method, "textDocument/didChange") == 0) {
     const char *text = changedText(params);
 
-    if (text != NULL)
-      documentsChange(&server->documents, uri, versionNumber, text);
+    if (text != NULL &&
+        documentsChange(&server->documents, uri, versionNumber, text))
+      checkDocument(server, uri);
   } else if (strcmp(method, "textDocument/didClose") == 0) {
-    documentsClose(&server->documents, uri);
+    if (documentsClose(&server->documents, uri)) {
+      CollectedErrors none = {0};
+      publishDiagnostics(server, uri, NULL, &none);
+    }
   }
 }
 
