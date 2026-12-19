@@ -5,6 +5,7 @@
 
 #include "compiled_unit.h"
 #include "project.h"
+#include "source_file_set.h"
 
 // The compiled libraries of a project, in the order they load
 typedef struct {
@@ -18,8 +19,8 @@ typedef struct {
  * library, and registers their prefixes for the program. They are the files in
  * "libs", or src/lib.krb if there is one when "libs" isn't set. Files are
  * found from `root`, or the current directory when it is NULL, and read
- * through `fileSource`. Errors in a library go to stderr, or to the source
- * error sink.
+ * through `fileSource`. Each library is added to `files`. Errors in a library
+ * go to stderr, or to the source error sink.
  *
  * Only the project's "bin" file and its examples get the libraries, unless
  * `forced` is true, which also makes a missing kirby.project.toml an error.
@@ -28,9 +29,9 @@ typedef struct {
  * freed. Otherwise the caller calls projectLibsFree() after compiling the
  * program, and owns the units.
  */
-bool projectLibsCompile(const FileSource *fileSource, const char *root,
-                        const char *path, bool forced, ProjectLibs *libs,
-                        ProjectError *error);
+bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
+                        const char *root, const char *path, bool forced,
+                        ProjectLibs *libs, ProjectError *error);
 
 /**
  * Frees the list and the project, and forgets the registered prefixes. The

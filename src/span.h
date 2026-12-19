@@ -9,7 +9,8 @@
  * end is the position just after the last byte.
  */
 typedef struct {
-  // Index into the source names of the unit the span belongs to
+  // The id of the span's file: its position in the SourceFileSet passed to
+  // compileSource
   int fileId;
   int startOffset;
   int endOffset;

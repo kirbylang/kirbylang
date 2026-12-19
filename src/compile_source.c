@@ -7,10 +7,11 @@
 #include "top_level.h"
 #include "typecheck.h"
 
-CompiledUnit *compileSource(const char *source, SourceKind kind,
-                            const char *sourceName, const char *prefix,
-                            bool typecheck) {
+CompiledUnit *compileSource(const char *source, SourceFileSet *files,
+                            SourceKind kind, const char *sourceName,
+                            const char *prefix, bool typecheck) {
   errorSetSourceName(sourceName);
+  int fileId = fileSetAdd(files, sourceName);
 
   // Entries recorded here are keyed by AstNode* identity, valid only for
   // the AST this one call parses and (if it gets that far) compiles --
@@ -21,8 +22,8 @@ CompiledUnit *compileSource(const char *source, SourceKind kind,
   bool hadError = false;
   Span end = {0};
   AstNode **ast = kind == SOURCE_STDLIB
-                      ? parseStdlib(source, &count, &hadError, &end)
-                      : parse(source, &count, &hadError, &end);
+                      ? parseStdlib(source, fileId, &count, &hadError, &end)
+                      : parse(source, fileId, &count, &hadError, &end);
 
   NamesResult names = NAMES_OK;
   if (!hadError && kind != SOURCE_STDLIB) {

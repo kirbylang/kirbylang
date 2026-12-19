@@ -30,6 +30,8 @@ typedef struct {
   TokenStream *tokens;
   // The text being parsed, which token offsets count from
   const char *source;
+  // The id the spans of this source carry
+  int fileId;
   Token previous;
   Token current;
   bool hadError;
@@ -220,7 +222,7 @@ static void recoverInBraceBody(Parser *p) {
 static Span text_span(Parser *p, const char *chars, int length, int line,
                       int column) {
   Span span = {
-      .fileId = 0,
+      .fileId = p->fileId,
       .startOffset = (int)(chars - p->source),
       .endOffset = (int)(chars - p->source) + length,
       .startLine = line,
@@ -3136,10 +3138,11 @@ static AstNode *declaration(Parser *p) {
   return node;
 }
 
-static void initParser(Parser *parser, const char *source,
+static void initParser(Parser *parser, const char *source, int fileId,
                        TokenStream *tokens) {
   parser->tokens = tokens;
   parser->source = source;
+  parser->fileId = fileId;
   parser->hadError = false;
   parser->panicMode = false;
   parser->blockDepth = 0;
@@ -3149,12 +3152,12 @@ static void initParser(Parser *parser, const char *source,
   advance(parser);
 }
 
-static AstNode **parseProgram(const char *source, bool isStdlib, int *outCount,
-                              bool *hadError, Span *outEnd) {
+static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
+                              int *outCount, bool *hadError, Span *outEnd) {
   TokenStream tokens = lex(source);
 
   Parser parser;
-  initParser(&parser, source, &tokens);
+  initParser(&parser, source, fileId, &tokens);
   parser.isStdlib = isStdlib;
 
   int capacity = 8;
@@ -3179,21 +3182,21 @@ static AstNode **parseProgram(const char *source, bool isStdlib, int *outCount,
   return ast;
 }
 
-AstNode **parse(const char *source, int *outCount, bool *hadError,
+AstNode **parse(const char *source, int fileId, int *outCount, bool *hadError,
                 Span *outEnd) {
-  return parseProgram(source, false, outCount, hadError, outEnd);
+  return parseProgram(source, fileId, false, outCount, hadError, outEnd);
 }
 
-AstNode **parseStdlib(const char *source, int *outCount, bool *hadError,
-                      Span *outEnd) {
-  return parseProgram(source, true, outCount, hadError, outEnd);
+AstNode **parseStdlib(const char *source, int fileId, int *outCount,
+                      bool *hadError, Span *outEnd) {
+  return parseProgram(source, fileId, true, outCount, hadError, outEnd);
 }
 
 AstNode *parseTypeText(const char *source, bool *hadError) {
   TokenStream tokens = lex(source);
 
   Parser parser;
-  initParser(&parser, source, &tokens);
+  initParser(&parser, source, 0, &tokens);
 
   parser.isStdlib = true;
 

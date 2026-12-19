@@ -72,16 +72,18 @@ static void receive(const SourceError *error, void *data) {
   }
 }
 
-static void sessionBegin(void) {
+static void sessionBegin(SourceFileSet *files) {
+  fileSetInit(files);
   typchkSessionBegin();
-  CompiledUnit *stdlib = compileSource(KIRBY_STDLIB, SOURCE_STDLIB,
+  CompiledUnit *stdlib = compileSource(KIRBY_STDLIB, files, SOURCE_STDLIB,
                                        STDLIB_SOURCE_NAME, NULL, true);
   assert(stdlib != NULL);
   freeCompiledUnit(stdlib);
   free(stdlib);
 }
 
-static void sessionEnd(void) {
+static void sessionEnd(SourceFileSet *files) {
+  fileSetFree(files);
   compilerSessionEnd();
   typchkSessionEnd();
 }
@@ -99,12 +101,14 @@ static void test_a_folder_without_a_project_has_no_libs(void) {
   ProjectLibs libs;
   ProjectError error;
 
-  sessionBegin();
-  assert(projectLibsCompile(&fileSource, NULL, "bin/main.krb", false, &libs,
-                            &error));
+  SourceFileSet files;
+
+  sessionBegin(&files);
+  assert(projectLibsCompile(&fileSource, &files, NULL, "bin/main.krb", false,
+                            &libs, &error));
   assert(libs.count == 0);
   projectLibsFree(&libs);
-  sessionEnd();
+  sessionEnd(&files);
 }
 
 static void test_forcing_libs_needs_a_project_file(void) {
@@ -113,13 +117,15 @@ static void test_forcing_libs_needs_a_project_file(void) {
   ProjectLibs libs;
   ProjectError error = {0};
 
-  sessionBegin();
-  assert(!projectLibsCompile(&fileSource, "/work/shop", "a.krb", true, &libs,
-                             &error));
+  SourceFileSet files;
+
+  sessionBegin(&files);
+  assert(!projectLibsCompile(&fileSource, &files, "/work/shop", "a.krb", true,
+                             &libs, &error));
   assert(error.exitCode == EXIT_CODE_OS_ERR);
   assert(strncmp(error.message, "Could not open \"kirby.project.toml\".", 36) ==
          0);
-  sessionEnd();
+  sessionEnd(&files);
 }
 
 static void test_the_libs_of_a_project_are_compiled_in_order(void) {
@@ -134,15 +140,17 @@ static void test_the_libs_of_a_project_are_compiled_in_order(void) {
   ProjectLibs libs;
   ProjectError error;
 
-  sessionBegin();
-  assert(projectLibsCompile(&fileSource, "/work/shop",
+  SourceFileSet files;
+
+  sessionBegin(&files);
+  assert(projectLibsCompile(&fileSource, &files, "/work/shop",
                             "/work/shop/bin/main.krb", true, &libs, &error));
   assert(libs.count == 2);
   assert(strcmp(folder.read[0], "/work/shop/kirby.project.toml") == 0);
 
   freeUnits(&libs);
   projectLibsFree(&libs);
-  sessionEnd();
+  sessionEnd(&files);
 }
 
 static void test_a_missing_lib_is_reported_and_does_not_exit(void) {
@@ -152,12 +160,15 @@ static void test_a_missing_lib_is_reported_and_does_not_exit(void) {
   ProjectLibs libs;
   ProjectError error = {0};
 
-  sessionBegin();
-  assert(!projectLibsCompile(&fileSource, NULL, "a.krb", true, &libs, &error));
+  SourceFileSet files;
+
+  sessionBegin(&files);
+  assert(!projectLibsCompile(&fileSource, &files, NULL, "a.krb", true, &libs,
+                             &error));
   assert(error.exitCode == EXIT_CODE_OS_ERR);
   assert(strcmp(error.message,
                 "Could not open \"src/gone.krb\", listed in \"libs\".") == 0);
-  sessionEnd();
+  sessionEnd(&files);
 }
 
 static void test_a_lib_with_an_error_sends_it_to_the_sink(void) {
@@ -169,16 +180,19 @@ static void test_a_lib_with_an_error_sends_it_to_the_sink(void) {
   ProjectError error = {0};
   Reported reported = {0};
 
-  sessionBegin();
+  SourceFileSet files;
+
+  sessionBegin(&files);
   sourceErrorSetSink(receive, &reported);
-  assert(!projectLibsCompile(&fileSource, NULL, "a.krb", true, &libs, &error));
+  assert(!projectLibsCompile(&fileSource, &files, NULL, "a.krb", true, &libs,
+                             &error));
   sourceErrorSetSink(NULL, NULL);
 
   assert(error.exitCode == EXIT_CODE_COMPILER_ERR);
   assert(strcmp(error.message, "Could not load \"src/bad.krb\".") == 0);
   assert(reported.count > 0);
   assert(strcmp(reported.path, "src/bad.krb") == 0);
-  sessionEnd();
+  sessionEnd(&files);
 }
 
 static void test_a_failed_load_leaves_nothing_behind_for_the_next_one(void) {
@@ -195,19 +209,21 @@ static void test_a_failed_load_leaves_nothing_behind_for_the_next_one(void) {
   Reported reported = {0};
 
   for (int round = 0; round < 3; round++) {
-    sessionBegin();
+    SourceFileSet files;
+    sessionBegin(&files);
     sourceErrorSetSink(receive, &reported);
-    assert(
-        !projectLibsCompile(&brokenFiles, NULL, "a.krb", true, &libs, &error));
+    assert(!projectLibsCompile(&brokenFiles, &files, NULL, "a.krb", true, &libs,
+                               &error));
     sourceErrorSetSink(NULL, NULL);
-    sessionEnd();
+    sessionEnd(&files);
 
-    sessionBegin();
-    assert(projectLibsCompile(&fineFiles, NULL, "a.krb", true, &libs, &error));
+    sessionBegin(&files);
+    assert(projectLibsCompile(&fineFiles, &files, NULL, "a.krb", true, &libs,
+                              &error));
     assert(libs.count == 1);
     freeUnits(&libs);
     projectLibsFree(&libs);
-    sessionEnd();
+    sessionEnd(&files);
   }
 }
 

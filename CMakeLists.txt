@@ -74,6 +74,7 @@ set(KIRBY_SOURCES
     src/lexer.c
     src/namespaces.c
     src/compiled_unit.c
+    src/source_file_set.c
     src/span_table.c
     src/definite_assignment.c
     src/gc.c
@@ -1048,6 +1049,23 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-span-table-unit-test
         COMMAND kirby-span-table-unit-test
+    )
+
+    add_executable(kirby-file-set-unit-test
+        unit/source_file_set.c
+    )
+
+    target_link_libraries(kirby-file-set-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-file-set-unit-test)
+    enable_coverage(kirby-file-set-unit-test)
+
+    add_test(
+        NAME kirby-file-set-unit-test
+        COMMAND kirby-file-set-unit-test
     )
 
     add_executable(kirby-spans-unit-test

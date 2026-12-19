@@ -125,7 +125,9 @@ typedef struct {
 
   StringSet toolingStrings;
 
-  // Sources, which a span's fileId indexes. Tooling data only.
+  // Source names. Only a unit loaded from bytes has one, at position 0, which
+  // is the fileId its spans carry. A unit made by compileSource has none, and
+  // its spans carry ids from the caller's SourceFileSet. Tooling data only.
 
   CompiledSource *sources;
   int sourceCount;
@@ -157,7 +159,7 @@ int cuInternString(CompiledUnit *compiledUnit, const char *chars, int length);
 int cuInternToolingString(CompiledUnit *compiledUnit, const char *chars,
                           int length);
 
-// Add a source name and return its fileId
+// Add a source name and return its position in the unit's list
 int cuAddSource(CompiledUnit *compiledUnit, const char *name);
 
 /**

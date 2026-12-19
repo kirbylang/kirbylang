@@ -17,7 +17,7 @@ static Program parseSource(const char *source) {
   bool hadError = false;
   Span end = {0};
 
-  program.ast = parse(source, &program.count, &hadError, &end);
+  program.ast = parse(source, 0, &program.count, &hadError, &end);
   assert(!hadError);
   return program;
 }

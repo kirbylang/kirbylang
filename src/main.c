@@ -32,11 +32,12 @@
 #include "version.h"
 #include "vm.h"
 
-static void repl(void);
+static void repl(SourceFileSet *files);
 static char *readFile(const char *path);
-static void runFile(const char *path);
-static void loadFile(const char *source);
-static void runCode(const char *source, bool disassembleCode);
+static void runFile(SourceFileSet *files, const char *path);
+static void loadFile(SourceFileSet *files, const char *source);
+static void runCode(SourceFileSet *files, const char *source,
+                    bool disassembleCode);
 
 char *doc = ""
             "bin = \"bin/main.krb\"\n";
@@ -164,14 +165,18 @@ static char **scriptArgv(char *program, int argc, char *argv[], int first,
   return list;
 }
 
-/* Starts the VM and type checker, then loads the standard library. */
-static void sessionBegin(int argc, char *argv[]) {
+/* Sets up the file set, the VM and the type checker, then loads the standard
+ * library. */
+static void sessionBegin(SourceFileSet *files, int argc, char *argv[]) {
+  fileSetInit(files);
   initVM(argc, argv);
   typchkSessionBegin();
-  loadFile(KIRBY_STDLIB);
+  loadFile(files, KIRBY_STDLIB);
 }
 
-static void sessionEnd(void) {
+/* Frees what sessionBegin set up. */
+static void sessionEnd(SourceFileSet *files) {
+  fileSetFree(files);
   compilerSessionEnd();
   typchkSessionEnd();
   namespacesEnd();
@@ -187,12 +192,14 @@ static bool isProjectOption(const char *arg) {
  * and registers their prefixes for the program. Exits on any problem. Only the
  * project's "bin" file and its examples get them, unless forced is true, which
  * also makes a missing kirby.project.toml an error. The caller frees the list
- * with projectLibsFree() after the program. */
-static ProjectLibs compileProjectLibs(const char *path, bool forced) {
+ * with projectLibsFree() after the program. Each library is added to files. */
+static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *path,
+                                      bool forced) {
   ProjectLibs libs;
   ProjectError error;
 
-  if (!projectLibsCompile(&diskFileSource, NULL, path, forced, &libs, &error)) {
+  if (!projectLibsCompile(&diskFileSource, files, NULL, path, forced, &libs,
+                          &error)) {
     fprintf(stderr, "%s\n", error.message);
     exit(error.exitCode);
   }
@@ -208,18 +215,19 @@ static void runProgram(int argc, char *argv[], const char *path,
   int scriptArgc;
   char **args = scriptArgv((char *)path, argc, argv, scriptStart, &scriptArgc);
 
-  sessionBegin(scriptArgc, args);
+  SourceFileSet files;
+  sessionBegin(&files, scriptArgc, args);
 
-  ProjectLibs libs = compileProjectLibs(path, withLibs);
+  ProjectLibs libs = compileProjectLibs(&files, path, withLibs);
 
   for (int i = 0; i < libs.count; i++) {
     if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
       exit(EXIT_CODE_RUNTIME_ERR);
   }
 
-  runFile(path);
+  runFile(&files, path);
   projectLibsFree(&libs);
-  sessionEnd();
+  sessionEnd(&files);
   free(args);
 }
 
@@ -334,9 +342,10 @@ static int cmdRepl(int argc, char *argv[]) {
   int scriptArgc;
   char **args = scriptArgv("repl", argc, argv, argc, &scriptArgc);
 
-  sessionBegin(scriptArgc, args);
-  repl();
-  sessionEnd();
+  SourceFileSet files;
+  sessionBegin(&files, scriptArgc, args);
+  repl(&files);
+  sessionEnd(&files);
   free(args);
   return 0;
 }
@@ -349,9 +358,10 @@ static int cmdExec(int argc, char *argv[]) {
   int scriptArgc;
   char **args = scriptArgv("exec", argc, argv, 3, &scriptArgc);
 
-  sessionBegin(scriptArgc, args);
-  runCode(argv[2], /*disassembleCode=*/true);
-  sessionEnd();
+  SourceFileSet files;
+  sessionBegin(&files, scriptArgc, args);
+  runCode(&files, argv[2], /*disassembleCode=*/true);
+  sessionEnd(&files);
   free(args);
   return 0;
 }
@@ -442,16 +452,19 @@ static int cmdBuild(int argc, char *argv[]) {
 
   typchkSessionBegin();
 
+  SourceFileSet files;
+  fileSetInit(&files);
+
   CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
-                    /*typecheck=*/true);
+      compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME,
+                    NULL, /*typecheck=*/true);
 
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  ProjectLibs libs = compileProjectLibs(path, withLibs);
-  CompiledUnit *program =
-      compileSource(source, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true);
+  ProjectLibs libs = compileProjectLibs(&files, path, withLibs);
+  CompiledUnit *program = compileSource(source, &files, SOURCE_ENTRY_FILE, path,
+                                        NULL, /*typecheck=*/true);
   free(source);
 
   if (program == NULL)
@@ -475,6 +488,7 @@ static int cmdBuild(int argc, char *argv[]) {
   freeCompiledUnit(program);
   free(program);
 
+  fileSetFree(&files);
   compilerSessionEnd();
   typchkSessionEnd();
 
@@ -525,7 +539,8 @@ static int cmdParse(int argc, char *argv[]) {
 
   char *source = readFile(argv[2]);
   errorSetSourceName(argv[2]);
-  AstNode **ast = parse(source, &outCount, &hadError, &end);
+  // The tree is only printed, so its file id is never read
+  AstNode **ast = parse(source, 0, &outCount, &hadError, &end);
 
   for (int i = 0; i < outCount; i++) {
     StrBuf ast_node_sb;
@@ -704,7 +719,7 @@ static char *readRepl(bool interactive) {
   return line;
 }
 
-static void repl(void) {
+static void repl(SourceFileSet *files) {
   bool interactive = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
 
   fprintf(stderr, "============================================================"
@@ -733,8 +748,8 @@ static void repl(void) {
       continue;
     }
 
-    CompiledUnit *unit = compileSource(line, SOURCE_SNIPPET, "<repl>", NULL,
-                                       /*typecheck=*/true);
+    CompiledUnit *unit = compileSource(line, files, SOURCE_SNIPPET, "<repl>",
+                                       NULL, /*typecheck=*/true);
 
     if (unit == NULL) {
       fprintf(stderr, "Compiler Error!\n");
@@ -782,10 +797,10 @@ static char *readFile(const char *path) {
   return buffer;
 }
 
-static void runFile(const char *path) {
+static void runFile(SourceFileSet *files, const char *path) {
   char *source = readFile(path);
-  CompiledUnit *unit =
-      compileSource(source, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true);
+  CompiledUnit *unit = compileSource(source, files, SOURCE_ENTRY_FILE, path,
+                                     NULL, /*typecheck=*/true);
   free(source);
 
   if (unit == NULL) {
@@ -802,9 +817,9 @@ static void runFile(const char *path) {
 }
 
 /* Compiles and runs the standard library without printing its bytecode. */
-static void loadFile(const char *source) {
+static void loadFile(SourceFileSet *files, const char *source) {
   CompiledUnit *unit =
-      compileSource(source, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
+      compileSource(source, files, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
                     /*typecheck=*/true);
 
   if (unit == NULL) {
@@ -817,9 +832,10 @@ static void loadFile(const char *source) {
     exit(EXIT_CODE_RUNTIME_ERR);
 }
 
-static void runCode(const char *source, bool disassembleCode) {
-  CompiledUnit *unit = compileSource(source, SOURCE_SNIPPET, "<code>", NULL,
-                                     /*typecheck=*/true);
+static void runCode(SourceFileSet *files, const char *source,
+                    bool disassembleCode) {
+  CompiledUnit *unit = compileSource(source, files, SOURCE_SNIPPET, "<code>",
+                                     NULL, /*typecheck=*/true);
 
   if (unit == NULL) {
     exit(EXIT_CODE_COMPILER_ERR);
