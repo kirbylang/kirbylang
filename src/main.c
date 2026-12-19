@@ -10,7 +10,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "check_program.h"
 #include "common.h"
+#include "compile_source.h"
 #include "compiler.h"
 #include "debug.h"
 #include "lexer.h"
@@ -19,6 +21,7 @@
 #include "packaged_program.h"
 #include "parser.h"
 #include "project.h"
+#include "project_libs.h"
 #include "resolved_impl_targets.h"
 #include "stdlib_source.h"
 #include "strbuf.h"
@@ -29,30 +32,11 @@
 #include "version.h"
 #include "vm.h"
 
-#define STDLIB_SOURCE_NAME "stdlib/stdlib.krb"
-
-/* What a piece of source is. An entry file is the program `krb run` starts, a
- * library file is loaded for what it declares, the standard library is the
- * library file that declares the builtin traits, and a snippet is code from
- * the REPL or `krb exec`. */
-typedef enum {
-  SOURCE_ENTRY_FILE,
-  SOURCE_LIBRARY_FILE,
-  SOURCE_STDLIB,
-  SOURCE_SNIPPET
-} SourceKind;
-
 static void repl(void);
 static char *readFile(const char *path);
-static CompiledUnit *compileSource(const char *source, SourceKind kind,
-                                   const char *sourceName, const char *prefix,
-                                   bool typecheck);
 static void runFile(const char *path);
 static void loadFile(const char *source);
 static void runCode(const char *source, bool disassembleCode);
-static void compileFile(const char *path, SourceKind kind);
-static void compileCode(const char *source, SourceKind kind,
-                        const char *sourceName);
 
 char *doc = ""
             "bin = \"bin/main.krb\"\n";
@@ -194,178 +178,26 @@ static void sessionEnd(void) {
   freeVM();
 }
 
-/* True if both paths name the same existing file or folder. */
-static bool isSameFile(const char *a, const char *b) {
-  struct stat first;
-  struct stat second;
-
-  return stat(a, &first) == 0 && stat(b, &second) == 0 &&
-         first.st_dev == second.st_dev && first.st_ino == second.st_ino;
-}
-
-/* True if path is a .krb file directly inside folder. */
-static bool isKirbyFileIn(const char *path, const char *folder) {
-  size_t length = strlen(path);
-
-  if (length < 4 || strcmp(path + length - 4, ".krb") != 0)
-    return false;
-
-  // The folder part of path, or "." when it has none
-  const char *slash = strrchr(path, '/');
-  const char *start = slash == NULL ? "." : path;
-  size_t parentLength = slash == NULL ? 1 : (size_t)(slash - path) + 1;
-  char *parent = malloc(parentLength + 1);
-
-  if (parent == NULL) {
-    fprintf(stderr, "Not enough memory to run \"%s\".\n", path);
-    exit(EXIT_CODE_OS_ERR);
-  }
-
-  memcpy(parent, start, parentLength);
-  parent[parentLength] = '\0';
-
-  bool inFolder = isSameFile(parent, folder);
-  free(parent);
-  return inFolder;
-}
-
-/* True if path is the project's "bin" file or one of its examples. */
-static bool isProjectProgram(const KirbyProject *project, const char *path) {
-  const char *bin = project->bin != NULL ? project->bin : "bin/main.krb";
-  const char *examples =
-      project->examples != NULL ? project->examples : "examples";
-
-  return isSameFile(path, bin) || isKirbyFileIn(path, examples);
-}
-
-/* The compiled libraries of a project, in the order they load. */
-typedef struct {
-  CompiledUnit **units;
-  int count;
-  KirbyProject project; // the registered prefixes point into it
-} ProjectLibs;
-
-/* Compiles one library file. Exits when it has errors. */
-static CompiledUnit *compileLib(const char *path, const char *prefix) {
-  char *source = readFile(path);
-  CompiledUnit *unit = compileSource(source, SOURCE_LIBRARY_FILE, path, prefix,
-                                     /*typecheck=*/true);
-  free(source);
-
-  if (unit == NULL) {
-    fprintf(stderr, "Could not load \"%s\".\n", path);
-    exit(EXIT_CODE_COMPILER_ERR);
-  }
-
-  return unit;
-}
-
-/* Records what a library declares. Exits when it can't be parsed. */
-static void expectLib(const char *path, const char *prefix) {
-  char *source = readFile(path);
-  int count = 0;
-  bool hadError = false;
-  Span end = {0};
-  errorSetSourceName(path);
-  AstNode **ast = parse(source, &count, &hadError, &end);
-
-  if (hadError) {
-    fprintf(stderr, "Could not load \"%s\".\n", path);
-    exit(EXIT_CODE_COMPILER_ERR);
-  }
-
-  namespacesExpect(ast, count, prefix);
-  astFreeAll();
-  free(ast);
-  free(source);
-}
-
 /* True for the option that loads the project's libraries for any file. */
 static bool isProjectOption(const char *arg) {
   return strcmp(arg, "-p") == 0 || strcmp(arg, "--project") == 0;
 }
 
 /* Compiles the libraries for the program at path, after the standard library,
- * and registers their prefixes for the program. They are the files in "libs",
- * or src/lib.krb if there is one when "libs" isn't set. Exits on any problem.
- * Only the project's "bin" file and its examples get them, unless forced is
- * true, which also makes a missing kirby.project.toml an error.
- * The caller frees the list, and calls namespacesEnd() after the program. */
+ * and registers their prefixes for the program. Exits on any problem. Only the
+ * project's "bin" file and its examples get them, unless forced is true, which
+ * also makes a missing kirby.project.toml an error. The caller frees the list
+ * with projectLibsFree() after the program. */
 static ProjectLibs compileProjectLibs(const char *path, bool forced) {
-  ProjectLibs libs = {0};
+  ProjectLibs libs;
+  ProjectError error;
 
-  if (access("kirby.project.toml", F_OK) != 0) {
-    if (forced) {
-      fprintf(stderr, "Could not open \"kirby.project.toml\". -p loads the "
-                      "libs of a project, so run krb from the folder that "
-                      "holds it.\n");
-      exit(EXIT_CODE_OS_ERR);
-    }
-
-    return libs;
+  if (!projectLibsCompile(&diskFileSource, NULL, path, forced, &libs, &error)) {
+    fprintf(stderr, "%s\n", error.message);
+    exit(error.exitCode);
   }
 
-  KirbyProject project = loadProject();
-
-  if (!forced && !isProjectProgram(&project, path)) {
-    projectFree(&project);
-    return libs;
-  }
-
-  if (!checkLibs(&project))
-    exit(EXIT_CODE_COMPILER_ERR);
-
-  ProjectLib defaultLib = {.path = "src/lib.krb"};
-  ProjectLib *entries = project.libs;
-  int count = project.libCount;
-
-  if (entries == NULL && access(defaultLib.path, F_OK) == 0) {
-    entries = &defaultLib;
-    count = 1;
-  }
-
-  // All of them first, so any file can name any prefix
-  for (int i = 0; i < count; i++) {
-    if (entries[i].prefix != NULL)
-      namespacesAdd(entries[i].prefix);
-  }
-
-  for (int i = 0; i < count; i++) {
-    struct stat info;
-
-    if (stat(entries[i].path, &info) != 0 || !S_ISREG(info.st_mode)) {
-      fprintf(stderr, "Could not open \"%s\", listed in \"libs\".\n",
-              entries[i].path);
-      exit(EXIT_CODE_OS_ERR);
-    }
-
-    // A lone library without a prefix has no later file to check against
-    if (entries[i].prefix != NULL || count > 1)
-      expectLib(entries[i].path, entries[i].prefix);
-  }
-
-  libs.units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
-
-  if (libs.units == NULL) {
-    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
-    exit(EXIT_CODE_OS_ERR);
-  }
-
-  for (int i = 0; i < count; i++) {
-    libs.units[libs.count++] = compileLib(entries[i].path, entries[i].prefix);
-  }
-
-  libs.project = project;
   return libs;
-}
-
-/* Frees what compileProjectLibs() keeps while the program is compiled. */
-static void endProjectLibs(ProjectLibs *libs) {
-  namespacesEnd();
-
-  projectFree(&libs->project);
-  free(libs->units);
-  *libs = (ProjectLibs){0};
 }
 
 /* Runs the file at path with the standard library loaded, and the project's
@@ -386,7 +218,7 @@ static void runProgram(int argc, char *argv[], const char *path,
   }
 
   runFile(path);
-  endProjectLibs(&libs);
+  projectLibsFree(&libs);
   sessionEnd();
   free(args);
 }
@@ -538,21 +370,16 @@ static int cmdCompile(int argc, char *argv[]) {
     return usageError();
 
   const char *path = argv[pathIndex];
+  ProjectError error;
 
-  typchkSessionBegin();
-  compileCode(KIRBY_STDLIB, SOURCE_STDLIB, STDLIB_SOURCE_NAME);
+  if (!checkProgram(&diskFileSource, NULL, path, SOURCE_LIBRARY_FILE, withLibs,
+                    &error)) {
+    if (error.message[0] != '\0')
+      fprintf(stderr, "%s\n", error.message);
 
-  ProjectLibs libs = compileProjectLibs(path, withLibs);
-
-  for (int i = 0; i < libs.count; i++) {
-    freeCompiledUnit(libs.units[i]);
-    free(libs.units[i]);
+    exit(error.exitCode);
   }
 
-  compileFile(path, SOURCE_LIBRARY_FILE);
-  endProjectLibs(&libs);
-  compilerSessionEnd();
-  typchkSessionEnd();
   fprintf(stderr, "Compiled!\n");
   return 0;
 }
@@ -640,7 +467,7 @@ static int cmdBuild(int argc, char *argv[]) {
     free(libs.units[i]);
   }
 
-  endProjectLibs(&libs);
+  projectLibsFree(&libs);
   packagedAddUnit(&payload, program);
 
   freeCompiledUnit(stdlib);
@@ -953,80 +780,6 @@ static char *readFile(const char *path) {
 
   fclose(file);
   return buffer;
-}
-
-static CompiledUnit *compileSource(const char *source, SourceKind kind,
-                                   const char *sourceName, const char *prefix,
-                                   bool typecheck) {
-  errorSetSourceName(sourceName);
-
-  // Entries recorded here are keyed by AstNode* identity, valid only for
-  // the AST this one call parses and (if it gets that far) compiles --
-  // see resolved_impl_targets.h.
-  resolvedImplTargetsReset();
-
-  int count = 0;
-  bool hadError = false;
-  Span end = {0};
-  AstNode **ast = kind == SOURCE_STDLIB
-                      ? parseStdlib(source, &count, &hadError, &end)
-                      : parse(source, &count, &hadError, &end);
-
-  NamesResult names = NAMES_OK;
-  if (!hadError && kind != SOURCE_STDLIB) {
-    names = namespacesApply(ast, count, prefix);
-  }
-
-  if (names == NAMES_INVALID) {
-    hadError = true;
-  }
-
-  // Only files are held to declarations. The type checker still runs after
-  // a top-level error, so one run shows both kinds.
-  bool topLevelOk = true;
-  if (!hadError && kind != SOURCE_SNIPPET) {
-    topLevelOk = topLevelCheck(ast, count, kind == SOURCE_ENTRY_FILE);
-  }
-
-  if (!hadError && typecheck) {
-    bool checked = kind == SOURCE_STDLIB ? typchkCheckStdlib(ast, count)
-                                         : typchkCheckProgram(ast, count);
-    if (!checked) {
-      hadError = true;
-    }
-  }
-
-  // An undefined name does not stop the type check, so one run shows both
-  // kinds of error.
-  if (!topLevelOk || names == NAMES_UNDEFINED) {
-    hadError = true;
-  }
-
-  CompiledUnit *unit = hadError ? NULL : compile(ast, count, end, sourceName);
-
-  astFreeAll();
-  free(ast);
-
-  return unit;
-}
-
-static void compileFile(const char *path, SourceKind kind) {
-  char *source = readFile(path);
-  compileCode(source, kind, path);
-  free(source);
-}
-
-static void compileCode(const char *source, SourceKind kind,
-                        const char *sourceName) {
-  CompiledUnit *unit =
-      compileSource(source, kind, sourceName, NULL, /*typecheck=*/true);
-
-  if (unit == NULL) {
-    exit(EXIT_CODE_COMPILER_ERR);
-  }
-
-  freeCompiledUnit(unit);
-  free(unit);
 }
 
 static void runFile(const char *path) {

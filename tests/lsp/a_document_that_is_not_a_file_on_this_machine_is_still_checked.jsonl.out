@@ -1,0 +1,7 @@
+Content-Length: 129
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 286
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file://fileserver/share/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":1,"character":19},"end":{"line":1,"character":26}},"severity":1,"source":"kirby","message":"Expected i64, got string."}]}}Content-Length: 38
+
+{"jsonrpc":"2.0","id":9,"result":null}

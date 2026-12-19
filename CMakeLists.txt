@@ -67,6 +67,7 @@ set(KIRBY_SOURCES
     src/ast.c
     src/chunk.c
     src/common.c
+    src/compile_source.c
     src/compiler.c
     src/debug.c
     src/hashtable.c
@@ -105,13 +106,29 @@ set(KIRBY_SOURCES
     ${STDLIB_C}
 )
 
-# The language server is part of the CLI, not of the Kirby libraries
+# The CLI and the language server both read the project file, load its
+# libraries and check a file
+set(KIRBY_FRONTEND_SOURCES
+    src/check_program.c
+    src/file_source.c
+    src/project.c
+    src/project_libs.c
+)
+
+# Only the language server uses these. They are not part of the Kirby libraries.
+set(KIRBY_LSP_SOURCES
+    src/lsp.c
+    src/lsp_collect_errors.c
+    src/lsp_documents.c
+    src/lsp_file_uri.c
+    src/lsp_text_range.c
+    lib/cjson/cJSON.c
+)
+
 set(KIRBY_CLI_SOURCES
     src/main.c
-    src/lsp.c
-    src/project.c
-    src/file_source.c
-    lib/cjson/cJSON.c
+    ${KIRBY_FRONTEND_SOURCES}
+    ${KIRBY_LSP_SOURCES}
 )
 
 # -----------------------------------------------------------------------------
@@ -876,6 +893,125 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-project-unit-test
         COMMAND kirby-project-unit-test
+    )
+
+    add_executable(kirby-project-libs-unit-test
+        unit/project_libs.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-project-libs-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-project-libs-unit-test)
+    enable_coverage(kirby-project-libs-unit-test)
+
+    add_test(
+        NAME kirby-project-libs-unit-test
+        COMMAND kirby-project-libs-unit-test
+    )
+
+    add_executable(kirby-check-program-unit-test
+        unit/check_program.c
+        src/check_program.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-check-program-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-check-program-unit-test)
+    enable_coverage(kirby-check-program-unit-test)
+
+    add_test(
+        NAME kirby-check-program-unit-test
+        COMMAND kirby-check-program-unit-test
+    )
+
+    add_executable(kirby-lsp-collect-errors-unit-test
+        unit/lsp_collect_errors.c
+        src/lsp_collect_errors.c
+        src/check_program.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-lsp-collect-errors-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-collect-errors-unit-test)
+    enable_coverage(kirby-lsp-collect-errors-unit-test)
+
+    add_test(
+        NAME kirby-lsp-collect-errors-unit-test
+        COMMAND kirby-lsp-collect-errors-unit-test
+    )
+
+    add_executable(kirby-lsp-text-range-unit-test
+        unit/lsp_text_range.c
+        src/lsp_text_range.c
+    )
+
+    target_link_libraries(kirby-lsp-text-range-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-text-range-unit-test)
+    enable_coverage(kirby-lsp-text-range-unit-test)
+
+    add_test(
+        NAME kirby-lsp-text-range-unit-test
+        COMMAND kirby-lsp-text-range-unit-test
+    )
+
+    add_executable(kirby-lsp-documents-unit-test
+        unit/lsp_documents.c
+        src/lsp_documents.c
+        src/lsp_file_uri.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-lsp-documents-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-documents-unit-test)
+    enable_coverage(kirby-lsp-documents-unit-test)
+
+    add_test(
+        NAME kirby-lsp-documents-unit-test
+        COMMAND kirby-lsp-documents-unit-test
+    )
+
+    add_executable(kirby-lsp-file-uri-unit-test
+        unit/lsp_file_uri.c
+        src/lsp_file_uri.c
+    )
+
+    target_link_libraries(kirby-lsp-file-uri-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-file-uri-unit-test)
+    enable_coverage(kirby-lsp-file-uri-unit-test)
+
+    add_test(
+        NAME kirby-lsp-file-uri-unit-test
+        COMMAND kirby-lsp-file-uri-unit-test
     )
 
     add_executable(kirby-span-table-unit-test

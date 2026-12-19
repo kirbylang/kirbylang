@@ -10,6 +10,10 @@
 #include "../lib/cjson/cJSON.h"
 #include "common.h"
 #include "lsp.h"
+#include "lsp_collect_errors.h"
+#include "lsp_documents.h"
+#include "lsp_file_uri.h"
+#include "lsp_text_range.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
 #define PARSE_ERROR -32700
@@ -24,6 +28,9 @@ typedef struct {
   FILE *out;
   bool initialized;
   bool shuttingDown;
+  LspDocuments documents;
+  /* The workspace folder as a path, or NULL when the client has none */
+  char *root;
 } Server;
 
 typedef enum {
@@ -174,17 +181,131 @@ static void sendError(Server *server, const cJSON *id, int code,
   sendMessage(server, response);
 }
 
+static void sendNotification(Server *server, const char *method,
+                             cJSON *params) {
+  cJSON *message = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(message, "jsonrpc", "2.0"));
+  checkAllocation(cJSON_AddStringToObject(message, "method", method));
+  cJSON_AddItemToObject(message, "params", checkAllocation(params));
+  sendMessage(server, message);
+}
+
+static cJSON *positionJson(LspTextPosition position) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddNumberToObject(json, "line", position.line));
+  checkAllocation(
+      cJSON_AddNumberToObject(json, "character", position.character));
+  return json;
+}
+
+static cJSON *diagnosticJson(const char *text, const LspCollectedError *error) {
+  LspTextRange range =
+      lspTextRangeFromBytes(text, error->startLine, error->startColumn,
+                            error->endLine, error->endColumn);
+  cJSON *diagnostic = checkAllocation(cJSON_CreateObject());
+  cJSON *rangeJson =
+      checkAllocation(cJSON_AddObjectToObject(diagnostic, "range"));
+
+  cJSON_AddItemToObject(rangeJson, "start", positionJson(range.start));
+  cJSON_AddItemToObject(rangeJson, "end", positionJson(range.end));
+  checkAllocation(cJSON_AddNumberToObject(diagnostic, "severity", 1));
+  checkAllocation(cJSON_AddStringToObject(diagnostic, "source", "kirby"));
+  checkAllocation(
+      cJSON_AddStringToObject(diagnostic, "message", error->message));
+  return diagnostic;
+}
+
+/* Sends the errors found in `document`. A NULL `document` sends an empty list
+ * for `uri`, which clears what the editor shows. */
+static void publishDiagnostics(Server *server, const char *uri,
+                               const LspDocument *document,
+                               const LspCollectedErrors *errors) {
+  cJSON *params = checkAllocation(cJSON_CreateObject());
+  cJSON *list;
+
+  checkAllocation(cJSON_AddStringToObject(params, "uri", uri));
+
+  if (document != NULL)
+    checkAllocation(
+        cJSON_AddNumberToObject(params, "version", document->version));
+
+  list = checkAllocation(cJSON_AddArrayToObject(params, "diagnostics"));
+
+  for (int i = 0; document != NULL && i < errors->count; i++) {
+    if (strcmp(errors->items[i].path, document->path) == 0)
+      cJSON_AddItemToArray(list,
+                           diagnosticJson(document->text, &errors->items[i]));
+  }
+
+  sendNotification(server, "textDocument/publishDiagnostics", params);
+}
+
+static void checkDocument(Server *server, const char *uri) {
+  const LspDocument *document = lspDocumentsFindUri(&server->documents, uri);
+
+  if (document == NULL)
+    return;
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  LspCollectedErrors errors = {0};
+
+  lspCollectErrors(&source, server->root, document->path, &errors);
+  publishDiagnostics(server, uri, document, &errors);
+  lspCollectedErrorsFree(&errors);
+}
+
 static cJSON *initializeResult(void) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
-  checkAllocation(cJSON_AddObjectToObject(result, "capabilities"));
+  cJSON *capabilities =
+      checkAllocation(cJSON_AddObjectToObject(result, "capabilities"));
+  cJSON *sync = checkAllocation(
+      cJSON_AddObjectToObject(capabilities, "textDocumentSync"));
+
+  /* Open and close are reported, and every change carries the whole text */
+  checkAllocation(cJSON_AddBoolToObject(sync, "openClose", true));
+  checkAllocation(cJSON_AddNumberToObject(sync, "change", 1));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
   return result;
 }
 
-static void handleRequest(Server *server, const cJSON *id, const char *method) {
+/* The folder the client opened, from the first workspace folder or else the
+ * root URI. NULL when there is none or it is not a file on this machine. */
+static char *workspaceRoot(const cJSON *params) {
+  const cJSON *uri = NULL;
+  const cJSON *folders =
+      cJSON_GetObjectItemCaseSensitive(params, "workspaceFolders");
+
+  if (cJSON_IsArray(folders))
+    uri =
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(folders, 0), "uri");
+
+  if (!cJSON_IsString(uri))
+    uri = cJSON_GetObjectItemCaseSensitive(params, "rootUri");
+
+  if (!cJSON_IsString(uri))
+    return NULL;
+
+  char *path = lspFileUriToPath(uri->valuestring);
+
+  if (path == NULL)
+    return NULL;
+
+  /* "/" is the only path that ends in a slash and is not trimmed */
+  size_t length = strlen(path);
+
+  while (length > 1 && path[length - 1] == '/')
+    path[--length] = '\0';
+
+  return path;
+}
+
+static void handleRequest(Server *server, const cJSON *id, const char *method,
+                          const cJSON *params) {
   if (server->shuttingDown) {
     sendError(server, id, INVALID_REQUEST, "The server is shutting down");
   } else if (strcmp(method, "initialize") == 0) {
@@ -193,6 +314,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method) {
                 "The server is already initialized");
     } else {
       server->initialized = true;
+      server->root = workspaceRoot(params);
       sendResult(server, id, initializeResult());
     }
   } else if (!server->initialized) {
@@ -203,6 +325,66 @@ static void handleRequest(Server *server, const cJSON *id, const char *method) {
     sendResult(server, id, cJSON_CreateNull());
   } else {
     sendError(server, id, METHOD_NOT_FOUND, "Method not found");
+  }
+}
+
+static const char *stringField(const cJSON *object, const char *name) {
+  const cJSON *field = cJSON_GetObjectItemCaseSensitive(object, name);
+  return cJSON_IsString(field) ? field->valuestring : NULL;
+}
+
+/* The text of the last change, which is the whole text because the server asks
+ * for full sync. NULL if the change is missing, malformed or is a range. */
+static const char *changedText(const cJSON *params) {
+  const cJSON *changes =
+      cJSON_GetObjectItemCaseSensitive(params, "contentChanges");
+  int count = cJSON_IsArray(changes) ? cJSON_GetArraySize(changes) : 0;
+
+  if (count == 0)
+    return NULL;
+
+  const cJSON *change = cJSON_GetArrayItem(changes, count - 1);
+
+  if (cJSON_GetObjectItemCaseSensitive(change, "range") != NULL)
+    return NULL;
+
+  return stringField(change, "text");
+}
+
+/* Notifications are never answered, so a malformed one is ignored */
+static void handleNotification(Server *server, const char *method,
+                               const cJSON *params) {
+  if (!server->initialized || server->shuttingDown)
+    return;
+
+  const cJSON *document =
+      cJSON_GetObjectItemCaseSensitive(params, "textDocument");
+  const char *uri = stringField(document, "uri");
+
+  if (uri == NULL)
+    return;
+
+  const cJSON *version = cJSON_GetObjectItemCaseSensitive(document, "version");
+  int versionNumber = cJSON_IsNumber(version) ? (int)version->valuedouble : 0;
+
+  if (strcmp(method, "textDocument/didOpen") == 0) {
+    const char *text = stringField(document, "text");
+
+    if (text != NULL) {
+      lspDocumentsOpen(&server->documents, uri, versionNumber, text);
+      checkDocument(server, uri);
+    }
+  } else if (strcmp(method, "textDocument/didChange") == 0) {
+    const char *text = changedText(params);
+
+    if (text != NULL &&
+        lspDocumentsChange(&server->documents, uri, versionNumber, text))
+      checkDocument(server, uri);
+  } else if (strcmp(method, "textDocument/didClose") == 0) {
+    if (lspDocumentsClose(&server->documents, uri)) {
+      LspCollectedErrors none = {0};
+      publishDiagnostics(server, uri, NULL, &none);
+    }
   }
 }
 
@@ -234,10 +416,14 @@ static bool handleMessage(Server *server, const cJSON *message) {
   }
 
   /* A message without an id is a notification, which is never answered */
-  if (id == NULL)
-    return strcmp(method->valuestring, "exit") != 0;
+  const cJSON *params = cJSON_GetObjectItemCaseSensitive(message, "params");
 
-  handleRequest(server, id, method->valuestring);
+  if (id == NULL) {
+    handleNotification(server, method->valuestring, params);
+    return strcmp(method->valuestring, "exit") != 0;
+  }
+
+  handleRequest(server, id, method->valuestring, params);
   return true;
 }
 
@@ -271,9 +457,11 @@ static FILE *takeStdout(void) {
 
 int lspServe(void) {
   Server server = {.out = takeStdout()};
+  lspDocumentsInit(&server.documents);
 
   if (server.out == NULL) {
     perror("krb lsp: could not set up output");
+    lspDocumentsFree(&server.documents);
     return EXIT_CODE_OS_ERR;
   }
 
@@ -292,5 +480,7 @@ int lspServe(void) {
   }
 
   fclose(server.out);
+  lspDocumentsFree(&server.documents);
+  free(server.root);
   return status != READ_FAILED && server.shuttingDown ? 0 : 1;
 }

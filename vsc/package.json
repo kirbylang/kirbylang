@@ -49,6 +49,16 @@
           "type": "string",
           "default": "./build/debug/krb",
           "description": "Path to the kirby executable. A relative path is resolved against the workspace folder."
+        },
+        "kirby.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Log the messages between VS Code and the language server to the Kirby Language Server output."
         }
       }
     }
@@ -63,5 +73,8 @@
     "typescript": "6.0.3"
   },
   "author": "Kylee Tilley <kyleetilley@gmail.com>",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  }
 }
