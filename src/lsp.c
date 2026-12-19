@@ -256,6 +256,20 @@ static void checkDocument(Server *server, const char *uri) {
   lspCollectedErrorsFree(&errors);
 }
 
+/* Checks the document at `uri` first, then every other open document. A
+ * document is checked with the text of the others, such as the libraries of its
+ * project, so a change to one can change the errors of another. */
+static void checkOpenDocuments(Server *server, const char *uri) {
+  checkDocument(server, uri);
+
+  for (int i = 0; i < server->documents.count; i++) {
+    const char *other = server->documents.items[i].uri;
+
+    if (strcmp(other, uri) != 0)
+      checkDocument(server, other);
+  }
+}
+
 static cJSON *initializeResult(void) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
@@ -372,18 +386,19 @@ static void handleNotification(Server *server, const char *method,
 
     if (text != NULL) {
       lspDocumentsOpen(&server->documents, uri, versionNumber, text);
-      checkDocument(server, uri);
+      checkOpenDocuments(server, uri);
     }
   } else if (strcmp(method, "textDocument/didChange") == 0) {
     const char *text = changedText(params);
 
     if (text != NULL &&
         lspDocumentsChange(&server->documents, uri, versionNumber, text))
-      checkDocument(server, uri);
+      checkOpenDocuments(server, uri);
   } else if (strcmp(method, "textDocument/didClose") == 0) {
     if (lspDocumentsClose(&server->documents, uri)) {
       LspCollectedErrors none = {0};
       publishDiagnostics(server, uri, NULL, &none);
+      checkOpenDocuments(server, uri);
     }
   }
 }
