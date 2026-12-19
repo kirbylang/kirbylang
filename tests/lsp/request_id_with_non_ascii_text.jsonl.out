@@ -1,6 +1,6 @@
-Content-Length: 81
+Content-Length: 129
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{},"serverInfo":{"name":"krb"}}}Content-Length: 91
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 91
 
 {"jsonrpc":"2.0","id":"résumé-😀","error":{"code":-32601,"message":"Method not found"}}Content-Length: 38
 

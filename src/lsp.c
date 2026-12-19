@@ -9,6 +9,8 @@
 
 #include "../lib/cjson/cJSON.h"
 #include "common.h"
+#include "documents.h"
+#include "file_uri.h"
 #include "lsp.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
@@ -24,6 +26,9 @@ typedef struct {
   FILE *out;
   bool initialized;
   bool shuttingDown;
+  Documents documents;
+  /* The workspace folder as a path, or NULL when the client has none */
+  char *root;
 } Server;
 
 typedef enum {
@@ -177,14 +182,53 @@ static void sendError(Server *server, const cJSON *id, int code,
 static cJSON *initializeResult(void) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
-  checkAllocation(cJSON_AddObjectToObject(result, "capabilities"));
+  cJSON *capabilities =
+      checkAllocation(cJSON_AddObjectToObject(result, "capabilities"));
+  cJSON *sync = checkAllocation(
+      cJSON_AddObjectToObject(capabilities, "textDocumentSync"));
+
+  /* Open and close are reported, and every change carries the whole text */
+  checkAllocation(cJSON_AddBoolToObject(sync, "openClose", true));
+  checkAllocation(cJSON_AddNumberToObject(sync, "change", 1));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
   return result;
 }
 
-static void handleRequest(Server *server, const cJSON *id, const char *method) {
+/* The folder the client opened, from the first workspace folder or else the
+ * root URI. NULL when there is none or it is not a file on this machine. */
+static char *workspaceRoot(const cJSON *params) {
+  const cJSON *uri = NULL;
+  const cJSON *folders =
+      cJSON_GetObjectItemCaseSensitive(params, "workspaceFolders");
+
+  if (cJSON_IsArray(folders))
+    uri =
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(folders, 0), "uri");
+
+  if (!cJSON_IsString(uri))
+    uri = cJSON_GetObjectItemCaseSensitive(params, "rootUri");
+
+  if (!cJSON_IsString(uri))
+    return NULL;
+
+  char *path = fileUriToPath(uri->valuestring);
+
+  if (path == NULL)
+    return NULL;
+
+  /* "/" is the only path that ends in a slash and is not trimmed */
+  size_t length = strlen(path);
+
+  while (length > 1 && path[length - 1] == '/')
+    path[--length] = '\0';
+
+  return path;
+}
+
+static void handleRequest(Server *server, const cJSON *id, const char *method,
+                          const cJSON *params) {
   if (server->shuttingDown) {
     sendError(server, id, INVALID_REQUEST, "The server is shutting down");
   } else if (strcmp(method, "initialize") == 0) {
@@ -193,6 +237,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method) {
                 "The server is already initialized");
     } else {
       server->initialized = true;
+      server->root = workspaceRoot(params);
       sendResult(server, id, initializeResult());
     }
   } else if (!server->initialized) {
@@ -203,6 +248,60 @@ static void handleRequest(Server *server, const cJSON *id, const char *method) {
     sendResult(server, id, cJSON_CreateNull());
   } else {
     sendError(server, id, METHOD_NOT_FOUND, "Method not found");
+  }
+}
+
+static const char *stringField(const cJSON *object, const char *name) {
+  const cJSON *field = cJSON_GetObjectItemCaseSensitive(object, name);
+  return cJSON_IsString(field) ? field->valuestring : NULL;
+}
+
+/* The text of the last change, which is the whole text because the server asks
+ * for full sync. NULL if the change is missing, malformed or is a range. */
+static const char *changedText(const cJSON *params) {
+  const cJSON *changes =
+      cJSON_GetObjectItemCaseSensitive(params, "contentChanges");
+  int count = cJSON_IsArray(changes) ? cJSON_GetArraySize(changes) : 0;
+
+  if (count == 0)
+    return NULL;
+
+  const cJSON *change = cJSON_GetArrayItem(changes, count - 1);
+
+  if (cJSON_GetObjectItemCaseSensitive(change, "range") != NULL)
+    return NULL;
+
+  return stringField(change, "text");
+}
+
+/* Notifications are never answered, so a malformed one is ignored */
+static void handleNotification(Server *server, const char *method,
+                               const cJSON *params) {
+  if (!server->initialized || server->shuttingDown)
+    return;
+
+  const cJSON *document =
+      cJSON_GetObjectItemCaseSensitive(params, "textDocument");
+  const char *uri = stringField(document, "uri");
+
+  if (uri == NULL)
+    return;
+
+  const cJSON *version = cJSON_GetObjectItemCaseSensitive(document, "version");
+  int versionNumber = cJSON_IsNumber(version) ? (int)version->valuedouble : 0;
+
+  if (strcmp(method, "textDocument/didOpen") == 0) {
+    const char *text = stringField(document, "text");
+
+    if (text != NULL)
+      documentsOpen(&server->documents, uri, versionNumber, text);
+  } else if (strcmp(method, "textDocument/didChange") == 0) {
+    const char *text = changedText(params);
+
+    if (text != NULL)
+      documentsChange(&server->documents, uri, versionNumber, text);
+  } else if (strcmp(method, "textDocument/didClose") == 0) {
+    documentsClose(&server->documents, uri);
   }
 }
 
@@ -234,10 +333,14 @@ static bool handleMessage(Server *server, const cJSON *message) {
   }
 
   /* A message without an id is a notification, which is never answered */
-  if (id == NULL)
-    return strcmp(method->valuestring, "exit") != 0;
+  const cJSON *params = cJSON_GetObjectItemCaseSensitive(message, "params");
 
-  handleRequest(server, id, method->valuestring);
+  if (id == NULL) {
+    handleNotification(server, method->valuestring, params);
+    return strcmp(method->valuestring, "exit") != 0;
+  }
+
+  handleRequest(server, id, method->valuestring, params);
   return true;
 }
 
@@ -271,9 +374,11 @@ static FILE *takeStdout(void) {
 
 int lspServe(void) {
   Server server = {.out = takeStdout()};
+  documentsInit(&server.documents);
 
   if (server.out == NULL) {
     perror("krb lsp: could not set up output");
+    documentsFree(&server.documents);
     return EXIT_CODE_OS_ERR;
   }
 
@@ -292,5 +397,7 @@ int lspServe(void) {
   }
 
   fclose(server.out);
+  documentsFree(&server.documents);
+  free(server.root);
   return status != READ_FAILED && server.shuttingDown ? 0 : 1;
 }

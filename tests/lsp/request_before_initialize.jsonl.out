@@ -1,7 +1,7 @@
 Content-Length: 96
 
-{"jsonrpc":"2.0","id":7,"error":{"code":-32002,"message":"The server has not been initialized"}}Content-Length: 81
+{"jsonrpc":"2.0","id":7,"error":{"code":-32002,"message":"The server has not been initialized"}}Content-Length: 129
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{},"serverInfo":{"name":"krb"}}}Content-Length: 38
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 38
 
 {"jsonrpc":"2.0","id":2,"result":null}
