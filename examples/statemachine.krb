@@ -39,7 +39,7 @@ enum StateMachineError {
 
 impl Display for StateMachineError {
     fun to_string(self): string =
-        match (value) {
+        match (self) {
             StateMachineError::UnableToFindTransition { event } => event.to_string(),
         };
 }
