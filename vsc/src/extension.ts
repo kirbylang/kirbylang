@@ -19,7 +19,7 @@ function shellQuote(value: string) {
 function executablePath(folder: vscode.WorkspaceFolder | undefined) {
   const configured = vscode.workspace
     .getConfiguration("kirby")
-    .get<string>("executablePath", "./build/debug/krb");
+    .get<string>("executablePath", "/usr/local/bin/krb");
 
   return isAbsolute(configured) || !folder
     ? configured

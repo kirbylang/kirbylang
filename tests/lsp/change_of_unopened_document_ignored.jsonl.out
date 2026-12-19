@@ -1,5 +1,0 @@
-Content-Length: 129
-
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 38
-
-{"jsonrpc":"2.0","id":9,"result":null}

@@ -1,7 +1,7 @@
 Content-Length: 129
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 568
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 143
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":12},"end":{"line":0,"character":13}},"severity":1,"source":"kirby","message":"Unexpected character."},{"range":{"start":{"line":0,"character":30},"end":{"line":0,"character":31}},"severity":1,"source":"kirby","message":"Unexpected character."},{"range":{"start":{"line":0,"character":33},"end":{"line":0,"character":34}},"severity":1,"source":"kirby","message":"Unexpected character."}]}}Content-Length: 38
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","version":1,"diagnostics":[]}}Content-Length: 38
 
 {"jsonrpc":"2.0","id":9,"result":null}
