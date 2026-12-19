@@ -924,6 +924,28 @@ if(BUILD_TESTS)
         COMMAND kirby-check-program-unit-test
     )
 
+    add_executable(kirby-collect-errors-unit-test
+        unit/collect_errors.c
+        src/collect_errors.c
+        src/check_program.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-collect-errors-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-collect-errors-unit-test)
+    enable_coverage(kirby-collect-errors-unit-test)
+
+    add_test(
+        NAME kirby-collect-errors-unit-test
+        COMMAND kirby-collect-errors-unit-test
+    )
+
     add_executable(kirby-text-range-unit-test
         unit/text_range.c
         src/text_range.c

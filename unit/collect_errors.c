@@ -1,0 +1,212 @@
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../src/collect_errors.h"
+#include "../src/common.h"
+#include "../src/token.h"
+
+typedef struct {
+  const char *path;
+  const char *text;
+} FakeFile;
+
+typedef struct {
+  const FakeFile *files;
+  int count;
+} FakeFolder;
+
+static const FakeFile *find(FakeFolder *folder, const char *path) {
+  for (int i = 0; i < folder->count; i++) {
+    if (strcmp(folder->files[i].path, path) == 0)
+      return &folder->files[i];
+  }
+
+  return NULL;
+}
+
+static char *fakeRead(void *data, const char *path) {
+  const FakeFile *file = find(data, path);
+
+  if (file == NULL)
+    return NULL;
+
+  char *copy = malloc(strlen(file->text) + 1);
+  assert(copy != NULL);
+  strcpy(copy, file->text);
+  return copy;
+}
+
+static bool fakeExists(void *data, const char *path) {
+  return find(data, path) != NULL;
+}
+
+// Checks the only file of a one file folder
+static void checkOnly(const char *path, const char *text,
+                      CollectedErrors *errors) {
+  FakeFile list[] = {{path, text}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource source = {fakeRead, fakeExists, &folder};
+
+  collectErrors(&source, "/work", path, errors);
+}
+
+static bool errorIs(const CollectedError *error, const char *path,
+                    int startLine, int startColumn, int endLine, int endColumn,
+                    const char *message) {
+  return strcmp(error->path, path) == 0 && error->startLine == startLine &&
+         error->startColumn == startColumn && error->endLine == endLine &&
+         error->endColumn == endColumn && strcmp(error->message, message) == 0;
+}
+
+static void test_a_correct_file_has_no_errors(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = 3;\n}\n", &errors);
+
+  assert(errors.count == 0);
+  collectedErrorsFree(&errors);
+}
+
+static void test_a_type_error_has_its_place_and_message(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = \"three\";\n}\n", &errors);
+
+  assert(errors.count == 1);
+  assert(errorIs(&errors.items[0], "/work/bin/main.krb", 1, 19, 1, 26,
+                 "Expected i64, got string."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_an_error_over_several_lines_ends_on_the_last_one(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = \"three\nfour\";\n}\n",
+            &errors);
+
+  assert(errors.count == 1);
+  assert(errorIs(&errors.items[0], "/work/bin/main.krb", 1, 19, 2, 5,
+                 "Expected i64, got string."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_an_undefined_name_is_marked_where_it_is_used(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = price * 2;\n}\n", &errors);
+
+  assert(errors.count == 1);
+  assert(errorIs(&errors.items[0], "/work/bin/main.krb", 1, 19, 1, 24,
+                 "Undefined variable 'price'."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_a_syntax_error_is_collected(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = ;\n}\n", &errors);
+
+  assert(errors.count == 1);
+  assert(errorIs(&errors.items[0], "/work/bin/main.krb", 1, 19, 1, 20,
+                 "Expect expression."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_every_error_in_a_file_is_collected_in_order(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n"
+            "  let total: i64 = \"three\";\n"
+            "  let paid: bool = 4;\n"
+            "}\n",
+            &errors);
+
+  assert(errors.count == 2);
+  assert(errors.items[0].startLine == 1);
+  assert(errors.items[1].startLine == 2);
+  assert(strcmp(errors.items[1].message, "Expected bool, got i64.") == 0);
+  collectedErrorsFree(&errors);
+}
+
+static void test_a_second_check_does_not_keep_the_first_ones_errors(void) {
+  CollectedErrors errors = {0};
+
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = \"three\";\n}\n", &errors);
+  collectedErrorsFree(&errors);
+  checkOnly("/work/bin/main.krb",
+            "fun main(): unit {\n  let total: i64 = 3;\n}\n", &errors);
+
+  assert(errors.count == 0);
+  collectedErrorsFree(&errors);
+}
+
+static void test_more_errors_than_the_list_starts_with_are_all_kept(void) {
+  CollectedErrors errors = {0};
+  char text[2048] = "fun main(): unit {\n";
+
+  for (int i = 0; i < 20; i++)
+    strcat(text, "  let total: i64 = \"three\";\n");
+
+  strcat(text, "}\n");
+  checkOnly("/work/bin/main.krb", text, &errors);
+
+  assert(errors.count == 20);
+  assert(errors.items[19].startLine == 20);
+  collectedErrorsFree(&errors);
+}
+
+static void test_a_missing_file_is_an_error_without_a_place(void) {
+  CollectedErrors errors = {0};
+  FakeFolder folder = {0};
+  FileSource source = {fakeRead, fakeExists, &folder};
+
+  collectErrors(&source, "/work", "/work/bin/main.krb", &errors);
+
+  assert(errors.count == 1);
+  assert(errorIs(&errors.items[0], "/work/bin/main.krb", NO_LINE, NO_COLUMN,
+                 NO_LINE, NO_COLUMN,
+                 "Could not open file \"/work/bin/main.krb\"."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_a_broken_project_file_is_an_error_on_the_file_checked(void) {
+  CollectedErrors errors = {0};
+  FakeFile list[] = {{"/work/kirby.project.toml", "libs = [\n"},
+                     {"/work/bin/main.krb", "fun main(): unit {}\n"}};
+  FakeFolder folder = {.files = list, .count = 2};
+  FileSource source = {fakeRead, fakeExists, &folder};
+
+  collectErrors(&source, "/work", "/work/bin/main.krb", &errors);
+
+  assert(errors.count == 1);
+  assert(strcmp(errors.items[0].path, "/work/bin/main.krb") == 0);
+  assert(errors.items[0].startLine == NO_LINE);
+  assert(strncmp(errors.items[0].message, "Could not read kirby.project.toml",
+                 33) == 0);
+  collectedErrorsFree(&errors);
+}
+
+int main(void) {
+  test_a_correct_file_has_no_errors();
+  test_a_type_error_has_its_place_and_message();
+  test_an_error_over_several_lines_ends_on_the_last_one();
+  test_an_undefined_name_is_marked_where_it_is_used();
+  test_a_syntax_error_is_collected();
+  test_every_error_in_a_file_is_collected_in_order();
+  test_a_second_check_does_not_keep_the_first_ones_errors();
+  test_more_errors_than_the_list_starts_with_are_all_kept();
+  test_a_missing_file_is_an_error_without_a_place();
+  test_a_broken_project_file_is_an_error_on_the_file_checked();
+
+  puts("All collect errors tests passed");
+  return 0;
+}
