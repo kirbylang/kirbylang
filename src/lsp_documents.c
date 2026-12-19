@@ -28,8 +28,8 @@ static void freeDocument(LspDocument *document) {
   free(document->text);
 }
 
-void lspDocumentsInit(LspDocuments *documents) {
-  *documents = (LspDocuments){0};
+void lspDocumentsInit(LspDocuments *documents, const FileSource *fileSource) {
+  *documents = (LspDocuments){.fileSource = fileSource};
 }
 
 void lspDocumentsFree(LspDocuments *documents) {
@@ -122,21 +122,25 @@ const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
   return NULL;
 }
 
-static char *readOpenOrDisk(void *data, const char *path) {
-  const LspDocument *document = lspDocumentsFindPath(data, path);
+static char *readOpenOrFileSource(void *data, const char *path) {
+  const LspDocuments *documents = data;
+  const LspDocument *document = lspDocumentsFindPath(documents, path);
 
   if (document == NULL)
-    return fileSourceRead(&diskFileSource, path);
+    return fileSourceRead(documents->fileSource, path);
 
   return copyOf(document->text);
 }
 
-static bool existsOpenOrOnDisk(void *data, const char *path) {
-  return lspDocumentsFindPath(data, path) != NULL ||
-         fileSourceExists(&diskFileSource, path);
+static bool existsOpenOrInFileSource(void *data, const char *path) {
+  const LspDocuments *documents = data;
+
+  return lspDocumentsFindPath(documents, path) != NULL ||
+         fileSourceExists(documents->fileSource, path);
 }
 
 FileSource lspDocumentsFileSource(LspDocuments *documents) {
-  return (FileSource){
-      .read = readOpenOrDisk, .exists = existsOpenOrOnDisk, .data = documents};
+  return (FileSource){.read = readOpenOrFileSource,
+                      .exists = existsOpenOrInFileSource,
+                      .data = documents};
 }

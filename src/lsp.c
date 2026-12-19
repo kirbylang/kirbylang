@@ -455,15 +455,9 @@ static FILE *takeStdout(void) {
   return fdopen(descriptor, "w");
 }
 
-int lspServe(void) {
-  Server server = {.out = takeStdout()};
-  lspDocumentsInit(&server.documents);
-
-  if (server.out == NULL) {
-    perror("krb lsp: could not set up output");
-    lspDocumentsFree(&server.documents);
-    return EXIT_CODE_OS_ERR;
-  }
+int lspServeOn(FILE *in, FILE *out, const FileSource *fileSource) {
+  Server server = {.out = out};
+  lspDocumentsInit(&server.documents, fileSource);
 
   bool keepGoing = true;
   ReadStatus status = READ_MESSAGE;
@@ -471,7 +465,7 @@ int lspServe(void) {
   while (keepGoing && status == READ_MESSAGE) {
     char *body = NULL;
     size_t length = 0;
-    status = readMessage(stdin, &body, &length);
+    status = readMessage(in, &body, &length);
 
     if (status == READ_MESSAGE) {
       keepGoing = handleBody(&server, body, length);
@@ -479,8 +473,21 @@ int lspServe(void) {
     }
   }
 
-  fclose(server.out);
   lspDocumentsFree(&server.documents);
   free(server.root);
   return status != READ_FAILED && server.shuttingDown ? 0 : 1;
+}
+
+int lspServe(void) {
+  FILE *out = takeStdout();
+
+  if (out == NULL) {
+    perror("krb lsp: could not set up output");
+    return EXIT_CODE_OS_ERR;
+  }
+
+  int exitCode = lspServeOn(stdin, out, &diskFileSource);
+
+  fclose(out);
+  return exitCode;
 }
