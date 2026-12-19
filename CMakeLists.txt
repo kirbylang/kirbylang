@@ -924,6 +924,24 @@ if(BUILD_TESTS)
         COMMAND kirby-check-program-unit-test
     )
 
+    add_executable(kirby-text-range-unit-test
+        unit/text_range.c
+        src/text_range.c
+    )
+
+    target_link_libraries(kirby-text-range-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-text-range-unit-test)
+    enable_coverage(kirby-text-range-unit-test)
+
+    add_test(
+        NAME kirby-text-range-unit-test
+        COMMAND kirby-text-range-unit-test
+    )
+
     add_executable(kirby-documents-unit-test
         unit/documents.c
         src/documents.c
