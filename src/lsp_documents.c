@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
@@ -112,10 +113,29 @@ const LspDocument *lspDocumentsFindUri(const LspDocuments *documents,
   return find(documents, uri);
 }
 
+// True if `path` is the existing file that `first` describes
+static bool isFile(const struct stat *first, const char *path) {
+  struct stat second;
+
+  return stat(path, &second) == 0 && first->st_dev == second.st_dev &&
+         first->st_ino == second.st_ino;
+}
+
 const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
                                         const char *path) {
   for (int i = 0; i < documents->count; i++) {
     if (strcmp(documents->items[i].path, path) == 0)
+      return &documents->items[i];
+  }
+
+  // A different way of writing the path: a symbolic link, "..", or "//"
+  struct stat first;
+
+  if (stat(path, &first) != 0)
+    return NULL;
+
+  for (int i = 0; i < documents->count; i++) {
+    if (isFile(&first, documents->items[i].path))
       return &documents->items[i];
   }
 

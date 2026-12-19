@@ -399,6 +399,88 @@ test_a_file_that_is_neither_open_nor_on_the_disk_does_not_exist(void) {
   lspDocumentsFree(&documents);
 }
 
+// Makes <folder>/real/a.krb and <folder>/link, a symbolic link to real
+static void makeLinkedFolder(char *folder, char *file) {
+  char path[256];
+
+  makeFolder(folder);
+  snprintf(path, sizeof path, "%s/real", folder);
+  assert(mkdir(path, 0700) == 0);
+  snprintf(file, 256, "%s/real/a.krb", folder);
+  writeFile(file, "on disk\n");
+  snprintf(path, sizeof path, "%s/link", folder);
+  assert(symlink("real", path) == 0);
+}
+
+static void
+test_an_open_document_is_read_when_the_file_is_asked_for_through_a_symbolic_link(
+    void) {
+  char folder[64];
+  char file[256];
+  char viaLink[256];
+
+  makeLinkedFolder(folder, file);
+  snprintf(viaLink, sizeof viaLink, "%s/link/a.krb", folder);
+
+  LspDocuments documents;
+  lspDocumentsInit(&documents, &diskFileSource);
+  char uri[300];
+  snprintf(uri, sizeof uri, "file://%s", file);
+  lspDocumentsOpen(&documents, uri, 1, "in the editor\n");
+
+  FileSource source = lspDocumentsFileSource(&documents);
+  assert(readIs(&source, viaLink, "in the editor\n"));
+  assert(fileSourceExists(&source, viaLink));
+
+  lspDocumentsFree(&documents);
+  removeFolder(folder);
+}
+
+static void
+test_an_open_document_is_read_when_the_file_is_asked_for_with_dot_dot(void) {
+  char folder[64];
+  char file[256];
+  char dotted[300];
+
+  makeLinkedFolder(folder, file);
+  snprintf(dotted, sizeof dotted, "%s/real/../real//a.krb", folder);
+
+  LspDocuments documents;
+  lspDocumentsInit(&documents, &diskFileSource);
+  char uri[300];
+  snprintf(uri, sizeof uri, "file://%s", file);
+  lspDocumentsOpen(&documents, uri, 1, "in the editor\n");
+
+  FileSource source = lspDocumentsFileSource(&documents);
+  assert(readIs(&source, dotted, "in the editor\n"));
+
+  lspDocumentsFree(&documents);
+  removeFolder(folder);
+}
+
+static void
+test_an_open_document_is_not_read_for_another_file_with_the_same_name(void) {
+  char folder[64];
+  char file[256];
+  char other[256];
+
+  makeLinkedFolder(folder, file);
+  snprintf(other, sizeof other, "%s/a.krb", folder);
+  writeFile(other, "the other file\n");
+
+  LspDocuments documents;
+  lspDocumentsInit(&documents, &diskFileSource);
+  char uri[300];
+  snprintf(uri, sizeof uri, "file://%s", file);
+  lspDocumentsOpen(&documents, uri, 1, "in the editor\n");
+
+  FileSource source = lspDocumentsFileSource(&documents);
+  assert(readIs(&source, other, "the other file\n"));
+
+  lspDocumentsFree(&documents);
+  removeFolder(folder);
+}
+
 int main(void) {
   test_an_opened_document_is_found_by_its_uri();
   test_an_opened_document_keeps_the_version_it_was_opened_with();
@@ -426,6 +508,9 @@ int main(void) {
   test_an_open_document_that_is_not_on_the_disk_exists();
   test_a_file_on_the_disk_that_is_not_open_exists();
   test_a_file_that_is_neither_open_nor_on_the_disk_does_not_exist();
+  test_an_open_document_is_read_when_the_file_is_asked_for_through_a_symbolic_link();
+  test_an_open_document_is_read_when_the_file_is_asked_for_with_dot_dot();
+  test_an_open_document_is_not_read_for_another_file_with_the_same_name();
 
   printf("All document tests passed\n");
   return 0;
