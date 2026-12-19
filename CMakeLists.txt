@@ -109,6 +109,7 @@ set(KIRBY_SOURCES
 # The language server is part of the CLI, not of the Kirby libraries
 set(KIRBY_CLI_SOURCES
     src/main.c
+    src/file_uri.c
     src/lsp.c
     src/check_program.c
     src/project.c
@@ -920,6 +921,24 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-check-program-unit-test
         COMMAND kirby-check-program-unit-test
+    )
+
+    add_executable(kirby-file-uri-unit-test
+        unit/file_uri.c
+        src/file_uri.c
+    )
+
+    target_link_libraries(kirby-file-uri-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-file-uri-unit-test)
+    enable_coverage(kirby-file-uri-unit-test)
+
+    add_test(
+        NAME kirby-file-uri-unit-test
+        COMMAND kirby-file-uri-unit-test
     )
 
     add_executable(kirby-span-table-unit-test
