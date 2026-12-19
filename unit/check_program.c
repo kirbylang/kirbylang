@@ -118,20 +118,17 @@ static void test_a_missing_program_file_is_reported(void) {
   assert(strcmp(error.message, "Could not open file \"gone.krb\".") == 0);
 }
 
-static void test_project_libs_are_available_to_the_program(void) {
+static void test_forcing_the_libs_gives_any_file_its_libs(void) {
   FakeFile list[] = {
       {"/work/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
       {"/work/src/till.krb", "fun total(): i64 { return 3; }\n"},
-      {"/work/bin/main.krb", "fun main(): unit { @println(total()); }\n"}};
+      {"/work/tools/count.krb", "fun main(): unit { @println(total()); }\n"}};
   FakeFolder folder = {.files = list, .count = 3};
   ProjectError error = {0};
   Reported reported;
 
-  assert(
-      check(&folder, "/work", "/work/bin/main.krb", true, &error, &reported));
-  assert(
-      !check(&folder, "/work", "/work/bin/main.krb", false, &error, &reported));
-  assert(strcmp(reported.message, "Undefined variable 'total'.") == 0);
+  assert(check(&folder, "/work", "/work/tools/count.krb", true, &error,
+               &reported));
 }
 
 static void test_a_broken_lib_stops_the_check_before_the_program(void) {
@@ -165,14 +162,85 @@ static void test_checking_again_gives_the_same_answers(void) {
   }
 }
 
+static const char *TILL_LIB = "fun total(): i64 { return 3; }\n";
+static const char *USES_TOTAL = "fun main(): unit { @println(total()); }\n";
+
+// Checks a program the project's libs may or may not reach
+static bool checkWithProject(const char *project, const char *programPath) {
+  FakeFile list[] = {{"/work/kirby.project.toml", project},
+                     {"/work/src/till.krb", TILL_LIB},
+                     {programPath, USES_TOTAL}};
+  FakeFolder folder = {.files = list, .count = 3};
+  ProjectError error = {0};
+  Reported reported;
+
+  return check(&folder, "/work", programPath, false, &error, &reported);
+}
+
+static void
+test_the_main_program_of_a_project_gets_its_libs_without_being_on_disk(void) {
+  assert(checkWithProject("libs = [\"src/till.krb\"]\n", "/work/bin/main.krb"));
+}
+
+static void
+test_an_example_of_a_project_gets_its_libs_without_being_on_disk(void) {
+  assert(checkWithProject("libs = [\"src/till.krb\"]\n",
+                          "/work/examples/receipt.krb"));
+}
+
+static void test_a_main_program_named_in_the_project_file_gets_its_libs(void) {
+  assert(
+      checkWithProject("bin = \"app/start.krb\"\nlibs = [\"src/till.krb\"]\n",
+                       "/work/app/start.krb"));
+}
+
+static void
+test_an_examples_folder_named_with_a_slash_at_the_end_gets_its_libs(void) {
+  assert(checkWithProject("examples = \"demos/\"\nlibs = [\"src/till.krb\"]\n",
+                          "/work/demos/receipt.krb"));
+}
+
+static void
+test_a_file_that_is_not_a_program_of_the_project_does_not_get_its_libs(void) {
+  assert(!checkWithProject("libs = [\"src/till.krb\"]\n",
+                           "/work/tools/count.krb"));
+}
+
+static void
+test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs(
+    void) {
+  assert(!checkWithProject(
+      "bin = \"bin/main.krb.old\"\nlibs = [\"src/till.krb\"]\n",
+      "/work/bin/main.krb"));
+}
+
+static void
+test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs(void) {
+  assert(!checkWithProject("libs = [\"src/till.krb\"]\n",
+                           "/work/examples/old/receipt.krb"));
+}
+
+static void test_a_lib_does_not_get_the_libs(void) {
+  assert(!checkWithProject("libs = [\"src/till.krb\", \"src/stock.krb\"]\n",
+                           "/work/src/stock.krb"));
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
   test_an_undefined_name_is_an_error();
   test_a_missing_program_file_is_reported();
-  test_project_libs_are_available_to_the_program();
+  test_forcing_the_libs_gives_any_file_its_libs();
   test_a_broken_lib_stops_the_check_before_the_program();
   test_checking_again_gives_the_same_answers();
+  test_the_main_program_of_a_project_gets_its_libs_without_being_on_disk();
+  test_an_example_of_a_project_gets_its_libs_without_being_on_disk();
+  test_a_main_program_named_in_the_project_file_gets_its_libs();
+  test_an_examples_folder_named_with_a_slash_at_the_end_gets_its_libs();
+  test_a_file_that_is_not_a_program_of_the_project_does_not_get_its_libs();
+  test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs();
+  test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs();
+  test_a_lib_does_not_get_the_libs();
 
   printf("All check program tests passed\n");
   return 0;

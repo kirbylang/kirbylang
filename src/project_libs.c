@@ -25,8 +25,25 @@ static void failAt(ProjectError *error, int exitCode, const char *format,
   snprintf(error->message, sizeof error->message, format, path);
 }
 
-/* True if both paths name the same existing file or folder. */
+// The length of a path without the slashes at its end, keeping a lone "/"
+static size_t lengthWithoutTrailingSlashes(const char *path) {
+  size_t length = strlen(path);
+
+  while (length > 1 && path[length - 1] == '/')
+    length--;
+
+  return length;
+}
+
+/* True if both paths are written the same way, or name the same existing file
+ * or folder. The text is compared first so a file that is not saved yet, or
+ * does not exist, can still be found. */
 static bool isSameFile(const char *a, const char *b) {
+  size_t length = lengthWithoutTrailingSlashes(a);
+
+  if (length == lengthWithoutTrailingSlashes(b) && strncmp(a, b, length) == 0)
+    return true;
+
   struct stat first;
   struct stat second;
 
