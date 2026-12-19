@@ -1,7 +1,7 @@
 #include <stdio.h>
 
 #include "error_position.h"
-#include "strbuf.h"
+#include "source_error.h"
 #include "stringset.h"
 #include "top_level.h"
 
@@ -87,39 +87,20 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
   }
 }
 
-/* Writes one finished line and frees it. Every error in this file goes through
- * here, so this is the only place that touches stderr. */
-static void writeError(StrBuf *line) {
-  fwrite(line->data, 1, line->len, stderr);
-  sb_free(line);
-}
-
 /* `[path:line:column] Error at 'x': message` */
 static void errorAtToken(const Token *token, const char *message) {
-  StrBuf line;
-  sb_init(&line);
-  appendErrorPosition(&line, errorSourceName(), token->line, token->column);
-  sb_appendf(&line, " Error at '%.*s': %s\n", token->length, token->start,
-             message);
-  writeError(&line);
+  sourceErrorAtSpan(spanOfStart(token->line, token->column), token->start,
+                    token->length, message);
 }
 
 /* `[path:line:column] Error: message`, for nodes that have no token. */
 static void errorAtSpan(Span span, const char *message) {
-  StrBuf line;
-  sb_init(&line);
-  appendErrorPosition(&line, errorSourceName(), span.startLine,
-                      span.startColumn);
-  sb_appendf(&line, " Error: %s\n", message);
-  writeError(&line);
+  sourceErrorAtSpan(span, NULL, 0, message);
 }
 
 /* `Error: message`, for problems with the file as a whole. */
 static void errorNoLocation(const char *message) {
-  StrBuf line;
-  sb_init(&line);
-  sb_appendf(&line, "Error: %s\n", message);
-  writeError(&line);
+  sourceErrorWithoutPosition(message);
 }
 
 /* Checks one top-level `let` or `var`. Returns false if it was reported. */

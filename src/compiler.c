@@ -1,5 +1,6 @@
 #include "compiler.h"
 #include "error_position.h"
+#include "source_error.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -77,24 +78,12 @@ static void endScope(void);
 static void compilerErrorAt(Span span, const char *lexeme, int lexemeLen,
                             const char *message) {
   hadError = true;
-  printErrorPosition(errorSourceName(), span.startLine, span.startColumn);
-  fputs(" Error", stderr);
-  if (lexeme != NULL) {
-    fprintf(stderr, " at '%.*s'", lexemeLen, lexeme);
-  }
-  fprintf(stderr, ": %s\n", message);
+  sourceErrorAtSpan(span, lexeme, lexemeLen, message);
 }
 
 static void compilerErrorAtToken(Token *token, const char *message) {
   hadError = true;
-  printErrorPosition(errorSourceName(), token->line, token->column);
-  fputs(" Error", stderr);
-  if (token->type == TOKEN_EOF) {
-    fprintf(stderr, " at end");
-  } else if (token->type != TOKEN_ERROR) {
-    fprintf(stderr, " at '%.*s'", token->length, token->start);
-  }
-  fprintf(stderr, ": %s\n", message);
+  sourceErrorAtToken(token, message);
 }
 
 static void compilerErrorAtNode(AstNode *node, const char *message) {
