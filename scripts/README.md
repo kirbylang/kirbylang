@@ -106,7 +106,12 @@ Run `./scripts/build-release.sh` or `just build-release`.
 ## VS Code Extension
 
 Run `just build-vsc` to build the extension, or `just open-vsc` to open the project
-with it. **Requires:** `nvm`
+with it. **Requires:** `nvm`. Run `npm install` in `vsc/` first, and again when its
+dependencies change.
+
+The extension starts `krb lsp --stdio` from the `kirby.executablePath` setting, so
+build `krb` too. The server's messages are logged in the "Kirby Language Server"
+output when `kirby.trace.server` is `messages` or `verbose`.
 
 ## Book
 
