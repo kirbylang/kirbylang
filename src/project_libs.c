@@ -1,0 +1,238 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include "ast.h"
+#include "common.h"
+#include "compile_source.h"
+#include "compiled_unit.h"
+#include "error_position.h"
+#include "namespaces.h"
+#include "parser.h"
+#include "project_libs.h"
+
+static void fail(ProjectError *error, int exitCode, const char *message) {
+  error->exitCode = exitCode;
+  snprintf(error->message, sizeof error->message, "%s", message);
+}
+
+// Fails with `format` filled in with the path of a library
+static void failAt(ProjectError *error, int exitCode, const char *format,
+                   const char *path) {
+  error->exitCode = exitCode;
+  snprintf(error->message, sizeof error->message, format, path);
+}
+
+/* True if both paths name the same existing file or folder. */
+static bool isSameFile(const char *a, const char *b) {
+  struct stat first;
+  struct stat second;
+
+  return stat(a, &first) == 0 && stat(b, &second) == 0 &&
+         first.st_dev == second.st_dev && first.st_ino == second.st_ino;
+}
+
+/* True if path is a .krb file directly inside folder. */
+static bool isKirbyFileIn(const char *path, const char *folder) {
+  size_t length = strlen(path);
+
+  if (length < 4 || strcmp(path + length - 4, ".krb") != 0)
+    return false;
+
+  // The folder part of path, or "." when it has none
+  const char *slash = strrchr(path, '/');
+  const char *start = slash == NULL ? "." : path;
+  size_t parentLength = slash == NULL ? 1 : (size_t)(slash - path) + 1;
+  char *parent = malloc(parentLength + 1);
+
+  if (parent == NULL) {
+    fprintf(stderr, "Not enough memory to run \"%s\".\n", path);
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  memcpy(parent, start, parentLength);
+  parent[parentLength] = '\0';
+
+  bool inFolder = isSameFile(parent, folder);
+  free(parent);
+  return inFolder;
+}
+
+/* True if path is the project's "bin" file or one of its examples. */
+static bool isProjectProgram(const KirbyProject *project, const char *root,
+                             const char *path) {
+  char *bin =
+      projectPath(root, project->bin != NULL ? project->bin : "bin/main.krb");
+  char *examples = projectPath(
+      root, project->examples != NULL ? project->examples : "examples");
+
+  bool isProgram = isSameFile(path, bin) || isKirbyFileIn(path, examples);
+
+  free(bin);
+  free(examples);
+  return isProgram;
+}
+
+/* Records what a library declares. False when it can't be parsed. */
+static bool expectLib(const char *source, const char *path,
+                      const char *prefix) {
+  int count = 0;
+  bool hadError = false;
+  Span end = {0};
+  errorSetSourceName(path);
+  AstNode **ast = parse(source, &count, &hadError, &end);
+
+  if (!hadError)
+    namespacesExpect(ast, count, prefix);
+
+  astFreeAll();
+  free(ast);
+  return !hadError;
+}
+
+static void freeUnits(CompiledUnit **units, int count) {
+  for (int i = 0; i < count; i++) {
+    freeCompiledUnit(units[i]);
+    free(units[i]);
+  }
+}
+
+void projectLibsFree(ProjectLibs *libs) {
+  namespacesEnd();
+
+  projectFree(&libs->project);
+  free(libs->units);
+  *libs = (ProjectLibs){0};
+}
+
+/* Reads and compiles the libraries in `entries`. Returns false on a problem,
+ * with the units and sources freed. */
+static bool compileEntries(const FileSource *fileSource, const char *root,
+                           const ProjectLib *entries, int count,
+                           ProjectLibs *libs, ProjectError *error) {
+  char **sources = calloc((size_t)count + 1, sizeof(char *));
+  bool ok = sources != NULL;
+
+  if (!ok) {
+    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; ok && i < count; i++) {
+    char *location = projectPath(root, entries[i].path);
+    sources[i] = fileSourceRead(fileSource, location);
+    free(location);
+
+    if (sources[i] == NULL) {
+      failAt(error, EXIT_CODE_OS_ERR,
+             "Could not open \"%s\", listed in \"libs\".", entries[i].path);
+      ok = false;
+    } else if ((entries[i].prefix != NULL || count > 1) &&
+               !expectLib(sources[i], entries[i].path, entries[i].prefix)) {
+      // A lone library without a prefix has no later file to check against
+      failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",
+             entries[i].path);
+      ok = false;
+    }
+  }
+
+  libs->units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
+
+  if (libs->units == NULL) {
+    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; ok && i < count; i++) {
+    CompiledUnit *unit = compileSource(sources[i], SOURCE_LIBRARY_FILE,
+                                       entries[i].path, entries[i].prefix,
+                                       /*typecheck=*/true);
+
+    if (unit == NULL) {
+      failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",
+             entries[i].path);
+      ok = false;
+    } else {
+      libs->units[libs->count++] = unit;
+    }
+  }
+
+  for (int i = 0; i < count; i++)
+    free(sources[i]);
+
+  free(sources);
+
+  if (!ok) {
+    freeUnits(libs->units, libs->count);
+    libs->count = 0;
+  }
+
+  return ok;
+}
+
+bool projectLibsCompile(const FileSource *fileSource, const char *root,
+                        const char *path, bool forced, ProjectLibs *libs,
+                        ProjectError *error) {
+  *libs = (ProjectLibs){0};
+
+  char *projectFile = projectPath(root, "kirby.project.toml");
+  bool hasProject = fileSourceExists(fileSource, projectFile);
+  free(projectFile);
+
+  if (!hasProject) {
+    if (forced) {
+      fail(error, EXIT_CODE_OS_ERR,
+           "Could not open \"kirby.project.toml\". -p loads the libs of a "
+           "project, so run krb from the folder that holds it.");
+      return false;
+    }
+
+    return true;
+  }
+
+  KirbyProject project;
+
+  if (!projectLoad(fileSource, root, &project, error))
+    return false;
+
+  if (!forced && !isProjectProgram(&project, root, path)) {
+    projectFree(&project);
+    return true;
+  }
+
+  if (!projectCheckLibs(&project, error)) {
+    projectFree(&project);
+    return false;
+  }
+
+  ProjectLib defaultLib = {.path = "src/lib.krb"};
+  ProjectLib *entries = project.libs;
+  int count = project.libCount;
+
+  if (entries == NULL) {
+    char *location = projectPath(root, defaultLib.path);
+
+    if (fileSourceExists(fileSource, location)) {
+      entries = &defaultLib;
+      count = 1;
+    }
+
+    free(location);
+  }
+
+  // All of them first, so any file can name any prefix
+  for (int i = 0; i < count; i++) {
+    if (entries[i].prefix != NULL)
+      namespacesAdd(entries[i].prefix);
+  }
+
+  libs->project = project;
+
+  if (!compileEntries(fileSource, root, entries, count, libs, error)) {
+    projectLibsFree(libs);
+    return false;
+  }
+
+  return true;
+}

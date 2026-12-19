@@ -1,0 +1,30 @@
+#ifndef kirby_compile_source_h
+#define kirby_compile_source_h
+
+#include <stdbool.h>
+
+#include "compiled_unit.h"
+
+#define STDLIB_SOURCE_NAME "stdlib/stdlib.krb"
+
+/* What a piece of source is. An entry file is the program `krb run` starts, a
+ * library file is loaded for what it declares, the standard library is the
+ * library file that declares the builtin traits, and a snippet is code from
+ * the REPL or `krb exec`. */
+typedef enum {
+  SOURCE_ENTRY_FILE,
+  SOURCE_LIBRARY_FILE,
+  SOURCE_STDLIB,
+  SOURCE_SNIPPET
+} SourceKind;
+
+/**
+ * Parses, checks and compiles `source`. Errors go to stderr, or to the source
+ * error sink. Returns NULL if there were any. The type checker session must
+ * have begun. `sourceName` names the source in errors.
+ */
+CompiledUnit *compileSource(const char *source, SourceKind kind,
+                            const char *sourceName, const char *prefix,
+                            bool typecheck);
+
+#endif

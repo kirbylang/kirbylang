@@ -67,6 +67,7 @@ set(KIRBY_SOURCES
     src/ast.c
     src/chunk.c
     src/common.c
+    src/compile_source.c
     src/compiler.c
     src/debug.c
     src/hashtable.c
@@ -110,6 +111,7 @@ set(KIRBY_CLI_SOURCES
     src/main.c
     src/lsp.c
     src/project.c
+    src/project_libs.c
     src/file_source.c
     lib/cjson/cJSON.c
 )
@@ -876,6 +878,26 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-project-unit-test
         COMMAND kirby-project-unit-test
+    )
+
+    add_executable(kirby-project-libs-unit-test
+        unit/project_libs.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-project-libs-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-project-libs-unit-test)
+    enable_coverage(kirby-project-libs-unit-test)
+
+    add_test(
+        NAME kirby-project-libs-unit-test
+        COMMAND kirby-project-libs-unit-test
     )
 
     add_executable(kirby-span-table-unit-test
