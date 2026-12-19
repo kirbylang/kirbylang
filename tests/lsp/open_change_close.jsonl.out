@@ -1,10 +1,10 @@
 Content-Length: 129
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 568
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1}},"serverInfo":{"name":"krb"}}}Content-Length: 143
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":12},"end":{"line":0,"character":13}},"severity":1,"source":"kirby","message":"Unexpected character."},{"range":{"start":{"line":0,"character":30},"end":{"line":0,"character":31}},"severity":1,"source":"kirby","message":"Unexpected character."},{"range":{"start":{"line":0,"character":33},"end":{"line":0,"character":34}},"severity":1,"source":"kirby","message":"Unexpected character."}]}}Content-Length: 288
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","version":1,"diagnostics":[]}}Content-Length: 288
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","version":2,"diagnostics":[{"range":{"start":{"line":0,"character":4},"end":{"line":0,"character":8}},"severity":1,"source":"kirby","message":"'main' needs a return type."}]}}Content-Length: 131
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","version":2,"diagnostics":[{"range":{"start":{"line":1,"character":19},"end":{"line":1,"character":26}},"severity":1,"source":"kirby","message":"Expected i64, got string."}]}}Content-Length: 131
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/main.krb","diagnostics":[]}}Content-Length: 38
 
