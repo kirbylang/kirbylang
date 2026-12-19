@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "documents.h"
-#include "file_uri.h"
+#include "lsp_documents.h"
+#include "lsp_file_uri.h"
 
 static void *checkedMalloc(size_t size) {
   void *memory = malloc(size);
@@ -22,23 +22,25 @@ static char *copyOf(const char *text) {
   return copy;
 }
 
-static void freeDocument(Document *document) {
+static void freeDocument(LspDocument *document) {
   free(document->uri);
   free(document->path);
   free(document->text);
 }
 
-void documentsInit(Documents *documents) { *documents = (Documents){0}; }
+void lspDocumentsInit(LspDocuments *documents) {
+  *documents = (LspDocuments){0};
+}
 
-void documentsFree(Documents *documents) {
+void lspDocumentsFree(LspDocuments *documents) {
   for (int i = 0; i < documents->count; i++)
     freeDocument(&documents->items[i]);
 
   free(documents->items);
-  *documents = (Documents){0};
+  *documents = (LspDocuments){0};
 }
 
-static Document *find(const Documents *documents, const char *uri) {
+static LspDocument *find(const LspDocuments *documents, const char *uri) {
   for (int i = 0; i < documents->count; i++) {
     if (strcmp(documents->items[i].uri, uri) == 0)
       return &documents->items[i];
@@ -47,15 +49,15 @@ static Document *find(const Documents *documents, const char *uri) {
   return NULL;
 }
 
-void documentsOpen(Documents *documents, const char *uri, int version,
-                   const char *text) {
-  Document *document = find(documents, uri);
+void lspDocumentsOpen(LspDocuments *documents, const char *uri, int version,
+                      const char *text) {
+  LspDocument *document = find(documents, uri);
 
   if (document == NULL) {
     if (documents->count == documents->capacity) {
       int capacity = documents->capacity == 0 ? 8 : documents->capacity * 2;
-      Document *items =
-          realloc(documents->items, sizeof(Document) * (size_t)capacity);
+      LspDocument *items =
+          realloc(documents->items, sizeof(LspDocument) * (size_t)capacity);
 
       if (items == NULL) {
         fputs("Not enough memory to keep the open documents.\n", stderr);
@@ -68,7 +70,7 @@ void documentsOpen(Documents *documents, const char *uri, int version,
 
     document = &documents->items[documents->count++];
     document->uri = copyOf(uri);
-    document->path = fileUriToPath(uri);
+    document->path = lspFileUriToPath(uri);
 
     if (document->path == NULL)
       document->path = copyOf(uri);
@@ -80,9 +82,9 @@ void documentsOpen(Documents *documents, const char *uri, int version,
   document->text = copyOf(text);
 }
 
-bool documentsChange(Documents *documents, const char *uri, int version,
-                     const char *text) {
-  Document *document = find(documents, uri);
+bool lspDocumentsChange(LspDocuments *documents, const char *uri, int version,
+                        const char *text) {
+  LspDocument *document = find(documents, uri);
 
   if (document == NULL)
     return false;
@@ -94,8 +96,8 @@ bool documentsChange(Documents *documents, const char *uri, int version,
   return true;
 }
 
-bool documentsClose(Documents *documents, const char *uri) {
-  Document *document = find(documents, uri);
+bool lspDocumentsClose(LspDocuments *documents, const char *uri) {
+  LspDocument *document = find(documents, uri);
 
   if (document == NULL)
     return false;
@@ -105,12 +107,13 @@ bool documentsClose(Documents *documents, const char *uri) {
   return true;
 }
 
-const Document *documentsFindUri(const Documents *documents, const char *uri) {
+const LspDocument *lspDocumentsFindUri(const LspDocuments *documents,
+                                       const char *uri) {
   return find(documents, uri);
 }
 
-const Document *documentsFindPath(const Documents *documents,
-                                  const char *path) {
+const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
+                                        const char *path) {
   for (int i = 0; i < documents->count; i++) {
     if (strcmp(documents->items[i].path, path) == 0)
       return &documents->items[i];
@@ -120,7 +123,7 @@ const Document *documentsFindPath(const Documents *documents,
 }
 
 static char *readOpenOrDisk(void *data, const char *path) {
-  const Document *document = documentsFindPath(data, path);
+  const LspDocument *document = lspDocumentsFindPath(data, path);
 
   if (document == NULL)
     return fileSourceRead(&diskFileSource, path);
@@ -129,11 +132,11 @@ static char *readOpenOrDisk(void *data, const char *path) {
 }
 
 static bool existsOpenOrOnDisk(void *data, const char *path) {
-  return documentsFindPath(data, path) != NULL ||
+  return lspDocumentsFindPath(data, path) != NULL ||
          fileSourceExists(&diskFileSource, path);
 }
 
-FileSource documentsFileSource(Documents *documents) {
+FileSource lspDocumentsFileSource(LspDocuments *documents) {
   return (FileSource){
       .read = readOpenOrDisk, .exists = existsOpenOrOnDisk, .data = documents};
 }

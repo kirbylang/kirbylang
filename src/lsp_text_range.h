@@ -1,5 +1,5 @@
-#ifndef kirby_text_range_h
-#define kirby_text_range_h
+#ifndef kirby_lsp_text_range_h
+#define kirby_lsp_text_range_h
 
 /**
  * A place in a text the way the editor counts it. Lines start at 0, and
@@ -8,13 +8,13 @@
 typedef struct {
   int line;
   int character;
-} TextPosition;
+} LspTextPosition;
 
 typedef struct {
-  TextPosition start;
+  LspTextPosition start;
   // Just after the last unit
-  TextPosition end;
-} TextRange;
+  LspTextPosition end;
+} LspTextRange;
 
 /**
  * Turns a line and a byte column into an editor position. A column inside a
@@ -22,7 +22,8 @@ typedef struct {
  * line past the end of the text, gives the end of the line. The line ending is
  * not part of the line. Bytes that are not valid UTF-8 count as one unit each.
  */
-TextPosition textPositionFromBytes(const char *text, int line, int byteColumn);
+LspTextPosition lspTextPositionFromBytes(const char *text, int line,
+                                         int byteColumn);
 
 /**
  * Turns a span given in lines and byte columns into an editor range. A span
@@ -31,7 +32,7 @@ TextPosition textPositionFromBytes(const char *text, int line, int byteColumn);
  * span that starts on an unknown line is the empty range at the top of the
  * text.
  */
-TextRange textRangeFromBytes(const char *text, int startLine, int startColumn,
-                             int endLine, int endColumn);
+LspTextRange lspTextRangeFromBytes(const char *text, int startLine,
+                                   int startColumn, int endLine, int endColumn);
 
 #endif

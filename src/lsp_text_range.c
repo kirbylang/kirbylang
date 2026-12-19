@@ -1,7 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "text_range.h"
+#include "lsp_text_range.h"
 #include "token.h"
 
 typedef struct {
@@ -103,31 +103,35 @@ static int clampedLine(const char *text, int line) {
   return count;
 }
 
-TextPosition textPositionFromBytes(const char *text, int line, int byteColumn) {
+LspTextPosition lspTextPositionFromBytes(const char *text, int line,
+                                         int byteColumn) {
   Line found = findLine(text, line);
-  return (TextPosition){clampedLine(text, line),
-                        unitsBefore(found, byteColumn)};
+  return (LspTextPosition){clampedLine(text, line),
+                           unitsBefore(found, byteColumn)};
 }
 
-TextRange textRangeFromBytes(const char *text, int startLine, int startColumn,
-                             int endLine, int endColumn) {
+LspTextRange lspTextRangeFromBytes(const char *text, int startLine,
+                                   int startColumn, int endLine,
+                                   int endColumn) {
   if (startLine == NO_LINE || startColumn == NO_COLUMN)
-    return (TextRange){0};
+    return (LspTextRange){0};
 
-  TextPosition start = textPositionFromBytes(text, startLine, startColumn);
-  TextPosition end = textPositionFromBytes(text, endLine, endColumn);
+  LspTextPosition start =
+      lspTextPositionFromBytes(text, startLine, startColumn);
+  LspTextPosition end = lspTextPositionFromBytes(text, endLine, endColumn);
   bool hasExtent =
       endLine > startLine || (endLine == startLine && endColumn > startColumn);
 
   if (hasExtent)
-    return (TextRange){start, end};
+    return (LspTextRange){start, end};
 
   Line line = findLine(text, startLine);
 
   if (startColumn < line.length)
-    return (TextRange){start,
-                       textPositionFromBytes(text, startLine, startColumn + 1)};
+    return (LspTextRange){
+        start, lspTextPositionFromBytes(text, startLine, startColumn + 1)};
 
-  return (TextRange){
-      textPositionFromBytes(text, startLine, lastCharacterStart(line)), start};
+  return (LspTextRange){
+      lspTextPositionFromBytes(text, startLine, lastCharacterStart(line)),
+      start};
 }

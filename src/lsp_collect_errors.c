@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "collect_errors.h"
 #include "common.h"
+#include "lsp_collect_errors.h"
 #include "source_error.h"
 #include "token.h"
 
@@ -24,11 +24,11 @@ static char *copyOf(const char *text) {
   return copy;
 }
 
-static void add(CollectedErrors *errors, CollectedError error) {
+static void add(LspCollectedErrors *errors, LspCollectedError error) {
   if (errors->count == errors->capacity) {
     int capacity = errors->capacity == 0 ? 8 : errors->capacity * 2;
-    CollectedError *items =
-        realloc(errors->items, sizeof(CollectedError) * (size_t)capacity);
+    LspCollectedError *items =
+        realloc(errors->items, sizeof(LspCollectedError) * (size_t)capacity);
 
     if (items == NULL) {
       fputs("Not enough memory to collect errors.\n", stderr);
@@ -43,7 +43,7 @@ static void add(CollectedErrors *errors, CollectedError error) {
 }
 
 typedef struct {
-  CollectedErrors *errors;
+  LspCollectedErrors *errors;
   const char *path;
 } Collector;
 
@@ -71,16 +71,16 @@ static void receive(const SourceError *sourceError, void *data) {
   if (sourceError->path != NULL &&
       strcmp(sourceError->path, collector->path) != 0) {
     add(collector->errors,
-        (CollectedError){.path = copyOf(collector->path),
-                         .startLine = NO_LINE,
-                         .startColumn = NO_COLUMN,
-                         .endLine = NO_LINE,
-                         .endColumn = NO_COLUMN,
-                         .message = messageInOtherFile(sourceError)});
+        (LspCollectedError){.path = copyOf(collector->path),
+                            .startLine = NO_LINE,
+                            .startColumn = NO_COLUMN,
+                            .endLine = NO_LINE,
+                            .endColumn = NO_COLUMN,
+                            .message = messageInOtherFile(sourceError)});
     return;
   }
 
-  add(collector->errors, (CollectedError){
+  add(collector->errors, (LspCollectedError){
                              .path = copyOf(collector->path),
                              .startLine = sourceError->startLine,
                              .startColumn = sourceError->startColumn,
@@ -90,18 +90,18 @@ static void receive(const SourceError *sourceError, void *data) {
                          });
 }
 
-void collectedErrorsFree(CollectedErrors *errors) {
+void lspCollectedErrorsFree(LspCollectedErrors *errors) {
   for (int i = 0; i < errors->count; i++) {
     free(errors->items[i].path);
     free(errors->items[i].message);
   }
 
   free(errors->items);
-  *errors = (CollectedErrors){0};
+  *errors = (LspCollectedErrors){0};
 }
 
-void collectErrors(const FileSource *fileSource, const char *root,
-                   const char *path, CollectedErrors *errors) {
+void lspCollectErrors(const FileSource *fileSource, const char *root,
+                      const char *path, LspCollectedErrors *errors) {
   Collector collector = {errors, path};
   ProjectError problem = {0};
 
@@ -110,11 +110,11 @@ void collectErrors(const FileSource *fileSource, const char *root,
   sourceErrorSetSink(NULL, NULL);
 
   if (problem.message[0] != '\0') {
-    add(errors, (CollectedError){.path = copyOf(path),
-                                 .startLine = NO_LINE,
-                                 .startColumn = NO_COLUMN,
-                                 .endLine = NO_LINE,
-                                 .endColumn = NO_COLUMN,
-                                 .message = copyOf(problem.message)});
+    add(errors, (LspCollectedError){.path = copyOf(path),
+                                    .startLine = NO_LINE,
+                                    .startColumn = NO_COLUMN,
+                                    .endLine = NO_LINE,
+                                    .endColumn = NO_COLUMN,
+                                    .message = copyOf(problem.message)});
   }
 }

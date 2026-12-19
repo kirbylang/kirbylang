@@ -4,11 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../src/file_uri.h"
+#include "../src/lsp_file_uri.h"
 
 // True if the URI gives exactly this path, and frees the path
 static bool pathIs(const char *uri, const char *expected) {
-  char *path = fileUriToPath(uri);
+  char *path = lspFileUriToPath(uri);
   bool same = path != NULL && strcmp(path, expected) == 0;
 
   free(path);
@@ -16,7 +16,7 @@ static bool pathIs(const char *uri, const char *expected) {
 }
 
 static bool uriIs(const char *path, const char *expected) {
-  char *uri = pathToFileUri(path);
+  char *uri = lspPathToFileUri(path);
   bool same = uri != NULL && strcmp(uri, expected) == 0;
 
   free(uri);
@@ -39,23 +39,23 @@ static void test_the_scheme_and_host_can_be_in_any_case(void) {
 }
 
 static void test_a_file_uri_for_another_machine_gives_nothing(void) {
-  assert(fileUriToPath("file://fileserver/share/shop/main.krb") == NULL);
+  assert(lspFileUriToPath("file://fileserver/share/shop/main.krb") == NULL);
 }
 
 static void test_a_uri_that_is_not_a_file_gives_nothing(void) {
-  assert(fileUriToPath("https://example.com/shop/main.krb") == NULL);
+  assert(lspFileUriToPath("https://example.com/shop/main.krb") == NULL);
 }
 
 static void test_the_uri_of_an_unsaved_file_gives_nothing(void) {
-  assert(fileUriToPath("untitled:Untitled-1") == NULL);
+  assert(lspFileUriToPath("untitled:Untitled-1") == NULL);
 }
 
 static void test_a_file_uri_with_no_path_gives_nothing(void) {
-  assert(fileUriToPath("file://") == NULL);
+  assert(lspFileUriToPath("file://") == NULL);
 }
 
 static void test_a_file_uri_with_a_host_and_no_path_gives_nothing(void) {
-  assert(fileUriToPath("file://localhost") == NULL);
+  assert(lspFileUriToPath("file://localhost") == NULL);
 }
 
 static void test_an_encoded_space_becomes_a_space(void) {
@@ -89,15 +89,15 @@ static void test_a_query_is_not_part_of_the_path(void) {
 }
 
 static void test_an_escape_that_is_not_hex_gives_nothing(void) {
-  assert(fileUriToPath("file:///work/shop%zz/main.krb") == NULL);
+  assert(lspFileUriToPath("file:///work/shop%zz/main.krb") == NULL);
 }
 
 static void test_an_escape_cut_off_at_the_end_gives_nothing(void) {
-  assert(fileUriToPath("file:///work/shop%2") == NULL);
+  assert(lspFileUriToPath("file:///work/shop%2") == NULL);
 }
 
 static void test_an_encoded_zero_byte_gives_nothing(void) {
-  assert(fileUriToPath("file:///work/shop%00/main.krb") == NULL);
+  assert(lspFileUriToPath("file:///work/shop%00/main.krb") == NULL);
 }
 
 /* A path to a URI */
@@ -129,7 +129,7 @@ static void test_characters_that_need_no_encoding_are_left_alone(void) {
 }
 
 static void test_a_path_survives_the_trip_to_a_uri_and_back(void) {
-  char *uri = pathToFileUri("/work/My Shop/caf\xc3\xa9 #1/100%.krb");
+  char *uri = lspPathToFileUri("/work/My Shop/caf\xc3\xa9 #1/100%.krb");
   assert(uri != NULL);
 
   assert(pathIs(uri, "/work/My Shop/caf\xc3\xa9 #1/100%.krb"));

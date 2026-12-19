@@ -8,12 +8,12 @@
 #include <unistd.h>
 
 #include "../lib/cjson/cJSON.h"
-#include "collect_errors.h"
 #include "common.h"
-#include "documents.h"
-#include "file_uri.h"
 #include "lsp.h"
-#include "text_range.h"
+#include "lsp_collect_errors.h"
+#include "lsp_documents.h"
+#include "lsp_file_uri.h"
+#include "lsp_text_range.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
 #define PARSE_ERROR -32700
@@ -28,7 +28,7 @@ typedef struct {
   FILE *out;
   bool initialized;
   bool shuttingDown;
-  Documents documents;
+  LspDocuments documents;
   /* The workspace folder as a path, or NULL when the client has none */
   char *root;
 } Server;
@@ -191,7 +191,7 @@ static void sendNotification(Server *server, const char *method,
   sendMessage(server, message);
 }
 
-static cJSON *positionJson(TextPosition position) {
+static cJSON *positionJson(LspTextPosition position) {
   cJSON *json = checkAllocation(cJSON_CreateObject());
 
   checkAllocation(cJSON_AddNumberToObject(json, "line", position.line));
@@ -200,10 +200,10 @@ static cJSON *positionJson(TextPosition position) {
   return json;
 }
 
-static cJSON *diagnosticJson(const char *text, const CollectedError *error) {
-  TextRange range =
-      textRangeFromBytes(text, error->startLine, error->startColumn,
-                         error->endLine, error->endColumn);
+static cJSON *diagnosticJson(const char *text, const LspCollectedError *error) {
+  LspTextRange range =
+      lspTextRangeFromBytes(text, error->startLine, error->startColumn,
+                            error->endLine, error->endColumn);
   cJSON *diagnostic = checkAllocation(cJSON_CreateObject());
   cJSON *rangeJson =
       checkAllocation(cJSON_AddObjectToObject(diagnostic, "range"));
@@ -220,8 +220,8 @@ static cJSON *diagnosticJson(const char *text, const CollectedError *error) {
 /* Sends the errors found in `document`. A NULL `document` sends an empty list
  * for `uri`, which clears what the editor shows. */
 static void publishDiagnostics(Server *server, const char *uri,
-                               const Document *document,
-                               const CollectedErrors *errors) {
+                               const LspDocument *document,
+                               const LspCollectedErrors *errors) {
   cJSON *params = checkAllocation(cJSON_CreateObject());
   cJSON *list;
 
@@ -243,17 +243,17 @@ static void publishDiagnostics(Server *server, const char *uri,
 }
 
 static void checkDocument(Server *server, const char *uri) {
-  const Document *document = documentsFindUri(&server->documents, uri);
+  const LspDocument *document = lspDocumentsFindUri(&server->documents, uri);
 
   if (document == NULL)
     return;
 
-  FileSource source = documentsFileSource(&server->documents);
-  CollectedErrors errors = {0};
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  LspCollectedErrors errors = {0};
 
-  collectErrors(&source, server->root, document->path, &errors);
+  lspCollectErrors(&source, server->root, document->path, &errors);
   publishDiagnostics(server, uri, document, &errors);
-  collectedErrorsFree(&errors);
+  lspCollectedErrorsFree(&errors);
 }
 
 static cJSON *initializeResult(void) {
@@ -290,7 +290,7 @@ static char *workspaceRoot(const cJSON *params) {
   if (!cJSON_IsString(uri))
     return NULL;
 
-  char *path = fileUriToPath(uri->valuestring);
+  char *path = lspFileUriToPath(uri->valuestring);
 
   if (path == NULL)
     return NULL;
@@ -371,18 +371,18 @@ static void handleNotification(Server *server, const char *method,
     const char *text = stringField(document, "text");
 
     if (text != NULL) {
-      documentsOpen(&server->documents, uri, versionNumber, text);
+      lspDocumentsOpen(&server->documents, uri, versionNumber, text);
       checkDocument(server, uri);
     }
   } else if (strcmp(method, "textDocument/didChange") == 0) {
     const char *text = changedText(params);
 
     if (text != NULL &&
-        documentsChange(&server->documents, uri, versionNumber, text))
+        lspDocumentsChange(&server->documents, uri, versionNumber, text))
       checkDocument(server, uri);
   } else if (strcmp(method, "textDocument/didClose") == 0) {
-    if (documentsClose(&server->documents, uri)) {
-      CollectedErrors none = {0};
+    if (lspDocumentsClose(&server->documents, uri)) {
+      LspCollectedErrors none = {0};
       publishDiagnostics(server, uri, NULL, &none);
     }
   }
@@ -457,11 +457,11 @@ static FILE *takeStdout(void) {
 
 int lspServe(void) {
   Server server = {.out = takeStdout()};
-  documentsInit(&server.documents);
+  lspDocumentsInit(&server.documents);
 
   if (server.out == NULL) {
     perror("krb lsp: could not set up output");
-    documentsFree(&server.documents);
+    lspDocumentsFree(&server.documents);
     return EXIT_CODE_OS_ERR;
   }
 
@@ -480,7 +480,7 @@ int lspServe(void) {
   }
 
   fclose(server.out);
-  documentsFree(&server.documents);
+  lspDocumentsFree(&server.documents);
   free(server.root);
   return status != READ_FAILED && server.shuttingDown ? 0 : 1;
 }

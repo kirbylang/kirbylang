@@ -1,5 +1,5 @@
-#ifndef kirby_collect_errors_h
-#define kirby_collect_errors_h
+#ifndef kirby_lsp_collect_errors_h
+#define kirby_lsp_collect_errors_h
 
 #include "check_program.h"
 
@@ -14,15 +14,15 @@ typedef struct {
   int endLine;
   int endColumn;
   char *message;
-} CollectedError;
+} LspCollectedError;
 
 typedef struct {
-  CollectedError *items;
+  LspCollectedError *items;
   int count;
   int capacity;
-} CollectedErrors;
+} LspCollectedErrors;
 
-void collectedErrorsFree(CollectedErrors *errors);
+void lspCollectedErrorsFree(LspCollectedErrors *errors);
 
 /**
  * Checks the file at `path` as `checkProgram` does for a library file, and
@@ -32,7 +32,7 @@ void collectedErrorsFree(CollectedErrors *errors);
  * that is not in the source, such as a broken project file, also has no place.
  * Errors are not printed.
  */
-void collectErrors(const FileSource *fileSource, const char *root,
-                   const char *path, CollectedErrors *errors);
+void lspCollectErrors(const FileSource *fileSource, const char *root,
+                      const char *path, LspCollectedErrors *errors);
 
 #endif

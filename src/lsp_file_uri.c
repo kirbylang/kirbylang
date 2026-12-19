@@ -6,7 +6,7 @@
 #include <string.h>
 #include <strings.h>
 
-#include "file_uri.h"
+#include "lsp_file_uri.h"
 
 static int hexValue(char digit) {
   if (digit >= '0' && digit <= '9')
@@ -57,7 +57,7 @@ static const char *pathPart(const char *uri, size_t *length) {
   return slash;
 }
 
-char *fileUriToPath(const char *uri) {
+char *lspFileUriToPath(const char *uri) {
   size_t length = 0;
   const char *encoded = pathPart(uri, &length);
 
@@ -95,7 +95,7 @@ static bool needsNoEscape(unsigned char c) {
          c == '~' || c == '/';
 }
 
-char *pathToFileUri(const char *path) {
+char *lspPathToFileUri(const char *path) {
   static const char scheme[] = "file://";
   static const char digits[] = "0123456789ABCDEF";
 
