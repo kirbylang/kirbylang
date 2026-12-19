@@ -1,0 +1,7 @@
+Content-Length: 81
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{},"serverInfo":{"name":"krb"}}}Content-Length: 79
+
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid request"}}Content-Length: 38
+
+{"jsonrpc":"2.0","id":2,"result":null}

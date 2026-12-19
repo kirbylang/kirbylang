@@ -1,0 +1,7 @@
+Content-Length: 81
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{},"serverInfo":{"name":"krb"}}}Content-Length: 38
+
+{"jsonrpc":"2.0","id":2,"result":null}Content-Length: 88
+
+{"jsonrpc":"2.0","id":3,"error":{"code":-32600,"message":"The server is shutting down"}}

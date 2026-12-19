@@ -13,6 +13,7 @@
 #include "compiler.h"
 #include "debug.h"
 #include "lexer.h"
+#include "lsp.h"
 #include "namespaces.h"
 #include "packaged_program.h"
 #include "parser.h"
@@ -86,6 +87,7 @@ const char *help_message =
     "  lex <path>             Print the tokens of a file\n"
     "  parse <path>           Print the AST of a file\n"
     "  docs                   Open the documentation in a browser\n"
+    "  lsp [--stdio]          Run the language server for editors\n"
     "\n"
     "Examples:\n"
     "\n"
@@ -904,11 +906,20 @@ static int cmdConfig(int argc, char *argv[]) {
   return exitCode;
 }
 
+/* krb lsp
+ * Editors may pass --stdio, which is the only way the server talks. */
+static int cmdLsp(int argc, char *argv[]) {
+  if (argc > 3 || (argc == 3 && strcmp(argv[2], "--stdio") != 0))
+    return usageError();
+
+  return lspServe();
+}
+
 static const Command commands[] = {
     {"init", cmdInit},     {"run", cmdRun},   {"example", cmdExample},
     {"repl", cmdRepl},     {"exec", cmdExec}, {"compile", cmdCompile},
     {"build", cmdBuild},   {"lex", cmdLex},   {"parse", cmdParse},
-    {"config", cmdConfig}, {"docs", cmdDocs}};
+    {"config", cmdConfig}, {"docs", cmdDocs}, {"lsp", cmdLsp}};
 
 static const Command *findCommand(const char *name) {
   size_t count = sizeof(commands) / sizeof(commands[0]);

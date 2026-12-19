@@ -49,6 +49,7 @@ Commands:
   lex <path>             Print the tokens of a file
   parse <path>           Print the AST of a file
   docs                   Open the documentation in a browser
+  lsp [--stdio]          Run the language server for editors
 
 Examples:
 
@@ -71,6 +72,11 @@ krb build path/to/file.krb -o app # builds ./app, which runs the file
 krb parse path/to/file.krb
 krb exec '@println("Hello World");'
 ```
+
+## Language Server
+
+`krb lsp` talks to an editor with the Language Server Protocol on stdin and
+stdout. It starts and stops, and has no editor features yet.
 
 ## Docs
 

@@ -105,6 +105,13 @@ set(KIRBY_SOURCES
     ${STDLIB_C}
 )
 
+# The language server is part of the CLI, not of the Kirby libraries
+set(KIRBY_CLI_SOURCES
+    src/main.c
+    src/lsp.c
+    lib/cjson/cJSON.c
+)
+
 # -----------------------------------------------------------------------------
 # readline
 # -----------------------------------------------------------------------------
@@ -323,7 +330,7 @@ endif()
 # -----------------------------------------------------------------------------
 
 add_executable(krb
-    src/main.c
+    ${KIRBY_CLI_SOURCES}
 )
 
 target_link_libraries(krb
@@ -344,7 +351,7 @@ enable_coverage(krb)
 # -----------------------------------------------------------------------------
 
 add_executable(kirby-test
-    src/main.c
+    ${KIRBY_CLI_SOURCES}
 )
 
 target_link_libraries(kirby-test
