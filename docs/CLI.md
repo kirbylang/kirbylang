@@ -81,7 +81,9 @@ stdout.
 It keeps the text of each file the editor has open, including changes that are
 not saved, and checks the file whenever it is opened or changed. The errors are
 sent to the editor as diagnostics, the same errors `krb compile` finds in that
-file. It has no other editor features yet.
+file. An error found in a library of the project is shown at the top of the file
+being checked, with the library's name, line and column. It has no other editor
+features yet.
 
 ## Docs
 

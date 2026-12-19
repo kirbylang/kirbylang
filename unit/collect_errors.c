@@ -195,6 +195,72 @@ static void test_a_broken_project_file_is_an_error_on_the_file_checked(void) {
   collectedErrorsFree(&errors);
 }
 
+static const char *const PROJECT = "libs = [\"src/till.krb\"]\n";
+
+// Checks the program of a shop whose library and program are in memory
+static void checkShop(const char *till, const char *program,
+                      CollectedErrors *errors) {
+  FakeFile list[] = {{"/work/kirby.project.toml", PROJECT},
+                     {"/work/src/till.krb", till},
+                     {"/work/bin/main.krb", program}};
+  FakeFolder folder = {.files = list, .count = 3};
+  FileSource source = {fakeRead, fakeExists, &folder};
+
+  collectErrors(&source, "/work", "/work/bin/main.krb", errors);
+}
+
+static void
+test_the_names_of_the_projects_libraries_are_known_to_the_program(void) {
+  CollectedErrors errors = {0};
+
+  checkShop("fun total(): i64 { return 3; }\n",
+            "fun main(): unit {\n  let sum: bool = total();\n}\n", &errors);
+
+  assert(errors.count == 1);
+  assert(errors.items[0].startLine == 1);
+  assert(strncmp(errors.items[0].message, "Expected bool", 13) == 0);
+  collectedErrorsFree(&errors);
+}
+
+static void
+test_an_error_in_a_library_is_given_on_the_program_with_the_librarys_place(
+    void) {
+  CollectedErrors errors = {0};
+
+  checkShop("fun total(): i64 { return \"three\"; }\n",
+            "fun main(): unit {\n  let sum: i64 = total();\n}\n", &errors);
+
+  assert(errors.count == 2);
+  assert(errorIs(&errors.items[0], "/work/bin/main.krb", NO_LINE, NO_COLUMN,
+                 NO_LINE, NO_COLUMN,
+                 "src/till.krb:1:27: Expected i64, got string. 'total' returns "
+                 "i64."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_a_broken_library_also_says_which_library_could_not_load(void) {
+  CollectedErrors errors = {0};
+
+  checkShop("fun total(): i64 { return \"three\"; }\n",
+            "fun main(): unit {\n  let sum: i64 = total();\n}\n", &errors);
+
+  assert(errors.count == 2);
+  assert(errorIs(&errors.items[1], "/work/bin/main.krb", NO_LINE, NO_COLUMN,
+                 NO_LINE, NO_COLUMN, "Could not load \"src/till.krb\"."));
+  collectedErrorsFree(&errors);
+}
+
+static void test_an_error_in_a_librarys_syntax_is_given_with_its_place(void) {
+  CollectedErrors errors = {0};
+
+  checkShop("fun total(: i64 { return 3; }\n",
+            "fun main(): unit {\n  let sum: i64 = total();\n}\n", &errors);
+
+  assert(errors.count == 2);
+  assert(strncmp(errors.items[0].message, "src/till.krb:1:", 15) == 0);
+  collectedErrorsFree(&errors);
+}
+
 int main(void) {
   test_a_correct_file_has_no_errors();
   test_a_type_error_has_its_place_and_message();
@@ -204,6 +270,10 @@ int main(void) {
   test_every_error_in_a_file_is_collected_in_order();
   test_a_second_check_does_not_keep_the_first_ones_errors();
   test_more_errors_than_the_list_starts_with_are_all_kept();
+  test_the_names_of_the_projects_libraries_are_known_to_the_program();
+  test_an_error_in_a_library_is_given_on_the_program_with_the_librarys_place();
+  test_a_broken_library_also_says_which_library_could_not_load();
+  test_an_error_in_a_librarys_syntax_is_given_with_its_place();
   test_a_missing_file_is_an_error_without_a_place();
   test_a_broken_project_file_is_an_error_on_the_file_checked();
 

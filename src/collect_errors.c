@@ -47,13 +47,41 @@ typedef struct {
   const char *path;
 } Collector;
 
+// The message of an error found in another file, saying where it is
+static char *messageInOtherFile(const SourceError *error) {
+  const char *format = error->startLine == NO_LINE ? "%s: %s" : "%s:%d:%d: %s";
+  int size = error->startLine == NO_LINE
+                 ? snprintf(NULL, 0, format, error->path, error->message)
+                 : snprintf(NULL, 0, format, error->path, error->startLine + 1,
+                            error->startColumn + 1, error->message);
+  char *message = checkedMalloc((size_t)size + 1);
+
+  if (error->startLine == NO_LINE)
+    snprintf(message, (size_t)size + 1, format, error->path, error->message);
+  else
+    snprintf(message, (size_t)size + 1, format, error->path,
+             error->startLine + 1, error->startColumn + 1, error->message);
+
+  return message;
+}
+
 static void receive(const SourceError *sourceError, void *data) {
   Collector *collector = data;
-  const char *path =
-      sourceError->path != NULL ? sourceError->path : collector->path;
+
+  if (sourceError->path != NULL &&
+      strcmp(sourceError->path, collector->path) != 0) {
+    add(collector->errors,
+        (CollectedError){.path = copyOf(collector->path),
+                         .startLine = NO_LINE,
+                         .startColumn = NO_COLUMN,
+                         .endLine = NO_LINE,
+                         .endColumn = NO_COLUMN,
+                         .message = messageInOtherFile(sourceError)});
+    return;
+  }
 
   add(collector->errors, (CollectedError){
-                             .path = copyOf(path),
+                             .path = copyOf(collector->path),
                              .startLine = sourceError->startLine,
                              .startColumn = sourceError->startColumn,
                              .endLine = sourceError->endLine,
