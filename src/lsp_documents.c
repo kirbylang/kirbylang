@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
@@ -28,8 +29,8 @@ static void freeDocument(LspDocument *document) {
   free(document->text);
 }
 
-void lspDocumentsInit(LspDocuments *documents) {
-  *documents = (LspDocuments){0};
+void lspDocumentsInit(LspDocuments *documents, const FileSource *fileSource) {
+  *documents = (LspDocuments){.fileSource = fileSource};
 }
 
 void lspDocumentsFree(LspDocuments *documents) {
@@ -112,6 +113,14 @@ const LspDocument *lspDocumentsFindUri(const LspDocuments *documents,
   return find(documents, uri);
 }
 
+// True if `path` is the existing file that `first` describes
+static bool isFile(const struct stat *first, const char *path) {
+  struct stat second;
+
+  return stat(path, &second) == 0 && first->st_dev == second.st_dev &&
+         first->st_ino == second.st_ino;
+}
+
 const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
                                         const char *path) {
   for (int i = 0; i < documents->count; i++) {
@@ -119,24 +128,39 @@ const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
       return &documents->items[i];
   }
 
+  // A different way of writing the path: a symbolic link, "..", or "//"
+  struct stat first;
+
+  if (stat(path, &first) != 0)
+    return NULL;
+
+  for (int i = 0; i < documents->count; i++) {
+    if (isFile(&first, documents->items[i].path))
+      return &documents->items[i];
+  }
+
   return NULL;
 }
 
-static char *readOpenOrDisk(void *data, const char *path) {
-  const LspDocument *document = lspDocumentsFindPath(data, path);
+static char *readOpenOrFileSource(void *data, const char *path) {
+  const LspDocuments *documents = data;
+  const LspDocument *document = lspDocumentsFindPath(documents, path);
 
   if (document == NULL)
-    return fileSourceRead(&diskFileSource, path);
+    return fileSourceRead(documents->fileSource, path);
 
   return copyOf(document->text);
 }
 
-static bool existsOpenOrOnDisk(void *data, const char *path) {
-  return lspDocumentsFindPath(data, path) != NULL ||
-         fileSourceExists(&diskFileSource, path);
+static bool existsOpenOrInFileSource(void *data, const char *path) {
+  const LspDocuments *documents = data;
+
+  return lspDocumentsFindPath(documents, path) != NULL ||
+         fileSourceExists(documents->fileSource, path);
 }
 
 FileSource lspDocumentsFileSource(LspDocuments *documents) {
-  return (FileSource){
-      .read = readOpenOrDisk, .exists = existsOpenOrOnDisk, .data = documents};
+  return (FileSource){.read = readOpenOrFileSource,
+                      .exists = existsOpenOrInFileSource,
+                      .data = documents};
 }

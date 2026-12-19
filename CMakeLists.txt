@@ -936,6 +936,25 @@ if(BUILD_TESTS)
         COMMAND kirby-check-program-unit-test
     )
 
+    add_executable(kirby-lsp-unit-test
+        unit/lsp.c
+        ${KIRBY_FRONTEND_SOURCES}
+        ${KIRBY_LSP_SOURCES}
+    )
+
+    target_link_libraries(kirby-lsp-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-unit-test)
+    enable_coverage(kirby-lsp-unit-test)
+
+    add_test(
+        NAME kirby-lsp-unit-test
+        COMMAND kirby-lsp-unit-test
+    )
+
     add_executable(kirby-lsp-collect-errors-unit-test
         unit/lsp_collect_errors.c
         src/lsp_collect_errors.c

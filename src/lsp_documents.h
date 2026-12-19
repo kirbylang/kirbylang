@@ -14,13 +14,17 @@ typedef struct {
   char *text;
 } LspDocument;
 
+// Files the editor has open
 typedef struct {
   LspDocument *items;
   int count;
   int capacity;
+  // Answers for the files that are not open in the editor
+  const FileSource *fileSource;
 } LspDocuments;
 
-void lspDocumentsInit(LspDocuments *documents);
+// `fileSource` must outlive the documents
+void lspDocumentsInit(LspDocuments *documents, const FileSource *fileSource);
 void lspDocumentsFree(LspDocuments *documents);
 
 // Adds a document, or replaces the one with the same URI. The text is copied.
@@ -42,8 +46,9 @@ const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
                                         const char *path);
 
 /**
- * A source that answers from the open documents, and from the disk for any file
- * that is not open. The documents must outlive it.
+ * A source that answers from the open documents, and from the file source given
+ * to lspDocumentsInit() for any file that is not open. The documents must
+ * outlive it.
  */
 FileSource lspDocumentsFileSource(LspDocuments *documents);
 

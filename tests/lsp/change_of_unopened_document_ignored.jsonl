@@ -1,4 +1,0 @@
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///home/ana/shop/src/main.krb","version":2},"contentChanges":[{"text":"fun main() {}"}]}}
-{"jsonrpc":"2.0","id":9,"method":"shutdown"}
-{"jsonrpc":"2.0","method":"exit"}

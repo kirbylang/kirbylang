@@ -88,32 +88,3 @@ char *lspFileUriToPath(const char *uri) {
   path[used] = '\0';
   return path;
 }
-
-static bool needsNoEscape(unsigned char c) {
-  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-         (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_' ||
-         c == '~' || c == '/';
-}
-
-char *lspPathToFileUri(const char *path) {
-  static const char scheme[] = "file://";
-  static const char digits[] = "0123456789ABCDEF";
-
-  // Each byte takes at most three characters
-  char *uri = checkedMalloc(strlen(scheme) + strlen(path) * 3 + 1);
-  size_t used = strlen(scheme);
-  memcpy(uri, scheme, used);
-
-  for (const unsigned char *c = (const unsigned char *)path; *c != '\0'; c++) {
-    if (needsNoEscape(*c)) {
-      uri[used++] = (char)*c;
-    } else {
-      uri[used++] = '%';
-      uri[used++] = digits[*c >> 4];
-      uri[used++] = digits[*c & 15];
-    }
-  }
-
-  uri[used] = '\0';
-  return uri;
-}
