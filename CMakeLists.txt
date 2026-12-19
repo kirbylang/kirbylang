@@ -110,6 +110,7 @@ set(KIRBY_SOURCES
 set(KIRBY_CLI_SOURCES
     src/main.c
     src/lsp.c
+    src/check_program.c
     src/project.c
     src/project_libs.c
     src/file_source.c
@@ -898,6 +899,27 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-project-libs-unit-test
         COMMAND kirby-project-libs-unit-test
+    )
+
+    add_executable(kirby-check-program-unit-test
+        unit/check_program.c
+        src/check_program.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-check-program-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-check-program-unit-test)
+    enable_coverage(kirby-check-program-unit-test)
+
+    add_test(
+        NAME kirby-check-program-unit-test
+        COMMAND kirby-check-program-unit-test
     )
 
     add_executable(kirby-span-table-unit-test

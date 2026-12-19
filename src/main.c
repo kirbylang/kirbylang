@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "check_program.h"
 #include "common.h"
 #include "compile_source.h"
 #include "compiler.h"
@@ -36,9 +37,6 @@ static char *readFile(const char *path);
 static void runFile(const char *path);
 static void loadFile(const char *source);
 static void runCode(const char *source, bool disassembleCode);
-static void compileFile(const char *path, SourceKind kind);
-static void compileCode(const char *source, SourceKind kind,
-                        const char *sourceName);
 
 char *doc = ""
             "bin = \"bin/main.krb\"\n";
@@ -372,21 +370,16 @@ static int cmdCompile(int argc, char *argv[]) {
     return usageError();
 
   const char *path = argv[pathIndex];
+  ProjectError error;
 
-  typchkSessionBegin();
-  compileCode(KIRBY_STDLIB, SOURCE_STDLIB, STDLIB_SOURCE_NAME);
+  if (!checkProgram(&diskFileSource, NULL, path, SOURCE_LIBRARY_FILE, withLibs,
+                    &error)) {
+    if (error.message[0] != '\0')
+      fprintf(stderr, "%s\n", error.message);
 
-  ProjectLibs libs = compileProjectLibs(path, withLibs);
-
-  for (int i = 0; i < libs.count; i++) {
-    freeCompiledUnit(libs.units[i]);
-    free(libs.units[i]);
+    exit(error.exitCode);
   }
 
-  compileFile(path, SOURCE_LIBRARY_FILE);
-  projectLibsFree(&libs);
-  compilerSessionEnd();
-  typchkSessionEnd();
   fprintf(stderr, "Compiled!\n");
   return 0;
 }
@@ -787,25 +780,6 @@ static char *readFile(const char *path) {
 
   fclose(file);
   return buffer;
-}
-
-static void compileFile(const char *path, SourceKind kind) {
-  char *source = readFile(path);
-  compileCode(source, kind, path);
-  free(source);
-}
-
-static void compileCode(const char *source, SourceKind kind,
-                        const char *sourceName) {
-  CompiledUnit *unit =
-      compileSource(source, kind, sourceName, NULL, /*typecheck=*/true);
-
-  if (unit == NULL) {
-    exit(EXIT_CODE_COMPILER_ERR);
-  }
-
-  freeCompiledUnit(unit);
-  free(unit);
 }
 
 static void runFile(const char *path) {
