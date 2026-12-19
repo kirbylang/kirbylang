@@ -41,6 +41,13 @@ bool projectCheckLibs(const KirbyProject *project, ProjectError *error);
 void projectFree(KirbyProject *project);
 
 /**
+ * The nearest folder at or above the file at `path` that holds a
+ * kirby.project.toml, which the caller frees. NULL when there is none, or when
+ * `path` is not absolute. The file is looked for through `fileSource`.
+ */
+char *projectFindRoot(const FileSource *fileSource, const char *path);
+
+/**
  * `path` inside `root`. An absolute `path`, or a NULL `root`, gives `path`
  * itself. The caller frees the result.
  */

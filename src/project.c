@@ -32,6 +32,37 @@ char *projectPath(const char *root, const char *path) {
   return joined;
 }
 
+// Walk up an absolute path to try and find kirby.project.toml
+char *projectFindRoot(const FileSource *fileSource, const char *path) {
+  static const char projectFile[] = "/kirby.project.toml";
+
+  if (path[0] != '/')
+    return NULL;
+
+  char *folder = checkedMalloc(strlen(path) + 1);
+  char *candidate = checkedMalloc(strlen(path) + sizeof projectFile);
+  char *slash;
+
+  strcpy(folder, path);
+
+  while ((slash = strrchr(folder, '/')) != NULL) {
+    *slash = '\0';
+    snprintf(candidate, strlen(path) + sizeof projectFile, "%s%s", folder,
+             projectFile);
+
+    if (fileSourceExists(fileSource, candidate)) {
+      free(candidate);
+
+      // The folder of a file right under "/" is "/" itself
+      return folder[0] == '\0' ? strcpy(folder, "/") : folder;
+    }
+  }
+
+  free(candidate);
+  free(folder);
+  return NULL;
+}
+
 /* Reads one entry of "libs": a path, or a [prefix, path] pair. */
 static bool readLib(const toml_array_t *array, int i, KirbyProject *project) {
   ProjectLib lib = {0};

@@ -82,13 +82,18 @@ static cJSON *newMessage(const char *method) {
 static void sendInitialize(Input *input, const char *folderUri) {
   cJSON *message = newMessage("initialize");
   cJSON *params = cJSON_AddObjectToObject(message, "params");
-  cJSON *folders = cJSON_AddArrayToObject(params, "workspaceFolders");
-  cJSON *folder = cJSON_CreateObject();
 
   cJSON_AddNumberToObject(message, "id", 1);
   cJSON_AddObjectToObject(params, "capabilities");
-  cJSON_AddStringToObject(folder, "uri", folderUri);
-  cJSON_AddItemToArray(folders, folder);
+
+  if (folderUri != NULL) {
+    cJSON *folders = cJSON_AddArrayToObject(params, "workspaceFolders");
+    cJSON *folder = cJSON_CreateObject();
+
+    cJSON_AddStringToObject(folder, "uri", folderUri);
+    cJSON_AddItemToArray(folders, folder);
+  }
+
   send(input, message);
 }
 
@@ -304,11 +309,58 @@ test_a_program_is_checked_again_when_its_edited_library_closes(void) {
   freeOutput(&output);
 }
 
+// True if the program, opened after the editor opened `folderUri`, has no
+// errors
+static bool programIsClean(const char *folderUri, const char *uri,
+                           const FakeFolder *folder) {
+  Input input = {0};
+
+  sendInitialize(&input, folderUri);
+  sendOpen(&input, uri, 1, PROGRAM);
+  sendEnd(&input);
+
+  Output output = runSession(&input, folder);
+  const cJSON *diagnostics = lastDiagnostics(&output, uri);
+  bool clean = diagnostics != NULL && cJSON_GetArraySize(diagnostics) == 0;
+
+  freeOutput(&output);
+  return clean;
+}
+
+static void test_a_program_is_checked_when_the_editor_opened_its_folder(void) {
+  assert(programIsClean("file:///work/bin", PROGRAM_URI, &SHOP));
+}
+
+static void test_a_program_is_checked_when_the_editor_opened_no_folder(void) {
+  assert(programIsClean(NULL, PROGRAM_URI, &SHOP));
+}
+
+static void
+test_a_program_is_checked_when_the_editor_opened_a_folder_around_its_project(
+    void) {
+  assert(programIsClean("file:///", PROGRAM_URI, &SHOP));
+}
+
+static void test_a_program_is_checked_with_the_project_nearest_to_it(void) {
+  static const FakeFile files[] = {
+      {"/work/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
+      {"/work/src/till.krb", "fun total(): i64 { return 3; }\n"},
+      {"/work/inner/kirby.project.toml", "libs = [\"src/own.krb\"]\n"},
+      {"/work/inner/src/own.krb", "fun other(): i64 { return 1; }\n"}};
+  static const FakeFolder nested = {files, 4};
+
+  assert(!programIsClean(SHOP_URI, "file:///work/inner/bin/main.krb", &nested));
+}
+
 int main(void) {
   test_a_program_is_checked_with_the_libraries_of_the_workspace();
   test_a_program_is_checked_against_the_unsaved_text_of_a_library();
   test_a_program_is_checked_again_when_its_library_is_edited();
   test_a_program_is_checked_again_when_its_edited_library_closes();
+  test_a_program_is_checked_when_the_editor_opened_its_folder();
+  test_a_program_is_checked_when_the_editor_opened_no_folder();
+  test_a_program_is_checked_when_the_editor_opened_a_folder_around_its_project();
+  test_a_program_is_checked_with_the_project_nearest_to_it();
 
   puts("All lsp tests passed");
   return 0;

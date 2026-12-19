@@ -166,6 +166,77 @@ static void test_a_path_joins_the_folder_unless_it_is_absolute(void) {
   free(here);
 }
 
+// The root found for `path` in a folder holding the project files at `roots`
+static char *rootOf(const char *path, const char *const *roots, int count) {
+  FakeFile files[4];
+
+  assert(count <= 4);
+
+  for (int i = 0; i < count; i++) {
+    static char names[4][64];
+    snprintf(names[i], sizeof names[i], "%s/kirby.project.toml",
+             strcmp(roots[i], "/") == 0 ? "" : roots[i]);
+    files[i] = (FakeFile){names[i], ""};
+  }
+
+  FakeFolder folder = {.files = files, .count = count};
+  FileSource fileSource = filesOf(&folder);
+
+  return projectFindRoot(&fileSource, path);
+}
+
+static void test_the_root_of_a_file_in_the_project_folder_is_that_folder(void) {
+  const char *roots[] = {"/work"};
+  char *root = rootOf("/work/main.krb", roots, 1);
+
+  assert(root != NULL && strcmp(root, "/work") == 0);
+  free(root);
+}
+
+static void
+test_the_root_of_a_file_deep_in_the_project_is_the_project_folder(void) {
+  const char *roots[] = {"/work"};
+  char *root = rootOf("/work/bin/tools/main.krb", roots, 1);
+
+  assert(root != NULL && strcmp(root, "/work") == 0);
+  free(root);
+}
+
+static void test_the_nearest_project_folder_is_the_root(void) {
+  const char *roots[] = {"/work", "/work/inner"};
+  char *root = rootOf("/work/inner/bin/main.krb", roots, 2);
+
+  assert(root != NULL && strcmp(root, "/work/inner") == 0);
+  free(root);
+}
+
+static void test_a_file_with_no_project_above_it_has_no_root(void) {
+  const char *roots[] = {"/other"};
+
+  assert(rootOf("/work/bin/main.krb", roots, 1) == NULL);
+}
+
+static void test_a_folder_below_the_file_is_not_looked_in(void) {
+  const char *roots[] = {"/work/main.krb"};
+
+  assert(rootOf("/work/main.krb", roots, 1) == NULL);
+}
+
+static void test_a_path_that_is_not_absolute_has_no_root(void) {
+  const char *roots[] = {"/work"};
+
+  assert(rootOf("bin/main.krb", roots, 1) == NULL);
+}
+
+static void
+test_the_root_of_a_file_next_to_the_top_folder_is_the_top_folder(void) {
+  const char *roots[] = {"/"};
+  char *root = rootOf("/main.krb", roots, 1);
+
+  assert(root != NULL && strcmp(root, "/") == 0);
+  free(root);
+}
+
 int main(void) {
   test_a_folder_without_a_project_file_has_an_empty_project();
   test_the_project_file_is_read_from_the_project_folder();
@@ -174,6 +245,13 @@ int main(void) {
   test_libs_that_is_not_a_list_is_reported();
   test_a_prefix_that_is_not_a_name_is_reported();
   test_a_path_joins_the_folder_unless_it_is_absolute();
+  test_the_root_of_a_file_in_the_project_folder_is_that_folder();
+  test_the_root_of_a_file_deep_in_the_project_is_the_project_folder();
+  test_the_nearest_project_folder_is_the_root();
+  test_a_file_with_no_project_above_it_has_no_root();
+  test_a_folder_below_the_file_is_not_looked_in();
+  test_a_path_that_is_not_absolute_has_no_root();
+  test_the_root_of_a_file_next_to_the_top_folder_is_the_top_folder();
 
   printf("All project tests passed\n");
   return 0;

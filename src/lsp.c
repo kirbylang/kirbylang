@@ -14,6 +14,7 @@
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
 #include "lsp_text_range.h"
+#include "project.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
 #define PARSE_ERROR -32700
@@ -251,7 +252,11 @@ static void checkDocument(Server *server, const char *uri) {
   FileSource source = lspDocumentsFileSource(&server->documents);
   LspCollectedErrors errors = {0};
 
-  lspCollectErrors(&source, server->root, document->path, &errors);
+  char *root = projectFindRoot(&source, document->path);
+
+  lspCollectErrors(&source, root != NULL ? root : server->root, document->path,
+                   &errors);
+  free(root);
   publishDiagnostics(server, uri, document, &errors);
   lspCollectedErrorsFree(&errors);
 }
