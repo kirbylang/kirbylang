@@ -791,6 +791,28 @@ Type *typchkTypeEnvLookupStruct(TypeEnv *env, Token name) {
   return type != NULL && type->kind == TYPE_STRUCT ? type : NULL;
 }
 
+// The span of `name` where it is the first thing in the node that has `span`
+static Span typchkNameSpanAtStart(Span span, Token name) {
+  span.endOffset = span.startOffset + name.length;
+  span.endLine = span.startLine;
+  span.endColumn = span.startColumn + name.length;
+  return span;
+}
+
+// Records that the type written in `typeNode`, which starts with `name`, names
+// a struct whose declaration was recorded
+static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
+                                Token name) {
+  if (env->_info == NULL || tokenTextEquals(&name, "Self"))
+    return;
+
+  int def = typeStructDef(typchkTypeEnvLookupDeclared(env, name));
+
+  if (def >= 0)
+    typeInfoAddUse(env->_info, typchkNameSpanAtStart(typeNode->span, name), def,
+                   env->_infoParent);
+}
+
 void typchkTypeEnvRegisterFunction(TypeEnv *env, Token name, Type *type) {
   bindingArrayWrite(&env->functions, &env->functionCount,
                     &env->functionCapacity, name, type);
@@ -1663,8 +1685,10 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
       return nativeType;
   }
 
-  if (t->genericArgCount > 0)
+  if (t->genericArgCount > 0) {
+    typchkRecordTypeUse(env, typeAnnotation, t->name);
     return typchkResolveGenericInstance(env, t);
+  }
 
   if (tokenTextEquals(&t->name, "unit"))
     return typeUnit();
@@ -1695,6 +1719,8 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
 
   Type *declaredType = typchkTypeEnvLookupDeclared(env, t->name);
   if (declaredType != NULL) {
+    typchkRecordTypeUse(env, typeAnnotation, t->name);
+
     if (typeDeclaredIsGeneric(declaredType)) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
                             t->name.length, t->name.start,
@@ -3793,6 +3819,19 @@ static void typchkRecordUse(TypeEnv *env, Span span, Token name) {
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
+// Records that `span` names the field `name` of the struct `type`, when the
+// field's declaration was recorded
+static void typchkRecordFieldUse(TypeEnv *env, Span span, Type *type,
+                                 Token name) {
+  if (env->_info == NULL)
+    return;
+
+  int def = typeStructFieldDef(type, name);
+
+  if (def >= 0)
+    typeInfoAddUse(env->_info, span, def, env->_infoParent);
+}
+
 // Infer the type of an variable/identifier expression
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (node->as.variable.typeArgCount > 0) {
@@ -3826,12 +3865,7 @@ static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
 
   if (varType != NULL) {
     // The node starts at the name
-    Span nameSpan = node->span;
-
-    nameSpan.endOffset = nameSpan.startOffset + a->name.length;
-    nameSpan.endLine = nameSpan.startLine;
-    nameSpan.endColumn = nameSpan.startColumn + a->name.length;
-    typchkRecordUse(env, nameSpan, a->name);
+    typchkRecordUse(env, typchkNameSpanAtStart(node->span, a->name), a->name);
   }
 
   if (varType == NULL)
@@ -6039,6 +6073,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   // Look up struct fields first
   Type *fieldType = typeStructFieldLookup(objectType, get->name);
   if (fieldType != NULL) {
+    typchkRecordFieldUse(env, get->nameSpan, objectType, get->name);
     typchkRememberStructMember(
         env, objectType,
         typeStructFieldLookup(typeStructDeclaration(objectType), get->name));
@@ -6191,6 +6226,8 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
                           s->name.start);
     return NULL;
   }
+
+  typchkRecordFieldUse(env, s->nameSpan, objectType, s->name);
 
   // Type check value being set matches struct field's type
   Reason reason =
@@ -6496,6 +6533,35 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
   return typeSubstituteGenericParams(pattern, bindings, count);
 }
 
+// Records the struct a literal names and each field it sets. `declared` is the
+// struct's declaration. The name is a use of the struct only when it is the
+// struct's own name, which `Self` and an alias are not.
+static void typchkRecordStructInitUses(TypeEnv *env, AstNode *node,
+                                       Type *declared) {
+  if (env->_info == NULL)
+    return;
+
+  StructInitNode *si = &node->as.structInit;
+  int structDef = typeStructDef(declared);
+
+  if (structDef >= 0 &&
+      internedNameEqualsToken(typeDeclaredName(declared), si->name))
+    typeInfoAddUse(env->_info, typchkNameSpanAtStart(node->span, si->name),
+                   structDef, env->_infoParent);
+
+  for (int i = 0; i < si->fieldCount; i++) {
+    const StructInitFieldNode *field = &si->fields[i];
+
+    // The name of `Point { x }` is also a use of the variable. It goes first,
+    // as it does when the value is checked.
+    if (field->value->kind == NODE_VARIABLE &&
+        field->value->span.startOffset == field->nameSpan.startOffset)
+      typchkRecordUse(env, field->nameSpan, field->name);
+
+    typchkRecordFieldUse(env, field->nameSpan, declared, field->name);
+  }
+}
+
 // Checks a literal against an instance of its generic struct that the
 // program asked for, such as `let b: Box[f64] = Box { value: 1 }`. Each field
 // is checked against the instance's field type, so a plain `1` can be an f64.
@@ -6503,6 +6569,8 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
                                          Type *expected, Reason reason) {
   StructInitNode *si = &node->as.structInit;
   bool ok = true;
+
+  typchkRecordStructInitUses(env, node, typeStructDeclaration(expected));
 
   for (int i = 0; i < si->fieldCount; i++) {
     StructInitFieldNode *field = &si->fields[i];
@@ -6609,6 +6677,8 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
                           si->name.length, si->name.start);
     return NULL;
   }
+
+  typchkRecordStructInitUses(env, node, declaredType);
 
   if (typchkMembersUnreliable(declaredType)) {
     for (int i = 0; i < si->fieldCount; i++) {
@@ -9053,6 +9123,13 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
           ? (UninternedTypeMember *)typesAllocRaw(struct_->fieldCount *
                                                   sizeof(UninternedTypeMember))
           : NULL;
+  // Where each field is declared. Nothing is recorded when `env` records
+  // nothing.
+  int *fieldDefs =
+      struct_->fieldCount > 0 && env->_info != NULL
+          ? (int *)typesAllocRaw((size_t)struct_->fieldCount * sizeof(int))
+          : NULL;
+  InfoRef outer = typchkEnterDef(env, typeStructDef(structType));
 
   bool ok = true;
   for (int i = 0; i < struct_->fieldCount; i++) {
@@ -9067,6 +9144,10 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
 
     Type *fieldType = typchkResolveType(env, field->declaredType);
 
+    if (fieldDefs != NULL)
+      fieldDefs[i] = typchkAddDef(env, field->name, fieldType, DEF_FIELD,
+                                  field->nameSpan, field->span);
+
     if (fieldType == NULL) {
       ok = false;
       continue;
@@ -9076,10 +9157,14 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
     fields[i].type = fieldType;
   }
 
+  env->_infoParent = outer;
   typchkLeaveGenericParams(env, previousCount);
 
   if (ok) {
     typeStructSetFields(structType, fields, struct_->fieldCount);
+
+    for (int i = 0; fieldDefs != NULL && i < struct_->fieldCount; i++)
+      typeStructSetFieldDef(structType, i, fieldDefs[i]);
   } else {
     typeDeclaredMarkUnresolvedMembers(structType);
   }
@@ -10751,6 +10836,9 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
       Type *placeholder = typeStruct(sn->name, NULL, 0);
 
       typeDeclaredSetGenericParamCount(placeholder, sn->genericParamCount);
+      typeStructSetDef(placeholder,
+                       typchkAddDef(env, sn->name, placeholder, DEF_STRUCT,
+                                    sn->nameSpan, program[i]->span));
 
       typchkTypeEnvRegisterDeclared(env, sn->name, placeholder);
     } else if (program[i]->kind == NODE_ENUM) {

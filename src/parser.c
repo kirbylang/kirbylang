@@ -939,6 +939,7 @@ static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
     AstNode *node = new_node(p, NODE_SET, node_span_or_previous(p, left));
     node->as.set.object = left;
     node->as.set.name = name;
+    node->as.set.nameSpan = token_span(p, &name);
     node->as.set.value = value;
     return node;
   }
@@ -946,6 +947,7 @@ static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
   AstNode *node = new_node(p, NODE_GET, node_span_or_previous(p, left));
   node->as.get.object = left;
   node->as.get.name = name;
+  node->as.get.nameSpan = token_span(p, &name);
   return node;
 }
 
@@ -998,6 +1000,7 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
 
       if (fieldCount < 255) {
         fieldBuf[fieldCount].name = fieldName;
+        fieldBuf[fieldCount].nameSpan = token_span(p, &fieldName);
         fieldBuf[fieldCount].value = value;
         fieldBuf[fieldCount].position = fieldCount;
         fieldCount++;
@@ -2250,6 +2253,7 @@ static AstNode *structDeclaration(Parser *p) {
   Span start = token_span(p, &p->previous);
   consumeDeclarationIdentifier(p, "Expect struct name.");
   Token name = p->previous;
+  Span nameSpan = token_span(p, &name);
 
   Token genericParamBuf[256];
   GenericBounds genericBoundBuf[256];
@@ -2304,6 +2308,7 @@ static AstNode *structDeclaration(Parser *p) {
 
       fieldBuf[fieldCount].span = span_to_previous(p, fieldStart);
       fieldBuf[fieldCount].name = fieldName;
+      fieldBuf[fieldCount].nameSpan = token_span(p, &fieldName);
       fieldBuf[fieldCount].initializer = NULL;
       fieldBuf[fieldCount].declaredType = fieldType;
       fieldBuf[fieldCount].isMutable = isMutable;
@@ -2324,6 +2329,7 @@ static AstNode *structDeclaration(Parser *p) {
 
   AstNode *node = new_node(p, NODE_STRUCT, start);
   node->as.struct_.name = name;
+  node->as.struct_.nameSpan = nameSpan;
 
   if (genericParamCount > 0) {
     Token *genericParams =

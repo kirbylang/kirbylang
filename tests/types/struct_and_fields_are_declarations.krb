@@ -1,0 +1,9 @@
+// A struct and each of its fields is a declaration, and a literal names them
+struct Point {
+  pub var x: i64;
+  pub var y: i64;
+}
+
+fun main(): unit {
+  let p = Point { x: 1, y: 2 };
+}

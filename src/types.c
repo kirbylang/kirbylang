@@ -364,6 +364,7 @@ static TypeMember *internMembers(UninternedTypeMember *pending, int count) {
   for (int i = 0; i < count; i++) {
     members[i].name = internTokenName(pending[i].name);
     members[i].type = pending[i].type;
+    members[i].def = -1;
   }
 
   return members;
@@ -376,8 +377,8 @@ static void appendMember(TypeMember **array, int *count, Token name,
       (TypeMember *)typesAllocRaw(newCount * sizeof(TypeMember));
   if (*count > 0)
     memcpy(newArray, *array, (size_t)(*count) * sizeof(TypeMember));
-  newArray[newCount - 1] =
-      (TypeMember){.name = internTokenName(name), .type = memberType};
+  newArray[newCount - 1] = (TypeMember){
+      .name = internTokenName(name), .type = memberType, .def = -1};
   *array = newArray;
   *count = newCount;
 }
@@ -393,6 +394,7 @@ static void appendMemberWithVisibility(TypeMember **array, bool **isPublicArray,
     memcpy(newMembers, *array, (size_t)(*count) * sizeof(TypeMember));
   newMembers[newCount - 1].name = internTokenName(name);
   newMembers[newCount - 1].type = memberType;
+  newMembers[newCount - 1].def = -1;
 
   bool *newIsPublic = (bool *)typesAllocRaw((size_t)newCount * sizeof(bool));
   if (*count > 0)
@@ -407,6 +409,7 @@ static void appendMemberWithVisibility(TypeMember **array, bool **isPublicArray,
 Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount) {
   Type *type = allocType(TYPE_STRUCT);
   typeStructData(type)->name = internTokenName(name);
+  typeStructData(type)->def = -1;
   typeStructData(type)->fields = internMembers(fields, fieldCount);
   typeStructData(type)->fieldCount = fieldCount;
 
@@ -1551,6 +1554,34 @@ Type *typeStructFieldLookup(Type *type, Token fieldName) {
   return instantiateMember(
       type, memberLookup(typeStructData(declaration)->fields,
                          typeStructData(declaration)->fieldCount, fieldName));
+}
+
+void typeStructSetDef(Type *type, int def) { typeStructData(type)->def = def; }
+
+int typeStructDef(Type *type) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return -1;
+
+  return typeStructData(typeStructDeclaration(type))->def;
+}
+
+void typeStructSetFieldDef(Type *type, int index, int def) {
+  assert(index >= 0 && index < typeStructData(type)->fieldCount);
+  typeStructData(type)->fields[index].def = def;
+}
+
+int typeStructFieldDef(Type *type, Token fieldName) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return -1;
+
+  StructData *declaration = typeStructData(typeStructDeclaration(type));
+
+  for (int i = 0; i < declaration->fieldCount; i++) {
+    if (internedNameEqualsToken(declaration->fields[i].name, fieldName))
+      return declaration->fields[i].def;
+  }
+
+  return -1;
 }
 
 Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName) {

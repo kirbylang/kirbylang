@@ -1,0 +1,9 @@
+// The name in `Point { x }` is a use of the variable and of the field
+struct Point {
+  pub var x: i64;
+}
+
+fun main(): unit {
+  let x = 1;
+  let p = Point { x };
+}

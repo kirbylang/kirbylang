@@ -390,7 +390,9 @@ static cJSON *hoverResult(Server *server, const cJSON *params) {
 }
 
 /* The answer to textDocument/definition: where the name at the position is
- * declared, or null. A declaration is always in the document asked about. */
+ * declared, or null. It is one location, or a list of them when the name refers
+ * to more than one declaration. A declaration is always in the document asked
+ * about. */
 static cJSON *definitionResult(Server *server, const cJSON *params) {
   const LspDocument *open;
   LspTextPosition position;
@@ -400,20 +402,32 @@ static cJSON *definitionResult(Server *server, const cJSON *params) {
 
   FileSource source = lspDocumentsFileSource(&server->documents);
   char *root = projectFindRoot(&source, open->path);
-  LspTextRange range;
+  LspDefinitions definitions = {0};
   bool found = lspDefinition(&source, root != NULL ? root : server->root,
-                             open->path, open->text, position, &range);
+                             open->path, open->text, position, &definitions);
 
   free(root);
 
   if (!found)
     return cJSON_CreateNull();
 
-  cJSON *result = checkAllocation(cJSON_CreateObject());
+  cJSON *locations = checkAllocation(cJSON_CreateArray());
 
-  checkAllocation(cJSON_AddStringToObject(result, "uri", open->uri));
-  cJSON_AddItemToObject(result, "range", rangeJson(range));
-  return result;
+  for (int i = 0; i < definitions.count; i++) {
+    cJSON *location = checkAllocation(cJSON_CreateObject());
+
+    checkAllocation(cJSON_AddStringToObject(location, "uri", open->uri));
+    cJSON_AddItemToObject(location, "range", rangeJson(definitions.ranges[i]));
+    cJSON_AddItemToArray(locations, location);
+  }
+
+  if (definitions.count > 1)
+    return locations;
+
+  cJSON *only = cJSON_DetachItemFromArray(locations, 0);
+
+  cJSON_Delete(locations);
+  return only;
 }
 
 static void handleRequest(Server *server, const cJSON *id, const char *method,

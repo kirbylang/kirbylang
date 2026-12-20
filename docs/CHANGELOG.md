@@ -2,12 +2,12 @@
 
 ## Next
 
-- `krb types <path>` prints the type of each expression of a file, one line each, as `line:column-line:column 'text' expr : type`. The checker records them in a `TypeInfo`, which `typchkCheckProgramWithInfo` and `compileSourceWithInfo` take. A function body's `BlockNode` now has a `span`. `krb types` also prints each function, parameter and `let`/`var` name as `def`, and each place one is used as `use`, with the span of the name it refers to. Entries of a `TypeInfo` point to their enclosing expression with an `InfoRef`, a table and a position. `VarDeclNode` has a `nameSpan`, and `FunctionNode` has `nameSpan`, `paramNameSpans` and `paramSpans`
+- `krb types <path>` prints the type of each expression of a file, one line each, as `line:column-line:column 'text' expr : type`. The checker records them in a `TypeInfo`, which `typchkCheckProgramWithInfo` and `compileSourceWithInfo` take. A function body's `BlockNode` now has a `span`. `krb types` also prints each function, struct, field, parameter and `let`/`var` name as `def`, and each place one is used as `use`, with the span of the name it refers to. Entries of a `TypeInfo` point to their enclosing expression with an `InfoRef`, a table and a position. `VarDeclNode` has a `nameSpan`, and `FunctionNode` has `nameSpan`, `paramNameSpans` and `paramSpans`. `StructNode`, `GetNode`, `SetNode` and `StructInitFieldNode` have a `nameSpan`. A `TypeInfo` can hold two uses with one span when they refer to different declarations, as the `x` of `Point { x }` does
 - Language Server
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
-  - Hover shows the type of a variable, a parameter, a function or any other expression. A variable, parameter or function, at its declaration or where it is used, shows as `name: type`
-  - Go to definition goes from a use of a variable, parameter or function to where it is declared
+  - Hover shows the type of a variable, a parameter, a function, a struct, a struct field or any other expression. A name of one of these, at its declaration or where it is used, shows as `name: type`
+  - Go to definition goes from a use of a variable, parameter, function, struct or struct field to where it is declared. The name in `Point { x }` is a variable and a field, so it goes to both
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

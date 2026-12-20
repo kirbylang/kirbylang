@@ -1,0 +1,17 @@
+// A type annotation that names a struct is a use of the struct
+struct Point {
+  pub var x: i64;
+}
+
+struct Line {
+  pub var start: Point;
+}
+
+fun origin(): Point = Point { x: 0 };
+
+fun shift(p: Point): Point = p;
+
+fun main(): unit {
+  let p: Point = origin();
+  let moved = shift(p);
+}

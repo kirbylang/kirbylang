@@ -1,0 +1,30 @@
+1:7-1:12 'Point' def struct whole 1:0-3:1 : Point
+2:10-2:11 'x' def field whole 2:2-2:17 : i64
+5:7-5:11 'Line' def struct whole 5:0-7:1 : Line
+6:10-6:15 'start' def field whole 6:2-6:23 : Point
+6:17-6:22 'Point' use 1:7-1:12
+9:4-9:10 'origin' def function whole 9:0-9:37 : fun () => Point
+9:14-9:19 'Point' use 1:7-1:12
+9:22-9:27 'Point' use 1:7-1:12
+9:22-9:36 'Point { x: 0 }' expr : Point
+9:30-9:31 'x' use 2:10-2:11
+9:33-9:34 '0' expr : i64
+11:4-11:9 'shift' def function whole 11:0-11:31 : fun (Point) => Point
+11:10-11:11 'p' def parameter whole 11:10-11:18 : Point
+11:13-11:18 'Point' use 1:7-1:12
+11:21-11:26 'Point' use 1:7-1:12
+11:29-11:30 'p' expr : Point
+11:29-11:30 'p' use 11:10-11:11
+13:4-13:8 'main' def function whole 13:0-16:1 : fun () => unit
+13:17-16:1 '{   le...(p); }' expr : unit
+14:6-14:7 'p' def variable whole 14:2-14:26 : Point
+14:9-14:14 'Point' use 1:7-1:12
+14:17-14:23 'origin' expr : fun () => Point
+14:17-14:23 'origin' use 9:4-9:10
+14:17-14:25 'origin()' expr : Point
+15:6-15:11 'moved' def variable whole 15:2-15:23 : Point
+15:14-15:19 'shift' expr : fun (Point) => Point
+15:14-15:19 'shift' use 11:4-11:9
+15:14-15:22 'shift(p)' expr : Point
+15:20-15:21 'p' expr : Point
+15:20-15:21 'p' use 14:6-14:7

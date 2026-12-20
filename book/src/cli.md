@@ -32,9 +32,9 @@ krb lsp
 Editors start this and talk to it with the
 [Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
 on stdin and stdout. It shows the errors of the open files, and shows the type
-of a variable, a parameter, a function or any other expression when the pointer is
-over it, and goes from a use of a variable, parameter or function to where it is
-declared.
+of a variable, a parameter, a function, a struct, a struct field or any other
+expression when the pointer is over it, and goes from a use of one of these to
+where it is declared.
 
 ## Run A File
 

@@ -44,6 +44,9 @@ typedef struct {
   Type *type;
   // The trait a struct got the method from. Unset for every other member.
   InternedName trait;
+  // The position of the member's declaration in a TypeInfo's `defs`, or -1.
+  // See typeStructSetFieldDef.
+  int def;
 } TypeMember;
 
 // A whole number of any kind, as its sign and size
@@ -118,6 +121,9 @@ typedef struct {
 // What a struct type records. Read it with typeStructData.
 typedef struct {
   InternedName name;
+  // The position of the struct's declaration in a TypeInfo's `defs`, or -1.
+  // See typeStructSetDef.
+  int def;
   TypeMember *fields;
   int fieldCount;
   TypeMethods methods;
@@ -547,6 +553,22 @@ bool typesEqual(const Type *a, const Type *b);
 
 // Returns NULL if `type` isn't TYPE_STRUCT or has no field with this name.
 Type *typeStructFieldLookup(Type *type, Token fieldName);
+
+// Remembers where a struct is declared: its position in a TypeInfo's `defs`.
+// A struct that has not been told has -1. `type` is the declaration, not an
+// instance of a generic struct.
+void typeStructSetDef(Type *type, int def);
+// The position set for the struct `type` is the declaration of, or for an
+// instance, the one of its declaration. -1 when `type` is not a struct or none
+// was set.
+int typeStructDef(Type *type);
+// Remembers where the field at position `index` of a struct is declared. The
+// struct's fields have to be set first.
+void typeStructSetFieldDef(Type *type, int index, int def);
+// The position set for the field with this name, found as
+// typeStructFieldLookup() does, or -1 when there is no such field or no
+// position was set.
+int typeStructFieldDef(Type *type, Token fieldName);
 Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredTraitInstanceMethodLookup(Type *type, Token methodName);

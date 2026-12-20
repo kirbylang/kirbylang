@@ -457,6 +457,26 @@ static void testFindUsesAtGivesNothingWhereThereIsNoUse(void) {
   finish(&info);
 }
 
+static void testAFieldIsInsideItsStruct(void) {
+  const char *source = "struct Point { pub var x: i64; }\n"
+                       "fun main(): unit { let p = Point { x: 1 }; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef point = typeInfoFindAt(&info, 1, offsetOf(source, "Point {", 0));
+  InfoRef field = typeInfoFindAt(&info, 1, offsetOf(source, "x: i64", 0));
+
+  assert(point.table == INFO_DEF && field.table == INFO_DEF);
+  assert(info.defs[point.index].kind == DEF_STRUCT);
+  assert(info.defs[field.index].kind == DEF_FIELD);
+  assert(info.defs[point.index].parent.index == -1);
+  assert(info.defs[field.index].parent.table == INFO_DEF);
+  assert(info.defs[field.index].parent.index == point.index);
+
+  finish(&info);
+}
+
 static void testFindAtGivesADeclarationForItsName(void) {
   const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
   TypeInfo info;
@@ -580,6 +600,7 @@ int main(void) {
   testFindUsesAtGivesEveryUseOfTheName();
   testFindUsesAtStopsAtTheRoomItIsGiven();
   testFindUsesAtGivesNothingWhereThereIsNoUse();
+  testAFieldIsInsideItsStruct();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();

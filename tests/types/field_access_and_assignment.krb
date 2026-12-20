@@ -1,0 +1,10 @@
+// Reading a field and assigning to it both name the field's declaration
+struct Counter {
+  pub var count: i64;
+}
+
+fun main(): unit {
+  let c = Counter { count: 0 };
+  let n = c.count;
+  c.count = n + 1;
+}

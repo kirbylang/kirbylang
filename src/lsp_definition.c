@@ -4,7 +4,7 @@
 typedef struct {
   const char *text;
   int offset;
-  LspTextRange *range;
+  LspDefinitions *definitions;
   bool found;
 } Lookup;
 
@@ -15,20 +15,28 @@ static void find(const TypeInfo *info, int fileId, void *context) {
   if (hit.index < 0 || hit.table != INFO_USE)
     return;
 
-  Span name = info->defs[info->uses[hit.index].def].nameSpan;
+  int uses[LSP_MAX_DEFINITIONS];
+  int count = typeInfoFindUsesAt(info, fileId, lookup->offset, uses,
+                                 LSP_MAX_DEFINITIONS);
 
-  *lookup->range =
-      lspTextRangeFromBytes(lookup->text, name.startLine, name.startColumn,
-                            name.endLine, name.endColumn);
-  lookup->found = true;
+  for (int i = 0; i < count; i++) {
+    Span name = info->defs[info->uses[uses[i]].def].nameSpan;
+
+    lookup->definitions->ranges[i] =
+        lspTextRangeFromBytes(lookup->text, name.startLine, name.startColumn,
+                              name.endLine, name.endColumn);
+  }
+
+  lookup->definitions->count = count;
+  lookup->found = count > 0;
 }
 
 bool lspDefinition(const FileSource *fileSource, const char *root,
                    const char *path, const char *text, LspTextPosition position,
-                   LspTextRange *range) {
+                   LspDefinitions *definitions) {
   Lookup lookup = {.text = text,
                    .offset = lspByteOffsetFromPosition(text, position),
-                   .range = range};
+                   .definitions = definitions};
 
   lspCheckWithInfo(fileSource, root, path, find, &lookup);
   return lookup.found;

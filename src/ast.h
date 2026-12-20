@@ -297,6 +297,8 @@ typedef struct {
    * A name, or a number token for a tuple position such as `pair.0`
    */
   Token name;
+  // The name or the number alone
+  Span nameSpan;
   /**
    * Set by the type checker when the call is to a method of a primitive type,
    * such as "string". NULL for every other get. The compiler turns the call
@@ -321,6 +323,8 @@ typedef struct {
 typedef struct {
   AstNode *object;
   Token name;
+  // The name alone
+  Span nameSpan;
   AstNode *value;
 } SetNode;
 
@@ -406,7 +410,7 @@ typedef struct {
   // Set for a struct's field, which is not a node of its own
   Span span;
   Token name;
-  // The name alone. Not set for a struct's field.
+  // The name alone
   Span nameSpan;
   AstNode *initializer;
   /**
@@ -513,6 +517,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone
+  Span nameSpan;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `struct Box[T]`. NULL/0 for a non-generic struct.
@@ -595,6 +601,9 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone. For the shorthand `Point { x }` it is also the span of the
+  // value.
+  Span nameSpan;
   AstNode *value;
   // For a variant's values: the position of the value in the variant's
   // declaration, set by the type checker
