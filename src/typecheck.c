@@ -475,6 +475,8 @@ typedef struct {
   int paramCount;
   Type **params;
   Type *target;
+  // Position in the info's `defs` of the declaration, or -1 for none
+  int def;
 } GenericAlias;
 
 static Type *bindingArrayLookup(TypeEnvBinding *array, int count, Token name) {
@@ -799,14 +801,35 @@ static Span typchkNameSpanAtStart(Span span, Token name) {
   return span;
 }
 
+// The declaration of the type alias `name`: its position in the info's `defs`,
+// or -1 when there is none
+static int typchkTypeEnvLookupAliasDef(TypeEnv *env, Token name) {
+  for (int i = env->aliasCount - 1; i >= 0; i--) {
+    if (internedNameEqualsToken(env->aliases[i].name, name))
+      return env->aliases[i].def;
+  }
+
+  GenericAlias *generic = genericAliasLookup(env, name);
+
+  return generic != NULL ? generic->def : -1;
+}
+
+// The declaration `name` refers to when it names a struct, an enum or a type
+// alias: its position in the info's `defs`, or -1 when there is none
+static int typchkTypeNameDef(TypeEnv *env, Token name) {
+  int def = typeDeclaredDef(typchkTypeEnvLookupDeclared(env, name));
+
+  return def >= 0 ? def : typchkTypeEnvLookupAliasDef(env, name);
+}
+
 // Records that the type written in `typeNode`, which starts with `name`, names
-// a struct or an enum whose declaration was recorded
+// a struct, an enum or a type alias whose declaration was recorded
 static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
                                 Token name) {
   if (env->_info == NULL || tokenTextEquals(&name, "Self"))
     return;
 
-  int def = typeDeclaredDef(typchkTypeEnvLookupDeclared(env, name));
+  int def = typchkTypeNameDef(env, name);
 
   if (def >= 0)
     typeInfoAddUse(env->_info, typchkNameSpanAtStart(typeNode->span, name), def,
@@ -1738,11 +1761,14 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
   }
 
   Type *aliasType = typchkTypeEnvLookupAlias(env, t->name);
-  if (aliasType != NULL)
+  if (aliasType != NULL) {
+    typchkRecordTypeUse(env, typeAnnotation, t->name);
     return aliasType;
+  }
 
   GenericAlias *genericAlias = genericAliasLookup(env, t->name);
   if (genericAlias != NULL) {
+    typchkRecordTypeUse(env, typeAnnotation, t->name);
     typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
                           t->name.length, t->name.start,
                           genericAlias->paramCount);
@@ -3857,13 +3883,12 @@ static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def) {
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
-// The struct or enum name an impl is written for, as in `impl Point`
-static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl,
-                                      Type *target) {
-  int def = typeDeclaredDef(target);
-
-  if (env->_info != NULL && def >= 0 && impl->targetKind == IMPL_TARGET_NAME)
-    typeInfoAddUse(env->_info, impl->targetNameSpan, def, env->_infoParent);
+// The struct, enum or type alias name an impl is written for, as in
+// `impl Point`
+static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl) {
+  if (impl->targetKind == IMPL_TARGET_NAME)
+    typchkRecordUseOfDef(env, impl->targetNameSpan,
+                         typchkTypeNameDef(env, impl->targetName));
 }
 
 // Infer the type of an variable/identifier expression
@@ -5411,17 +5436,16 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 
 // Infer the type of a get expression
 // The type of `Name::Variant`, where `Name` is an enum, `Self` or an alias
-// The enum name and the variant of `Colors::Red`. `Self` and an alias name no
-// declaration of the enum.
+// The enum name and the variant of `Colors::Red`. `Self` is no use of the
+// enum, and an alias name is a use of the alias.
 static void typchkRecordVariantUses(TypeEnv *env, const VariantNode *variant,
                                     Type *enumType) {
   if (env->_info == NULL)
     return;
 
   if (!tokenTextEquals(&variant->owner, "Self"))
-    typchkRecordUseOfDef(
-        env, variant->ownerSpan,
-        typeEnumDef(typchkTypeEnvLookupDeclared(env, variant->owner)));
+    typchkRecordUseOfDef(env, variant->ownerSpan,
+                         typchkTypeNameDef(env, variant->owner));
 
   typchkRecordUseOfDef(env, variant->nameSpan,
                        typeEnumVariantDef(enumType, variant->index));
@@ -5927,6 +5951,11 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         Type *target =
             typchkAliasedType(env, *objIdentifier, 0, &params, &count);
 
+        if (target != NULL)
+          typchkRecordUseOfDef(
+              env, get->object->span,
+              typchkTypeEnvLookupAliasDef(env, *objIdentifier));
+
         if (target != NULL && !typeIsDeclared(target)) {
           if (typchkPrimitiveOwner(target) != NULL)
             return typchkInferPrimitiveStaticGet(env, get, target);
@@ -6014,6 +6043,11 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
             isOwnMethod
                 ? typeDeclaredStaticMethodDef(declaredType, get->name)
                 : typeDeclaredTraitStaticMethodDef(declaredType, get->name));
+
+        if (!isSelf)
+          typchkRecordUseOfDef(env, get->object->span,
+                               typeDeclaredDef(typchkTypeEnvLookupDeclared(
+                                   env, *objIdentifier)));
 
         return methodType;
       }
@@ -6606,20 +6640,18 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
 }
 
 // Records the struct a literal names and each field it sets. `declared` is the
-// struct's declaration. The name is a use of the struct only when it is the
-// struct's own name, which `Self` and an alias are not.
+// struct's declaration. The name is a use of the struct or of the alias it
+// is written as, and `Self` is no use of the struct.
 static void typchkRecordStructInitUses(TypeEnv *env, AstNode *node,
                                        Type *declared) {
   if (env->_info == NULL)
     return;
 
   StructInitNode *si = &node->as.structInit;
-  int structDef = typeStructDef(declared);
 
-  if (structDef >= 0 &&
-      internedNameEqualsToken(typeDeclaredName(declared), si->name))
-    typeInfoAddUse(env->_info, typchkNameSpanAtStart(node->span, si->name),
-                   structDef, env->_infoParent);
+  if (!tokenTextEquals(&si->name, "Self"))
+    typchkRecordUseOfDef(env, typchkNameSpanAtStart(node->span, si->name),
+                         typchkTypeNameDef(env, si->name));
 
   for (int i = 0; i < si->fieldCount; i++) {
     const StructInitFieldNode *field = &si->fields[i];
@@ -9090,7 +9122,7 @@ static void typchkResolvePendingAlias(TypeEnv *env,
                                       int count, int index);
 
 static void typchkRegisterGenericAlias(TypeEnv *env, Token name, int paramCount,
-                                       Type **params, Type *target) {
+                                       Type **params, Type *target, int def) {
   if (env->genericAliasCount == env->genericAliasCapacity) {
     env->genericAliasCapacity =
         env->genericAliasCapacity < 8 ? 8 : env->genericAliasCapacity * 2;
@@ -9109,6 +9141,7 @@ static void typchkRegisterGenericAlias(TypeEnv *env, Token name, int paramCount,
   alias->paramCount = paramCount;
   alias->params = params;
   alias->target = target;
+  alias->def = def;
 }
 
 // Resolves any alias `typeAnnotation` names before it is itself resolved,
@@ -9186,6 +9219,12 @@ static void typchkResolvePendingAlias(TypeEnv *env,
   alias->resolving = false;
   alias->resolved = true;
 
+  // The declaration is recorded before its target, so the names in the target
+  // are inside it. It gets the target as its type afterwards.
+  int def = typchkAddDef(env, decl->name, NULL, DEF_TYPE_ALIAS, decl->nameSpan,
+                         alias->node->span);
+  InfoRef outer = typchkEnterDef(env, def);
+
   if (decl->genericParamCount > 0) {
     Type **placeholders = (Type **)typesAllocRaw(
         (size_t)decl->genericParamCount * sizeof(Type *));
@@ -9195,15 +9234,24 @@ static void typchkResolvePendingAlias(TypeEnv *env,
     Type *target = typchkResolveType(env, decl->target);
     typchkLeaveGenericParams(env, previousCount);
 
+    env->_infoParent = outer;
+    typchkAddDef(env, decl->name, target, DEF_TYPE_ALIAS, decl->nameSpan,
+                 alias->node->span);
     typchkRegisterGenericAlias(env, decl->name, decl->genericParamCount,
-                               placeholders, target);
+                               placeholders, target, def);
     return;
   }
 
   Type *target = typchkResolveType(env, decl->target);
 
-  if (target != NULL)
+  env->_infoParent = outer;
+  typchkAddDef(env, decl->name, target, DEF_TYPE_ALIAS, decl->nameSpan,
+               alias->node->span);
+
+  if (target != NULL) {
     typchkTypeEnvRegisterAlias(env, decl->name, target);
+    env->aliases[env->aliasCount - 1].def = def;
+  }
 }
 
 static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
@@ -9996,7 +10044,7 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
   bool ok = true;
 
-  typchkRecordImplTargetUse(env, impl, targetType);
+  typchkRecordImplTargetUse(env, impl);
 
   // Register the impl's target type e.g. struct for `Self`
   typchkTypeEnvSetImplTargetType(env, targetType);
@@ -10502,7 +10550,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       /*isLength=*/NULL, declaredCount, 0, false, implParams, false);
   typchkInheritStructBounds(declaredType, implParams, declaredCount);
 
-  typchkRecordImplTargetUse(env, impl, declaredType);
+  typchkRecordImplTargetUse(env, impl);
   typchkTypeEnvSetImplTargetType(env, declaredType);
   env->_implGenericTypes = implParams;
   env->_implGenericCount = declaredCount;

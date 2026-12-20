@@ -357,6 +357,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone
+  Span nameSpan;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `type Wrapper[T] = T;`. Distinct from TypeNode.genericArgs --

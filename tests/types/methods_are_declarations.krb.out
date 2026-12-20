@@ -18,6 +18,7 @@
 15:4-15:8 'main' def function whole 15:0-18:1 : fun () => unit
 15:17-18:1 '{   le...t(); }' expr : unit
 16:6-16:7 'c' def variable whole 16:2-16:24 : Counter
+16:10-16:17 'Counter' use 1:7-1:14
 16:10-16:21 'Counter.new' expr : fun () => Counter
 16:10-16:23 'Counter.new()' expr : Counter
 16:18-16:21 'new' use 6:10-6:13

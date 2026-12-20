@@ -1,0 +1,20 @@
+// A type annotation that names an alias is a use of the alias
+struct Box[T] {
+  pub var value: T;
+}
+
+type Meters = i64;
+type Pair[T] = Box[T];
+
+struct Trip {
+  pub var length: Meters;
+  pub var legs: [Meters];
+}
+
+fun double(m: Meters): Meters = m * 2;
+
+fun main(): unit {
+  let total: Meters = double(3);
+  let boxed: Pair[i64] = Box { value: 1 };
+  let callback: fun (Meters) => Meters = double;
+}

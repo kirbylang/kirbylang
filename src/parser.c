@@ -2916,6 +2916,7 @@ static AstNode *typeAliasDeclaration(Parser *p) {
 
   AstNode *node = new_node(p, NODE_TYPE_ALIAS, start);
   node->as.typeAlias.name = name;
+  node->as.typeAlias.nameSpan = token_span(p, &name);
   node->as.typeAlias.genericParams = genericParams;
   node->as.typeAlias.genericBounds = copyGenericBounds(boundBuf, paramCount);
   node->as.typeAlias.genericParamCount = paramCount;

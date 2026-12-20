@@ -1,0 +1,23 @@
+// An alias used as a struct literal, a struct pattern or an enum owner is a use of the alias
+struct Point {
+  pub var x: i64;
+}
+
+enum Color { Red, Green }
+
+type Pt = Point;
+type Hue = Color;
+
+fun main(): unit {
+  let a = Pt { x: 1 };
+  let c = Hue::Red;
+
+  match (a) {
+    Pt { x } => { },
+  }
+
+  match (c) {
+    Hue::Red => { },
+    Hue::Green => { },
+  }
+}

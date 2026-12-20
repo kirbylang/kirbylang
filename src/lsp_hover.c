@@ -44,6 +44,11 @@ static void appendDeclaration(StrBuf *out, const char *text,
     sb_append(out, "trait ");
     appendName(out, text, def->nameSpan);
     return;
+  case DEF_TYPE_ALIAS:
+    sb_append(out, "type alias ");
+    appendName(out, text, def->nameSpan);
+    sb_appendf(out, " = %s", typeToString(def->type));
+    return;
   case DEF_VARIANT:
     sb_append(out, "variant ");
     appendOwnerPath(out, text, info, def);
