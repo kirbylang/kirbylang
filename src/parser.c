@@ -1521,6 +1521,7 @@ static AstNode *structPattern(Parser *p, Token name) {
 
       if (fieldCount < 255) {
         fieldBuf[fieldCount].name = fieldName;
+        fieldBuf[fieldCount].nameSpan = token_span(p, &fieldName);
         fieldBuf[fieldCount].pattern = fieldPattern;
         fieldCount++;
       }
@@ -1665,6 +1666,7 @@ static bool atLiteralPattern(Parser *p) {
 static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
   TokenType close = isNamed ? TOKEN_RIGHT_BRACE : TOKEN_RIGHT_PAREN;
   Token nameBuf[255];
+  Span nameSpanBuf[255];
   AstNode *itemBuf[255];
   int count = 0;
 
@@ -1703,6 +1705,7 @@ static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
     }
 
     nameBuf[count] = valueName;
+    nameSpanBuf[count] = isNamed ? token_span(p, &valueName) : (Span){0};
     itemBuf[count++] = item;
 
     if (!match(p, TOKEN_COMMA))
@@ -1725,6 +1728,9 @@ static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
     pv->itemNames =
         (Token *)astAllocRaw((count > 0 ? count : 1) * sizeof(Token));
     memcpy(pv->itemNames, nameBuf, count * sizeof(Token));
+    pv->itemNameSpans =
+        (Span *)astAllocRaw((count > 0 ? count : 1) * sizeof(Span));
+    memcpy(pv->itemNameSpans, nameSpanBuf, count * sizeof(Span));
   }
 }
 

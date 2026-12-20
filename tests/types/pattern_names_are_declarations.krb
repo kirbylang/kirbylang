@@ -1,0 +1,18 @@
+// A name in a pattern is a variable, in a match arm and in a destructuring let
+enum Shape {
+  Dot,
+  Circle(f64),
+}
+
+fun radius(shape: Shape): f64 {
+  return match (shape) {
+    Shape::Circle(r) => r,
+    Shape::Dot => 0.0,
+  };
+}
+
+fun main(): unit {
+  let (first, second) = (1, "two");
+  let [head, ..] = [1, 2, 3];
+  let sum = first + head;
+}

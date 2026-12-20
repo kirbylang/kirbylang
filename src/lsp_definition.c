@@ -10,11 +10,6 @@ typedef struct {
 
 static void find(const TypeInfo *info, int fileId, void *context) {
   Lookup *lookup = context;
-  InfoRef hit = typeInfoFindAt(info, fileId, lookup->offset);
-
-  if (hit.index < 0 || hit.table != INFO_USE)
-    return;
-
   int uses[LSP_MAX_DEFINITIONS];
   int count = typeInfoFindUsesAt(info, fileId, lookup->offset, uses,
                                  LSP_MAX_DEFINITIONS);

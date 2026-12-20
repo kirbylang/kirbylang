@@ -794,6 +794,8 @@ typedef struct {
   AstNode **items;
   // The value each item is for, in the order written, when `isNamed`
   Token *itemNames;
+  // The span of each of `itemNames`, in the same order
+  Span *itemNameSpans;
   bool isNamed;
   // Which declared value each item takes, counting from 0. Set when the
   // pattern is checked.
@@ -802,6 +804,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone. A shorthand field's name pattern has the same span.
+  Span nameSpan;
   AstNode *pattern;
 } PatternFieldNode;
 

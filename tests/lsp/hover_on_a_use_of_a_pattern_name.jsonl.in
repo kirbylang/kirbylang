@@ -1,0 +1,11 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 446
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"enum Shape {\n  Dot,\n  Circle(f64),\n}\n\nstruct Point {\n  pub var x: i64;\n}\n\nfun radius(shape: Shape): f64 {\n  return match (shape) {\n    Shape::Circle(r) => r,\n    Shape::Dot => 0.0,\n  };\n}\n\nfun main(): unit {\n  let Point { x } = Point { x: 1 };\n  let y = x + 1;\n}\n"}}}Content-Length: 163
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":11,"character":24}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

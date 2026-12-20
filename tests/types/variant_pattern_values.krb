@@ -1,0 +1,12 @@
+// A named value of a variant in a pattern is used, and a name is also a variable
+enum Shape {
+  Rect { width: f64, height: f64 },
+}
+
+fun area(shape: Shape): f64 {
+  return match (shape) {
+    Shape::Rect { width, height: tall } => width * tall,
+  };
+}
+
+fun main(): unit {}

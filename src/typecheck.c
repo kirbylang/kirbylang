@@ -7261,6 +7261,10 @@ static void typchkCheckVariantPatternValues(TypeEnv *env, AstNode *pattern,
     }
 
     listed[position] = true;
+
+    if (pv->isNamed && values->defs != NULL)
+      typchkRecordUseOfDef(env, pv->itemNameSpans[i], values->defs[position]);
+
     typchkCheckPattern(env, pv->items[i], values->types[position]);
   }
 
@@ -8584,7 +8588,8 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
 static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
   switch (pattern->kind) {
   case NODE_PATTERN_NAME:
-    typchkTypeEnvDeclare(env, pattern->as.patternName.name, NULL);
+    typchkDeclareLocal(env, pattern->as.patternName.name, NULL, DEF_VARIABLE,
+                       pattern->span, pattern->span);
     break;
   case NODE_PATTERN_STRUCT:
     for (int i = 0; i < pattern->as.patternStruct.fieldCount; i++)
@@ -8715,6 +8720,9 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
   PatternStructNode *ps = &node->as.patternStruct;
   Type *declaration = typchkPatternStructDeclaration(env, ps);
 
+  if (declaration != NULL)
+    typchkRecordTypeUse(env, node, ps->name);
+
   // A NULL value type means the value's own error was reported already
   if (declaration == NULL || valueType == NULL) {
     typchkDeclarePatternUnknown(env, node);
@@ -8746,6 +8754,8 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
       continue;
     }
 
+    typchkRecordUseOfDef(env, field->nameSpan,
+                         typeStructFieldDef(valueType, field->name));
     typchkCheckPattern(env, field->pattern, fieldType);
   }
 
@@ -8822,7 +8832,8 @@ static void typchkCheckArrayPattern(TypeEnv *env, AstNode *node,
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
   switch (pattern->kind) {
   case NODE_PATTERN_NAME:
-    typchkTypeEnvDeclare(env, pattern->as.patternName.name, type);
+    typchkDeclareLocal(env, pattern->as.patternName.name, type, DEF_VARIABLE,
+                       pattern->span, pattern->span);
     break;
   case NODE_PATTERN_STRUCT:
     typchkCheckStructPattern(env, pattern, type);
