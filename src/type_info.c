@@ -30,65 +30,137 @@ static void outOfMemory(void) {
 }
 
 // The slot for `span`: the one that holds it, or the empty one to put it in
-static int findSlot(const TypeInfo *info, Span span) {
-  unsigned int mask = (unsigned int)info->exprSlotCount - 1;
+static int findSlot(const SpanIndex *index, Span span) {
+  unsigned int mask = (unsigned int)index->slotCount - 1;
   unsigned int slot = hashSpan(span) & mask;
 
-  while (info->exprSlots[slot] != 0 &&
-         !sameSpan(info->exprs[info->exprSlots[slot] - 1].span, span))
+  while (index->slots[slot] != 0 &&
+         !sameSpan(index->spans[index->slots[slot] - 1], span))
     slot = (slot + 1) & mask;
 
   return (int)slot;
 }
 
-// Makes the slots twice as many, or 32 at first, and puts every entry in
-static void growSlots(TypeInfo *info) {
-  info->exprSlotCount = info->exprSlotCount == 0 ? 32 : info->exprSlotCount * 2;
-  free(info->exprSlots);
-  info->exprSlots = (int *)calloc((size_t)info->exprSlotCount, sizeof(int));
+// The position of the entry with `span`, or -1
+static int indexFind(const SpanIndex *index, Span span) {
+  if (index->slotCount == 0)
+    return -1;
 
-  if (info->exprSlots == NULL)
-    outOfMemory();
-
-  for (int i = 0; i < info->exprCount; i++)
-    info->exprSlots[findSlot(info, info->exprs[i].span)] = i + 1;
+  return index->slots[findSlot(index, span)] - 1;
 }
 
-int typeInfoAddExpr(TypeInfo *info, Span span, int parent) {
-  if (info->exprSlotCount > 0) {
-    int found = info->exprSlots[findSlot(info, span)];
+// Makes the slots twice as many, or 32 at first, and puts every entry in
+static void growSlots(SpanIndex *index) {
+  index->slotCount = index->slotCount == 0 ? 32 : index->slotCount * 2;
+  free(index->slots);
+  index->slots = (int *)calloc((size_t)index->slotCount, sizeof(int));
 
-    if (found != 0)
-      return found - 1;
-  }
+  if (index->slots == NULL)
+    outOfMemory();
 
-  if (info->exprCount == info->exprCapacity) {
-    info->exprCapacity = info->exprCapacity == 0 ? 16 : info->exprCapacity * 2;
-    info->exprs = (InfoExpr *)realloc(
-        info->exprs, sizeof(InfoExpr) * (size_t)info->exprCapacity);
+  for (int i = 0; i < index->count; i++)
+    index->slots[findSlot(index, index->spans[i])] = i + 1;
+}
 
-    if (info->exprs == NULL)
+// Adds `span` as the next position
+static void indexAdd(SpanIndex *index, Span span) {
+  if (index->count == index->capacity) {
+    index->capacity = index->capacity == 0 ? 16 : index->capacity * 2;
+    index->spans =
+        (Span *)realloc(index->spans, sizeof(Span) * (size_t)index->capacity);
+
+    if (index->spans == NULL)
       outOfMemory();
   }
 
-  info->exprs[info->exprCount] =
-      (InfoExpr){.span = span, .type = NULL, .parent = parent};
-  info->exprCount++;
+  index->spans[index->count] = span;
+  index->count++;
 
   // At most half the slots are used, so a search always meets an empty one
-  if (info->exprCount * 2 > info->exprSlotCount)
-    growSlots(info);
+  if (index->count * 2 > index->slotCount)
+    growSlots(index);
   else
-    info->exprSlots[findSlot(info, span)] = info->exprCount;
+    index->slots[findSlot(index, span)] = index->count;
+}
+
+static void indexFree(SpanIndex *index) {
+  free(index->spans);
+  free(index->slots);
+  *index = (SpanIndex){0};
+}
+
+// Makes room for one more entry of `size` bytes in a table
+static void *growTable(void *table, int count, int *capacity, size_t size) {
+  if (count < *capacity)
+    return table;
+
+  *capacity = *capacity == 0 ? 16 : *capacity * 2;
+  table = realloc(table, size * (size_t)*capacity);
+
+  if (table == NULL)
+    outOfMemory();
+
+  return table;
+}
+
+int typeInfoAddExpr(TypeInfo *info, Span span, InfoRef parent) {
+  int found = indexFind(&info->exprIndex, span);
+
+  if (found >= 0)
+    return found;
+
+  info->exprs = (InfoExpr *)growTable(info->exprs, info->exprCount,
+                                      &info->exprCapacity, sizeof(InfoExpr));
+  info->exprs[info->exprCount] =
+      (InfoExpr){.span = span, .type = NULL, .parent = parent};
+  indexAdd(&info->exprIndex, span);
+  info->exprCount++;
 
   return info->exprCount - 1;
 }
 
+int typeInfoAddDef(TypeInfo *info, InfoDef def) {
+  int found = indexFind(&info->defIndex, def.nameSpan);
+
+  if (found >= 0) {
+    info->defs[found] = def;
+    return found;
+  }
+
+  info->defs = (InfoDef *)growTable(info->defs, info->defCount,
+                                    &info->defCapacity, sizeof(InfoDef));
+  info->defs[info->defCount] = def;
+  indexAdd(&info->defIndex, def.nameSpan);
+  info->defCount++;
+
+  return info->defCount - 1;
+}
+
+int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent) {
+  InfoUse use = {.span = span, .def = def, .parent = parent};
+  int found = indexFind(&info->useIndex, span);
+
+  if (found >= 0) {
+    info->uses[found] = use;
+    return found;
+  }
+
+  info->uses = (InfoUse *)growTable(info->uses, info->useCount,
+                                    &info->useCapacity, sizeof(InfoUse));
+  info->uses[info->useCount] = use;
+  indexAdd(&info->useIndex, span);
+  info->useCount++;
+
+  return info->useCount - 1;
+}
+
 void typeInfoFree(TypeInfo *info) {
   free(info->exprs);
-  free(info->exprSlots);
+  indexFree(&info->exprIndex);
   free(info->pats);
   free(info->defs);
+  indexFree(&info->defIndex);
   free(info->uses);
+  indexFree(&info->useIndex);
   *info = (TypeInfo){0};
 }

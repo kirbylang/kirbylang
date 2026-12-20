@@ -1,0 +1,33 @@
+0:17-9:1 '{   le...   } }' expr : unit
+1:6-1:7 'x' def variable whole 1:2-1:12 : i64
+1:10-1:11 '1' expr : i64
+2:6-2:11 'total' def variable whole 2:2-2:21 : i64
+2:19-2:20 '0' expr : i64
+3:6-3:9 'add' def variable whole 3:2-3:43 : fun (i64) => i64
+3:12-3:42 'fun (n...otal }' expr : fun (i64) => i64
+3:17-3:18 'n' def parameter whole 3:17-3:23 : i64
+3:25-3:42 '{ n + ...otal }' expr : i64
+3:27-3:28 'n' expr : i64
+3:27-3:28 'n' use 3:17-3:18
+3:27-3:32 'n + x' expr : i64
+3:27-3:40 'n + x + total' expr : i64
+3:31-3:32 'x' expr : i64
+3:31-3:32 'x' use 1:6-1:7
+3:35-3:40 'total' expr : i64
+3:35-3:40 'total' use 2:6-2:11
+4:2-4:7 'total' use 2:6-2:11
+4:2-4:16 'total = add(2)' expr : i64
+4:10-4:13 'add' expr : fun (i64) => i64
+4:10-4:13 'add' use 3:6-3:9
+4:10-4:16 'add(2)' expr : i64
+4:14-4:15 '2' expr : i64
+5:2-8:3 'if (x ...);   }' expr : unit
+5:6-5:7 'x' expr : i64
+5:6-5:7 'x' use 1:6-1:7
+5:6-5:11 'x > 1' expr : bool
+5:10-5:11 '1' expr : i64
+5:13-8:3 '{     ...);   }' expr : unit
+6:8-6:13 'label' def variable whole 6:4-6:22 : string
+6:16-6:21 '"big"' expr : string
+7:13-7:18 'label' expr : string
+7:13-7:18 'label' use 6:8-6:13

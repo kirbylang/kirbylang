@@ -59,11 +59,44 @@ static void appendText(StrBuf *out, const char *source, Span span) {
   free(text);
 }
 
-// One line to print, with the keys it is sorted by
+// The name of a kind of declaration, as printed
+static const char *defKindName(DefKind kind) {
+  switch (kind) {
+  case DEF_VARIABLE:
+    return "variable";
+  case DEF_PARAMETER:
+    return "parameter";
+  case DEF_FUNCTION:
+    return "function";
+  case DEF_STRUCT:
+    return "struct";
+  case DEF_ENUM:
+    return "enum";
+  case DEF_VARIANT:
+    return "variant";
+  case DEF_FIELD:
+    return "field";
+  case DEF_METHOD:
+    return "method";
+  case DEF_TRAIT:
+    return "trait";
+  case DEF_TYPE_ALIAS:
+    return "type alias";
+  case DEF_GENERIC_PARAM:
+    return "generic parameter";
+  case DEF_BUILTIN:
+    return "builtin";
+  }
+
+  return "";
+}
+
+// One line to print, with the keys it is sorted by. Entries that start and end
+// in the same place come in the order of the tables.
 typedef struct {
   int startOffset;
   int endOffset;
-  int entry;
+  InfoRef entry;
 } Line;
 
 static int compareLines(const void *a, const void *b) {
@@ -76,12 +109,33 @@ static int compareLines(const void *a, const void *b) {
   if (x->endOffset != y->endOffset)
     return x->endOffset < y->endOffset ? -1 : 1;
 
-  return (x->entry > y->entry) - (x->entry < y->entry);
+  if (x->entry.table != y->entry.table)
+    return x->entry.table < y->entry.table ? -1 : 1;
+
+  return (x->entry.index > y->entry.index) - (x->entry.index < y->entry.index);
+}
+
+static void appendRange(StrBuf *out, Span span) {
+  sb_appendf(out, "%d:%d-%d:%d", span.startLine, span.startColumn, span.endLine,
+             span.endColumn);
+}
+
+// A definition is printed when it is in the file and the checker found its type
+static bool isPrintedDef(const InfoDef *def, int fileId) {
+  return def->hasPlace && def->nameSpan.fileId == fileId && def->type != NULL;
+}
+
+static void addLine(Line *lines, int *count, Span span, InfoTable table,
+                    int index) {
+  lines[(*count)++] = (Line){.startOffset = span.startOffset,
+                             .endOffset = span.endOffset,
+                             .entry = {.table = table, .index = index}};
 }
 
 void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
                    const char *source) {
-  Line *lines = (Line *)malloc(sizeof(Line) * (size_t)(info->exprCount + 1));
+  size_t room = (size_t)(info->exprCount + info->defCount + info->useCount + 1);
+  Line *lines = (Line *)malloc(sizeof(Line) * room);
   int count = 0;
 
   if (lines == NULL) {
@@ -92,24 +146,63 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
   for (int i = 0; i < info->exprCount; i++) {
     const InfoExpr *expr = &info->exprs[i];
 
-    if (expr->span.fileId != fileId || expr->type == NULL)
-      continue;
+    if (expr->span.fileId == fileId && expr->type != NULL)
+      addLine(lines, &count, expr->span, INFO_EXPR, i);
+  }
 
-    lines[count++] = (Line){.startOffset = expr->span.startOffset,
-                            .endOffset = expr->span.endOffset,
-                            .entry = i};
+  for (int i = 0; i < info->defCount; i++) {
+    if (isPrintedDef(&info->defs[i], fileId))
+      addLine(lines, &count, info->defs[i].nameSpan, INFO_DEF, i);
+  }
+
+  for (int i = 0; i < info->useCount; i++) {
+    const InfoUse *use = &info->uses[i];
+
+    if (use->span.fileId == fileId &&
+        isPrintedDef(&info->defs[use->def], fileId))
+      addLine(lines, &count, use->span, INFO_USE, i);
   }
 
   qsort(lines, (size_t)count, sizeof(Line), compareLines);
 
   for (int i = 0; i < count; i++) {
-    const InfoExpr *expr = &info->exprs[lines[i].entry];
-    const Span *span = &expr->span;
+    int index = lines[i].entry.index;
 
-    sb_appendf(out, "%d:%d-%d:%d '", span->startLine, span->startColumn,
-               span->endLine, span->endColumn);
-    appendText(out, source, *span);
-    sb_appendf(out, "' expr : %s\n", typeToString(expr->type));
+    switch (lines[i].entry.table) {
+    case INFO_EXPR: {
+      const InfoExpr *expr = &info->exprs[index];
+
+      appendRange(out, expr->span);
+      sb_append(out, " '");
+      appendText(out, source, expr->span);
+      sb_appendf(out, "' expr : %s\n", typeToString(expr->type));
+      break;
+    }
+    case INFO_DEF: {
+      const InfoDef *def = &info->defs[index];
+
+      appendRange(out, def->nameSpan);
+      sb_append(out, " '");
+      appendText(out, source, def->nameSpan);
+      sb_appendf(out, "' def %s whole ", defKindName(def->kind));
+      appendRange(out, def->wholeSpan);
+      sb_appendf(out, " : %s\n", typeToString(def->type));
+      break;
+    }
+    case INFO_USE: {
+      const InfoUse *use = &info->uses[index];
+
+      appendRange(out, use->span);
+      sb_append(out, " '");
+      appendText(out, source, use->span);
+      sb_append(out, "' use ");
+      appendRange(out, info->defs[use->def].nameSpan);
+      sb_append(out, "\n");
+      break;
+    }
+    case INFO_PAT:
+      break;
+    }
   }
 
   free(lines);

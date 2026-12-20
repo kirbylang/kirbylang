@@ -40,15 +40,28 @@ static Span spanAt(int fileId, int start, int end) {
   return (Span){.fileId = fileId, .startOffset = start, .endOffset = end};
 }
 
+static InfoRef exprRef(int index) {
+  return (InfoRef){.table = INFO_EXPR, .index = index};
+}
+
+static InfoDef defAt(Span nameSpan, DefKind kind) {
+  return (InfoDef){.nameSpan = nameSpan,
+                   .wholeSpan = nameSpan,
+                   .hasPlace = true,
+                   .kind = kind,
+                   .parent = INFO_NO_REF};
+}
+
 static void testAddGivesNextPosition(void) {
   TypeInfo info;
   typeInfoInit(&info);
 
-  assert(typeInfoAddExpr(&info, spanAt(1, 0, 3), -1) == 0);
-  assert(typeInfoAddExpr(&info, spanAt(1, 4, 5), 0) == 1);
+  assert(typeInfoAddExpr(&info, spanAt(1, 0, 3), INFO_NO_REF) == 0);
+  assert(typeInfoAddExpr(&info, spanAt(1, 4, 5), exprRef(0)) == 1);
   assert(info.exprCount == 2);
-  assert(info.exprs[0].parent == -1);
-  assert(info.exprs[1].parent == 0);
+  assert(info.exprs[0].parent.index == -1);
+  assert(info.exprs[1].parent.table == INFO_EXPR);
+  assert(info.exprs[1].parent.index == 0);
   assert(info.exprs[1].type == NULL);
 
   typeInfoFree(&info);
@@ -58,12 +71,12 @@ static void testSameSpanIsTheSameEntry(void) {
   TypeInfo info;
   typeInfoInit(&info);
 
-  int first = typeInfoAddExpr(&info, spanAt(1, 4, 5), -1);
-  int again = typeInfoAddExpr(&info, spanAt(1, 4, 5), 7);
+  int first = typeInfoAddExpr(&info, spanAt(1, 4, 5), INFO_NO_REF);
+  int again = typeInfoAddExpr(&info, spanAt(1, 4, 5), exprRef(7));
 
   assert(again == first);
   assert(info.exprCount == 1);
-  assert(info.exprs[first].parent == -1);
+  assert(info.exprs[first].parent.index == -1);
 
   typeInfoFree(&info);
 }
@@ -72,11 +85,11 @@ static void testSpansThatDifferAreDifferentEntries(void) {
   TypeInfo info;
   typeInfoInit(&info);
 
-  int base = typeInfoAddExpr(&info, spanAt(1, 4, 5), -1);
+  int base = typeInfoAddExpr(&info, spanAt(1, 4, 5), INFO_NO_REF);
 
-  assert(typeInfoAddExpr(&info, spanAt(2, 4, 5), -1) != base);
-  assert(typeInfoAddExpr(&info, spanAt(1, 5, 5), -1) != base);
-  assert(typeInfoAddExpr(&info, spanAt(1, 4, 6), -1) != base);
+  assert(typeInfoAddExpr(&info, spanAt(2, 4, 5), INFO_NO_REF) != base);
+  assert(typeInfoAddExpr(&info, spanAt(1, 5, 5), INFO_NO_REF) != base);
+  assert(typeInfoAddExpr(&info, spanAt(1, 4, 6), INFO_NO_REF) != base);
   assert(info.exprCount == 4);
 
   typeInfoFree(&info);
@@ -87,12 +100,69 @@ static void testLookupSurvivesGrowth(void) {
   typeInfoInit(&info);
 
   for (int i = 0; i < 1000; i++)
-    assert(typeInfoAddExpr(&info, spanAt(1, i, i + 1), -1) == i);
+    assert(typeInfoAddExpr(&info, spanAt(1, i, i + 1), INFO_NO_REF) == i);
 
   for (int i = 0; i < 1000; i++)
-    assert(typeInfoAddExpr(&info, spanAt(1, i, i + 1), -1) == i);
+    assert(typeInfoAddExpr(&info, spanAt(1, i, i + 1), INFO_NO_REF) == i);
 
   assert(info.exprCount == 1000);
+
+  typeInfoFree(&info);
+}
+
+static void testSameNameSpanReplacesTheDef(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int first = typeInfoAddDef(&info, defAt(spanAt(1, 4, 5), DEF_VARIABLE));
+  int other = typeInfoAddDef(&info, defAt(spanAt(1, 6, 7), DEF_VARIABLE));
+  int again = typeInfoAddDef(&info, defAt(spanAt(1, 4, 5), DEF_PARAMETER));
+
+  assert(first == 0);
+  assert(other == 1);
+  assert(again == first);
+  assert(info.defCount == 2);
+  assert(info.defs[first].kind == DEF_PARAMETER);
+
+  typeInfoFree(&info);
+}
+
+static void testSameSpanReplacesTheUse(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int first = typeInfoAddUse(&info, spanAt(1, 9, 10), 0, INFO_NO_REF);
+  int other = typeInfoAddUse(&info, spanAt(1, 11, 12), 0, INFO_NO_REF);
+  int again = typeInfoAddUse(&info, spanAt(1, 9, 10), 3, exprRef(2));
+
+  assert(first == 0);
+  assert(other == 1);
+  assert(again == first);
+  assert(info.useCount == 2);
+  assert(info.uses[first].def == 3);
+  assert(info.uses[first].parent.index == 2);
+
+  typeInfoFree(&info);
+}
+
+static void testDefsAndUsesSurviveGrowth(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  for (int i = 0; i < 1000; i++) {
+    assert(typeInfoAddDef(&info, defAt(spanAt(1, i, i + 1), DEF_VARIABLE)) ==
+           i);
+    assert(typeInfoAddUse(&info, spanAt(1, i, i + 1), i, INFO_NO_REF) == i);
+  }
+
+  for (int i = 0; i < 1000; i++) {
+    assert(typeInfoAddDef(&info, defAt(spanAt(1, i, i + 1), DEF_VARIABLE)) ==
+           i);
+    assert(typeInfoAddUse(&info, spanAt(1, i, i + 1), i, INFO_NO_REF) == i);
+  }
+
+  assert(info.defCount == 1000);
+  assert(info.useCount == 1000);
 
   typeInfoFree(&info);
 }
@@ -188,8 +258,9 @@ static void testExpressionsAreRecordedWithTheirTypes(void) {
 
   int body = findExpr(&info, source, "{ let n = 1 + 2; @println(n); }");
   assert(body >= 0);
-  assert(info.exprs[sum].parent == body);
-  assert(info.exprs[body].parent == -1);
+  assert(info.exprs[sum].parent.table == INFO_EXPR);
+  assert(info.exprs[sum].parent.index == body);
+  assert(info.exprs[body].parent.index == -1);
 
   finish(&info);
 }
@@ -234,6 +305,9 @@ int main(void) {
   testSameSpanIsTheSameEntry();
   testSpansThatDifferAreDifferentEntries();
   testLookupSurvivesGrowth();
+  testSameNameSpanReplacesTheDef();
+  testSameSpanReplacesTheUse();
+  testDefsAndUsesSurviveGrowth();
   testFreeLeavesItEmpty();
   testCheckWithInfoAcceptsAGoodProgram();
   testCheckWithInfoRejectsABadProgram();

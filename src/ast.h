@@ -406,6 +406,8 @@ typedef struct {
   // Set for a struct's field, which is not a node of its own
   Span span;
   Token name;
+  // The name alone. Not set for a struct's field.
+  Span nameSpan;
   AstNode *initializer;
   /**
    * Type annotation, if present.
@@ -460,6 +462,12 @@ typedef struct {
    * arena-allocated array of Token
    */
   Token *params;
+  /**
+   * arena-allocated arrays with one entry per parameter: the name alone, and
+   * the whole parameter such as `a: i64`
+   */
+  Span *paramNameSpans;
+  Span *paramSpans;
   /**
    * Function parameter types, if present.
    *

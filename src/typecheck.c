@@ -446,6 +446,8 @@ void typchkResetError(void) { hadError = false; }
 typedef struct {
   InternedName name;
   Type *type;
+  // Position in the info's `defs` of the declaration, or -1 for none
+  int def;
 } TypeEnvBinding;
 
 static void bindingArrayWrite(TypeEnvBinding **array, int *count, int *capacity,
@@ -461,6 +463,7 @@ static void bindingArrayWrite(TypeEnvBinding **array, int *count, int *capacity,
   }
   (*array)[*count].name = internTokenName(name);
   (*array)[*count].type = type;
+  (*array)[*count].def = -1;
   (*count)++;
 }
 
@@ -577,8 +580,8 @@ struct TypeEnv {
   bool _isStdlib; // The unit being checked is the standard library
   // Where to record what the check finds, or NULL to record nothing
   TypeInfo *_info;
-  // Position in the info's `exprs` of the expression being checked, or -1
-  int _infoParent;
+  // The expression being checked
+  InfoRef _infoParent;
   // The signature a generic call filled in, kept for the callee's entry
   Type *_filledCallee;
   // Owner of the primitive impl block being checked, NULL outside one
@@ -702,6 +705,46 @@ void typchkTypeEnvDeclare(TypeEnv *env, Token name, Type *type) {
 
   bindingArrayWrite(&scope->bindings, &scope->count, &scope->capacity, name,
                     type);
+}
+
+// Declares a local name, and records its declaration when `env` records
+static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
+                               DefKind kind, Span nameSpan, Span wholeSpan) {
+  typchkTypeEnvDeclare(env, name, type);
+
+  if (env->_info == NULL)
+    return;
+
+  InfoDef def = {.nameSpan = nameSpan,
+                 .wholeSpan = wholeSpan,
+                 .hasPlace = true,
+                 .kind = kind,
+                 .name = internTokenName(name),
+                 .type = type,
+                 .parent = env->_infoParent};
+  TypeEnvScope *scope = &env->scopes[env->scopeCount - 1];
+
+  scope->bindings[scope->count - 1].def = typeInfoAddDef(env->_info, def);
+}
+
+// The declaration that `typchkTypeEnvLookup` finds for `name`: its position in
+// the info's `defs`, or -1 when it has none
+static int typchkTypeEnvLookupDef(TypeEnv *env, Token name) {
+  for (int i = env->scopeCount - 1; i >= 0; i--) {
+    const TypeEnvScope *scope = &env->scopes[i];
+
+    for (int j = scope->count - 1; j >= 0; j--) {
+      if (!internedNameEqualsToken(scope->bindings[j].name, name))
+        continue;
+
+      if (scope->bindings[j].type != NULL)
+        return scope->bindings[j].def;
+
+      break;
+    }
+  }
+
+  return -1;
 }
 
 Type *typchkTypeEnvLookup(TypeEnv *env, Token name) {
@@ -2241,7 +2284,7 @@ static int typchkEnterSpan(TypeEnv *env, Span span) {
     return -1;
 
   int entry = typeInfoAddExpr(env->_info, span, env->_infoParent);
-  env->_infoParent = entry;
+  env->_infoParent = (InfoRef){.table = INFO_EXPR, .index = entry};
   return entry;
 }
 
@@ -3704,6 +3747,17 @@ static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
 }
 
 // Infer the type of an variable/identifier expression
+// Records that `span` names a local, when it names one
+static void typchkRecordUse(TypeEnv *env, Span span, Token name) {
+  if (env->_info == NULL)
+    return;
+
+  int def = typchkTypeEnvLookupDef(env, name);
+
+  if (def >= 0)
+    typeInfoAddUse(env->_info, span, def, env->_infoParent);
+}
+
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (node->as.variable.typeArgCount > 0) {
     typchkErrorAtTokenFmt(&node->as.variable.name,
@@ -3719,6 +3773,8 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (type == NULL)
     return NULL;
 
+  typchkRecordUse(env, node->span, node->as.variable.name);
+
   // A generic native used as a value, such as `let pop = @list_pop;`, has no
   // single type to give it.
   if (typeGenericParamCount(type) > 0 && !typchkIsGenericNonNative(type))
@@ -3731,6 +3787,16 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
 static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
   AssignNode *a = &node->as.assign;
   Type *varType = typchkTypeEnvLookup(env, a->name);
+
+  if (varType != NULL) {
+    // The node starts at the name
+    Span nameSpan = node->span;
+
+    nameSpan.endOffset = nameSpan.startOffset + a->name.length;
+    nameSpan.endLine = nameSpan.startLine;
+    nameSpan.endColumn = nameSpan.startColumn + a->name.length;
+    typchkRecordUse(env, nameSpan, a->name);
+  }
 
   if (varType == NULL)
     varType = typchkTypeEnvLookupFunction(env, a->name);
@@ -4257,6 +4323,9 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
   if (c->callee->kind == NODE_VARIABLE) {
     Token *name = &c->callee->as.variable.name;
     Type *calleeType = typchkTypeEnvLookup(env, *name);
+
+    if (calleeType != NULL)
+      typchkRecordUse(env, c->callee->span, *name);
 
     if (calleeType == NULL)
       calleeType = typchkTypeEnvLookupFunction(env, *name);
@@ -8114,7 +8183,8 @@ static Type *typchkCheckOrInferLambda(
   typchkTypeEnvBeginScope(env);
 
   for (int i = 0; i < fn->arity; i++) {
-    typchkTypeEnvDeclare(env, fn->params[i], paramTypes[i]);
+    typchkDeclareLocal(env, fn->params[i], paramTypes[i], DEF_PARAMETER,
+                       fn->paramNameSpans[i], fn->paramSpans[i]);
   }
 
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
@@ -8178,17 +8248,20 @@ static void typchkCheckVarDecl(TypeEnv *env, AstNode *node) {
   if (varDecl->initializer != NULL) {
     if (declaredType != NULL) {
       typchkCheck(env, varDecl->initializer, declaredType);
-      typchkTypeEnvDeclare(env, varDecl->name, declaredType);
+      typchkDeclareLocal(env, varDecl->name, declaredType, DEF_VARIABLE,
+                         varDecl->nameSpan, node->span);
     } else if (hasExpectedType && varDecl->initializer->kind == NODE_ARRAY &&
                varDecl->initializer->as.array.count == 0) {
       // The declared type was already reported as wrong. An empty literal
       // would only add a second error, about a type that was never given.
-      typchkTypeEnvDeclare(env, varDecl->name, NULL);
+      typchkDeclareLocal(env, varDecl->name, NULL, DEF_VARIABLE,
+                         varDecl->nameSpan, node->span);
     } else {
       env->_annotationFailed = hasExpectedType;
       Type *inferred = typchkInfer(env, varDecl->initializer);
       env->_annotationFailed = false;
-      typchkTypeEnvDeclare(env, varDecl->name, inferred);
+      typchkDeclareLocal(env, varDecl->name, inferred, DEF_VARIABLE,
+                         varDecl->nameSpan, node->span);
     }
   } else {
     if (declaredType == NULL) {
@@ -8198,7 +8271,8 @@ static void typchkCheckVarDecl(TypeEnv *env, AstNode *node) {
                             varDecl->name.length, varDecl->name.start);
     }
 
-    typchkTypeEnvDeclare(env, varDecl->name, declaredType);
+    typchkDeclareLocal(env, varDecl->name, declaredType, DEF_VARIABLE,
+                       varDecl->nameSpan, node->span);
   }
 }
 
@@ -8210,7 +8284,8 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
                                     Type *selfType) {
   typchkTypeEnvBeginScope(env);
   for (int i = 0; i < fn->arity; i++) {
-    typchkTypeEnvDeclare(env, fn->params[i], paramTypes[i]);
+    typchkDeclareLocal(env, fn->params[i], paramTypes[i], DEF_PARAMETER,
+                       fn->paramNameSpans[i], fn->paramSpans[i]);
   }
 
   Type *previousSelfType = typchkTypeEnvGetSelfType(env);
@@ -10610,7 +10685,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
   TypeEnv *env = ownsEnv ? typchkTypeEnvCreate() : sessionEnv;
   env->_isStdlib = isStdlib;
   env->_info = info;
-  env->_infoParent = -1;
+  env->_infoParent = INFO_NO_REF;
   env->_filledCallee = NULL;
 
   if (ownsEnv)
