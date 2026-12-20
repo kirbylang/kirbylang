@@ -12,6 +12,7 @@
 #include "object.h"
 #include "resolved_impl_targets.h"
 #include "source_error.h"
+#include "type_info.h"
 #include "typecheck.h"
 
 static bool hadError = false;
@@ -574,6 +575,8 @@ struct TypeEnv {
   Type *_currentImplTargetType; // NULL when not checking an impl block
   bool _resolvingNative;        // Allows `number` and `integer`
   bool _isStdlib; // The unit being checked is the standard library
+  // Where to record what the check finds, or NULL to record nothing
+  TypeInfo *_info;
   // Owner of the primitive impl block being checked, NULL outside one
   const char *_currentPrimitiveOwner;
 
@@ -10514,7 +10517,8 @@ static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
 
 // Checks one unit. The traits the standard library declares are builtin, so a
 // later unit can't declare one with the same name.
-static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
+static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
+                            TypeInfo *info) {
   // Diagnostics are per-unit/program
   typchkResetError();
   typchkEqKeepAnswers = false;
@@ -10522,6 +10526,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
   bool ownsEnv = sessionEnv == NULL;
   TypeEnv *env = ownsEnv ? typchkTypeEnvCreate() : sessionEnv;
   env->_isStdlib = isStdlib;
+  env->_info = info;
 
   if (ownsEnv)
     typchkTypeEnvBeginScope(env);
@@ -10776,6 +10781,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
 
   bool ok = !typchkHadError();
   daaEndProgram(env->_daa, ok);
+  env->_info = NULL;
 
   if (ownsEnv) {
     typchkTypeEnvEndScope(env);
@@ -10786,9 +10792,13 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib) {
 }
 
 bool typchkCheckProgram(AstNode **program, int count) {
-  return typchkCheckUnit(program, count, /*isStdlib=*/false);
+  return typchkCheckProgramWithInfo(program, count, NULL);
+}
+
+bool typchkCheckProgramWithInfo(AstNode **program, int count, TypeInfo *info) {
+  return typchkCheckUnit(program, count, /*isStdlib=*/false, info);
 }
 
 bool typchkCheckStdlib(AstNode **program, int count) {
-  return typchkCheckUnit(program, count, /*isStdlib=*/true);
+  return typchkCheckUnit(program, count, /*isStdlib=*/true, NULL);
 }

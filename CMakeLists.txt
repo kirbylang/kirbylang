@@ -75,6 +75,7 @@ set(KIRBY_SOURCES
     src/namespaces.c
     src/compiled_unit.c
     src/source_file_set.c
+    src/type_info.c
     src/span_table.c
     src/definite_assignment.c
     src/gc.c
@@ -1066,6 +1067,23 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-file-set-unit-test
         COMMAND kirby-file-set-unit-test
+    )
+
+    add_executable(kirby-type-info-unit-test
+        unit/type_info.c
+    )
+
+    target_link_libraries(kirby-type-info-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-type-info-unit-test)
+    enable_coverage(kirby-type-info-unit-test)
+
+    add_test(
+        NAME kirby-type-info-unit-test
+        COMMAND kirby-type-info-unit-test
     )
 
     add_executable(kirby-spans-unit-test
