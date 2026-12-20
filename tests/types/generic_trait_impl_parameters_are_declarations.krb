@@ -1,0 +1,14 @@
+// A trait impl declares its parameters after impl, and writes them again after the struct's name
+trait Source[T] {
+  fun get(self): T;
+}
+
+struct Box[T] {
+  pub var value: T;
+}
+
+impl[A] Source[A] for Box[A] {
+  fun get(self): A = self.value;
+}
+
+fun main(): unit {}

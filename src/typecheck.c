@@ -814,16 +814,34 @@ static int typchkTypeEnvLookupAliasDef(TypeEnv *env, Token name) {
   return generic != NULL ? generic->def : -1;
 }
 
-// The declaration `name` refers to when it names a struct, an enum or a type
-// alias: its position in the info's `defs`, or -1 when there is none
+// The declaration of the generic parameter in scope called `name`: its position
+// in the info's `defs`, or -1 when there is none or no such parameter
+static int typchkTypeEnvLookupGenericParamDef(TypeEnv *env, Token name) {
+  for (int i = env->_genericParamCount - 1; i >= 0; i--) {
+    if (internedNameEqualsToken(env->_genericParams[i].name, name))
+      return env->_genericParams[i].def;
+  }
+
+  return -1;
+}
+
+// The declaration `name` refers to when it names a generic parameter, a struct,
+// an enum or a type alias: its position in the info's `defs`, or -1 when there
+// is none. A generic parameter hides the others.
 static int typchkTypeNameDef(TypeEnv *env, Token name) {
-  int def = typeDeclaredDef(typchkTypeEnvLookupDeclared(env, name));
+  int def = typchkTypeEnvLookupGenericParamDef(env, name);
+
+  if (def >= 0)
+    return def;
+
+  def = typeDeclaredDef(typchkTypeEnvLookupDeclared(env, name));
 
   return def >= 0 ? def : typchkTypeEnvLookupAliasDef(env, name);
 }
 
 // Records that the type written in `typeNode`, which starts with `name`, names
-// a struct, an enum or a type alias whose declaration was recorded
+// a generic parameter, a struct, an enum or a type alias whose declaration was
+// recorded
 static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
                                 Token name) {
   if (env->_info == NULL || tokenTextEquals(&name, "Self"))
@@ -905,7 +923,33 @@ static bool typchkTypeEnvHasBound(Type *param, InternedName trait) {
 
 static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def);
 
+// Puts the generic parameter `name` in scope, and records its declaration at
+// `nameSpan`. The declaration is inside the one at position `ownerDef`, or has
+// no parent when that is -1. Declaring the same parameter again gives the same
+// declaration.
+static void typchkBindGenericParam(TypeEnv *env, Token name,
+                                   const Span *nameSpan, Type *type,
+                                   int ownerDef) {
+  bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
+                    &env->_genericParamCapacity, name, type);
+
+  if (env->_info == NULL || nameSpan == NULL)
+    return;
+
+  InfoRef outer = env->_infoParent;
+  env->_infoParent = ownerDef >= 0
+                         ? (InfoRef){.table = INFO_DEF, .index = ownerDef}
+                         : INFO_NO_REF;
+  env->_genericParams[env->_genericParamCount - 1].def =
+      typchkAddDef(env, name, type, DEF_GENERIC_PARAM, *nameSpan, *nameSpan);
+  env->_infoParent = outer;
+}
+
+// Puts a declaration's generic parameters in scope with
+// typchkBindGenericParam. `spans` holds where each name is written, and
+// `ownerDef` is the declaration the parameters belong to, or -1.
 static int typchkEnterGenericParams(TypeEnv *env, Token *names,
+                                    const Span *spans, int ownerDef,
                                     GenericBounds *bounds, const bool *isLength,
                                     int count, int firstIndex, bool isOpaque,
                                     Type **types, bool allowBoundArgs) {
@@ -927,8 +971,8 @@ static int typchkEnterGenericParams(TypeEnv *env, Token *names,
     types[i] = typeGenericParam(names[i], firstIndex + i, isOpaque);
     types[i]->as.genericParam.isLength = isLength != NULL && isLength[i];
 
-    bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
-                      &env->_genericParamCapacity, names[i], types[i]);
+    typchkBindGenericParam(env, names[i], spans != NULL ? &spans[i] : NULL,
+                           types[i], ownerDef);
   }
 
   // Bounds come second, so an argument can name any parameter of the list
@@ -1696,6 +1740,8 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
   Type *genericParam =
       bindingArrayLookup(env->_genericParams, env->_genericParamCount, t->name);
   if (genericParam != NULL) {
+    typchkRecordTypeUse(env, typeAnnotation, t->name);
+
     if (genericParam->as.genericParam.isLength) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' is a length, not a type.",
                             t->name.length, t->name.start);
@@ -8574,8 +8620,9 @@ static void typchkCheckGenericFunctionBody(TypeEnv *env, FunctionNode *fn,
     fixed[i] = env->_implGenericTypes[i];
 
   int previousCount = typchkEnterGenericParams(
-      env, fn->genericParams, fn->genericBounds, fn->genericIsConst, count,
-      implCount, true, fixed + implCount, true);
+      env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
+      fn->genericBounds, fn->genericIsConst, count, implCount, true,
+      fixed + implCount, true);
 
   Type **paramTypes =
       fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
@@ -8604,8 +8651,9 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
           ? (Type **)typesAllocRaw((size_t)genericCount * sizeof(Type *))
           : NULL;
   int previousCount = typchkEnterGenericParams(
-      env, fn->genericParams, fn->genericBounds, fn->genericIsConst,
-      genericCount, env->_implGenericCount, false, placeholders, true);
+      env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
+      fn->genericBounds, fn->genericIsConst, genericCount,
+      env->_implGenericCount, false, placeholders, true);
 
   for (int i = 0; i < fn->arity; i++) {
     paramTypes[i] = (fn->paramTypes != NULL && fn->paramTypes[i] != NULL)
@@ -9076,8 +9124,9 @@ static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
   typchkCheckImplNamesNotReused(env, fn);
 
   int previousCount = typchkEnterGenericParams(
-      env, fn->genericParams, fn->genericBounds, fn->genericIsConst,
-      fn->genericParamCount, env->_implGenericCount, false, placeholders, true);
+      env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
+      fn->genericBounds, fn->genericIsConst, fn->genericParamCount,
+      env->_implGenericCount, false, placeholders, true);
 
   for (int i = 0; i < fn->arity; i++) {
     if (fn->paramTypes == NULL || fn->paramTypes[i] == NULL) {
@@ -9229,8 +9278,9 @@ static void typchkResolvePendingAlias(TypeEnv *env,
     Type **placeholders = (Type **)typesAllocRaw(
         (size_t)decl->genericParamCount * sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
-        env, decl->genericParams, decl->genericBounds, /*isLength=*/NULL,
-        decl->genericParamCount, 0, false, placeholders, false);
+        env, decl->genericParams, decl->genericParamSpans, def,
+        decl->genericBounds, /*isLength=*/NULL, decl->genericParamCount, 0,
+        false, placeholders, false);
     Type *target = typchkResolveType(env, decl->target);
     typchkLeaveGenericParams(env, previousCount);
 
@@ -9270,14 +9320,16 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
     if (params == NULL) {
       params = (Type **)typesAllocRaw((size_t)struct_->genericParamCount *
                                       sizeof(Type *));
-      typchkEnterGenericParams(env, struct_->genericParams, /*bounds=*/NULL,
+      typchkEnterGenericParams(env, struct_->genericParams,
+                               struct_->genericParamSpans,
+                               typeStructDef(structType), /*bounds=*/NULL,
                                /*isLength=*/NULL, struct_->genericParamCount, 0,
                                false, params, false);
     } else {
       for (int i = 0; i < struct_->genericParamCount; i++) {
-        bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
-                          &env->_genericParamCapacity,
-                          struct_->genericParams[i], params[i]);
+        typchkBindGenericParam(env, struct_->genericParams[i],
+                               &struct_->genericParamSpans[i], params[i],
+                               typeStructDef(structType));
       }
     }
   }
@@ -9406,9 +9458,9 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
   Type **params = typeGenerics(type)->genericParams;
 
   for (int i = 0; params != NULL && i < enum_->genericParamCount; i++) {
-    bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
-                      &env->_genericParamCapacity, enum_->genericParams[i],
-                      params[i]);
+    typchkBindGenericParam(env, enum_->genericParams[i],
+                           &enum_->genericParamSpans[i], params[i],
+                           typeEnumDef(type));
   }
 
   VariantValues *values = (VariantValues *)typesAllocRaw(
@@ -9515,7 +9567,8 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
           ? (Type **)typesAllocRaw((size_t)paramCount * sizeof(Type *))
           : NULL;
   int previousParamCount = typchkEnterGenericParams(
-      env, trait_->genericParams, /*bounds=*/NULL,
+      env, trait_->genericParams, trait_->genericParamSpans,
+      typeTraitDef(traitType), /*bounds=*/NULL,
       /*isLength=*/NULL, paramCount, 0, false, params, false);
   Type **previousImplTypes = env->_implGenericTypes;
   int previousImplCount = env->_implGenericCount;
@@ -9987,9 +10040,16 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
           ? (Type **)typesAllocRaw((size_t)declaredCount * sizeof(Type *))
           : NULL;
   int previousGenericCount = typchkEnterGenericParams(
-      env, impl->genericParams, impl->genericBounds, /*isLength=*/NULL,
-      declaredCount, 0, false, implParams, false);
+      env, impl->genericParams, impl->genericParamSpans, /*ownerDef=*/-1,
+      impl->genericBounds, /*isLength=*/NULL, declaredCount, 0, false,
+      implParams, false);
   typchkInheritStructBounds(targetType, implParams, declaredCount);
+
+  // The parameters written again after the struct's name
+  for (int i = 0; impl->targetParamSpans != NULL && i < declaredCount; i++)
+    typchkRecordUseOfDef(
+        env, impl->targetParamSpans[i],
+        typchkTypeEnvLookupGenericParamDef(env, impl->genericParams[i]));
 
   Type **previousImplTypes = env->_implGenericTypes;
   int previousImplCount = env->_implGenericCount;
@@ -10431,7 +10491,8 @@ static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
   int count = declared + (unnamedLength ? 1 : 0);
 
   Type **params = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
-  typchkEnterGenericParams(env, impl->genericParams, impl->genericBounds,
+  typchkEnterGenericParams(env, impl->genericParams, impl->genericParamSpans,
+                           /*ownerDef=*/-1, impl->genericBounds,
                            impl->genericIsConst, declared, 0, isOpaque, params,
                            false);
 
@@ -10546,8 +10607,9 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
           ? (Type **)typesAllocRaw((size_t)declaredCount * sizeof(Type *))
           : NULL;
   int previousGenericCount = typchkEnterGenericParams(
-      env, impl->genericParams, /*bounds=*/NULL,
-      /*isLength=*/NULL, declaredCount, 0, false, implParams, false);
+      env, impl->genericParams, impl->genericParamSpans, /*ownerDef=*/-1,
+      /*bounds=*/NULL, /*isLength=*/NULL, declaredCount, 0, false, implParams,
+      false);
   typchkInheritStructBounds(declaredType, implParams, declaredCount);
 
   typchkRecordImplTargetUse(env, impl);
@@ -10717,7 +10779,8 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   if (isGenericImpl) {
     fixedParams =
         (Type **)typesAllocRaw((size_t)declaredCount * sizeof(Type *));
-    typchkEnterGenericParams(env, impl->genericParams, impl->genericBounds,
+    typchkEnterGenericParams(env, impl->genericParams, impl->genericParamSpans,
+                             /*ownerDef=*/-1, impl->genericBounds,
                              /*isLength=*/NULL, declaredCount, 0, true,
                              fixedParams, false);
     typchkInheritStructBounds(declaredType, fixedParams, declaredCount);
@@ -11140,6 +11203,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
   for (int i = 0; i < count; i++) {
     Type *declared = NULL;
     Token *genericParams = NULL;
+    Span *genericParamSpans = NULL;
     GenericBounds *genericBounds = NULL;
     int genericParamCount = 0;
 
@@ -11147,6 +11211,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
       StructNode *struct_ = &program[i]->as.struct_;
       declared = typchkTypeEnvLookupStruct(env, struct_->name);
       genericParams = struct_->genericParams;
+      genericParamSpans = struct_->genericParamSpans;
       genericBounds = struct_->genericBounds;
       genericParamCount = struct_->genericParamCount;
     } else if (program[i]->kind == NODE_ENUM) {
@@ -11158,6 +11223,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
         continue;
 
       genericParams = enum_->genericParams;
+      genericParamSpans = enum_->genericParamSpans;
       genericBounds = enum_->genericBounds;
       genericParamCount = enum_->genericParamCount;
     }
@@ -11168,8 +11234,9 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
     Type **params =
         (Type **)typesAllocRaw((size_t)genericParamCount * sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
-        env, genericParams, genericBounds,
-        /*isLength=*/NULL, genericParamCount, 0, false, params, false);
+        env, genericParams, genericParamSpans, typeDeclaredDef(declared),
+        genericBounds, /*isLength=*/NULL, genericParamCount, 0, false, params,
+        false);
     typchkLeaveGenericParams(env, previousCount);
     typeDeclaredSetGenericParams(declared, params);
   }

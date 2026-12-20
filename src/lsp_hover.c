@@ -28,6 +28,34 @@ static void appendOwnerPath(StrBuf *out, const char *text, const TypeInfo *info,
   sb_append(out, "::");
 }
 
+// `type parameter T: Display + Source[U]`. A parameter that is a length reads
+// `const parameter N`.
+static void appendGenericParam(StrBuf *out, const char *text,
+                               const InfoDef *def) {
+  const Type *param = def->type;
+
+  sb_append(out, param != NULL && param->as.genericParam.isLength
+                     ? "const parameter "
+                     : "type parameter ");
+  appendName(out, text, def->nameSpan);
+
+  for (int i = 0; param != NULL && i < param->as.genericParam.boundCount; i++) {
+    InternedName trait = param->as.genericParam.boundTraits[i];
+
+    sb_append(out, i == 0 ? ": " : " + ");
+    sb_appendf(out, "%.*s", trait.length, internedNameChars(trait));
+
+    int argCount = param->as.genericParam.boundArgCounts == NULL
+                       ? 0
+                       : param->as.genericParam.boundArgCounts[i];
+
+    for (int j = 0; j < argCount; j++)
+      sb_appendf(out, "%s%s%s", j == 0 ? "[" : ", ",
+                 typeToString(param->as.genericParam.boundArgs[i][j]),
+                 j == argCount - 1 ? "]" : "");
+  }
+}
+
 // How a declaration reads in a hover: its kind, then its name and type
 static void appendDeclaration(StrBuf *out, const char *text,
                               const TypeInfo *info, const InfoDef *def) {
@@ -48,6 +76,9 @@ static void appendDeclaration(StrBuf *out, const char *text,
     sb_append(out, "type alias ");
     appendName(out, text, def->nameSpan);
     sb_appendf(out, " = %s", typeToString(def->type));
+    return;
+  case DEF_GENERIC_PARAM:
+    appendGenericParam(out, text, def);
     return;
   case DEF_VARIANT:
     sb_append(out, "variant ");

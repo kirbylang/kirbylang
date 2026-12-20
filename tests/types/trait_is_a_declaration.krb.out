@@ -15,8 +15,10 @@
 16:6-16:10 'zero' def method whole 16:2-16:22 : fun () => i64
 16:20-16:21 '0' expr : i64
 19:4-19:8 'cost' def function whole 19:0-21:1 : fun (T) => i64
+19:9-19:10 'T' def generic parameter whole 19:9-19:10 : T
 19:12-19:18 'Priced' use 1:6-1:12
 19:20-19:24 'item' def parameter whole 19:20-19:27 : T
+19:26-19:27 'T' use 19:9-19:10
 19:34-21:1 '{   re...l(); }' expr : unit
 20:9-20:13 'item' expr : T
 20:9-20:13 'item' use 19:20-19:24

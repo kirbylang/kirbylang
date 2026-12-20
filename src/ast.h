@@ -365,6 +365,8 @@ typedef struct {
    * these are parameter *declarations* (bare names), not type arguments.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /** The traits each parameter must implement. NULL when there are no
    * parameters. */
@@ -506,6 +508,8 @@ typedef struct {
    * Never set for lambdas -- there's no name slot to attach `[T]` to.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /**
    * The traits each generic parameter must implement, such as the `Display` in
@@ -528,6 +532,8 @@ typedef struct {
    * `T` in `struct Box[T]`. NULL/0 for a non-generic struct.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /** The traits each parameter must implement. NULL when there are no
    * parameters. */
@@ -579,6 +585,8 @@ typedef struct {
    * `T` in `enum Option[T]`. NULL/0 for a non-generic enum.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /** The traits each parameter must implement. NULL when there are no
    * parameters. */
@@ -658,6 +666,12 @@ typedef struct {
    * names can differ. A list or array impl declares its own after `impl`.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
+  /** The span of each parameter a struct impl with a header writes again after
+   * the struct's name, as the `T` of `impl[T] Display for Box[T]`. NULL
+   * otherwise. */
+  Span *targetParamSpans;
   int genericParamCount;
   /** Which parameters are lengths, declared as `const N`. NULL for a struct
    * impl. */
@@ -705,6 +719,8 @@ typedef struct {
   /** arena-allocated type parameter names, as `T` in `trait Source[T]`. NULL
    * for a trait without any. */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   bool hasSupertrait;
   Token supertrait;

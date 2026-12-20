@@ -1,0 +1,20 @@
+1:6-1:12 'Source' def trait whole 1:0-3:1 : Source
+1:13-1:14 'T' def generic parameter whole 1:13-1:14 : T
+2:6-2:9 'get' def method whole 2:2-2:19 : fun () => T
+2:17-2:18 'T' use 1:13-1:14
+5:7-5:10 'Box' def struct whole 5:0-7:1 : Box
+5:11-5:12 'T' def generic parameter whole 5:11-5:12 : T
+6:10-6:15 'value' def field whole 6:2-6:19 : T
+6:17-6:18 'T' use 5:11-5:12
+9:5-9:6 'A' def generic parameter whole 9:5-9:6 : A
+9:8-9:14 'Source' use 1:6-1:12
+9:15-9:16 'A' use 9:5-9:6
+9:22-9:25 'Box' use 5:7-5:10
+9:26-9:27 'A' use 9:5-9:6
+10:6-10:9 'get' def method whole 10:2-10:32 : fun () => A
+10:17-10:18 'A' use 9:5-9:6
+10:21-10:25 'self' expr : Box[A]
+10:21-10:31 'self.value' expr : A
+10:26-10:31 'value' use 6:10-6:15
+13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
+13:17-13:19 '{}' expr : unit

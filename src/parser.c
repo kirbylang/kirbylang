@@ -2034,6 +2034,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   node->as.function.body.count = 0;
   node->as.function.body.value = NULL;
   node->as.function.genericParams = NULL;
+  node->as.function.genericParamSpans = NULL;
   node->as.function.genericParamCount = 0;
   node->as.function.genericIsConst = NULL;
 
@@ -2074,7 +2075,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
  * `constBuf` receives which parameters are lengths, as in `[T, const N]`. It is
  * NULL where lengths can't be declared.
  */
-static int parseGenericParamList(Parser *p, Token *paramBuf,
+static int parseGenericParamList(Parser *p, Token *paramBuf, Span *spanBuf,
                                  GenericBounds *boundBuf,
                                  const char *noBoundsMessage, bool *constBuf) {
   int count = 0;
@@ -2170,6 +2171,7 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
 
       if (count < 255) {
         paramBuf[count] = name;
+        spanBuf[count] = token_span(p, &name);
         if (constBuf != NULL)
           constBuf[count] = isConst;
         if (boundBuf != NULL)
@@ -2185,6 +2187,15 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
     consume(p, TOKEN_RIGHT_BRACKET, "Expect ']' after generic parameters.");
   }
   return count;
+}
+
+static Span *copySpans(const Span *buf, int count) {
+  if (count == 0)
+    return NULL;
+
+  Span *spans = (Span *)astAllocRaw((size_t)count * sizeof(Span));
+  memcpy(spans, buf, (size_t)count * sizeof(Span));
+  return spans;
 }
 
 static bool *copyGenericIsConst(const bool *buf, int count) {
@@ -2212,10 +2223,11 @@ static AstNode *namedFunction(Parser *p, bool isMethod,
   Token name = p->previous;
 
   Token genericParamBuf[256];
+  Span genericSpanBuf[256];
   GenericBounds genericBoundBuf[256];
   bool genericConstBuf[256];
   int genericParamCount =
-      parseGenericParamList(p, genericParamBuf, genericBoundBuf,
+      parseGenericParamList(p, genericParamBuf, genericSpanBuf, genericBoundBuf,
                             /*noBoundsMessage=*/NULL, genericConstBuf);
 
   AstNode *node =
@@ -2226,6 +2238,8 @@ static AstNode *namedFunction(Parser *p, bool isMethod,
         (Token *)astAllocRaw(genericParamCount * sizeof(Token));
     memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
     node->as.function.genericParams = genericParams;
+    node->as.function.genericParamSpans =
+        copySpans(genericSpanBuf, genericParamCount);
 
     node->as.function.genericBounds =
         copyGenericBounds(genericBoundBuf, genericParamCount);
@@ -2234,6 +2248,7 @@ static AstNode *namedFunction(Parser *p, bool isMethod,
   } else {
     node->as.function.genericIsConst = NULL;
     node->as.function.genericParams = NULL;
+    node->as.function.genericParamSpans = NULL;
     node->as.function.genericBounds = NULL;
   }
   node->as.function.genericParamCount = genericParamCount;
@@ -2282,10 +2297,11 @@ static AstNode *structDeclaration(Parser *p) {
   Span nameSpan = token_span(p, &name);
 
   Token genericParamBuf[256];
+  Span genericSpanBuf[256];
   GenericBounds genericBoundBuf[256];
-  int genericParamCount = parseGenericParamList(
-      p, genericParamBuf, genericBoundBuf, /*noBoundsMessage=*/NULL,
-      /*constBuf=*/NULL);
+  int genericParamCount =
+      parseGenericParamList(p, genericParamBuf, genericSpanBuf, genericBoundBuf,
+                            /*noBoundsMessage=*/NULL, /*constBuf=*/NULL);
 
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before struct body.");
 
@@ -2362,10 +2378,13 @@ static AstNode *structDeclaration(Parser *p) {
         (Token *)astAllocRaw(genericParamCount * sizeof(Token));
     memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
     node->as.struct_.genericParams = genericParams;
+    node->as.struct_.genericParamSpans =
+        copySpans(genericSpanBuf, genericParamCount);
     node->as.struct_.genericBounds =
         copyGenericBounds(genericBoundBuf, genericParamCount);
   } else {
     node->as.struct_.genericParams = NULL;
+    node->as.struct_.genericParamSpans = NULL;
     node->as.struct_.genericBounds = NULL;
   }
   node->as.struct_.genericParamCount = genericParamCount;
@@ -2546,8 +2565,11 @@ static int parseTraitArguments(Parser *p, AstNode **buf) {
 // Reads the `[T, U]` after a struct's name in `impl[T, U] Trait for Box[T, U]`.
 // The names have to be the impl's own parameters, in the same order, because
 // the impl covers every argument of the struct.
+// Reads the type parameters a struct's impl restates after the struct's name.
+// `spans` gets the span of each one written.
 static void parseStructImplArguments(Parser *p, Token *target,
-                                     const Token *params, int paramCount) {
+                                     const Token *params, int paramCount,
+                                     Span *spans) {
   int count = 0;
 
   if (match(p, TOKEN_LEFT_BRACKET)) {
@@ -2566,6 +2588,7 @@ static void parseStructImplArguments(Parser *p, Token *target,
         return;
       }
 
+      spans[count] = token_span(p, &arg);
       count++;
     } while (match_next_item(p, TOKEN_RIGHT_BRACKET));
 
@@ -2587,6 +2610,8 @@ static AstNode *implDeclaration(Parser *p) {
   Span start = token_span(p, &p->previous);
   Token name;
   Token genericParamBuf[256];
+  Span genericSpanBuf[256];
+  Span targetParamSpanBuf[256];
   bool genericConstBuf[256];
   GenericBounds genericBoundBuf[256];
   int genericParamCount = 0;
@@ -2609,9 +2634,9 @@ static AstNode *implDeclaration(Parser *p) {
     Token bracket = p->current;
 
     p->inImplParams = true;
-    genericParamCount =
-        parseGenericParamList(p, genericParamBuf, genericBoundBuf,
-                              /*noBoundsMessage=*/NULL, genericConstBuf);
+    genericParamCount = parseGenericParamList(
+        p, genericParamBuf, genericSpanBuf, genericBoundBuf,
+        /*noBoundsMessage=*/NULL, genericConstBuf);
     p->inImplParams = false;
 
     if (p->panicMode)
@@ -2656,7 +2681,7 @@ static AstNode *implDeclaration(Parser *p) {
       consume(p, TOKEN_IDENTIFIER, "Expect struct name after 'for'.");
       targetName = p->previous;
       parseStructImplArguments(p, &targetName, genericParamBuf,
-                               genericParamCount);
+                               genericParamCount, targetParamSpanBuf);
     } else if (match(p, TOKEN_LEFT_PAREN)) {
       targetName = p->previous;
       targetKind = IMPL_TARGET_TUPLE;
@@ -2685,7 +2710,8 @@ static AstNode *implDeclaration(Parser *p) {
         return skipRejectedImpl(p, name, start);
     } else {
       genericParamCount =
-          parseGenericParamList(p, genericParamBuf, /*boundBuf=*/NULL,
+          parseGenericParamList(p, genericParamBuf, genericSpanBuf,
+                                /*boundBuf=*/NULL,
                                 "An impl's type parameters take their bounds "
                                 "from the type it is for.",
                                 /*constBuf=*/NULL);
@@ -2794,9 +2820,18 @@ static AstNode *implDeclaration(Parser *p) {
         (Token *)astAllocRaw(genericParamCount * sizeof(Token));
     memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
     node->as.impl.genericParams = genericParams;
+    node->as.impl.genericParamSpans =
+        copySpans(genericSpanBuf, genericParamCount);
   } else {
     node->as.impl.genericParams = NULL;
+    node->as.impl.genericParamSpans = NULL;
   }
+  // Only a struct's impl with a header restates the parameters after the
+  // struct's name
+  node->as.impl.targetParamSpans =
+      hasHeader && isStructTarget
+          ? copySpans(targetParamSpanBuf, genericParamCount)
+          : NULL;
   node->as.impl.genericParamCount = genericParamCount;
   node->as.impl.hasHeader = hasHeader;
   node->as.impl.genericIsConst =
@@ -2823,8 +2858,9 @@ static AstNode *traitDeclaration(Parser *p) {
   Token name = p->previous;
 
   Token genericParamBuf[256];
+  Span genericSpanBuf[256];
   int genericParamCount = parseGenericParamList(
-      p, genericParamBuf, /*boundBuf=*/NULL,
+      p, genericParamBuf, genericSpanBuf, /*boundBuf=*/NULL,
       "A trait's type parameters can't have bounds.", /*constBuf=*/NULL);
 
   bool hasSupertrait = false;
@@ -2885,6 +2921,8 @@ static AstNode *traitDeclaration(Parser *p) {
   node->as.trait_.name = name;
   node->as.trait_.nameSpan = token_span(p, &name);
   node->as.trait_.genericParams = genericParams;
+  node->as.trait_.genericParamSpans =
+      copySpans(genericSpanBuf, genericParamCount);
   node->as.trait_.genericParamCount = genericParamCount;
   node->as.trait_.hasSupertrait = hasSupertrait;
   node->as.trait_.supertrait = supertrait;
@@ -2900,9 +2938,11 @@ static AstNode *typeAliasDeclaration(Parser *p) {
   Token name = p->previous;
 
   Token paramBuf[256];
+  Span spanBuf[256];
   GenericBounds boundBuf[256];
-  int paramCount = parseGenericParamList(
-      p, paramBuf, boundBuf, /*noBoundsMessage=*/NULL, /*constBuf=*/NULL);
+  int paramCount = parseGenericParamList(p, paramBuf, spanBuf, boundBuf,
+                                         /*noBoundsMessage=*/NULL,
+                                         /*constBuf=*/NULL);
 
   consume(p, TOKEN_EQUAL, "Expect '=' after type alias name.");
   AstNode *target = parseType(p);
@@ -2918,6 +2958,7 @@ static AstNode *typeAliasDeclaration(Parser *p) {
   node->as.typeAlias.name = name;
   node->as.typeAlias.nameSpan = token_span(p, &name);
   node->as.typeAlias.genericParams = genericParams;
+  node->as.typeAlias.genericParamSpans = copySpans(spanBuf, paramCount);
   node->as.typeAlias.genericBounds = copyGenericBounds(boundBuf, paramCount);
   node->as.typeAlias.genericParamCount = paramCount;
   node->as.typeAlias.target = target;
@@ -3073,10 +3114,12 @@ static AstNode *enumDeclaration(Parser *p) {
   Token name = p->previous;
 
   Token genericParamBuf[256];
+  Span genericSpanBuf[256];
   GenericBounds genericBoundBuf[256];
-  int genericParamCount = parseGenericParamList(
-      p, genericParamBuf, genericBoundBuf, /*noBoundsMessage=*/NULL,
-      /*constBuf=*/NULL);
+  int genericParamCount =
+      parseGenericParamList(p, genericParamBuf, genericSpanBuf, genericBoundBuf,
+                            /*noBoundsMessage=*/NULL,
+                            /*constBuf=*/NULL);
 
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before enum body.");
 
@@ -3143,10 +3186,13 @@ static AstNode *enumDeclaration(Parser *p) {
         (Token *)astAllocRaw(genericParamCount * sizeof(Token));
     memcpy(genericParams, genericParamBuf, genericParamCount * sizeof(Token));
     node->as.enum_.genericParams = genericParams;
+    node->as.enum_.genericParamSpans =
+        copySpans(genericSpanBuf, genericParamCount);
     node->as.enum_.genericBounds =
         copyGenericBounds(genericBoundBuf, genericParamCount);
   } else {
     node->as.enum_.genericParams = NULL;
+    node->as.enum_.genericParamSpans = NULL;
     node->as.enum_.genericBounds = NULL;
   }
   node->as.enum_.genericParamCount = genericParamCount;

@@ -1,5 +1,8 @@
 0:4-0:6 'id' def function whole 0:0-0:24 : fun (T) => T
+0:7-0:8 'T' def generic parameter whole 0:7-0:8 : T
 0:10-0:11 'x' def parameter whole 0:10-0:14 : T
+0:13-0:14 'T' use 0:7-0:8
+0:17-0:18 'T' use 0:7-0:8
 0:19-0:24 '{ x }' expr : T
 0:21-0:22 'x' expr : T
 0:21-0:22 'x' use 0:10-0:11

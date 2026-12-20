@@ -1,5 +1,7 @@
 1:6-1:12 'Source' def trait whole 1:0-3:1 : Source
+1:13-1:14 'T' def generic parameter whole 1:13-1:14 : T
 2:6-2:10 'next' def method whole 2:2-2:20 : fun () => T
+2:18-2:19 'T' use 1:13-1:14
 5:7-5:14 'Counter' def struct whole 5:0-7:1 : Counter
 6:10-6:15 'count' def field whole 6:2-6:21 : i64
 9:5-9:11 'Source' use 1:6-1:12
@@ -9,8 +11,10 @@
 10:24-10:34 'self.count' expr : i64
 10:29-10:34 'count' use 6:10-6:15
 13:4-13:8 'take' def function whole 13:0-15:1 : fun (S) => i64
+13:9-13:10 'S' def generic parameter whole 13:9-13:10 : S
 13:12-13:18 'Source' use 1:6-1:12
 13:25-13:31 'source' def parameter whole 13:25-13:34 : S
+13:33-13:34 'S' use 13:9-13:10
 13:41-15:1 '{   re...t(); }' expr : unit
 14:9-14:15 'source' expr : S
 14:9-14:15 'source' use 13:25-13:31

@@ -1,0 +1,50 @@
+1:6-1:11 'Named' def trait whole 1:0-3:1 : Named
+2:6-2:10 'name' def method whole 2:2-2:25 : fun () => string
+5:6-5:12 'Source' def trait whole 5:0-7:1 : Source
+5:13-5:14 'T' def generic parameter whole 5:13-5:14 : T
+6:6-6:9 'get' def method whole 6:2-6:19 : fun () => T
+6:17-6:18 'T' use 5:13-5:14
+9:4-9:9 'first' def function whole 9:0-14:1 : fun (T, [U], fun (U) => T) => U
+9:10-9:11 'T' def generic parameter whole 9:10-9:11 : T
+9:13-9:18 'Named' use 1:6-1:11
+9:20-9:21 'U' def generic parameter whole 9:20-9:21 : U
+9:23-9:24 'a' def parameter whole 9:23-9:27 : T
+9:26-9:27 'T' use 9:10-9:11
+9:29-9:30 'b' def parameter whole 9:29-9:35 : [U]
+9:33-9:34 'U' use 9:20-9:21
+9:37-9:38 'f' def parameter whole 9:37-9:52 : fun (U) => T
+9:45-9:46 'U' use 9:20-9:21
+9:51-9:52 'T' use 9:10-9:11
+9:55-9:56 'U' use 9:20-9:21
+9:57-14:1 '{   le...[0]; }' expr : unit
+10:6-10:10 'copy' def variable whole 10:2-10:20 : [U]
+10:13-10:14 'U' use 9:20-9:21
+10:18-10:19 'b' expr : [U]
+10:18-10:19 'b' use 9:29-9:30
+11:6-11:7 'g' def variable whole 11:2-11:38 : fun (T) => T
+11:10-11:37 'fun (x...n x; }' expr : fun (T) => T
+11:15-11:16 'x' def parameter whole 11:15-11:19 : T
+11:18-11:19 'T' use 9:10-9:11
+11:22-11:23 'T' use 9:10-9:11
+11:24-11:37 '{ return x; }' expr : unit
+11:33-11:34 'x' expr : T
+11:33-11:34 'x' use 11:15-11:16
+13:9-13:13 'copy' expr : [U]
+13:9-13:13 'copy' use 10:6-10:10
+13:9-13:16 'copy[0]' expr : U
+13:14-13:15 '0' expr : i64
+16:4-16:8 'pick' def function whole 16:0-16:45 : fun (T) => U
+16:9-16:10 'T' def generic parameter whole 16:9-16:10 : T
+16:12-16:18 'Source' use 5:6-5:12
+16:19-16:20 'U' use 16:23-16:24
+16:23-16:24 'U' def generic parameter whole 16:23-16:24 : U
+16:26-16:27 'a' def parameter whole 16:26-16:30 : T
+16:29-16:30 'T' use 16:9-16:10
+16:33-16:34 'U' use 16:23-16:24
+16:37-16:38 'a' expr : T
+16:37-16:38 'a' use 16:26-16:27
+16:37-16:42 'a.get' expr : fun () => U
+16:37-16:44 'a.get()' expr : U
+16:39-16:42 'get' use 6:6-6:9
+18:4-18:8 'main' def function whole 18:0-18:19 : fun () => unit
+18:17-18:19 '{}' expr : unit

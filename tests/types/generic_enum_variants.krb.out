@@ -1,5 +1,7 @@
 1:5-1:10 'Maybe' def enum whole 1:0-4:1 : Maybe
+1:11-1:12 'T' def generic parameter whole 1:11-1:12 : T
 2:2-2:6 'Some' def variant whole 2:2-2:9 : Maybe
+2:7-2:8 'T' use 1:11-1:12
 3:2-3:9 'Nothing' def variant whole 3:2-3:9 : Maybe
 6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
 6:17-9:1 '{   le...ing; }' expr : unit
