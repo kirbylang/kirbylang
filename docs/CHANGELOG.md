@@ -7,6 +7,7 @@
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
   - Hover shows the type of a variable, a parameter or any other expression. A variable or parameter, at its declaration or where it is used, shows as `name: type`
+  - Go to definition goes from a use of a variable or parameter to where it is declared
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

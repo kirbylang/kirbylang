@@ -1,6 +1,6 @@
-Content-Length: 150
+Content-Length: 176
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 91
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 91
 
 {"jsonrpc":"2.0","id":"résumé-😀","error":{"code":-32601,"message":"Method not found"}}Content-Length: 38
 

@@ -1,0 +1,15 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 223
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let a: i64 = 1;\n  let b = a + 2;\n}\n"}}}Content-Length: 167
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":2,"character":12}}}Content-Length: 167
+
+{"jsonrpc":"2.0","id":3,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":2,"character":14}}}Content-Length: 166
+
+{"jsonrpc":"2.0","id":4,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":9,"character":0}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

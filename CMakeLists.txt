@@ -121,7 +121,9 @@ set(KIRBY_FRONTEND_SOURCES
 # Only the language server uses these. They are not part of the Kirby libraries.
 set(KIRBY_LSP_SOURCES
     src/lsp.c
+    src/lsp_check_info.c
     src/lsp_collect_errors.c
+    src/lsp_definition.c
     src/lsp_documents.c
     src/lsp_file_uri.c
     src/lsp_hover.c

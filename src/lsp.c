@@ -11,6 +11,7 @@
 #include "common.h"
 #include "lsp.h"
 #include "lsp_collect_errors.h"
+#include "lsp_definition.h"
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
 #include "lsp_hover.h"
@@ -288,6 +289,8 @@ static cJSON *initializeResult(void) {
   checkAllocation(cJSON_AddBoolToObject(sync, "openClose", true));
   checkAllocation(cJSON_AddNumberToObject(sync, "change", 1));
   checkAllocation(cJSON_AddBoolToObject(capabilities, "hoverProvider", true));
+  checkAllocation(
+      cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
@@ -335,31 +338,40 @@ static cJSON *rangeJson(LspTextRange range) {
   return json;
 }
 
-/* The answer to textDocument/hover: what is at the position, or null */
-static cJSON *hoverResult(Server *server, const cJSON *params) {
-  const cJSON *document =
+/* The open document and position a textDocument request asks about. False when
+ * the request is malformed or the document is not open. */
+static bool requestedPosition(Server *server, const cJSON *params,
+                              const LspDocument **document,
+                              LspTextPosition *position) {
+  const cJSON *identifier =
       cJSON_GetObjectItemCaseSensitive(params, "textDocument");
-  const cJSON *position = cJSON_GetObjectItemCaseSensitive(params, "position");
-  const cJSON *line = cJSON_GetObjectItemCaseSensitive(position, "line");
-  const cJSON *character =
-      cJSON_GetObjectItemCaseSensitive(position, "character");
-  const char *uri = stringField(document, "uri");
+  const cJSON *where = cJSON_GetObjectItemCaseSensitive(params, "position");
+  const cJSON *line = cJSON_GetObjectItemCaseSensitive(where, "line");
+  const cJSON *character = cJSON_GetObjectItemCaseSensitive(where, "character");
+  const char *uri = stringField(identifier, "uri");
 
   if (uri == NULL || !cJSON_IsNumber(line) || !cJSON_IsNumber(character))
-    return cJSON_CreateNull();
+    return false;
 
-  const LspDocument *open = lspDocumentsFindUri(&server->documents, uri);
+  *document = lspDocumentsFindUri(&server->documents, uri);
+  *position =
+      (LspTextPosition){(int)line->valuedouble, (int)character->valuedouble};
+  return *document != NULL;
+}
 
-  if (open == NULL)
+/* The answer to textDocument/hover: what is at the position, or null */
+static cJSON *hoverResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
     return cJSON_CreateNull();
 
   FileSource source = lspDocumentsFileSource(&server->documents);
   char *root = projectFindRoot(&source, open->path);
   LspHover hover = {0};
-  bool found = lspHover(
-      &source, root != NULL ? root : server->root, open->path, open->text,
-      (LspTextPosition){(int)line->valuedouble, (int)character->valuedouble},
-      &hover);
+  bool found = lspHover(&source, root != NULL ? root : server->root, open->path,
+                        open->text, position, &hover);
 
   free(root);
 
@@ -374,6 +386,33 @@ static cJSON *hoverResult(Server *server, const cJSON *params) {
   checkAllocation(cJSON_AddStringToObject(contents, "value", hover.markdown));
   cJSON_AddItemToObject(result, "range", rangeJson(hover.range));
   lspHoverFree(&hover);
+  return result;
+}
+
+/* The answer to textDocument/definition: where the name at the position is
+ * declared, or null. A declaration is always in the document asked about. */
+static cJSON *definitionResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspTextRange range;
+  bool found = lspDefinition(&source, root != NULL ? root : server->root,
+                             open->path, open->text, position, &range);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(result, "uri", open->uri));
+  cJSON_AddItemToObject(result, "range", rangeJson(range));
   return result;
 }
 
@@ -398,6 +437,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendResult(server, id, cJSON_CreateNull());
   } else if (strcmp(method, "textDocument/hover") == 0) {
     sendResult(server, id, hoverResult(server, params));
+  } else if (strcmp(method, "textDocument/definition") == 0) {
+    sendResult(server, id, definitionResult(server, params));
   } else {
     sendError(server, id, METHOD_NOT_FOUND, "Method not found");
   }

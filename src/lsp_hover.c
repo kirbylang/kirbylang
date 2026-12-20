@@ -1,8 +1,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lsp_check_info.h"
 #include "lsp_hover.h"
-#include "source_error.h"
 #include "strbuf.h"
 #include "types.h"
 
@@ -62,26 +62,13 @@ static void describe(const TypeInfo *info, int fileId, void *context) {
   lookup->found = true;
 }
 
-// The errors are published by the check of the document, not by a hover
-static void ignoreError(const SourceError *error, void *data) {
-  (void)error;
-  (void)data;
-}
-
 bool lspHover(const FileSource *fileSource, const char *root, const char *path,
               const char *text, LspTextPosition position, LspHover *hover) {
   Lookup lookup = {.text = text,
                    .offset = lspByteOffsetFromPosition(text, position),
                    .hover = hover};
-  TypeInfo info;
-  ProjectError problem = {0};
 
-  typeInfoInit(&info);
-  sourceErrorSetSink(ignoreError, NULL);
-  checkProgramWithInfo(fileSource, root, path, SOURCE_LIBRARY_FILE, false,
-                       &problem, &info, describe, &lookup);
-  sourceErrorSetSink(NULL, NULL);
-  typeInfoFree(&info);
+  lspCheckWithInfo(fileSource, root, path, describe, &lookup);
   return lookup.found;
 }
 
