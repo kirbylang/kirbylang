@@ -13,11 +13,53 @@ typedef struct {
   bool found;
 } Lookup;
 
-static void appendNameAndType(StrBuf *out, const char *text,
-                              const InfoDef *def) {
-  sb_append_bytes(
-      out, text + def->nameSpan.startOffset,
-      (size_t)(def->nameSpan.endOffset - def->nameSpan.startOffset));
+static void appendName(StrBuf *out, const char *text, Span nameSpan) {
+  sb_append_bytes(out, text + nameSpan.startOffset,
+                  (size_t)(nameSpan.endOffset - nameSpan.startOffset));
+}
+
+// `Owner::` when the declaration is inside a struct or an enum
+static void appendOwnerPath(StrBuf *out, const char *text, const TypeInfo *info,
+                            const InfoDef *def) {
+  if (def->parent.table != INFO_DEF || def->parent.index < 0)
+    return;
+
+  appendName(out, text, info->defs[def->parent.index].nameSpan);
+  sb_append(out, "::");
+}
+
+// How a declaration reads in a hover: its kind, then its name and type
+static void appendDeclaration(StrBuf *out, const char *text,
+                              const TypeInfo *info, const InfoDef *def) {
+  switch (def->kind) {
+  case DEF_STRUCT:
+    sb_append(out, "struct ");
+    appendName(out, text, def->nameSpan);
+    return;
+  case DEF_ENUM:
+    sb_append(out, "enum ");
+    appendName(out, text, def->nameSpan);
+    return;
+  case DEF_VARIANT:
+    sb_append(out, "variant ");
+    appendOwnerPath(out, text, info, def);
+    appendName(out, text, def->nameSpan);
+    return;
+  case DEF_FIELD:
+    sb_append(out, "field ");
+    break;
+  case DEF_FUNCTION:
+    sb_append(out, "fun ");
+    break;
+  case DEF_METHOD:
+    sb_append(out, "method ");
+    appendOwnerPath(out, text, info, def);
+    break;
+  default:
+    break;
+  }
+
+  appendName(out, text, def->nameSpan);
   sb_appendf(out, ": %s", typeToString(def->type));
 }
 
@@ -39,12 +81,12 @@ static void describe(const TypeInfo *info, int fileId, void *context) {
   if (hit.table == INFO_DEF) {
     const InfoDef *def = &info->defs[hit.index];
 
-    appendNameAndType(&out, lookup->text, def);
+    appendDeclaration(&out, lookup->text, info, def);
     span = def->nameSpan;
   } else if (hit.table == INFO_USE) {
     const InfoUse *use = &info->uses[hit.index];
 
-    appendNameAndType(&out, lookup->text, &info->defs[use->def]);
+    appendDeclaration(&out, lookup->text, info, &info->defs[use->def]);
     span = use->span;
   } else {
     const InfoExpr *expr = &info->exprs[hit.index];

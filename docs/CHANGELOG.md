@@ -6,7 +6,7 @@
 - Language Server
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
-  - Hover shows the type of a variable, a parameter, a function, a method, a struct, an enum, a variant, a field or any other expression. A name of one of these, at its declaration or where it is used, shows as `name: type`
+  - Hover shows the type of a variable, a parameter, a function, a method, a struct, an enum, a variant, a field or any other expression. A variable or parameter, at its declaration or where it is used, shows as `name: type`. A struct, enum, variant, field, function or method starts with its kind, as in `struct Counter`, `variant Shape::Dot` and `method Counter::next: fun () => i64`
   - Go to definition goes from a use of a variable, parameter, function, method, struct, enum, variant or field to where it is declared. The name in `Point { x }` is a variable and a field, so it goes to both
   - A name bound by a pattern, in a `match` arm or a destructuring `let`, is a variable for hover and go to definition. A struct pattern's name and fields, and a variant pattern's named values, are uses. The name in `Point { x }` of a pattern is a variable and a use of the field, and go to definition on it goes to the field
 - Fix a crash when printing a tuple, list or array that holds an undefined variable

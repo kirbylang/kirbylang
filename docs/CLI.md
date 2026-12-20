@@ -86,9 +86,11 @@ file. An error found in a library of the project is shown at the top of the file
 being checked, with the library's name, line and column.
 
 On hover it checks the file again and shows the type of what is under the
-pointer. A variable, parameter, function, method, struct, enum, variant or field, at its
-declaration or where it is used, shows as `name: type`, and any other
-expression shows its type.
+pointer. A variable or parameter, at its declaration or where it is used, shows
+as `name: type`. Other declarations start with their kind: `struct Counter`,
+`enum Shape`, `variant Shape::Dot`, `field count: i64`, `fun next: fun () =>
+i64` and `method Counter::next: fun () => i64`. Any other expression shows its
+type.
 
 On go to definition it checks the file again, and for a variable, parameter,
 function, method, struct, enum, variant or field that is used, it answers with where it is
