@@ -1,6 +1,8 @@
 0:4-0:8 'main' def function whole 0:0-3:1 : fun () => unit
+0:12-0:16 'unit' use builtin
 0:17-3:1 '{   le...+ 1; }' expr : unit
 1:6-1:10 'byte' def variable whole 1:2-1:21 : u8
+1:12-1:14 'u8' use builtin
 1:17-1:20 '200' expr : u8
 2:6-2:10 'next' def variable whole 2:2-2:22 : u8
 2:13-2:17 'byte' expr : u8

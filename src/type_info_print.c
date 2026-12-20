@@ -166,8 +166,10 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
   for (int i = 0; i < info->useCount; i++) {
     const InfoUse *use = &info->uses[i];
 
+    const InfoDef *def = &info->defs[use->def];
+
     if (use->span.fileId == fileId &&
-        isPrintedDef(&info->defs[use->def], fileId))
+        (isPrintedDef(def, fileId) || (!def->hasPlace && def->type != NULL)))
       addLine(lines, &count, use->span, INFO_USE, i);
   }
 
@@ -204,7 +206,12 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
       sb_append(out, " '");
       appendText(out, source, use->span);
       sb_append(out, "' use ");
-      appendRange(out, info->defs[use->def].nameSpan);
+
+      if (info->defs[use->def].hasPlace)
+        appendRange(out, info->defs[use->def].nameSpan);
+      else
+        sb_append(out, defKindName(info->defs[use->def].kind));
+
       sb_append(out, "\n");
       break;
     }

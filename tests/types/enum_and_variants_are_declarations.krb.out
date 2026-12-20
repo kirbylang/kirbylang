@@ -2,6 +2,7 @@
 2:2-2:5 'Red' def variant whole 2:2-2:5 : Color
 3:2-3:7 'Green' def variant whole 3:2-3:7 : Color
 6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
+6:12-6:16 'unit' use builtin
 6:17-9:1 '{   le...een; }' expr : unit
 7:6-7:7 'c' def variable whole 7:2-7:21 : Color
 7:10-7:15 'Color' use 1:5-1:10

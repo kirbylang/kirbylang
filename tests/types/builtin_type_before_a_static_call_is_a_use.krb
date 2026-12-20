@@ -1,0 +1,8 @@
+// The built-in type before the dot of a static call is a use of that type
+type Name = string;
+
+fun main(): unit {
+  let a = i64.default();
+  let b = string.default();
+  let c = Name.default();
+}

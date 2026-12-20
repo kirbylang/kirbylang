@@ -1,7 +1,10 @@
 1:7-1:12 'Point' def struct whole 1:0-4:1 : Point
 2:10-2:11 'x' def field whole 2:2-2:17 : i64
+2:13-2:16 'i64' use builtin
 3:10-3:11 'y' def field whole 3:2-3:17 : i64
+3:13-3:16 'i64' use builtin
 6:4-6:8 'main' def function whole 6:0-8:1 : fun () => unit
+6:12-6:16 'unit' use builtin
 6:17-8:1 '{   le...2 }; }' expr : unit
 7:6-7:7 'p' def variable whole 7:2-7:31 : Point
 7:10-7:15 'Point' use 1:7-1:12

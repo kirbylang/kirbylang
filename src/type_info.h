@@ -103,6 +103,10 @@ typedef struct {
  * The four tables. A `Type *` points into the checker's memory and stays valid
  * until typchkSessionEnd().
  */
+// The built-in types a TypeInfo can declare: unit, never, bool, string and each
+// number kind
+#define BUILTIN_TYPE_COUNT (4 + NUMBER_KIND_COUNT)
+
 typedef struct {
   InfoExpr *exprs;
   int exprCount;
@@ -124,6 +128,10 @@ typedef struct {
   int useCount;
   int useCapacity;
   SpanIndex useIndex;
+
+  // The position plus one in `defs` of each built-in type's declaration, and 0
+  // for one that is not declared yet
+  int builtinDefs[BUILTIN_TYPE_COUNT];
 } TypeInfo;
 
 // Makes the tables empty
@@ -144,6 +152,12 @@ int typeInfoAddPat(TypeInfo *info, Span span, InfoRef parent);
 // `nameSpan` is only added once: the call replaces the entry it already has.
 int typeInfoAddDef(TypeInfo *info, InfoDef def);
 
+// Gives the position of the declaration of the built-in type `type`, which
+// no file declares: it is added the first time and is the same one afterwards.
+// It has no place, and it is not looked up by name span. Gives -1 when `type`
+// is not a built-in type.
+int typeInfoBuiltinDef(TypeInfo *info, Type *type, InternedName name);
+
 // Adds a use of the declaration at position `def` and returns its position. A
 // use with the same span and the same declaration is only added once: the call
 // replaces the entry it already has. A name that refers to two declarations,
@@ -156,7 +170,8 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 //   - a use that holds it,
 //   - the smallest expression or pattern that holds it.
 // An entry whose type the checker did not find is skipped, as is a declaration
-// that has no place in a file. The result has index -1 when nothing is there.
+// that has no place in a file. A use of such a declaration is found, though.
+// The result has index -1 when nothing is there.
 // A span holds the offsets from its start up to, but not including, its end.
 InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset);
 
@@ -164,7 +179,8 @@ InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset);
 // takes the first use that holds the offset, as typeInfoFindAt() does, and
 // gives every use with that use's span. It writes their positions to `uses` in
 // the order they were added, up to `max` of them, and returns how many it
-// wrote. A declaration is not a use of itself, so it gives 0 there.
+// wrote. A declaration is not a use of itself, so it gives 0 there. It skips a
+// use of a declaration that has no place, which has nowhere to go to.
 int typeInfoFindUsesAt(const TypeInfo *info, int fileId, int offset, int *uses,
                        int max);
 

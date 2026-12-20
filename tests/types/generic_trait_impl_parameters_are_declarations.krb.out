@@ -17,4 +17,5 @@
 10:21-10:31 'self.value' expr : A
 10:26-10:31 'value' use 6:10-6:15
 13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
+13:12-13:16 'unit' use builtin
 13:17-13:19 '{}' expr : unit

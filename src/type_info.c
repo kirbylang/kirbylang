@@ -162,6 +162,50 @@ int typeInfoAddDef(TypeInfo *info, InfoDef def) {
   return info->defCount - 1;
 }
 
+// Where a built-in type's declaration is kept in `builtinDefs`, or -1
+static int builtinSlot(const Type *type) {
+  switch (type->kind) {
+  case TYPE_UNIT:
+    return 0;
+  case TYPE_NEVER:
+    return 1;
+  case TYPE_BOOL:
+    return 2;
+  case TYPE_STRING:
+    return 3;
+  case TYPE_NUMBER:
+    return type->as.number.kind < NUMBER_KIND_COUNT
+               ? 4 + (int)type->as.number.kind
+               : -1;
+  default:
+    return -1;
+  }
+}
+
+int typeInfoBuiltinDef(TypeInfo *info, Type *type, InternedName name) {
+  int slot = builtinSlot(type);
+
+  if (slot < 0)
+    return -1;
+
+  if (info->builtinDefs[slot] != 0)
+    return info->builtinDefs[slot] - 1;
+
+  info->defs = (InfoDef *)growTable(info->defs, info->defCount,
+                                    &info->defCapacity, sizeof(InfoDef));
+  info->defs[info->defCount] = (InfoDef){.hasPlace = false,
+                                         .kind = DEF_BUILTIN,
+                                         .name = name,
+                                         .type = type,
+                                         .parent = INFO_NO_REF};
+  // The index counts entries to give positions, so the def needs one. Lookups
+  // use key 0, so a negative key is never found.
+  indexAdd(&info->defIndex, (Span){0}, -1 - slot);
+  info->builtinDefs[slot] = ++info->defCount;
+
+  return info->defCount - 1;
+}
+
 int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent) {
   InfoUse use = {.span = span, .def = def, .parent = parent};
   int found = indexFind(&info->useIndex, span, def);
@@ -197,7 +241,7 @@ InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset) {
   }
 
   for (int i = 0; i < info->useCount; i++) {
-    if (isKnownDef(&info->defs[info->uses[i].def]) &&
+    if (info->defs[info->uses[i].def].type != NULL &&
         holds(info->uses[i].span, fileId, offset))
       return (InfoRef){.table = INFO_USE, .index = i};
   }

@@ -854,6 +854,20 @@ static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
                    env->_infoParent);
 }
 
+// Records that `span` names the built-in type `type`, and gives `type` back
+static Type *typchkRecordBuiltinUse(TypeEnv *env, Span span, Token name,
+                                    Type *type) {
+  if (env->_info == NULL)
+    return type;
+
+  int def = typeInfoBuiltinDef(env->_info, type, internTokenName(name));
+
+  if (def >= 0)
+    typeInfoAddUse(env->_info, span, def, env->_infoParent);
+
+  return type;
+}
+
 void typchkTypeEnvRegisterFunction(TypeEnv *env, Token name, Type *type) {
   bindingArrayWrite(&env->functions, &env->functionCount,
                     &env->functionCapacity, name, type);
@@ -1766,8 +1780,10 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
     return typchkResolveGenericInstance(env, t);
   }
 
+  Span nameSpan = typchkNameSpanAtStart(typeAnnotation->span, t->name);
+
   if (tokenTextEquals(&t->name, "unit"))
-    return typeUnit();
+    return typchkRecordBuiltinUse(env, nameSpan, t->name, typeUnit());
   if (tokenTextEquals(&t->name, "never")) {
     if (!neverOk) {
       typchkErrorAtToken(&t->name,
@@ -1776,15 +1792,16 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
       return NULL;
     }
 
-    return typeNever();
+    return typchkRecordBuiltinUse(env, nameSpan, t->name, typeNever());
   }
   if (tokenTextEquals(&t->name, "bool"))
-    return typeBool();
+    return typchkRecordBuiltinUse(env, nameSpan, t->name, typeBool());
   if (tokenTextEquals(&t->name, "string"))
-    return typeString();
+    return typchkRecordBuiltinUse(env, nameSpan, t->name, typeString());
   NumberKind numberKind;
   if (numberKindFromName(t->name.start, t->name.length, &numberKind))
-    return typeNumber(numberKind);
+    return typchkRecordBuiltinUse(env, nameSpan, t->name,
+                                  typeNumber(numberKind));
   if (tokenTextEquals(&t->name, "Self")) {
     if (env->_currentImplSelfType != NULL)
       return env->_currentImplSelfType;
@@ -5982,10 +5999,15 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       if (declaredType == NULL) {
         Type *primitive = NULL;
 
-        if (!isSelf)
+        if (!isSelf) {
           primitive = typchkPrimitiveTypeNamed(objIdentifier);
-        else if (env->_currentPrimitiveOwner != NULL)
+
+          if (primitive != NULL)
+            typchkRecordBuiltinUse(env, get->object->span, *objIdentifier,
+                                   primitive);
+        } else if (env->_currentPrimitiveOwner != NULL) {
           primitive = env->_currentImplSelfType;
+        }
 
         if (primitive != NULL)
           return typchkInferPrimitiveStaticGet(env, get, primitive);

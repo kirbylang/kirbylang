@@ -80,6 +80,10 @@ static void appendDeclaration(StrBuf *out, const char *text,
   case DEF_GENERIC_PARAM:
     appendGenericParam(out, text, def);
     return;
+  case DEF_BUILTIN:
+    sb_appendf(out, "builtin type %.*s", def->name.length,
+               internedNameChars(def->name));
+    return;
   case DEF_VARIANT:
     sb_append(out, "variant ");
     appendOwnerPath(out, text, info, def);

@@ -9,4 +9,5 @@
 5:29-5:32 'Box' use 1:7-1:10
 5:33-5:34 'B' use 5:13-5:14
 7:4-7:8 'main' def function whole 7:0-7:19 : fun () => unit
+7:12-7:16 'unit' use builtin
 7:17-7:19 '{}' expr : unit

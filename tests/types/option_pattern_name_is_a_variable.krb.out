@@ -1,6 +1,8 @@
 1:4-1:8 'main' def function whole 1:0-7:1 : fun () => unit
+1:12-1:16 'unit' use builtin
 1:17-7:1 '{   le...  }; }' expr : unit
 2:6-2:11 'found' def variable whole 2:2-2:43 : Option[i64]
+2:20-2:23 'i64' use builtin
 2:27-2:42 'Option::Some(5)' expr : Option[i64]
 2:40-2:41 '5' expr : i64
 3:6-3:13 'doubled' def variable whole 3:2-6:4 : i64

@@ -1,12 +1,15 @@
 0:4-0:8 'main' def function whole 0:0-9:1 : fun () => unit
+0:12-0:16 'unit' use builtin
 0:17-9:1 '{   le...   } }' expr : unit
 1:6-1:7 'x' def variable whole 1:2-1:12 : i64
 1:10-1:11 '1' expr : i64
 2:6-2:11 'total' def variable whole 2:2-2:21 : i64
+2:13-2:16 'i64' use builtin
 2:19-2:20 '0' expr : i64
 3:6-3:9 'add' def variable whole 3:2-3:43 : fun (i64) => i64
 3:12-3:42 'fun (n...otal }' expr : fun (i64) => i64
 3:17-3:18 'n' def parameter whole 3:17-3:23 : i64
+3:20-3:23 'i64' use builtin
 3:25-3:42 '{ n + ...otal }' expr : i64
 3:27-3:28 'n' expr : i64
 3:27-3:28 'n' use 3:17-3:18

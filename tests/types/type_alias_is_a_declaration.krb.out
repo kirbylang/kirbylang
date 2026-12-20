@@ -1,8 +1,10 @@
 1:7-1:12 'Point' def struct whole 1:0-3:1 : Point
 2:10-2:11 'x' def field whole 2:2-2:17 : i64
+2:13-2:16 'i64' use builtin
 5:5-5:7 'Pt' def type alias whole 5:0-5:16 : Point
 5:10-5:15 'Point' use 1:7-1:12
 6:5-6:11 'Meters' def type alias whole 6:0-6:18 : i64
+6:14-6:17 'i64' use builtin
 7:5-7:9 'Pair' def type alias whole 7:0-7:22 : Box[T]
 7:10-7:11 'T' def generic parameter whole 7:10-7:11 : T
 7:15-7:18 'Box' use 11:7-11:10
@@ -16,4 +18,5 @@
 12:10-12:15 'value' def field whole 12:2-12:19 : T
 12:17-12:18 'T' use 11:11-11:12
 15:4-15:8 'main' def function whole 15:0-15:19 : fun () => unit
+15:12-15:16 'unit' use builtin
 15:17-15:19 '{}' expr : unit

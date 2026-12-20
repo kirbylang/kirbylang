@@ -1,4 +1,5 @@
 1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
 1:17-5:1 '{   le...(n); }' expr : unit
 2:6-2:7 'n' def variable whole 2:2-2:20 : i64
 2:10-2:16 'double' expr : fun (i64) => i64
@@ -16,6 +17,8 @@
 4:12-4:13 'n' use 2:6-2:7
 7:4-7:10 'double' def function whole 7:0-7:32 : fun (i64) => i64
 7:11-7:12 'x' def parameter whole 7:11-7:17 : i64
+7:14-7:17 'i64' use builtin
+7:20-7:23 'i64' use builtin
 7:26-7:27 'x' expr : i64
 7:26-7:27 'x' use 7:11-7:12
 7:26-7:31 'x * 2' expr : i64

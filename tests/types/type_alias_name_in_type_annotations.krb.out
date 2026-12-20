@@ -3,6 +3,7 @@
 2:10-2:15 'value' def field whole 2:2-2:19 : T
 2:17-2:18 'T' use 1:11-1:12
 5:5-5:11 'Meters' def type alias whole 5:0-5:18 : i64
+5:14-5:17 'i64' use builtin
 6:5-6:9 'Pair' def type alias whole 6:0-6:22 : Box[T]
 6:10-6:11 'T' def generic parameter whole 6:10-6:11 : T
 6:15-6:18 'Box' use 1:7-1:10
@@ -21,6 +22,7 @@
 13:32-13:37 'm * 2' expr : i64
 13:36-13:37 '2' expr : i64
 15:4-15:8 'main' def function whole 15:0-19:1 : fun () => unit
+15:12-15:16 'unit' use builtin
 15:17-19:1 '{   le...ble; }' expr : unit
 16:6-16:11 'total' def variable whole 16:2-16:32 : i64
 16:13-16:19 'Meters' use 5:5-5:11
@@ -30,6 +32,7 @@
 16:29-16:30 '3' expr : i64
 17:6-17:11 'boxed' def variable whole 17:2-17:42 : Box[i64]
 17:13-17:17 'Pair' use 6:5-6:9
+17:18-17:21 'i64' use builtin
 17:25-17:28 'Box' use 1:7-1:10
 17:25-17:41 'Box { ...e: 1 }' expr : Box[i64]
 17:31-17:36 'value' use 2:10-2:15

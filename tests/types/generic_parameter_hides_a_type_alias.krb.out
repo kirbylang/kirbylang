@@ -1,4 +1,5 @@
 1:5-1:11 'Meters' def type alias whole 1:0-1:18 : i64
+1:14-1:17 'i64' use builtin
 3:4-3:8 'same' def function whole 3:0-3:40 : fun (Meters) => Meters
 3:9-3:15 'Meters' def generic parameter whole 3:9-3:15 : Meters
 3:17-3:18 'x' def parameter whole 3:17-3:26 : Meters
@@ -7,4 +8,5 @@
 3:38-3:39 'x' expr : Meters
 3:38-3:39 'x' use 3:17-3:18
 5:4-5:8 'main' def function whole 5:0-5:19 : fun () => unit
+5:12-5:16 'unit' use builtin
 5:17-5:19 '{}' expr : unit

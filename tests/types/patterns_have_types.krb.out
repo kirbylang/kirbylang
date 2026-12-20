@@ -1,12 +1,16 @@
 1:7-1:12 'Point' def struct whole 1:0-4:1 : Point
 2:10-2:11 'x' def field whole 2:2-2:17 : i64
+2:13-2:16 'i64' use builtin
 3:10-3:11 'y' def field whole 3:2-3:17 : i64
+3:13-3:16 'i64' use builtin
 6:5-6:10 'Shape' def enum whole 6:0-9:1 : Shape
 7:2-7:5 'Dot' def variant whole 7:2-7:5 : Shape
 8:2-8:8 'Circle' def variant whole 8:2-8:13 : Shape
+8:9-8:12 'f64' use builtin
 11:4-11:10 'radius' def function whole 11:0-16:1 : fun (Shape) => f64
 11:11-11:16 'shape' def parameter whole 11:11-11:23 : Shape
 11:18-11:23 'Shape' use 6:5-6:10
+11:26-11:29 'f64' use builtin
 11:30-16:1 '{   re...  }; }' expr : unit
 12:9-15:3 'match ...0,   }' expr : f64
 12:16-12:21 'shape' expr : Shape
@@ -24,6 +28,8 @@
 14:18-14:21 '0.0' expr : f64
 18:4-18:9 'label' def function whole 18:0-23:1 : fun (i64) => string
 18:10-18:11 'n' def parameter whole 18:10-18:16 : i64
+18:13-18:16 'i64' use builtin
+18:19-18:25 'string' use builtin
 18:26-23:1 '{   re...  }; }' expr : unit
 19:9-22:3 'match ...",   }' expr : string
 19:16-19:17 'n' expr : i64
@@ -34,6 +40,7 @@
 21:4-21:5 '_' pat : i64
 21:9-21:15 '"many"' expr : string
 25:4-25:8 'main' def function whole 25:0-29:1 : fun () => unit
+25:12-25:16 'unit' use builtin
 25:17-29:1 '{   le... 3]; }' expr : unit
 26:6-26:11 'Point' use 1:7-1:12
 26:6-26:28 'Point ...cond }' pat : Point
