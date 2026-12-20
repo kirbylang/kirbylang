@@ -500,6 +500,31 @@ static void testAMethodIsInsideItsStructAndItsBodyInsideIt(void) {
   finish(&info);
 }
 
+static void testAVariantIsInsideItsEnumAndItsValueInsideTheVariant(void) {
+  const char *source = "enum Shape { Dot, Rect { width: f64 } }\n"
+                       "impl Shape { pub fun id(self): i64 { return 1; } }\n"
+                       "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef shape = typeInfoFindAt(&info, 1, offsetOf(source, "Shape {", 0));
+  InfoRef rect = typeInfoFindAt(&info, 1, offsetOf(source, "Rect", 0));
+  InfoRef width = typeInfoFindAt(&info, 1, offsetOf(source, "width", 0));
+  InfoRef method = typeInfoFindAt(&info, 1, offsetOf(source, "id(self)", 0));
+
+  assert(info.defs[shape.index].kind == DEF_ENUM);
+  assert(info.defs[shape.index].parent.index == -1);
+  assert(info.defs[rect.index].kind == DEF_VARIANT);
+  assert(info.defs[rect.index].parent.index == shape.index);
+  assert(info.defs[width.index].kind == DEF_FIELD);
+  assert(info.defs[width.index].parent.index == rect.index);
+  assert(info.defs[method.index].kind == DEF_METHOD);
+  assert(info.defs[method.index].parent.index == shape.index);
+
+  finish(&info);
+}
+
 static void testFindAtGivesADeclarationForItsName(void) {
   const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
   TypeInfo info;
@@ -625,6 +650,7 @@ int main(void) {
   testFindUsesAtGivesNothingWhereThereIsNoUse();
   testAFieldIsInsideItsStruct();
   testAMethodIsInsideItsStructAndItsBodyInsideIt();
+  testAVariantIsInsideItsEnumAndItsValueInsideTheVariant();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();

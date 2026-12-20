@@ -1,0 +1,10 @@
+// An enum and its variants are declarations, and a variant is used with its enum
+enum Color {
+  Red,
+  Green,
+}
+
+fun main(): unit {
+  let c = Color::Red;
+  let d: Color = Color::Green;
+}

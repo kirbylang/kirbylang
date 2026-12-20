@@ -248,6 +248,14 @@ static Span token_span(Parser *p, const Token *token) {
   return text_span(p, token->start, token->length, token->line, token->column);
 }
 
+// The span of `name` where it is the first thing in `start`
+static Span name_span_at_start(Span start, Token name) {
+  start.endOffset = start.startOffset + name.length;
+  start.endLine = start.startLine;
+  start.endColumn = start.startColumn + name.length;
+  return start;
+}
+
 static Span node_span_or_previous(Parser *p, const AstNode *node) {
   return node != NULL ? node->span : token_span(p, &p->previous);
 }
@@ -918,10 +926,14 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
 
   AstNode *node = new_node(p, NODE_VARIANT, node_span_or_previous(p, left));
 
-  if (left->kind == NODE_VARIABLE)
+  if (left->kind == NODE_VARIABLE) {
     node->as.variant.owner = left->as.variable.name;
+    node->as.variant.ownerSpan =
+        name_span_at_start(left->span, left->as.variable.name);
+  }
 
   node->as.variant.name = name;
+  node->as.variant.nameSpan = token_span(p, &name);
   return node;
 }
 
@@ -1726,7 +1738,9 @@ static AstNode *variantPattern(Parser *p, Token owner) {
 
   AstNode *variant = new_node(p, NODE_VARIANT, token_span(p, &owner));
   variant->as.variant.owner = owner;
+  variant->as.variant.ownerSpan = token_span(p, &owner);
   variant->as.variant.name = name;
+  variant->as.variant.nameSpan = token_span(p, &name);
 
   AstNode *node = new_node(p, NODE_PATTERN_VARIANT, token_span(p, &owner));
   node->as.patternVariant.variant = variant;
@@ -2915,6 +2929,7 @@ static void skipVariantValues(Parser *p, TokenType close) {
 static bool enumVariantValuesInner(Parser *p, EnumVariantNode *variant,
                                    bool isNamed, TokenType close) {
   Token nameBuf[255];
+  Span nameSpanBuf[255];
   AstNode *typeBuf[255];
   int count = 0;
 
@@ -2944,6 +2959,7 @@ static bool enumVariantValuesInner(Parser *p, EnumVariantNode *variant,
       }
 
       nameBuf[count] = valueName;
+      nameSpanBuf[count] = token_span(p, &valueName);
       consume(p, TOKEN_COLON, "Expect ':' after value name.");
     }
 
@@ -2970,6 +2986,8 @@ static bool enumVariantValuesInner(Parser *p, EnumVariantNode *variant,
   if (isNamed) {
     variant->valueNames = (Token *)astAllocRaw(count * sizeof(Token));
     memcpy(variant->valueNames, nameBuf, count * sizeof(Token));
+    variant->valueNameSpans = (Span *)astAllocRaw(count * sizeof(Span));
+    memcpy(variant->valueNameSpans, nameSpanBuf, count * sizeof(Span));
   }
 
   return true;
@@ -2994,12 +3012,14 @@ static bool enumVariant(Parser *p, EnumVariantNode *variant) {
   consumeDeclarationIdentifier(p, "Expect variant name.");
   variant->name = p->previous;
   variant->span = token_span(p, &p->previous);
+  variant->nameSpan = variant->span;
   variant->value = NULL;
   variant->isNegative = false;
   variant->hasNumber = false;
   variant->valueCount = 0;
   variant->isNamed = false;
   variant->valueNames = NULL;
+  variant->valueNameSpans = NULL;
   variant->valueTypes = NULL;
 
   if (match(p, TOKEN_EQUAL)) {
@@ -3099,6 +3119,7 @@ static AstNode *enumDeclaration(Parser *p) {
 
   AstNode *node = new_node(p, NODE_ENUM, start);
   node->as.enum_.name = name;
+  node->as.enum_.nameSpan = token_span(p, &name);
   node->as.enum_.numberType = numberType;
 
   if (genericParamCount > 0) {

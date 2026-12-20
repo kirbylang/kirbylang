@@ -1,0 +1,14 @@
+1:5-1:10 'Color' def enum whole 1:0-4:1 : Color
+2:2-2:5 'Red' def variant whole 2:2-2:5 : Color
+3:2-3:7 'Green' def variant whole 3:2-3:7 : Color
+6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
+6:17-9:1 '{   le...een; }' expr : unit
+7:6-7:7 'c' def variable whole 7:2-7:21 : Color
+7:10-7:15 'Color' use 1:5-1:10
+7:10-7:20 'Color::Red' expr : Color
+7:17-7:20 'Red' use 2:2-2:5
+8:6-8:7 'd' def variable whole 8:2-8:30 : Color
+8:9-8:14 'Color' use 1:5-1:10
+8:17-8:22 'Color' use 1:5-1:10
+8:17-8:29 'Color::Green' expr : Color
+8:24-8:29 'Green' use 3:2-3:7

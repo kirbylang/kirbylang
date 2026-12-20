@@ -1,0 +1,16 @@
+// Methods of an enum are declarations inside it, and `impl` names the enum
+enum Color {
+  Red,
+  Green,
+}
+
+impl Color {
+  pub fun other(self): Color {
+    return Color::Red;
+  }
+}
+
+fun main(): unit {
+  let c = Color::Green;
+  let d = c.other();
+}

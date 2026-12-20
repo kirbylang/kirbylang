@@ -1,0 +1,14 @@
+// A variant in a match arm is a use of the variant and of its enum
+enum Playlist {
+  End,
+  Track(string),
+}
+
+fun title(playlist: Playlist): string {
+  return match (playlist) {
+    Playlist::Track(name) => name,
+    Playlist::End => "silence",
+  };
+}
+
+fun main(): unit {}

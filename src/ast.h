@@ -546,12 +546,16 @@ typedef struct {
   bool hasNumber;
   NumberKind numberKind;
   NumberPayload number;
+  // The name alone. `span` covers the whole variant.
+  Span nameSpan;
   // How many values the variant holds. 0 for a variant with no values.
   int valueCount;
   // True for `Name { a: T }`, false for `Name(T)`.
   bool isNamed;
   // arena-allocated. NULL when `isNamed` is false or there are no values.
   Token *valueNames;
+  // The name alone of each of `valueNames`, in the same order
+  Span *valueNameSpans;
   // arena-allocated type nodes, one per value
   AstNode **valueTypes;
   /**
@@ -563,6 +567,7 @@ typedef struct {
 
 typedef struct {
   Token name;
+  Span nameSpan;
   // The `u8` in `enum(u8) Name`. NULL when no type is written.
   AstNode *numberType;
   /**
@@ -590,6 +595,8 @@ typedef struct {
 typedef struct {
   Token owner;
   Token name;
+  Span ownerSpan;
+  Span nameSpan;
   /**
    * The declared name of the enum, set by the type checker, as `owner` can be
    * `Self` or a type alias.

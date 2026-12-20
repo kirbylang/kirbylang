@@ -800,13 +800,13 @@ static Span typchkNameSpanAtStart(Span span, Token name) {
 }
 
 // Records that the type written in `typeNode`, which starts with `name`, names
-// a struct whose declaration was recorded
+// a struct or an enum whose declaration was recorded
 static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
                                 Token name) {
   if (env->_info == NULL || tokenTextEquals(&name, "Self"))
     return;
 
-  int def = typeStructDef(typchkTypeEnvLookupDeclared(env, name));
+  int def = typeDeclaredDef(typchkTypeEnvLookupDeclared(env, name));
 
   if (def >= 0)
     typeInfoAddUse(env->_info, typchkNameSpanAtStart(typeNode->span, name), def,
@@ -3832,26 +3832,26 @@ static void typchkRecordFieldUse(TypeEnv *env, Span span, Type *type,
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
-// Records a method as a declaration inside the struct it is written for, and
-// returns its position, or -1 when nothing is recorded.
+// Records a method as a declaration inside the struct or enum it is written
+// for, and returns its position, or -1 when nothing is recorded.
 static int typchkAddMethodDef(TypeEnv *env, Type *owner,
                               const FunctionNode *method, Type *methodType) {
-  InfoRef outer = typchkEnterDef(env, typeStructDef(owner));
+  InfoRef outer = typchkEnterDef(env, typeDeclaredDef(owner));
   int def = typchkAddDef(env, method->name, methodType, DEF_METHOD,
                          method->nameSpan, astFunctionSpan(method));
   env->_infoParent = outer;
   return def;
 }
 
-static void typchkRecordMethodUse(TypeEnv *env, Span span, int def) {
+static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def) {
   if (env->_info != NULL && def >= 0)
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
-// The struct name an impl is written for, as in `impl Point`
+// The struct or enum name an impl is written for, as in `impl Point`
 static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl,
                                       Type *target) {
-  int def = typeStructDef(target);
+  int def = typeDeclaredDef(target);
 
   if (env->_info != NULL && def >= 0 && impl->targetKind == IMPL_TARGET_NAME)
     typeInfoAddUse(env->_info, impl->targetNameSpan, def, env->_infoParent);
@@ -5398,6 +5398,22 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 
 // Infer the type of a get expression
 // The type of `Name::Variant`, where `Name` is an enum, `Self` or an alias
+// The enum name and the variant of `Colors::Red`. `Self` and an alias name no
+// declaration of the enum.
+static void typchkRecordVariantUses(TypeEnv *env, const VariantNode *variant,
+                                    Type *enumType) {
+  if (env->_info == NULL)
+    return;
+
+  if (!tokenTextEquals(&variant->owner, "Self"))
+    typchkRecordUseOfDef(
+        env, variant->ownerSpan,
+        typeEnumDef(typchkTypeEnvLookupDeclared(env, variant->owner)));
+
+  typchkRecordUseOfDef(env, variant->nameSpan,
+                       typeEnumVariantDef(enumType, variant->index));
+}
+
 static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
   VariantNode *variant = &node->as.variant;
   Token *owner = &variant->owner;
@@ -5448,6 +5464,7 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
   }
 
   variant->enumName = typchkDeclaredNameToken(type, owner->line);
+  typchkRecordVariantUses(env, variant, type);
   return type;
 }
 
@@ -5725,6 +5742,9 @@ static Type *typchkInferVariantInit(TypeEnv *env, AstNode *node) {
     given[position] = true;
     field->position = position;
 
+    if (values->defs != NULL)
+      typchkRecordUseOfDef(env, field->nameSpan, values->defs[position]);
+
     Reason reason = {.subject = SUBJECT_VARIANT_VALUE,
                      .name = &field->name,
                      .expected = values->types[position]};
@@ -5976,7 +5996,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
               typeDeclaredStaticMethodLookup(typeDeclaration(declaredType),
                                              get->name));
 
-        typchkRecordMethodUse(
+        typchkRecordUseOfDef(
             env, get->nameSpan,
             isOwnMethod
                 ? typeDeclaredStaticMethodDef(declaredType, get->name)
@@ -6124,8 +6144,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
     typchkRememberStructMember(env, objectType,
                                typeDeclaredInstanceMethodLookup(
                                    typeDeclaration(objectType), get->name));
-    typchkRecordMethodUse(env, get->nameSpan,
-                          typeDeclaredInstanceMethodDef(objectType, get->name));
+    typchkRecordUseOfDef(env, get->nameSpan,
+                         typeDeclaredInstanceMethodDef(objectType, get->name));
     return methodType;
   }
 
@@ -6159,7 +6179,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       return NULL;
     }
 
-    typchkRecordMethodUse(
+    typchkRecordUseOfDef(
         env, get->nameSpan,
         typeDeclaredTraitInstanceMethodDef(objectType, get->name));
     return traitMethodType;
@@ -9291,6 +9311,7 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
     values[i].count = variant->valueCount;
     values[i].names = NULL;
     values[i].types = NULL;
+    values[i].defs = NULL;
 
     if (variant->valueCount == 0)
       continue;
@@ -9298,16 +9319,32 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
     values[i].types =
         (Type **)typesAllocRaw((size_t)variant->valueCount * sizeof(Type *));
 
-    if (variant->isNamed)
+    if (variant->isNamed) {
       values[i].names = (InternedName *)typesAllocRaw(
           (size_t)variant->valueCount * sizeof(InternedName));
+      values[i].defs =
+          (int *)typesAllocRaw((size_t)variant->valueCount * sizeof(int));
+    }
+
+    InfoRef outer = typchkEnterDef(env, typeEnumVariantDef(type, i));
 
     for (int j = 0; j < variant->valueCount; j++) {
       values[i].types[j] = typchkResolveType(env, variant->valueTypes[j]);
 
-      if (variant->isNamed)
+      if (variant->isNamed) {
         values[i].names[j] = internTokenName(variant->valueNames[j]);
+
+        Span whole = variant->valueNameSpans[j];
+        whole.endOffset = variant->valueTypes[j]->span.endOffset;
+        whole.endLine = variant->valueTypes[j]->span.endLine;
+        whole.endColumn = variant->valueTypes[j]->span.endColumn;
+        values[i].defs[j] =
+            typchkAddDef(env, variant->valueNames[j], values[i].types[j],
+                         DEF_FIELD, variant->valueNameSpans[j], whole);
+      }
     }
+
+    env->_infoParent = outer;
   }
 
   typchkLeaveGenericParams(env, previousCount);
@@ -10622,12 +10659,16 @@ static bool typchkRejectBuiltinTypeName(Token *name, const char *kind) {
 }
 
 // An enum shares the structs' namespace, and takes impls the same way
-static void typchkRegisterEnum(TypeEnv *env, EnumNode *enum_) {
+static void typchkRegisterEnum(TypeEnv *env, AstNode *node) {
+  EnumNode *enum_ = &node->as.enum_;
+
   if (typchkRejectBuiltinTypeName(&enum_->name, "an enum"))
     return;
 
   Token *names =
       (Token *)typesAllocRaw((size_t)enum_->variantCount * sizeof(Token));
+  int *sourcePositions =
+      (int *)typesAllocRaw((size_t)enum_->variantCount * sizeof(int));
   int count = 0;
 
   for (int i = 0; i < enum_->variantCount; i++) {
@@ -10643,12 +10684,26 @@ static void typchkRegisterEnum(TypeEnv *env, EnumNode *enum_) {
           &name, "Variant '%.*s' is already declared in '%.*s'.", name.length,
           name.start, enum_->name.length, enum_->name.start);
     } else {
+      sourcePositions[count] = i;
       names[count++] = name;
     }
   }
 
   Type *type = typeEnum(enum_->name, names, count);
   typeDeclaredSetGenericParamCount(type, enum_->genericParamCount);
+  typeEnumSetDef(type, typchkAddDef(env, enum_->name, type, DEF_ENUM,
+                                    enum_->nameSpan, node->span));
+
+  InfoRef outer = typchkEnterDef(env, typeEnumDef(type));
+
+  for (int i = 0; i < count; i++) {
+    const EnumVariantNode *variant = &enum_->variants[sourcePositions[i]];
+    typeEnumSetVariantDef(type, i,
+                          typchkAddDef(env, variant->name, type, DEF_VARIANT,
+                                       variant->nameSpan, variant->span));
+  }
+
+  env->_infoParent = outer;
   typchkTypeEnvRegisterDeclared(env, enum_->name, type);
 }
 
@@ -10894,7 +10949,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
 
       typchkTypeEnvRegisterDeclared(env, sn->name, placeholder);
     } else if (program[i]->kind == NODE_ENUM) {
-      typchkRegisterEnum(env, &program[i]->as.enum_);
+      typchkRegisterEnum(env, program[i]);
     }
   }
 

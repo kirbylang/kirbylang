@@ -1,0 +1,10 @@
+// A variant of a generic enum is found through an instance
+enum Maybe[T] {
+  Some(T),
+  Nothing,
+}
+
+fun main(): unit {
+  let m = Maybe::Some(1);
+  let n: Maybe[i64] = Maybe::Nothing;
+}

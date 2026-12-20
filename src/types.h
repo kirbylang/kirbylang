@@ -61,6 +61,9 @@ typedef struct {
   // The value names of `Name { a: T }`. NULL for `Name(T)`.
   InternedName *names;
   Type **types;
+  // The position of each named value's declaration in a TypeInfo's `defs`, in
+  // the order of `names`. NULL when nothing was recorded.
+  int *defs;
 } VariantValues;
 
 // What the type checker has found out about whether an enum with values gets a
@@ -138,11 +141,16 @@ typedef struct {
 // What an enum type records. Read it with typeEnumData.
 typedef struct {
   InternedName name;
+  // See typeStructSetDef.
+  int def;
   TypeMethods methods;
   // Type parameters and type arguments. Read it with typeGenerics.
   TypeGenerics generics;
   // The variants in the order they are declared
   InternedName *variants;
+  // The position of each variant's declaration in a TypeInfo's `defs`, or -1.
+  // The same length as `variants`.
+  int *variantDefs;
   int variantCount;
   // True if the variants have numbers, which can be cast to
   bool hasNumbers;
@@ -365,6 +373,14 @@ bool typeEnumHasVariant(const Type *type, Token name);
 int typeEnumVariantIndex(const Type *type, Token name);
 // Sets the values each variant holds, one entry per variant
 void typeEnumSetVariantValues(Type *type, VariantValues *values);
+// As typeStructSetDef and typeStructDef
+void typeEnumSetDef(Type *type, int def);
+int typeEnumDef(Type *type);
+void typeEnumSetVariantDef(Type *type, int index, int def);
+// -1 when `index` is -1, as typeEnumVariantIndex gives for an unknown variant
+int typeEnumVariantDef(Type *type, int index);
+// typeStructDef or typeEnumDef, by the kind of `type`. -1 for any other type.
+int typeDeclaredDef(Type *type);
 // True if any variant of the enum holds values
 bool typeEnumHasValues(const Type *type);
 // The values the variant called `name` holds. NULL for a variant with none.

@@ -421,10 +421,15 @@ Type *typeEnum(Token name, const Token *variants, int count) {
   typeEnumData(type)->name = internTokenName(name);
   typeEnumData(type)->variants =
       (InternedName *)typesAllocRaw((size_t)count * sizeof(InternedName));
+  typeEnumData(type)->variantDefs =
+      (int *)typesAllocRaw((size_t)count * sizeof(int));
   typeEnumData(type)->variantCount = count;
+  typeEnumData(type)->def = -1;
 
-  for (int i = 0; i < count; i++)
+  for (int i = 0; i < count; i++) {
     typeEnumData(type)->variants[i] = internTokenName(variants[i]);
+    typeEnumData(type)->variantDefs[i] = -1;
+  }
 
   return type;
 }
@@ -459,6 +464,31 @@ bool typeEnumHasVariant(const Type *type, Token name) {
   return typeEnumVariantIndex(type, name) >= 0;
 }
 
+void typeEnumSetDef(Type *type, int def) { typeEnumData(type)->def = def; }
+
+int typeEnumDef(Type *type) {
+  if (type == NULL || type->kind != TYPE_ENUM)
+    return -1;
+
+  return typeEnumData(type)->def;
+}
+
+void typeEnumSetVariantDef(Type *type, int index, int def) {
+  assert(index >= 0 && index < typeEnumData(type)->variantCount);
+  typeEnumData(type)->variantDefs[index] = def;
+}
+
+int typeEnumVariantDef(Type *type, int index) {
+  if (index < 0 || !typeIsEnum(type))
+    return -1;
+
+  return typeEnumData(type)->variantDefs[index];
+}
+
+int typeDeclaredDef(Type *type) {
+  return typeEnumDef(type) >= 0 ? typeEnumDef(type) : typeStructDef(type);
+}
+
 void typeEnumSetVariantValues(Type *type, VariantValues *values) {
   typeEnumData(type)->variantValues = values;
 }
@@ -480,6 +510,7 @@ instantiateVariantValues(const Type *type, const VariantValues *values) {
       (VariantValues *)typesAllocRaw(sizeof(VariantValues));
   instance->count = values->count;
   instance->names = values->names;
+  instance->defs = values->defs;
   instance->types =
       (Type **)typesAllocRaw((size_t)values->count * sizeof(Type *));
 

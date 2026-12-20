@@ -1,0 +1,15 @@
+1:5-1:10 'Maybe' def enum whole 1:0-4:1 : Maybe
+2:2-2:6 'Some' def variant whole 2:2-2:9 : Maybe
+3:2-3:9 'Nothing' def variant whole 3:2-3:9 : Maybe
+6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
+6:17-9:1 '{   le...ing; }' expr : unit
+7:6-7:7 'm' def variable whole 7:2-7:25 : Maybe[i64]
+7:10-7:15 'Maybe' use 1:5-1:10
+7:10-7:24 'Maybe::Some(1)' expr : Maybe[i64]
+7:17-7:21 'Some' use 2:2-2:6
+7:22-7:23 '1' expr : i64
+8:6-8:7 'n' def variable whole 8:2-8:37 : Maybe[i64]
+8:9-8:14 'Maybe' use 1:5-1:10
+8:22-8:27 'Maybe' use 1:5-1:10
+8:22-8:36 'Maybe::Nothing' expr : Maybe[i64]
+8:29-8:36 'Nothing' use 3:2-3:9
