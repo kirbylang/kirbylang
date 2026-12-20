@@ -638,6 +638,8 @@ typedef struct {
    * The type's name, or the `[` token for a list or array target.
    */
   Token targetName;
+  // The name alone, for a struct or enum target.
+  Span targetNameSpan;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `impl Box[T]` or `impl[T] [T]`. A struct impl has as many as the

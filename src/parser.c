@@ -2749,6 +2749,7 @@ static AstNode *implDeclaration(Parser *p) {
   AstNode *node = new_node(p, NODE_IMPL, start);
   node->as.impl.targetKind = targetKind;
   node->as.impl.targetName = targetName;
+  node->as.impl.targetNameSpan = token_span(p, &targetName);
   node->as.impl.hasTraitName = hasTraitName;
   node->as.impl.traitName = traitName;
   node->as.impl.traitArgCount = traitArgCount;

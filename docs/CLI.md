@@ -86,12 +86,12 @@ file. An error found in a library of the project is shown at the top of the file
 being checked, with the library's name, line and column.
 
 On hover it checks the file again and shows the type of what is under the
-pointer. A variable, parameter, function, struct or struct field, at its
+pointer. A variable, parameter, function, method, struct or struct field, at its
 declaration or where it is used, shows as `name: type`, and any other
 expression shows its type.
 
 On go to definition it checks the file again, and for a variable, parameter,
-function, struct or struct field that is used, it answers with where it is
+function, method, struct or struct field that is used, it answers with where it is
 declared. A name that refers to two declarations, such as the `x` of
 `Point { x }`, which is a variable and a field, answers with both places. It has
 no other editor features yet.

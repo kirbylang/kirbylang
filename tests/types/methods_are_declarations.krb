@@ -1,0 +1,19 @@
+// Methods are declarations, and calls on a value or a type name them
+struct Counter {
+  pub var count: i64;
+}
+
+impl Counter {
+  pub fun new(): Counter {
+    return Counter { count: 0 };
+  }
+
+  pub fun next(self): i64 {
+    return self.count + 1;
+  }
+}
+
+fun main(): unit {
+  let c = Counter.new();
+  let n = c.next();
+}

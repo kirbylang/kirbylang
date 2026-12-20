@@ -400,14 +400,17 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
 
 void typeStructSetFields(Type *type, UninternedTypeMember *fields,
                          int fieldCount);
-void typeDeclaredAddStaticMethod(Type *type, Token name, Type *methodType,
-                                 bool isPublic);
-void typeDeclaredAddInstanceMethod(Type *type, Token name, Type *methodType,
-                                   bool isPublic);
+// These return the new entry, so the caller can set its `def` to the method's
+// position in a TypeInfo's `defs`. It is -1 until then.
+TypeMember *typeDeclaredAddStaticMethod(Type *type, Token name,
+                                        Type *methodType, bool isPublic);
+TypeMember *typeDeclaredAddInstanceMethod(Type *type, Token name,
+                                          Type *methodType, bool isPublic);
 // `hasSelf` picks which of traitInstanceMethods/traitStaticMethods the
 // method is stored in -- see the field's doc comment above.
-void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
-                                Type *methodType, bool hasSelf);
+TypeMember *typeDeclaredAddTraitMethod(Type *type, InternedName trait,
+                                       Token name, Type *methodType,
+                                       bool hasSelf);
 
 // Records that `type` has an `impl Trait for` block, where `traitName` is
 // the trait's interned name. Used for flat coherence checking (has this
@@ -573,6 +576,15 @@ Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredTraitInstanceMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredTraitStaticMethodLookup(Type *type, Token methodName);
+// The position set for the method the matching lookup above finds, or -1 when
+// there is no such method or no position was set.
+int typeDeclaredInstanceMethodDef(Type *type, Token methodName);
+int typeDeclaredStaticMethodDef(Type *type, Token methodName);
+int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
+int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
+// As typeDeclaredTraitMethodOf() finds it.
+int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
+                                 Token methodName, bool hasSelf);
 // The instance method of this name that `trait` gave the struct, or NULL
 Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
                                 Token methodName, bool hasSelf);

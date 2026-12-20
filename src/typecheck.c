@@ -3832,6 +3832,31 @@ static void typchkRecordFieldUse(TypeEnv *env, Span span, Type *type,
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
+// Records a method as a declaration inside the struct it is written for, and
+// returns its position, or -1 when nothing is recorded.
+static int typchkAddMethodDef(TypeEnv *env, Type *owner,
+                              const FunctionNode *method, Type *methodType) {
+  InfoRef outer = typchkEnterDef(env, typeStructDef(owner));
+  int def = typchkAddDef(env, method->name, methodType, DEF_METHOD,
+                         method->nameSpan, astFunctionSpan(method));
+  env->_infoParent = outer;
+  return def;
+}
+
+static void typchkRecordMethodUse(TypeEnv *env, Span span, int def) {
+  if (env->_info != NULL && def >= 0)
+    typeInfoAddUse(env->_info, span, def, env->_infoParent);
+}
+
+// The struct name an impl is written for, as in `impl Point`
+static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl,
+                                      Type *target) {
+  int def = typeStructDef(target);
+
+  if (env->_info != NULL && def >= 0 && impl->targetKind == IMPL_TARGET_NAME)
+    typeInfoAddUse(env->_info, impl->targetNameSpan, def, env->_infoParent);
+}
+
 // Infer the type of an variable/identifier expression
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (node->as.variable.typeArgCount > 0) {
@@ -5951,6 +5976,12 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
               typeDeclaredStaticMethodLookup(typeDeclaration(declaredType),
                                              get->name));
 
+        typchkRecordMethodUse(
+            env, get->nameSpan,
+            isOwnMethod
+                ? typeDeclaredStaticMethodDef(declaredType, get->name)
+                : typeDeclaredTraitStaticMethodDef(declaredType, get->name));
+
         return methodType;
       }
     }
@@ -6093,6 +6124,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
     typchkRememberStructMember(env, objectType,
                                typeDeclaredInstanceMethodLookup(
                                    typeDeclaration(objectType), get->name));
+    typchkRecordMethodUse(env, get->nameSpan,
+                          typeDeclaredInstanceMethodDef(objectType, get->name));
     return methodType;
   }
 
@@ -6126,6 +6159,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       return NULL;
     }
 
+    typchkRecordMethodUse(
+        env, get->nameSpan,
+        typeDeclaredTraitInstanceMethodDef(objectType, get->name));
     return traitMethodType;
   }
 
@@ -9840,6 +9876,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
   bool ok = true;
 
+  typchkRecordImplTargetUse(env, impl, targetType);
+
   // Register the impl's target type e.g. struct for `Self`
   typchkTypeEnvSetImplTargetType(env, targetType);
   env->_currentImplSelfType = declaredCount > 0 ? selfType : NULL;
@@ -9888,8 +9926,10 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
       continue;
     }
 
+    int def = typchkAddMethodDef(env, targetType, method, concreteMethodType);
     typeDeclaredAddTraitMethod(targetType, key, method->name,
-                               concreteMethodType, method->hasSelf);
+                               concreteMethodType, method->hasSelf)
+        ->def = def;
   }
 
   typchkTypeEnvSetImplTargetType(env, NULL);
@@ -10342,6 +10382,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       /*isLength=*/NULL, declaredCount, 0, false, implParams, false);
   typchkInheritStructBounds(declaredType, implParams, declaredCount);
 
+  typchkRecordImplTargetUse(env, impl, declaredType);
   typchkTypeEnvSetImplTargetType(env, declaredType);
   env->_implGenericTypes = implParams;
   env->_implGenericCount = declaredCount;
@@ -10379,12 +10420,16 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       continue;
     }
 
+    int def = typchkAddMethodDef(env, declaredType, method, methodType);
+
     if (method->hasSelf) {
       typeDeclaredAddInstanceMethod(declaredType, method->name, methodType,
-                                    method->isPublic);
+                                    method->isPublic)
+          ->def = def;
     } else {
       typeDeclaredAddStaticMethod(declaredType, method->name, methodType,
-                                  method->isPublic);
+                                  method->isPublic)
+          ->def = def;
     }
   }
 
@@ -10519,6 +10564,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   for (int i = 0; i < impl->methodCount; i++) {
     FunctionNode *method = impl->methods[i];
     Type *methodType = NULL;
+    int methodDef = -1;
 
     if (declaredType != NULL) {
       if (impl->hasTraitName) {
@@ -10528,11 +10574,15 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
                 : internTokenName(impl->traitName);
         methodType = typeDeclaredTraitMethodOf(declaredType, implName,
                                                method->name, method->hasSelf);
+        methodDef = typeDeclaredTraitMethodDefOf(declaredType, implName,
+                                                 method->name, method->hasSelf);
       } else if (method->hasSelf) {
         methodType =
             typeDeclaredInstanceMethodLookup(declaredType, method->name);
+        methodDef = typeDeclaredInstanceMethodDef(declaredType, method->name);
       } else {
         methodType = typeDeclaredStaticMethodLookup(declaredType, method->name);
+        methodDef = typeDeclaredStaticMethodDef(declaredType, method->name);
       }
     }
 
@@ -10542,7 +10592,9 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
     Type *selfType = !method->hasSelf ? NULL
                      : isGenericImpl  ? env->_currentImplSelfType
                                       : declaredType;
+    InfoRef outer = typchkEnterDef(env, methodDef);
     typchkCheckGenericFunctionBody(env, method, methodType, selfType);
+    env->_infoParent = outer;
   }
 
   typchkTypeEnvSetImplTargetType(env, NULL);

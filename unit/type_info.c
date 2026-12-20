@@ -477,6 +477,29 @@ static void testAFieldIsInsideItsStruct(void) {
   finish(&info);
 }
 
+static void testAMethodIsInsideItsStructAndItsBodyInsideIt(void) {
+  const char *source = "struct Point { pub var x: i64; }\n"
+                       "impl Point { pub fun get(self): i64 { return 1; } }\n"
+                       "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef point = typeInfoFindAt(&info, 1, offsetOf(source, "Point {", 0));
+  InfoRef method = typeInfoFindAt(&info, 1, offsetOf(source, "get", 0));
+  InfoRef body = typeInfoFindAt(&info, 1, offsetOf(source, "{ return", 0));
+
+  assert(method.table == INFO_DEF);
+  assert(info.defs[method.index].kind == DEF_METHOD);
+  assert(info.defs[method.index].parent.table == INFO_DEF);
+  assert(info.defs[method.index].parent.index == point.index);
+  assert(body.table == INFO_EXPR);
+  assert(info.exprs[body.index].parent.table == INFO_DEF);
+  assert(info.exprs[body.index].parent.index == method.index);
+
+  finish(&info);
+}
+
 static void testFindAtGivesADeclarationForItsName(void) {
   const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
   TypeInfo info;
@@ -601,6 +624,7 @@ int main(void) {
   testFindUsesAtStopsAtTheRoomItIsGiven();
   testFindUsesAtGivesNothingWhereThereIsNoUse();
   testAFieldIsInsideItsStruct();
+  testAMethodIsInsideItsStructAndItsBodyInsideIt();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();

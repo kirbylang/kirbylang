@@ -597,24 +597,27 @@ static TypeMethods *typeMethodsOf(Type *type) {
   return NULL;
 }
 
-void typeDeclaredAddStaticMethod(Type *type, Token name, Type *methodType,
-                                 bool isPublic) {
+TypeMember *typeDeclaredAddStaticMethod(Type *type, Token name,
+                                        Type *methodType, bool isPublic) {
   TypeMethods *methods = typeMethodsOf(type);
   appendMemberWithVisibility(
       &methods->staticMethods, &methods->staticMethodIsPublic,
       &methods->staticMethodCount, name, methodType, isPublic);
+  return &methods->staticMethods[methods->staticMethodCount - 1];
 }
 
-void typeDeclaredAddInstanceMethod(Type *type, Token name, Type *methodType,
-                                   bool isPublic) {
+TypeMember *typeDeclaredAddInstanceMethod(Type *type, Token name,
+                                          Type *methodType, bool isPublic) {
   TypeMethods *methods = typeMethodsOf(type);
   appendMemberWithVisibility(
       &methods->instanceMethods, &methods->instanceMethodIsPublic,
       &methods->instanceMethodCount, name, methodType, isPublic);
+  return &methods->instanceMethods[methods->instanceMethodCount - 1];
 }
 
-void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
-                                Type *methodType, bool hasSelf) {
+TypeMember *typeDeclaredAddTraitMethod(Type *type, InternedName trait,
+                                       Token name, Type *methodType,
+                                       bool hasSelf) {
   TypeMethods *methods = typeMethodsOf(type);
   TypeMember **members =
       hasSelf ? &methods->traitInstanceMethods : &methods->traitStaticMethods;
@@ -623,6 +626,7 @@ void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
 
   appendMember(members, count, name, methodType);
   (*members)[*count - 1].trait = trait;
+  return &(*members)[*count - 1];
 }
 
 void typeDeclaredMarkTraitImplemented(Type *type, InternedName traitName) {
@@ -1604,6 +1608,67 @@ Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName) {
   return instantiateMember(type, memberLookup(methods->staticMethods,
                                               methods->staticMethodCount,
                                               methodName));
+}
+
+static int memberDefLookup(TypeMember *members, int count, Token name) {
+  for (int i = 0; i < count; i++) {
+    if (internedNameEqualsToken(members[i].name, name))
+      return members[i].def;
+  }
+  return -1;
+}
+
+int typeDeclaredInstanceMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->instanceMethods,
+                               methods->instanceMethodCount, methodName);
+}
+
+int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
+                                 Token methodName, bool hasSelf) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
+    return -1;
+
+  TypeMember *members =
+      hasSelf ? methods->traitInstanceMethods : methods->traitStaticMethods;
+  int count = hasSelf ? methods->traitInstanceMethodCount
+                      : methods->traitStaticMethodCount;
+
+  for (int i = 0; i < count; i++) {
+    if (internedNamesEqual(members[i].trait, trait) &&
+        internedNameEqualsToken(members[i].name, methodName))
+      return members[i].def;
+  }
+
+  return -1;
+}
+
+int typeDeclaredStaticMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->staticMethods,
+                               methods->staticMethodCount, methodName);
+}
+
+int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->traitInstanceMethods,
+                               methods->traitInstanceMethodCount, methodName);
+}
+
+int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->traitStaticMethods,
+                               methods->traitStaticMethodCount, methodName);
 }
 
 static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,
