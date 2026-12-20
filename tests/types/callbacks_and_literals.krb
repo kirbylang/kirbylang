@@ -1,0 +1,8 @@
+fun apply(f: fun (i64) => i64, n: i64): i64 = f(n);
+
+fun main(): unit {
+  let doubled = apply(fun (x: i64): i64 { x * 2 }, 4);
+  let pair: (i64, string) = (1, "one");
+  let items: [i64] = [1, 2];
+  let fixed: [i64; 2] = [3, 4];
+}

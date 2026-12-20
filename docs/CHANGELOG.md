@@ -2,6 +2,7 @@
 
 ## Next
 
+- `krb types <path>` prints the type of each expression of a file, one line each, as `line:column-line:column 'text' expr : type`. The checker records them in a `TypeInfo`, which `typchkCheckProgramWithInfo` and `compileSourceWithInfo` take. A function body's `BlockNode` now has a `span`
 - Language Server
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server

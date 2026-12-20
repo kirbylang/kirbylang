@@ -76,6 +76,7 @@ set(KIRBY_SOURCES
     src/compiled_unit.c
     src/source_file_set.c
     src/type_info.c
+    src/type_info_print.c
     src/span_table.c
     src/definite_assignment.c
     src/gc.c

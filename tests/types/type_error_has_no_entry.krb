@@ -1,0 +1,4 @@
+fun main(): unit {
+  let a = 1 + "x";
+  let b = 2;
+}

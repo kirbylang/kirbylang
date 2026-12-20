@@ -10,6 +10,14 @@
 CompiledUnit *compileSource(const char *source, SourceFileSet *files,
                             SourceKind kind, const char *sourceName,
                             const char *prefix, bool typecheck) {
+  return compileSourceWithInfo(source, files, kind, sourceName, prefix,
+                               typecheck, NULL);
+}
+
+CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
+                                    SourceKind kind, const char *sourceName,
+                                    const char *prefix, bool typecheck,
+                                    TypeInfo *info) {
   errorSetSourceName(sourceName);
   int fileId = fileSetAdd(files, sourceName);
 
@@ -42,8 +50,9 @@ CompiledUnit *compileSource(const char *source, SourceFileSet *files,
   }
 
   if (!hadError && typecheck) {
-    bool checked = kind == SOURCE_STDLIB ? typchkCheckStdlib(ast, count)
-                                         : typchkCheckProgram(ast, count);
+    bool checked = kind == SOURCE_STDLIB
+                       ? typchkCheckStdlib(ast, count)
+                       : typchkCheckProgramWithInfo(ast, count, info);
     if (!checked) {
       hadError = true;
     }

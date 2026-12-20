@@ -1,0 +1,10 @@
+struct Box[T] {
+  pub value: T;
+}
+
+fun id[T](x: T): T = x;
+
+fun main(): unit {
+  let f: fun (i64) => i64 = id;
+  let b: Box[i64] = Box { value: 7 };
+}

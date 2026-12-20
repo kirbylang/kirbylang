@@ -26,6 +26,7 @@ Commands:
                          --runtime says otherwise
   lex <path>             Print the tokens of a file
   parse <path>           Print the AST of a file
+  types <path>           Print the type of each expression of a file
   docs                   Open the documentation in a browser
   lsp [--stdio]          Run the language server for editors
 

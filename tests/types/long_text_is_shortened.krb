@@ -1,0 +1,7 @@
+fun main(): unit {
+  let greeting = "a string that is longer than fifteen bytes";
+  let sum = 1 +
+    2 +
+    3;
+  let word = "héllo wörld, ünïcode text";
+}

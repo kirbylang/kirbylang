@@ -36,7 +36,7 @@ typedef struct {
   Span span;
   // NULL when the checker found no type
   Type *type;
-  // Position of the enclosing entry, or -1 for none
+  // Position in `exprs` of the enclosing expression, or -1 for none
   int parent;
 } InfoExpr;
 
@@ -78,6 +78,10 @@ typedef struct {
   InfoExpr *exprs;
   int exprCount;
   int exprCapacity;
+  // Finds an entry of `exprs` by its span. A slot holds a position plus one,
+  // and 0 for an empty slot. The size is a power of two.
+  int *exprSlots;
+  int exprSlotCount;
 
   InfoPat *pats;
   int patCount;
@@ -94,6 +98,12 @@ typedef struct {
 
 // Makes the tables empty
 void typeInfoInit(TypeInfo *info);
+
+// Adds an expression with no type yet and returns its position. `parent` is
+// the position of the enclosing expression, or -1. An expression with the same
+// span is only added once: the call returns the position it already has and
+// leaves it as it is.
+int typeInfoAddExpr(TypeInfo *info, Span span, int parent);
 
 // Frees the tables and leaves them empty
 void typeInfoFree(TypeInfo *info);

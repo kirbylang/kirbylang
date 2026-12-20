@@ -1138,6 +1138,8 @@ static AstNode *statementExpression(Parser *p) {
 // Parses the items of a block after its '{'. An expression directly before the
 // '}' is the block's value.
 static BlockNode parseBlock(Parser *p) {
+  Span open = token_span(p, &p->previous);
+
   p->blockDepth++;
   int capacity = 8, count = 0;
   AstNode **buf = (AstNode **)malloc(capacity * sizeof(AstNode *));
@@ -1186,6 +1188,7 @@ static BlockNode parseBlock(Parser *p) {
   block.stmts = stmts;
   block.count = count;
   block.value = tailNode;
+  block.span = span_to_previous(p, open);
 
   p->blockDepth--;
 

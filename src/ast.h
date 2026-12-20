@@ -421,6 +421,8 @@ typedef struct {
   AstNode **stmts;
   int count;
   AstNode *value;
+  // From the opening brace to the closing one
+  Span span;
 } BlockNode;
 
 typedef struct {
