@@ -5,6 +5,7 @@
 
 #include "ast.h"
 #include "token.h"
+#include "type_info.h"
 #include "types.h"
 
 typedef struct TypeEnv TypeEnv;
@@ -79,6 +80,10 @@ bool typchkCheck(TypeEnv *env, AstNode *node, Type *expected);
 void typchkCheckStmt(TypeEnv *env, AstNode *node);
 
 bool typchkCheckProgram(AstNode **program, int count);
+
+// Like typchkCheckProgram, and also records what it finds in `info`, which the
+// caller owns. NULL records nothing.
+bool typchkCheckProgramWithInfo(AstNode **program, int count, TypeInfo *info);
 
 // Like typchkCheckProgram, for the standard library. The traits it declares
 // are builtin: no other unit can declare a trait with the same name.

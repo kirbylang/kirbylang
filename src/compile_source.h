@@ -5,6 +5,7 @@
 
 #include "compiled_unit.h"
 #include "source_file_set.h"
+#include "type_info.h"
 
 #define STDLIB_SOURCE_NAME "stdlib/stdlib.krb"
 
@@ -28,5 +29,15 @@ typedef enum {
 CompiledUnit *compileSource(const char *source, SourceFileSet *files,
                             SourceKind kind, const char *sourceName,
                             const char *prefix, bool typecheck);
+
+/**
+ * Like compileSource(). The checker also records what it finds about the
+ * program in `info`, which the caller owns. NULL records nothing. The
+ * standard library is never recorded.
+ */
+CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
+                                    SourceKind kind, const char *sourceName,
+                                    const char *prefix, bool typecheck,
+                                    TypeInfo *info);
 
 #endif

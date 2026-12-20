@@ -1,0 +1,11 @@
+0:8-0:9 'a' def parameter whole 0:8-0:14 : i64
+0:16-0:17 'b' def parameter whole 0:16-0:22 : i64
+0:29-3:1 '{   le... sum }' expr : i64
+1:6-1:9 'sum' def variable whole 1:2-1:18 : i64
+1:12-1:13 'a' expr : i64
+1:12-1:13 'a' use 0:8-0:9
+1:12-1:17 'a + b' expr : i64
+1:16-1:17 'b' expr : i64
+1:16-1:17 'b' use 0:16-0:17
+2:2-2:5 'sum' expr : i64
+2:2-2:5 'sum' use 1:6-1:9

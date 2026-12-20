@@ -1138,6 +1138,8 @@ static AstNode *statementExpression(Parser *p) {
 // Parses the items of a block after its '{'. An expression directly before the
 // '}' is the block's value.
 static BlockNode parseBlock(Parser *p) {
+  Span open = token_span(p, &p->previous);
+
   p->blockDepth++;
   int capacity = 8, count = 0;
   AstNode **buf = (AstNode **)malloc(capacity * sizeof(AstNode *));
@@ -1186,6 +1188,7 @@ static BlockNode parseBlock(Parser *p) {
   block.stmts = stmts;
   block.count = count;
   block.value = tailNode;
+  block.span = span_to_previous(p, open);
 
   p->blockDepth--;
 
@@ -1873,6 +1876,7 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
 
   consumeDeclarationIdentifier(p, "Expect variable name.");
   Token name = p->previous;
+  Span nameSpan = token_span(p, &name);
 
   if (match(p, TOKEN_LEFT_BRACE))
     return patternDeclaration(p, isMutable, structPattern(p, name), start);
@@ -1896,6 +1900,7 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
 
   AstNode *node = new_node(p, NODE_VAR_DECL, start);
   node->as.varDecl.name = name;
+  node->as.varDecl.nameSpan = nameSpan;
   node->as.varDecl.initializer = initializer;
   node->as.varDecl.declaredType = declaredType;
   node->as.varDecl.isMutable = isMutable;
@@ -1918,6 +1923,8 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   consume(p, TOKEN_LEFT_PAREN, "Expect '(' after function name.");
 
   Token paramBuf[256];
+  Span nameSpanBuf[256];
+  Span wholeSpanBuf[256];
   AstNode *typeBuf[256];
   int arity = 0;
 
@@ -1943,6 +1950,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
       }
       consumeDeclarationIdentifier(p, "Expect parameter name.");
       Token paramName = p->previous;
+      Span paramNameSpan = token_span(p, &paramName);
 
       AstNode *paramType = NULL;
       if (match(p, TOKEN_COLON)) {
@@ -1951,6 +1959,8 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
 
       if (arity < 255) {
         paramBuf[arity] = paramName;
+        nameSpanBuf[arity] = paramNameSpan;
+        wholeSpanBuf[arity] = span_to_previous(p, paramNameSpan);
         typeBuf[arity] = paramType;
         arity++;
       }
@@ -1964,10 +1974,18 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   }
 
   Token *params = NULL;
+  Span *nameSpans = NULL;
+  Span *wholeSpans = NULL;
   AstNode **paramTypes = NULL;
   if (arity > 0) {
     params = (Token *)astAllocRaw(arity * sizeof(Token));
     memcpy(params, paramBuf, arity * sizeof(Token));
+
+    nameSpans = (Span *)astAllocRaw(arity * sizeof(Span));
+    memcpy(nameSpans, nameSpanBuf, arity * sizeof(Span));
+
+    wholeSpans = (Span *)astAllocRaw(arity * sizeof(Span));
+    memcpy(wholeSpans, wholeSpanBuf, arity * sizeof(Span));
 
     paramTypes = (AstNode **)astAllocRaw(arity * sizeof(AstNode *));
     memcpy(paramTypes, typeBuf, arity * sizeof(AstNode *));
@@ -1976,6 +1994,8 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   AstNode *node = new_node(p, NODE_FUNCTION, start);
   node->as.function.name = name;
   node->as.function.params = params;
+  node->as.function.paramNameSpans = nameSpans;
+  node->as.function.paramSpans = wholeSpans;
   node->as.function.paramTypes = paramTypes;
   node->as.function.arity = arity;
   node->as.function.isMethod = isMethod;

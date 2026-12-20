@@ -1,0 +1,4 @@
+fun main(): unit {
+  let byte: u8 = 200;
+  let next = byte + 1;
+}

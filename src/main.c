@@ -27,6 +27,7 @@
 #include "strbuf.h"
 #include "token_stream.h"
 #include "top_level.h"
+#include "type_info_print.h"
 #include "typecheck.h"
 #include "unit_bytes.h"
 #include "version.h"
@@ -71,6 +72,7 @@ const char *help_message =
     "                         --runtime says otherwise\n"
     "  lex <path>             Print the tokens of a file\n"
     "  parse <path>           Print the AST of a file\n"
+    "  types <path>           Print the type of each expression of a file\n"
     "  docs                   Open the documentation in a browser\n"
     "  lsp [--stdio]          Run the language server for editors\n"
     "\n"
@@ -558,6 +560,64 @@ static int cmdParse(int argc, char *argv[]) {
   return 0;
 }
 
+/* krb types <path> */
+static int cmdTypes(int argc, char *argv[]) {
+  if (argc != 3)
+    return usageError();
+
+  const char *path = argv[2];
+  char *source = readFile(path);
+
+  typchkSessionBegin();
+
+  SourceFileSet files;
+  fileSetInit(&files);
+
+  CompiledUnit *stdlib =
+      compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME,
+                    NULL, /*typecheck=*/true);
+
+  if (stdlib == NULL)
+    exit(EXIT_CODE_COMPILER_ERR);
+
+  ProjectLibs libs = compileProjectLibs(&files, path, /*forced=*/false);
+
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int programId = files.count;
+  CompiledUnit *program = compileSourceWithInfo(
+      source, &files, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true, &info);
+  int exitCode = program == NULL ? EXIT_CODE_COMPILER_ERR : 0;
+
+  StrBuf output;
+  sb_init(&output);
+  typeInfoPrint(&output, &info, programId, source);
+  printf("%s", output.data);
+  sb_free(&output);
+
+  if (program != NULL) {
+    freeCompiledUnit(program);
+    free(program);
+  }
+
+  typeInfoFree(&info);
+  freeCompiledUnit(stdlib);
+  free(stdlib);
+
+  for (int i = 0; i < libs.count; i++) {
+    freeCompiledUnit(libs.units[i]);
+    free(libs.units[i]);
+  }
+
+  projectLibsFree(&libs);
+  free(source);
+  fileSetFree(&files);
+  compilerSessionEnd();
+  typchkSessionEnd();
+  return exitCode;
+}
+
 /* krb config */
 static int cmdConfig(int argc, char *argv[]) {
   FILE *fp = fopen("kirby.project.toml", "r");
@@ -645,10 +705,11 @@ static int cmdLsp(int argc, char *argv[]) {
 }
 
 static const Command commands[] = {
-    {"init", cmdInit},     {"run", cmdRun},   {"example", cmdExample},
-    {"repl", cmdRepl},     {"exec", cmdExec}, {"compile", cmdCompile},
-    {"build", cmdBuild},   {"lex", cmdLex},   {"parse", cmdParse},
-    {"config", cmdConfig}, {"docs", cmdDocs}, {"lsp", cmdLsp}};
+    {"init", cmdInit},   {"run", cmdRun},       {"example", cmdExample},
+    {"repl", cmdRepl},   {"exec", cmdExec},     {"compile", cmdCompile},
+    {"build", cmdBuild}, {"lex", cmdLex},       {"parse", cmdParse},
+    {"types", cmdTypes}, {"config", cmdConfig}, {"docs", cmdDocs},
+    {"lsp", cmdLsp}};
 
 static const Command *findCommand(const char *name) {
   size_t count = sizeof(commands) / sizeof(commands[0]);

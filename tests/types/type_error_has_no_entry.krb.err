@@ -1,0 +1,1 @@
+[./tests/types/type_error_has_no_entry.krb:2:13] Error at '+': '+' needs two numbers of the same type or two strings, got i64 and string.

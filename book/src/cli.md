@@ -80,5 +80,6 @@ one.
 | `krb compile <path>`           | Compile a file without running it      |
 | `krb lex <path>`               | Print a file's tokens                  |
 | `krb parse <path>`             | Print a file's syntax tree             |
+| `krb types <path>`             | Print the type of each expression      |
 | `krb docs`                     | Open this documentation in a browser   |
 | `krb --help`, `krb --version`  | Print the usage summary or the version |

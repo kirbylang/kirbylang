@@ -1,0 +1,145 @@
+#ifndef kirby_type_info_h
+#define kirby_type_info_h
+
+#include <stdbool.h>
+
+#include "span.h"
+#include "types.h"
+
+/**
+ * What the type checker found out about a program, for tools such as hover and
+ * go to definition. The caller owns a TypeInfo, passes it to
+ * typchkCheckProgramWithInfo(), and reads it afterwards.
+ *
+ * A table is not sorted, and entries refer to each other by position in their
+ * table.
+ */
+
+typedef enum {
+  DEF_VARIABLE,
+  DEF_PARAMETER,
+  DEF_FUNCTION,
+  DEF_STRUCT,
+  DEF_ENUM,
+  DEF_VARIANT,
+  DEF_FIELD,
+  DEF_METHOD,
+  DEF_TRAIT,
+  DEF_TYPE_ALIAS,
+  DEF_GENERIC_PARAM,
+  // A builtin type or trait, which is declared in no file
+  DEF_BUILTIN,
+} DefKind;
+
+// The tables of a TypeInfo
+typedef enum { INFO_EXPR, INFO_PAT, INFO_DEF, INFO_USE } InfoTable;
+
+// An entry of one of the tables
+typedef struct {
+  InfoTable table;
+  // Position in the table, or -1 for no entry
+  int index;
+} InfoRef;
+
+// Refers to no entry
+#define INFO_NO_REF ((InfoRef){.table = INFO_EXPR, .index = -1})
+
+// An expression and its type
+typedef struct {
+  Span span;
+  // NULL when the checker found no type
+  Type *type;
+  // The enclosing expression, or none
+  InfoRef parent;
+} InfoExpr;
+
+// A pattern and the type it matches
+typedef struct {
+  Span span;
+  Type *type;
+  InfoRef parent;
+} InfoPat;
+
+// A declared name
+typedef struct {
+  // The name alone, such as the `x` in `let x = 1;`
+  Span nameSpan;
+  // The whole declaration, such as all of `let x = 1;`
+  Span wholeSpan;
+  // False for DEF_BUILTIN
+  bool hasPlace;
+  DefKind kind;
+  InternedName name;
+  // NULL when the checker found no type
+  Type *type;
+  // The expression the name is declared in, or none
+  InfoRef parent;
+} InfoDef;
+
+// A name where it is used, and the declaration it refers to
+typedef struct {
+  Span span;
+  // Position in `defs`
+  int def;
+  // The expression the name is used in
+  InfoRef parent;
+} InfoUse;
+
+// Finds the entry of a table that has a given span. `spans` holds the span of
+// each entry by position. A slot holds a position plus one, and 0 for an empty
+// slot. The slot count is a power of two.
+typedef struct {
+  Span *spans;
+  int count;
+  int capacity;
+  int *slots;
+  int slotCount;
+} SpanIndex;
+
+/**
+ * The four tables. A `Type *` points into the checker's memory and stays valid
+ * until typchkSessionEnd().
+ */
+typedef struct {
+  InfoExpr *exprs;
+  int exprCount;
+  int exprCapacity;
+  SpanIndex exprIndex;
+
+  InfoPat *pats;
+  int patCount;
+  int patCapacity;
+
+  InfoDef *defs;
+  int defCount;
+  int defCapacity;
+  // Keyed by the name's span
+  SpanIndex defIndex;
+
+  InfoUse *uses;
+  int useCount;
+  int useCapacity;
+  SpanIndex useIndex;
+} TypeInfo;
+
+// Makes the tables empty
+void typeInfoInit(TypeInfo *info);
+
+// Adds an expression with no type yet and returns its position. `parent` is
+// the enclosing expression. An expression with the same span is only added
+// once: the call returns the position it already has and leaves it as it is.
+int typeInfoAddExpr(TypeInfo *info, Span span, InfoRef parent);
+
+// Adds a declared name and returns its position. A name with the same
+// `nameSpan` is only added once: the call replaces the entry it already has.
+int typeInfoAddDef(TypeInfo *info, InfoDef def);
+
+// Adds a use of the declaration at position `def` and returns its position. A
+// use with the same span is only added once: the call replaces the entry it
+// already has.
+int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
+
+// Frees the tables and leaves them empty
+void typeInfoFree(TypeInfo *info);
+
+#endif
