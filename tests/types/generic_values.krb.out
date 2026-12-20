@@ -1,6 +1,8 @@
+4:4-4:6 'id' def function whole 4:0-4:23 : fun (T) => T
 4:10-4:11 'x' def parameter whole 4:10-4:14 : T
 4:21-4:22 'x' expr : T
 4:21-4:22 'x' use 4:10-4:11
+6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
 6:17-9:1 '{   le...7 }; }' expr : unit
 7:6-7:7 'f' def variable whole 7:2-7:31 : fun (i64) => i64
 7:28-7:30 'id' expr : fun (i64) => i64

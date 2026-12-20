@@ -707,13 +707,12 @@ void typchkTypeEnvDeclare(TypeEnv *env, Token name, Type *type) {
                     type);
 }
 
-// Declares a local name, and records its declaration when `env` records
-static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
-                               DefKind kind, Span nameSpan, Span wholeSpan) {
-  typchkTypeEnvDeclare(env, name, type);
-
+// Records a declaration and returns its position, or -1 when `env` records
+// nothing
+static int typchkAddDef(TypeEnv *env, Token name, Type *type, DefKind kind,
+                        Span nameSpan, Span wholeSpan) {
   if (env->_info == NULL)
-    return;
+    return -1;
 
   InfoDef def = {.nameSpan = nameSpan,
                  .wholeSpan = wholeSpan,
@@ -722,9 +721,19 @@ static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
                  .name = internTokenName(name),
                  .type = type,
                  .parent = env->_infoParent};
+
+  return typeInfoAddDef(env->_info, def);
+}
+
+// Declares a local name, and records its declaration when `env` records
+static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
+                               DefKind kind, Span nameSpan, Span wholeSpan) {
+  typchkTypeEnvDeclare(env, name, type);
+
   TypeEnvScope *scope = &env->scopes[env->scopeCount - 1];
 
-  scope->bindings[scope->count - 1].def = typeInfoAddDef(env->_info, def);
+  scope->bindings[scope->count - 1].def =
+      typchkAddDef(env, name, type, kind, nameSpan, wholeSpan);
 }
 
 // The declaration that `typchkTypeEnvLookup` finds for `name`: its position in
@@ -742,6 +751,17 @@ static int typchkTypeEnvLookupDef(TypeEnv *env, Token name) {
 
       break;
     }
+  }
+
+  return -1;
+}
+
+// The declaration of the function `typchkTypeEnvLookupFunction` finds for
+// `name`: its position in the info's `defs`, or -1 when it has none
+static int typchkTypeEnvLookupFunctionDef(TypeEnv *env, Token name) {
+  for (int i = env->functionCount - 1; i >= 0; i--) {
+    if (internedNameEqualsToken(env->functions[i].name, name))
+      return env->functions[i].def;
   }
 
   return -1;
@@ -2292,6 +2312,18 @@ static int typchkEnterExpr(TypeEnv *env, AstNode *node) {
   return typchkEnterSpan(env, node->span);
 }
 
+// Makes the declaration at position `def` the parent of what is recorded next,
+// and returns the parent to put back when the declaration's body is done. A
+// `def` of -1 leaves the parent as it is.
+static InfoRef typchkEnterDef(TypeEnv *env, int def) {
+  InfoRef outer = env->_infoParent;
+
+  if (def >= 0)
+    env->_infoParent = (InfoRef){.table = INFO_DEF, .index = def};
+
+  return outer;
+}
+
 // Ends the entry that typchkEnterExpr started, with the expression's type
 static void typchkLeaveExpr(TypeEnv *env, int entry, Type *type) {
   if (entry < 0)
@@ -3746,18 +3778,22 @@ static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
   return false;
 }
 
-// Infer the type of an variable/identifier expression
-// Records that `span` names a local, when it names one
+// Records that `span` names a local or a function, when its declaration was
+// recorded. A local hides a function of the same name.
 static void typchkRecordUse(TypeEnv *env, Span span, Token name) {
   if (env->_info == NULL)
     return;
 
   int def = typchkTypeEnvLookupDef(env, name);
 
+  if (def < 0)
+    def = typchkTypeEnvLookupFunctionDef(env, name);
+
   if (def >= 0)
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
+// Infer the type of an variable/identifier expression
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (node->as.variable.typeArgCount > 0) {
     typchkErrorAtTokenFmt(&node->as.variable.name,
@@ -4324,11 +4360,11 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
     Token *name = &c->callee->as.variable.name;
     Type *calleeType = typchkTypeEnvLookup(env, *name);
 
-    if (calleeType != NULL)
-      typchkRecordUse(env, c->callee->span, *name);
-
     if (calleeType == NULL)
       calleeType = typchkTypeEnvLookupFunction(env, *name);
+
+    if (calleeType != NULL)
+      typchkRecordUse(env, c->callee->span, *name);
 
     if (calleeType == NULL) {
       // Unable to resolve called function (possible a native function)
@@ -8406,11 +8442,15 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
   typchkLeaveGenericParams(env, previousCount);
 
   Type *fnType = typeFunction(paramTypes, fn->arity, returnType);
-  typchkTypeEnvDeclare(env, fn->name, fnType);
+  typchkDeclareLocal(env, fn->name, fnType, DEF_FUNCTION, fn->nameSpan,
+                     node->span);
 
   Type *selfType = typchkTypeEnvGetSelfType(env);
 
+  TypeEnvScope *scope = &env->scopes[env->scopeCount - 1];
+  InfoRef outer = typchkEnterDef(env, scope->bindings[scope->count - 1].def);
   typchkCheckGenericFunctionBody(env, fn, fnType, selfType);
+  env->_infoParent = outer;
 }
 
 // Declares every name in a pattern without a type, so one error in the pattern
@@ -10278,9 +10318,13 @@ static void typchkRegisterTopLevelFunctionSignature(TypeEnv *env,
   Type *fnType = typchkResolveFunctionSignature(env, fn);
   env->_resolvingNative = false;
 
+  int def = typchkAddDef(env, fn->name, fnType, DEF_FUNCTION, fn->nameSpan,
+                         node->span);
+
   if (fnType != NULL) {
     fnType->as.function.isNative = fn->isNative;
     typchkTypeEnvRegisterFunction(env, fn->name, fnType);
+    env->functions[env->functionCount - 1].def = def;
   }
 }
 
@@ -10292,7 +10336,11 @@ static void typchkCheckTopLevelFunctionBody(TypeEnv *env, AstNode *node) {
   Type *fnType = typchkTypeEnvLookupFunction(env, fn->name);
   if (fnType == NULL)
     return; // signature failed to resolve in Pass D; already reported
+
+  InfoRef outer =
+      typchkEnterDef(env, typchkTypeEnvLookupFunctionDef(env, fn->name));
   typchkCheckGenericFunctionBody(env, fn, fnType, NULL);
+  env->_infoParent = outer;
 }
 
 // Checks the bodies of a primitive type's methods. An impl that failed to

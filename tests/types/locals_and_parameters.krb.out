@@ -1,3 +1,4 @@
+0:4-0:7 'add' def function whole 0:0-3:1 : fun (i64, i64) => i64
 0:8-0:9 'a' def parameter whole 0:8-0:14 : i64
 0:16-0:17 'b' def parameter whole 0:16-0:22 : i64
 0:29-3:1 '{   le... sum }' expr : i64

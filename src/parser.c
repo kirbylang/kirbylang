@@ -1993,6 +1993,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
 
   AstNode *node = new_node(p, NODE_FUNCTION, start);
   node->as.function.name = name;
+  node->as.function.nameSpan = token_span(p, &name);
   node->as.function.params = params;
   node->as.function.paramNameSpans = nameSpans;
   node->as.function.paramSpans = wholeSpans;

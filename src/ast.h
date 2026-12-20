@@ -458,6 +458,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone. For a lambda, which has no name, the `fun` keyword.
+  Span nameSpan;
   /**
    * arena-allocated array of Token
    */

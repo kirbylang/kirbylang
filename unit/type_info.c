@@ -260,7 +260,14 @@ static void testExpressionsAreRecordedWithTheirTypes(void) {
   assert(body >= 0);
   assert(info.exprs[sum].parent.table == INFO_EXPR);
   assert(info.exprs[sum].parent.index == body);
-  assert(info.exprs[body].parent.index == -1);
+
+  // The body of a function is inside the function's declaration
+  assert(info.exprs[body].parent.table == INFO_DEF);
+
+  const InfoDef *main_ = &info.defs[info.exprs[body].parent.index];
+
+  assert(main_->kind == DEF_FUNCTION);
+  assert(strcmp(typeToString(main_->type), "fun () => unit") == 0);
 
   finish(&info);
 }
@@ -304,6 +311,37 @@ static int offsetOf(const char *source, const char *text, int shift) {
   const char *at = strstr(source, text);
   assert(at != NULL);
   return (int)(at - source) + shift;
+}
+
+static void testAFunctionIsTheParentOfItsParametersAndBody(void) {
+  const char *source = "fun main(): unit { fun inner(p: i64): i64 = p; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef main_ = typeInfoFindAt(&info, 1, offsetOf(source, "main", 0));
+  InfoRef inner = typeInfoFindAt(&info, 1, offsetOf(source, "inner", 0));
+  InfoRef param = typeInfoFindAt(&info, 1, offsetOf(source, "p: i64", 0));
+
+  assert(main_.table == INFO_DEF && inner.table == INFO_DEF);
+  assert(info.defs[main_.index].kind == DEF_FUNCTION);
+  assert(info.defs[inner.index].kind == DEF_FUNCTION);
+
+  // A function that is declared inside another is in the other's body
+  int mainBody = findExpr(&info, source, "{ fun inner(p: i64): i64 = p; }");
+  assert(info.defs[inner.index].parent.table == INFO_EXPR);
+  assert(info.defs[inner.index].parent.index == mainBody);
+  assert(info.exprs[mainBody].parent.table == INFO_DEF);
+  assert(info.exprs[mainBody].parent.index == main_.index);
+
+  assert(info.defs[param.index].parent.table == INFO_DEF);
+  assert(info.defs[param.index].parent.index == inner.index);
+
+  int value = findExprAt(&info, offsetOf(source, "= p", 2), 1);
+  assert(info.exprs[value].parent.table == INFO_DEF);
+  assert(info.exprs[value].parent.index == inner.index);
+
+  finish(&info);
 }
 
 static void testFindAtGivesADeclarationForItsName(void) {
@@ -423,6 +461,7 @@ int main(void) {
   testExpressionsAreRecordedWithTheirTypes();
   testRetypedLiteralKeepsItsFinalType();
   testExpressionWithAnErrorHasNoType();
+  testAFunctionIsTheParentOfItsParametersAndBody();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();

@@ -273,9 +273,10 @@ static void test_the_reader_sees_the_info_of_the_checked_file(void) {
   typeInfoInit(&info);
   assert(checkWithInfo(&folder, "main.krb", &error, &info, &seen));
   assert(seen.calls == 1);
-  assert(seen.defCount == 1);
+  /* `main`, which is recorded first, and `total` */
+  assert(seen.defCount == 2);
   assert(seen.exprCount > 0);
-  assert(strcmp(seen.firstDefType, "i64") == 0);
+  assert(strcmp(seen.firstDefType, "fun () => unit") == 0);
   typeInfoFree(&info);
 }
 
@@ -306,7 +307,7 @@ static void test_the_reader_is_called_when_the_program_has_an_error(void) {
   typeInfoInit(&info);
   assert(!checkWithInfo(&folder, "main.krb", &error, &info, &seen));
   assert(seen.calls == 1);
-  assert(seen.defCount == 2);
+  assert(seen.defCount == 3);
   typeInfoFree(&info);
 }
 
