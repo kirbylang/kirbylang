@@ -1,0 +1,66 @@
+1:7-1:12 'Point' def struct whole 1:0-4:1 : Point
+2:10-2:11 'x' def field whole 2:2-2:17 : i64
+3:10-3:11 'y' def field whole 3:2-3:17 : i64
+6:5-6:10 'Shape' def enum whole 6:0-9:1 : Shape
+7:2-7:5 'Dot' def variant whole 7:2-7:5 : Shape
+8:2-8:8 'Circle' def variant whole 8:2-8:13 : Shape
+11:4-11:10 'radius' def function whole 11:0-16:1 : fun (Shape) => f64
+11:11-11:16 'shape' def parameter whole 11:11-11:23 : Shape
+11:18-11:23 'Shape' use 6:5-6:10
+11:30-16:1 '{   re...  }; }' expr : unit
+12:9-15:3 'match ...0,   }' expr : f64
+12:16-12:21 'shape' expr : Shape
+12:16-12:21 'shape' use 11:11-11:16
+13:4-13:9 'Shape' use 6:5-6:10
+13:4-13:20 'Shape:...cle(r)' pat : Shape
+13:11-13:17 'Circle' use 8:2-8:8
+13:18-13:19 'r' pat : f64
+13:18-13:19 'r' def variable whole 13:18-13:19 : f64
+13:24-13:25 'r' expr : f64
+13:24-13:25 'r' use 13:18-13:19
+14:4-14:9 'Shape' use 6:5-6:10
+14:4-14:14 'Shape::Dot' pat : Shape
+14:11-14:14 'Dot' use 7:2-7:5
+14:18-14:21 '0.0' expr : f64
+18:4-18:9 'label' def function whole 18:0-23:1 : fun (i64) => string
+18:10-18:11 'n' def parameter whole 18:10-18:16 : i64
+18:26-23:1 '{   re...  }; }' expr : unit
+19:9-22:3 'match ...",   }' expr : string
+19:16-19:17 'n' expr : i64
+19:16-19:17 'n' use 18:10-18:11
+20:4-20:5 '0' expr : i64
+20:4-20:5 '0' pat : i64
+20:9-20:15 '"zero"' expr : string
+21:4-21:5 '_' pat : i64
+21:9-21:15 '"many"' expr : string
+25:4-25:8 'main' def function whole 25:0-29:1 : fun () => unit
+25:17-29:1 '{   le... 3]; }' expr : unit
+26:6-26:11 'Point' use 1:7-1:12
+26:6-26:28 'Point ...cond }' pat : Point
+26:14-26:15 'x' pat : i64
+26:14-26:15 'x' def variable whole 26:14-26:15 : i64
+26:14-26:15 'x' use 2:10-2:11
+26:17-26:18 'y' use 3:10-3:11
+26:20-26:26 'second' pat : i64
+26:20-26:26 'second' def variable whole 26:20-26:26 : i64
+26:31-26:36 'Point' use 1:7-1:12
+26:31-26:51 'Point ...y: 2 }' expr : Point
+26:39-26:40 'x' use 2:10-2:11
+26:42-26:43 '1' expr : i64
+26:45-26:46 'y' use 3:10-3:11
+26:48-26:49 '2' expr : i64
+27:6-27:19 '(name, count)' pat : (string, i64)
+27:7-27:11 'name' pat : string
+27:7-27:11 'name' def variable whole 27:7-27:11 : string
+27:13-27:18 'count' pat : i64
+27:13-27:18 'count' def variable whole 27:13-27:18 : i64
+27:22-27:30 '("a", 2)' expr : (string, i64)
+27:23-27:26 '"a"' expr : string
+27:28-27:29 '2' expr : i64
+28:6-28:16 '[head, ..]' pat : [i64; 3]
+28:7-28:11 'head' pat : i64
+28:7-28:11 'head' def variable whole 28:7-28:11 : i64
+28:19-28:28 '[1, 2, 3]' expr : [i64; 3]
+28:20-28:21 '1' expr : i64
+28:23-28:24 '2' expr : i64
+28:26-28:27 '3' expr : i64

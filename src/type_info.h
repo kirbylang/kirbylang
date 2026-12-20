@@ -112,6 +112,7 @@ typedef struct {
   InfoPat *pats;
   int patCount;
   int patCapacity;
+  SpanIndex patIndex;
 
   InfoDef *defs;
   int defCount;
@@ -133,6 +134,12 @@ void typeInfoInit(TypeInfo *info);
 // once: the call returns the position it already has and leaves it as it is.
 int typeInfoAddExpr(TypeInfo *info, Span span, InfoRef parent);
 
+// Adds a pattern with no type yet and returns its position. `parent` is the
+// enclosing expression, pattern or declaration. A pattern with the same span is
+// only added once: the call returns the position it already has and leaves it
+// as it is.
+int typeInfoAddPat(TypeInfo *info, Span span, InfoRef parent);
+
 // Adds a declared name and returns its position. A name with the same
 // `nameSpan` is only added once: the call replaces the entry it already has.
 int typeInfoAddDef(TypeInfo *info, InfoDef def);
@@ -147,7 +154,7 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 // source. It gives, in this order:
 //   - a declaration whose name holds the offset,
 //   - a use that holds it,
-//   - the smallest expression that holds it.
+//   - the smallest expression or pattern that holds it.
 // An entry whose type the checker did not find is skipped, as is a declaration
 // that has no place in a file. The result has index -1 when nothing is there.
 // A span holds the offsets from its start up to, but not including, its end.

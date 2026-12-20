@@ -1,0 +1,9 @@
+// A pattern that does not fit its value still has the type of the value
+struct Point {
+  pub var x: i64;
+}
+
+fun main(): unit {
+  let Point { x } = 5;
+  let (a, b) = (1, 2, 3);
+}

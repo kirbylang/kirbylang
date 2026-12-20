@@ -9,11 +9,14 @@
 7:16-7:24 'playlist' expr : Playlist
 7:16-7:24 'playlist' use 6:10-6:18
 8:4-8:12 'Playlist' use 1:5-1:13
+8:4-8:25 'Playli...(name)' pat : Playlist
 8:14-8:19 'Track' use 3:2-3:7
+8:20-8:24 'name' pat : string
 8:20-8:24 'name' def variable whole 8:20-8:24 : string
 8:29-8:33 'name' expr : string
 8:29-8:33 'name' use 8:20-8:24
 9:4-9:12 'Playlist' use 1:5-1:13
+9:4-9:17 'Playlist::End' pat : Playlist
 9:14-9:17 'End' use 2:2-2:5
 9:21-9:30 '"silence"' expr : string
 13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit

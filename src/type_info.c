@@ -129,6 +129,22 @@ int typeInfoAddExpr(TypeInfo *info, Span span, InfoRef parent) {
   return info->exprCount - 1;
 }
 
+int typeInfoAddPat(TypeInfo *info, Span span, InfoRef parent) {
+  int found = indexFind(&info->patIndex, span, 0);
+
+  if (found >= 0)
+    return found;
+
+  info->pats = (InfoPat *)growTable(info->pats, info->patCount,
+                                    &info->patCapacity, sizeof(InfoPat));
+  info->pats[info->patCount] =
+      (InfoPat){.span = span, .type = NULL, .parent = parent};
+  indexAdd(&info->patIndex, span, 0);
+  info->patCount++;
+
+  return info->patCount - 1;
+}
+
 int typeInfoAddDef(TypeInfo *info, InfoDef def) {
   int found = indexFind(&info->defIndex, def.nameSpan, 0);
 
@@ -200,6 +216,17 @@ InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset) {
     }
   }
 
+  for (int i = 0; i < info->patCount; i++) {
+    const InfoPat *pat = &info->pats[i];
+    int length = pat->span.endOffset - pat->span.startOffset;
+
+    if (pat->type != NULL && holds(pat->span, fileId, offset) &&
+        (smallest.index == -1 || length < smallestLength)) {
+      smallest = (InfoRef){.table = INFO_PAT, .index = i};
+      smallestLength = length;
+    }
+  }
+
   return smallest;
 }
 
@@ -229,6 +256,7 @@ void typeInfoFree(TypeInfo *info) {
   free(info->exprs);
   indexFree(&info->exprIndex);
   free(info->pats);
+  indexFree(&info->patIndex);
   free(info->defs);
   indexFree(&info->defIndex);
   free(info->uses);

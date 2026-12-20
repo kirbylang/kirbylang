@@ -525,6 +525,45 @@ static void testAVariantIsInsideItsEnumAndItsValueInsideTheVariant(void) {
   finish(&info);
 }
 
+static void testAPatternWithTheSameSpanIsAddedOnce(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int first = typeInfoAddPat(&info, spanAt(1, 0, 3), INFO_NO_REF);
+  info.pats[first].type = NULL;
+
+  assert(first == 0);
+  assert(typeInfoAddPat(&info, spanAt(1, 0, 3), exprRef(0)) == 0);
+  assert(typeInfoAddPat(&info, spanAt(1, 4, 5), INFO_NO_REF) == 1);
+  assert(info.patCount == 2);
+  assert(info.pats[0].parent.index == -1);
+
+  typeInfoFree(&info);
+}
+
+static void testAPatternIsTheParentOfItsPartsAndNames(void) {
+  const char *source = "fun main(): unit { let (a, (b, c)) = (1, (2, 3)); }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef outer = typeInfoFindAt(&info, 1, offsetOf(source, "(a,", 0));
+  InfoRef inner = typeInfoFindAt(&info, 1, offsetOf(source, "(b,", 0));
+  InfoRef name = typeInfoFindAt(&info, 1, offsetOf(source, "b,", 0));
+  InfoRef a = typeInfoFindAt(&info, 1, offsetOf(source, "a,", 0));
+
+  assert(outer.table == INFO_PAT);
+  assert(inner.table == INFO_PAT);
+  assert(info.pats[inner.index].parent.table == INFO_PAT);
+  assert(info.pats[inner.index].parent.index == outer.index);
+  assert(name.table == INFO_DEF);
+  assert(info.defs[name.index].parent.table == INFO_PAT);
+  assert(info.defs[name.index].parent.index == inner.index);
+  assert(info.defs[a.index].parent.index == outer.index);
+
+  finish(&info);
+}
+
 static void testFindAtGivesADeclarationForItsName(void) {
   const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
   TypeInfo info;
@@ -651,6 +690,8 @@ int main(void) {
   testAFieldIsInsideItsStruct();
   testAMethodIsInsideItsStructAndItsBodyInsideIt();
   testAVariantIsInsideItsEnumAndItsValueInsideTheVariant();
+  testAPatternWithTheSameSpanIsAddedOnce();
+  testAPatternIsTheParentOfItsPartsAndNames();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();

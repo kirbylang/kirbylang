@@ -7,9 +7,12 @@
 3:16-6:3 'match ...0,   }' expr : i64
 3:23-3:28 'found' expr : Option[i64]
 3:23-3:28 'found' use 2:6-2:11
+4:4-4:23 'Option...value)' pat : Option[i64]
+4:17-4:22 'value' pat : i64
 4:17-4:22 'value' def variable whole 4:17-4:22 : i64
 4:27-4:32 'value' expr : i64
 4:27-4:32 'value' use 4:17-4:22
 4:27-4:36 'value * 2' expr : i64
 4:35-4:36 '2' expr : i64
+5:4-5:5 '_' pat : Option[i64]
 5:9-5:10 '0' expr : i64

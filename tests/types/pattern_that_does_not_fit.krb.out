@@ -1,0 +1,12 @@
+1:7-1:12 'Point' def struct whole 1:0-3:1 : Point
+2:10-2:11 'x' def field whole 2:2-2:17 : i64
+5:4-5:8 'main' def function whole 5:0-8:1 : fun () => unit
+5:17-8:1 '{   le... 3); }' expr : unit
+6:6-6:11 'Point' use 1:7-1:12
+6:6-6:17 'Point { x }' pat : i64
+6:20-6:21 '5' expr : i64
+7:6-7:12 '(a, b)' pat : (i64, i64, i64)
+7:15-7:24 '(1, 2, 3)' expr : (i64, i64, i64)
+7:16-7:17 '1' expr : i64
+7:19-7:20 '2' expr : i64
+7:22-7:23 '3' expr : i64

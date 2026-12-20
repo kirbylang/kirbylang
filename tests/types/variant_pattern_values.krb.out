@@ -10,10 +10,13 @@
 6:16-6:21 'shape' expr : Shape
 6:16-6:21 'shape' use 5:9-5:14
 7:4-7:9 'Shape' use 1:5-1:10
+7:4-7:39 'Shape:...tall }' pat : Shape
 7:11-7:15 'Rect' use 2:2-2:6
+7:18-7:23 'width' pat : f64
 7:18-7:23 'width' def variable whole 7:18-7:23 : f64
 7:18-7:23 'width' use 2:9-2:14
 7:25-7:31 'height' use 2:21-2:27
+7:33-7:37 'tall' pat : f64
 7:33-7:37 'tall' def variable whole 7:33-7:37 : f64
 7:43-7:48 'width' expr : f64
 7:43-7:48 'width' use 7:18-7:23

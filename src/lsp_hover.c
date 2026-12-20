@@ -88,6 +88,11 @@ static void describe(const TypeInfo *info, int fileId, void *context) {
 
     appendDeclaration(&out, lookup->text, info, &info->defs[use->def]);
     span = use->span;
+  } else if (hit.table == INFO_PAT) {
+    const InfoPat *pat = &info->pats[hit.index];
+
+    sb_append(&out, typeToString(pat->type));
+    span = pat->span;
   } else {
     const InfoExpr *expr = &info->exprs[hit.index];
 

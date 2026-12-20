@@ -4,9 +4,12 @@
 6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
 6:17-9:1 '{   le...ond; }' expr : unit
 7:6-7:11 'Point' use 1:7-1:12
+7:6-7:28 'Point ...cond }' pat : Point
+7:14-7:15 'x' pat : i64
 7:14-7:15 'x' def variable whole 7:14-7:15 : i64
 7:14-7:15 'x' use 2:10-2:11
 7:17-7:18 'y' use 3:10-3:11
+7:20-7:26 'second' pat : i64
 7:20-7:26 'second' def variable whole 7:20-7:26 : i64
 7:31-7:36 'Point' use 1:7-1:12
 7:31-7:51 'Point ...y: 2 }' expr : Point

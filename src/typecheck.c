@@ -1804,6 +1804,8 @@ static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type);
 static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern);
+static InfoRef typchkEnterPattern(TypeEnv *env, const AstNode *pattern,
+                                  int *entry);
 static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node);
 static bool typchkMembersUnreliable(Type *type);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
@@ -8586,6 +8588,9 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
 // Declares every name in a pattern without a type, so one error in the pattern
 // doesn't cause more errors where the names are used.
 static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
+  int entry;
+  InfoRef outer = typchkEnterPattern(env, pattern, &entry);
+
   switch (pattern->kind) {
   case NODE_PATTERN_NAME:
     typchkDeclareLocal(env, pattern->as.patternName.name, NULL, DEF_VARIABLE,
@@ -8611,6 +8616,8 @@ static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
   default:
     break;
   }
+
+  env->_infoParent = outer;
 }
 
 // The declaration of the struct a pattern names, or NULL after reporting why
@@ -8827,9 +8834,35 @@ static void typchkCheckArrayPattern(TypeEnv *env, AstNode *node,
     typchkCheckPattern(env, pa->items[i], itemType);
 }
 
+// Starts the entry for a pattern and makes it the parent of what is recorded
+// inside it, except for a name, which has nothing inside it. Returns the parent
+// to put back, with the entry's position in `entry`, or -1 when nothing is
+// recorded.
+static InfoRef typchkEnterPattern(TypeEnv *env, const AstNode *pattern,
+                                  int *entry) {
+  InfoRef outer = env->_infoParent;
+  *entry = -1;
+
+  if (env->_info == NULL)
+    return outer;
+
+  *entry = typeInfoAddPat(env->_info, pattern->span, outer);
+
+  if (pattern->kind != NODE_PATTERN_NAME)
+    env->_infoParent = (InfoRef){.table = INFO_PAT, .index = *entry};
+
+  return outer;
+}
+
 // Declares the names in `pattern`, each with the type of the part of the value
 // it takes. `type` is NULL when the value's type isn't known.
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
+  int entry;
+  InfoRef outer = typchkEnterPattern(env, pattern, &entry);
+
+  if (entry >= 0)
+    env->_info->pats[entry].type = type;
+
   switch (pattern->kind) {
   case NODE_PATTERN_NAME:
     typchkDeclareLocal(env, pattern->as.patternName.name, type, DEF_VARIABLE,
@@ -8856,6 +8889,8 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
   default:
     break;
   }
+
+  env->_infoParent = outer;
 }
 
 static void typchkCheckPatternDecl(TypeEnv *env, AstNode *node) {

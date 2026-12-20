@@ -134,7 +134,8 @@ static void addLine(Line *lines, int *count, Span span, InfoTable table,
 
 void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
                    const char *source) {
-  size_t room = (size_t)(info->exprCount + info->defCount + info->useCount + 1);
+  size_t room = (size_t)(info->exprCount + info->patCount + info->defCount +
+                         info->useCount + 1);
   Line *lines = (Line *)malloc(sizeof(Line) * room);
   int count = 0;
 
@@ -148,6 +149,13 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
 
     if (expr->span.fileId == fileId && expr->type != NULL)
       addLine(lines, &count, expr->span, INFO_EXPR, i);
+  }
+
+  for (int i = 0; i < info->patCount; i++) {
+    const InfoPat *pat = &info->pats[i];
+
+    if (pat->span.fileId == fileId && pat->type != NULL)
+      addLine(lines, &count, pat->span, INFO_PAT, i);
   }
 
   for (int i = 0; i < info->defCount; i++) {
@@ -200,8 +208,15 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
       sb_append(out, "\n");
       break;
     }
-    case INFO_PAT:
+    case INFO_PAT: {
+      const InfoPat *pat = &info->pats[index];
+
+      appendRange(out, pat->span);
+      sb_append(out, " '");
+      appendText(out, source, pat->span);
+      sb_appendf(out, "' pat : %s\n", typeToString(pat->type));
       break;
+    }
     }
   }
 
