@@ -477,6 +477,26 @@ static void testAFieldIsInsideItsStruct(void) {
   finish(&info);
 }
 
+static void testATraitMethodIsInsideItsTrait(void) {
+  const char *source = "trait Priced { fun total(self): i64; }\n"
+                       "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef trait = typeInfoFindAt(&info, 1, offsetOf(source, "Priced", 0));
+  InfoRef method = typeInfoFindAt(&info, 1, offsetOf(source, "total", 0));
+
+  assert(trait.table == INFO_DEF && method.table == INFO_DEF);
+  assert(info.defs[trait.index].kind == DEF_TRAIT);
+  assert(info.defs[method.index].kind == DEF_METHOD);
+  assert(info.defs[trait.index].parent.index == -1);
+  assert(info.defs[method.index].parent.table == INFO_DEF);
+  assert(info.defs[method.index].parent.index == trait.index);
+
+  finish(&info);
+}
+
 static void testAMethodIsInsideItsStructAndItsBodyInsideIt(void) {
   const char *source = "struct Point { pub var x: i64; }\n"
                        "impl Point { pub fun get(self): i64 { return 1; } }\n"
@@ -692,6 +712,7 @@ int main(void) {
   testAVariantIsInsideItsEnumAndItsValueInsideTheVariant();
   testAPatternWithTheSameSpanIsAddedOnce();
   testAPatternIsTheParentOfItsPartsAndNames();
+  testATraitMethodIsInsideItsTrait();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();

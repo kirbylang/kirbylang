@@ -1,0 +1,27 @@
+// A trait, its methods and its supertrait are declarations, and each use names them
+trait Priced {
+  fun total(self): i64;
+  fun zero(): i64;
+}
+
+trait Taxed: Priced {
+  fun tax(self): i64;
+}
+
+struct Order {
+  pub var price: i64;
+}
+
+impl Priced for Order {
+  fun total(self): i64 = self.price;
+  fun zero(): i64 = 0;
+}
+
+fun cost[T: Priced](item: T): i64 {
+  return item.total();
+}
+
+fun main(): unit {
+  let order = Order { price: 5 };
+  let c = cost(order);
+}

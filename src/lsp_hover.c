@@ -40,6 +40,10 @@ static void appendDeclaration(StrBuf *out, const char *text,
     sb_append(out, "enum ");
     appendName(out, text, def->nameSpan);
     return;
+  case DEF_TRAIT:
+    sb_append(out, "trait ");
+    appendName(out, text, def->nameSpan);
+    return;
   case DEF_VARIANT:
     sb_append(out, "variant ");
     appendOwnerPath(out, text, info, def);

@@ -2107,6 +2107,7 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
           parse_error(p, noBoundsMessage);
 
         Token traitBuf[256];
+        Span traitSpanBuf[256];
         AstNode **argsBuf[256];
         int argCountBuf[256];
         int traitCount = 0;
@@ -2128,6 +2129,7 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
             error_at_current(p, "Can't have more than 255 bounds.");
           } else {
             traitBuf[traitCount] = traitToken;
+            traitSpanBuf[traitCount] = token_span(p, &traitToken);
             argCountBuf[traitCount] = argCount;
             argsBuf[traitCount] = NULL;
 
@@ -2147,6 +2149,10 @@ static int parseGenericParamList(Parser *p, Token *paramBuf,
           bounds.traits =
               (Token *)astAllocRaw((size_t)traitCount * sizeof(Token));
           memcpy(bounds.traits, traitBuf, (size_t)traitCount * sizeof(Token));
+          bounds.traitSpans =
+              (Span *)astAllocRaw((size_t)traitCount * sizeof(Span));
+          memcpy(bounds.traitSpans, traitSpanBuf,
+                 (size_t)traitCount * sizeof(Span));
           bounds.count = traitCount;
 
           if (anyArgs) {
@@ -2771,6 +2777,7 @@ static AstNode *implDeclaration(Parser *p) {
   node->as.impl.targetName = targetName;
   node->as.impl.targetNameSpan = token_span(p, &targetName);
   node->as.impl.hasTraitName = hasTraitName;
+  node->as.impl.traitNameSpan = token_span(p, &traitName);
   node->as.impl.traitName = traitName;
   node->as.impl.traitArgCount = traitArgCount;
   node->as.impl.traitArgs = NULL;
@@ -2876,10 +2883,12 @@ static AstNode *traitDeclaration(Parser *p) {
 
   AstNode *node = new_node(p, NODE_TRAIT, start);
   node->as.trait_.name = name;
+  node->as.trait_.nameSpan = token_span(p, &name);
   node->as.trait_.genericParams = genericParams;
   node->as.trait_.genericParamCount = genericParamCount;
   node->as.trait_.hasSupertrait = hasSupertrait;
   node->as.trait_.supertrait = supertrait;
+  node->as.trait_.supertraitSpan = token_span(p, &supertrait);
   node->as.trait_.methods = methods;
   node->as.trait_.methodCount = methodCount;
   return node;

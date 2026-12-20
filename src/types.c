@@ -595,7 +595,44 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
   type->as.trait_.instanceMethods =
       internMembers(instanceMethods, instanceMethodCount);
   type->as.trait_.instanceMethodCount = instanceMethodCount;
+  type->as.trait_.def = -1;
   return type;
+}
+
+static int memberDefLookup(TypeMember *members, int count, Token name);
+
+void typeTraitSetDef(Type *type, int def) { type->as.trait_.def = def; }
+
+int typeTraitDef(Type *type) {
+  return type != NULL && type->kind == TYPE_TRAIT ? type->as.trait_.def : -1;
+}
+
+void typeTraitSetMethodDefs(Type *type, const int *staticDefs, int staticCount,
+                            const int *instanceDefs, int instanceCount) {
+  assert(staticCount == type->as.trait_.staticMethodCount);
+  assert(instanceCount == type->as.trait_.instanceMethodCount);
+
+  for (int i = 0; i < staticCount; i++)
+    type->as.trait_.staticMethods[i].def = staticDefs[i];
+
+  for (int i = 0; i < instanceCount; i++)
+    type->as.trait_.instanceMethods[i].def = instanceDefs[i];
+}
+
+int typeTraitInstanceMethodDef(Type *type, Token methodName) {
+  if (type == NULL || type->kind != TYPE_TRAIT)
+    return -1;
+
+  return memberDefLookup(type->as.trait_.instanceMethods,
+                         type->as.trait_.instanceMethodCount, methodName);
+}
+
+int typeTraitStaticMethodDef(Type *type, Token methodName) {
+  if (type == NULL || type->kind != TYPE_TRAIT)
+    return -1;
+
+  return memberDefLookup(type->as.trait_.staticMethods,
+                         type->as.trait_.staticMethodCount, methodName);
 }
 
 void typeTraitSetGenericParamCount(Type *type, int count) {

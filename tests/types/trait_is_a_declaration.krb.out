@@ -1,0 +1,38 @@
+1:6-1:12 'Priced' def trait whole 1:0-4:1 : Priced
+2:6-2:11 'total' def method whole 2:2-2:23 : fun () => i64
+3:6-3:10 'zero' def method whole 3:2-3:18 : fun () => i64
+6:6-6:11 'Taxed' def trait whole 6:0-8:1 : Taxed
+6:13-6:19 'Priced' use 1:6-1:12
+7:6-7:9 'tax' def method whole 7:2-7:21 : fun () => i64
+10:7-10:12 'Order' def struct whole 10:0-12:1 : Order
+11:10-11:15 'price' def field whole 11:2-11:21 : i64
+14:5-14:11 'Priced' use 1:6-1:12
+14:16-14:21 'Order' use 10:7-10:12
+15:6-15:11 'total' def method whole 15:2-15:36 : fun () => i64
+15:25-15:29 'self' expr : Order
+15:25-15:35 'self.price' expr : i64
+15:30-15:35 'price' use 11:10-11:15
+16:6-16:10 'zero' def method whole 16:2-16:22 : fun () => i64
+16:20-16:21 '0' expr : i64
+19:4-19:8 'cost' def function whole 19:0-21:1 : fun (T) => i64
+19:12-19:18 'Priced' use 1:6-1:12
+19:20-19:24 'item' def parameter whole 19:20-19:27 : T
+19:34-21:1 '{   re...l(); }' expr : unit
+20:9-20:13 'item' expr : T
+20:9-20:13 'item' use 19:20-19:24
+20:9-20:19 'item.total' expr : fun () => i64
+20:9-20:21 'item.total()' expr : i64
+20:14-20:19 'total' use 2:6-2:11
+23:4-23:8 'main' def function whole 23:0-26:1 : fun () => unit
+23:17-26:1 '{   le...er); }' expr : unit
+24:6-24:11 'order' def variable whole 24:2-24:33 : Order
+24:14-24:19 'Order' use 10:7-10:12
+24:14-24:32 'Order ...e: 5 }' expr : Order
+24:22-24:27 'price' use 11:10-11:15
+24:29-24:30 '5' expr : i64
+25:6-25:7 'c' def variable whole 25:2-25:22 : i64
+25:10-25:14 'cost' expr : fun (Order) => i64
+25:10-25:14 'cost' use 19:4-19:8
+25:10-25:21 'cost(order)' expr : i64
+25:15-25:20 'order' expr : Order
+25:15-25:20 'order' use 24:6-24:11

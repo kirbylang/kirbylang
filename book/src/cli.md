@@ -32,7 +32,7 @@ krb lsp
 Editors start this and talk to it with the
 [Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
 on stdin and stdout. It shows the errors of the open files, and shows the type
-of a variable, a parameter, a function, a method, a struct, an enum, a variant, a field or any other
+of a variable, a parameter, a function, a method, a struct, an enum, a variant, a field, a trait or any other
 expression when the pointer is over it, and goes from a use of one of these to
 where it is declared.
 

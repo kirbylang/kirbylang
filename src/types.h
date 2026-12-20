@@ -226,6 +226,8 @@ struct Type {
       // How many type parameters `trait Source[T]` declares. 0 if none. The
       // method types use them as generic parameters numbered from 0.
       int genericParamCount;
+      // See typeStructSetDef.
+      int def;
     } trait_;
   } as;
 };
@@ -623,6 +625,17 @@ bool typeDeclaredStaticMethodIsPublic(Type *type, Token methodName);
 // this name in the given category.
 Type *typeTraitInstanceMethodLookup(Type *type, Token methodName);
 Type *typeTraitStaticMethodLookup(Type *type, Token methodName);
+
+// As typeStructSetDef and typeStructDef
+void typeTraitSetDef(Type *type, int def);
+int typeTraitDef(Type *type);
+// Sets the `def` of the trait's methods, in the order they were given to
+// typeTraitSetMethods. Call it after that.
+void typeTraitSetMethodDefs(Type *type, const int *staticDefs, int staticCount,
+                            const int *instanceDefs, int instanceCount);
+// The `def` of the method a lookup above finds, or -1
+int typeTraitInstanceMethodDef(Type *type, Token methodName);
+int typeTraitStaticMethodDef(Type *type, Token methodName);
 
 int typeTraitInstanceMethodCount(Type *type);
 TypeMember typeTraitInstanceMethodAt(Type *type, int index);

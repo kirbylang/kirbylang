@@ -73,6 +73,8 @@ typedef struct AstNode AstNode;
  */
 typedef struct {
   Token *traits;
+  // The span of each of `traits`, in the same order
+  Span *traitSpans;
   int count;
   /**
    * The type nodes written after each trait, as `T` in `S: Source[T]`: one
@@ -672,6 +674,7 @@ typedef struct {
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;
+  Span traitNameSpan;
   /**
    * Set by the type checker when the impl's methods are named by more than the
    * trait: `Source[i64]` for `impl Source[i64] for Counter`. NULL otherwise.
@@ -696,12 +699,14 @@ typedef struct {
 
 typedef struct {
   Token name;
+  Span nameSpan;
   /** arena-allocated type parameter names, as `T` in `trait Source[T]`. NULL
    * for a trait without any. */
   Token *genericParams;
   int genericParamCount;
   bool hasSupertrait;
   Token supertrait;
+  Span supertraitSpan;
   /**
    * arena-allocated array of FunctionNode pointers, each with
    * isTraitSignature == true -- required methods with no body.

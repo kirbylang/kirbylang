@@ -880,6 +880,8 @@ static bool typchkTypeEnvHasBound(Type *param, InternedName trait) {
   return false;
 }
 
+static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def);
+
 static int typchkEnterGenericParams(TypeEnv *env, Token *names,
                                     GenericBounds *bounds, const bool *isLength,
                                     int count, int firstIndex, bool isOpaque,
@@ -914,6 +916,10 @@ static int typchkEnterGenericParams(TypeEnv *env, Token *names,
       int argCount =
           bounds[i].traitArgCounts == NULL ? 0 : bounds[i].traitArgCounts[j];
       AstNode **argNodes = argCount > 0 ? bounds[i].traitArgs[j] : NULL;
+
+      if (!isOpaque && boundTrait != NULL)
+        typchkRecordUseOfDef(env, bounds[i].traitSpans[j],
+                             typeTraitDef(boundTrait));
 
       if (boundTrait == NULL) {
         if (!isOpaque) {
@@ -1348,11 +1354,11 @@ typedef enum {
 // as the parameter. The method is looked up on each bound trait and then on
 // its supertraits. A method that two different traits both have is ambiguous,
 // and the two trait names are written to `first` and `second`.
-static BoundMethodResult typchkBoundMethodLookup(TypeEnv *env, Type *param,
-                                                 Token name, Type **found,
-                                                 InternedName *first,
-                                                 InternedName *second) {
+static BoundMethodResult
+typchkBoundMethodLookup(TypeEnv *env, Type *param, Token name, Type **found,
+                        InternedName *first, InternedName *second, int *def) {
   *found = NULL;
+  *def = -1;
 
   for (int i = 0; i < param->as.genericParam.boundCount; i++) {
     InternedName current = param->as.genericParam.boundTraits[i];
@@ -1382,6 +1388,7 @@ static BoundMethodResult typchkBoundMethodLookup(TypeEnv *env, Type *param,
 
           *found = typeSubstituteSelf(methodType, param);
           *first = current;
+          *def = typeTraitInstanceMethodDef(trait, name);
         }
         break;
       }
@@ -5270,6 +5277,10 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
   InternedName traitName = trait->as.trait_.name;
   Type *declared = typeTraitInstanceMethodLookup(trait, get->name);
 
+  typchkRecordUseOfDef(env, get->object->span, typeTraitDef(trait));
+  typchkRecordUseOfDef(env, get->nameSpan,
+                       typeTraitInstanceMethodDef(trait, get->name));
+
   if (objectType->kind == TYPE_GENERIC_PARAM) {
     bool hasBound = false;
 
@@ -6025,8 +6036,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       objectType->as.genericParam.boundCount > 0) {
     Type *methodType = NULL;
     InternedName first, second;
+    int methodDef;
     BoundMethodResult result = typchkBoundMethodLookup(
-        env, objectType, get->name, &methodType, &first, &second);
+        env, objectType, get->name, &methodType, &first, &second, &methodDef);
 
     if (result == BOUND_METHOD_AMBIGUOUS) {
       typchkErrorAtTokenFmt(
@@ -6036,8 +6048,10 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       return NULL;
     }
 
-    if (result == BOUND_METHOD_FOUND)
+    if (result == BOUND_METHOD_FOUND) {
       typchkMarkViaTrait(get, typchkBoundKey(objectType, first));
+      typchkRecordUseOfDef(env, get->nameSpan, methodDef);
+    }
 
     if (result == BOUND_METHOD_MISSING) {
       char names[256] = "";
@@ -9422,6 +9436,10 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
     } else {
       typeTraitSetSupertrait(traitType, supertraitType->as.trait_.name);
     }
+
+    if (supertraitType != NULL)
+      typchkRecordUseOfDef(env, trait_->supertraitSpan,
+                           typeTraitDef(supertraitType));
   }
 
   int staticCount = 0, instanceCount = 0;
@@ -9456,6 +9474,14 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
   env->_implGenericTypes = params;
   env->_implGenericCount = paramCount;
 
+  int *staticDefs =
+      staticCount > 0 ? (int *)typesAllocRaw(staticCount * sizeof(int)) : NULL;
+  int *instanceDefs = instanceCount > 0
+                          ? (int *)typesAllocRaw(instanceCount * sizeof(int))
+                          : NULL;
+
+  InfoRef outerDef = typchkEnterDef(env, typeTraitDef(traitType));
+
   int staticIndex = 0, instanceIndex = 0;
   for (int i = 0; i < trait_->methodCount; i++) {
     FunctionNode *method = trait_->methods[i];
@@ -9466,16 +9492,23 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
       continue;
     }
 
+    int def = typchkAddDef(env, method->name, methodType, DEF_METHOD,
+                           method->nameSpan, astFunctionSpan(method));
+
     if (method->hasSelf) {
       instanceMethods[instanceIndex].name = method->name;
       instanceMethods[instanceIndex].type = methodType;
+      instanceDefs[instanceIndex] = def;
       instanceIndex++;
     } else {
       staticMethods[staticIndex].name = method->name;
       staticMethods[staticIndex].type = methodType;
+      staticDefs[staticIndex] = def;
       staticIndex++;
     }
   }
+
+  env->_infoParent = outerDef;
 
   env->_implGenericTypes = previousImplTypes;
   env->_implGenericCount = previousImplCount;
@@ -9484,6 +9517,8 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
   if (ok) {
     typeTraitSetMethods(traitType, staticMethods, staticIndex, instanceMethods,
                         instanceIndex);
+    typeTraitSetMethodDefs(traitType, staticDefs, staticIndex, instanceDefs,
+                           instanceIndex);
   } else {
     typeTraitMarkUnresolvedMembers(traitType);
   }
@@ -9845,6 +9880,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
                           impl->traitName.length, impl->traitName.start);
     return;
   }
+
+  typchkRecordUseOfDef(env, impl->traitNameSpan, typeTraitDef(traitType));
 
   if (typeTraitHasUnresolvedMembers(traitType))
     return; // already reported once, at the trait's own declaration
@@ -11036,6 +11073,9 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
 
       Type *placeholder = typeTrait(trait_->name, NULL, 0, NULL, 0);
       typeTraitSetGenericParamCount(placeholder, trait_->genericParamCount);
+      typeTraitSetDef(placeholder,
+                      typchkAddDef(env, trait_->name, placeholder, DEF_TRAIT,
+                                   trait_->nameSpan, program[i]->span));
 
       if (isStdlib)
         typeMarkTraitAsBuiltin(placeholder);
