@@ -154,6 +154,45 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent) {
   return info->useCount - 1;
 }
 
+static bool holds(Span span, int fileId, int offset) {
+  return span.fileId == fileId && span.startOffset <= offset &&
+         offset < span.endOffset;
+}
+
+static bool isKnownDef(const InfoDef *def) {
+  return def->hasPlace && def->type != NULL;
+}
+
+InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset) {
+  for (int i = 0; i < info->defCount; i++) {
+    if (isKnownDef(&info->defs[i]) &&
+        holds(info->defs[i].nameSpan, fileId, offset))
+      return (InfoRef){.table = INFO_DEF, .index = i};
+  }
+
+  for (int i = 0; i < info->useCount; i++) {
+    if (isKnownDef(&info->defs[info->uses[i].def]) &&
+        holds(info->uses[i].span, fileId, offset))
+      return (InfoRef){.table = INFO_USE, .index = i};
+  }
+
+  InfoRef smallest = INFO_NO_REF;
+  int smallestLength = 0;
+
+  for (int i = 0; i < info->exprCount; i++) {
+    const InfoExpr *expr = &info->exprs[i];
+    int length = expr->span.endOffset - expr->span.startOffset;
+
+    if (expr->type != NULL && holds(expr->span, fileId, offset) &&
+        (smallest.index == -1 || length < smallestLength)) {
+      smallest = (InfoRef){.table = INFO_EXPR, .index = i};
+      smallestLength = length;
+    }
+  }
+
+  return smallest;
+}
+
 void typeInfoFree(TypeInfo *info) {
   free(info->exprs);
   indexFree(&info->exprIndex);

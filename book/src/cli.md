@@ -31,7 +31,8 @@ krb lsp
 
 Editors start this and talk to it with the
 [Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
-on stdin and stdout. It starts and stops, and has no editor features yet.
+on stdin and stdout. It shows the errors of the open files, and shows the type
+of a variable, a parameter or any other expression when the pointer is over it.
 
 ## Run A File
 

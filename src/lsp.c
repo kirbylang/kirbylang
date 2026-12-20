@@ -13,6 +13,7 @@
 #include "lsp_collect_errors.h"
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
+#include "lsp_hover.h"
 #include "lsp_text_range.h"
 #include "project.h"
 
@@ -286,6 +287,7 @@ static cJSON *initializeResult(void) {
   /* Open and close are reported, and every change carries the whole text */
   checkAllocation(cJSON_AddBoolToObject(sync, "openClose", true));
   checkAllocation(cJSON_AddNumberToObject(sync, "change", 1));
+  checkAllocation(cJSON_AddBoolToObject(capabilities, "hoverProvider", true));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
@@ -323,6 +325,58 @@ static char *workspaceRoot(const cJSON *params) {
   return path;
 }
 
+static const char *stringField(const cJSON *object, const char *name);
+
+static cJSON *rangeJson(LspTextRange range) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  cJSON_AddItemToObject(json, "start", positionJson(range.start));
+  cJSON_AddItemToObject(json, "end", positionJson(range.end));
+  return json;
+}
+
+/* The answer to textDocument/hover: what is at the position, or null */
+static cJSON *hoverResult(Server *server, const cJSON *params) {
+  const cJSON *document =
+      cJSON_GetObjectItemCaseSensitive(params, "textDocument");
+  const cJSON *position = cJSON_GetObjectItemCaseSensitive(params, "position");
+  const cJSON *line = cJSON_GetObjectItemCaseSensitive(position, "line");
+  const cJSON *character =
+      cJSON_GetObjectItemCaseSensitive(position, "character");
+  const char *uri = stringField(document, "uri");
+
+  if (uri == NULL || !cJSON_IsNumber(line) || !cJSON_IsNumber(character))
+    return cJSON_CreateNull();
+
+  const LspDocument *open = lspDocumentsFindUri(&server->documents, uri);
+
+  if (open == NULL)
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspHover hover = {0};
+  bool found = lspHover(
+      &source, root != NULL ? root : server->root, open->path, open->text,
+      (LspTextPosition){(int)line->valuedouble, (int)character->valuedouble},
+      &hover);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+  cJSON *contents =
+      checkAllocation(cJSON_AddObjectToObject(result, "contents"));
+
+  checkAllocation(cJSON_AddStringToObject(contents, "kind", "markdown"));
+  checkAllocation(cJSON_AddStringToObject(contents, "value", hover.markdown));
+  cJSON_AddItemToObject(result, "range", rangeJson(hover.range));
+  lspHoverFree(&hover);
+  return result;
+}
+
 static void handleRequest(Server *server, const cJSON *id, const char *method,
                           const cJSON *params) {
   if (server->shuttingDown) {
@@ -342,6 +396,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
   } else if (strcmp(method, "shutdown") == 0) {
     server->shuttingDown = true;
     sendResult(server, id, cJSON_CreateNull());
+  } else if (strcmp(method, "textDocument/hover") == 0) {
+    sendResult(server, id, hoverResult(server, params));
   } else {
     sendError(server, id, METHOD_NOT_FOUND, "Method not found");
   }

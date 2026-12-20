@@ -299,6 +299,114 @@ static void testExpressionWithAnErrorHasNoType(void) {
   finish(&info);
 }
 
+// The offset of the first `text` in `source`, plus `shift`
+static int offsetOf(const char *source, const char *text, int shift) {
+  const char *at = strstr(source, text);
+  assert(at != NULL);
+  return (int)(at - source) + shift;
+}
+
+static void testFindAtGivesADeclarationForItsName(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef hit = typeInfoFindAt(&info, 1, offsetOf(source, "a = 1", 0));
+
+  assert(hit.table == INFO_DEF);
+  assert(info.defs[hit.index].nameSpan.startOffset ==
+         offsetOf(source, "a = 1", 0));
+
+  finish(&info);
+}
+
+static void testFindAtGivesAUseBeforeItsExpression(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef hit = typeInfoFindAt(&info, 1, offsetOf(source, "a + 2", 0));
+
+  assert(hit.table == INFO_USE);
+  assert(info.defs[info.uses[hit.index].def].nameSpan.startOffset ==
+         offsetOf(source, "a = 1", 0));
+
+  finish(&info);
+}
+
+static void testFindAtGivesTheSmallestExpression(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef plus = typeInfoFindAt(&info, 1, offsetOf(source, "+ 2", 0));
+  InfoRef two = typeInfoFindAt(&info, 1, offsetOf(source, "2;", 0));
+  InfoRef space = typeInfoFindAt(&info, 1, offsetOf(source, " let a", 0));
+
+  assert(plus.table == INFO_EXPR);
+  assert(info.exprs[plus.index].span.startOffset ==
+         offsetOf(source, "a + 2", 0));
+  assert(info.exprs[plus.index].span.endOffset == offsetOf(source, "a + 2", 5));
+  assert(two.table == INFO_EXPR);
+  assert(info.exprs[two.index].span.endOffset -
+             info.exprs[two.index].span.startOffset ==
+         1);
+  assert(space.table == INFO_EXPR);
+  assert(info.exprs[space.index].span.startOffset ==
+         offsetOf(source, "{ let a", 0));
+
+  finish(&info);
+}
+
+static void testFindAtEndOfASpanIsOutsideIt(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  // The space after the use of `a` is in `a + 2`, not in the use
+  InfoRef hit = typeInfoFindAt(&info, 1, offsetOf(source, "a + 2", 1));
+
+  assert(hit.table == INFO_EXPR);
+
+  finish(&info);
+}
+
+static void testFindAtGivesNothingOutsideEveryEntry(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(typeInfoFindAt(&info, 1, 0).index == -1);
+  assert(typeInfoFindAt(&info, 1, (int)strlen(source)).index == -1);
+  assert(typeInfoFindAt(&info, 1, 9999).index == -1);
+  // Another file has no entry here
+  assert(typeInfoFindAt(&info, 7, offsetOf(source, "a + 2", 0)).index == -1);
+
+  finish(&info);
+}
+
+static void testFindAtSkipsEntriesWithoutAType(void) {
+  const char *source = "fun main(): unit { let a = 1 + \"x\"; let b = a; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(!check(source, &info));
+
+  // `a` has no type, so neither it nor its use answers. The use is in `a`,
+  // whose expression has no type either, and the block above it does.
+  InfoRef declaration = typeInfoFindAt(&info, 1, offsetOf(source, "a = 1", 0));
+  InfoRef use = typeInfoFindAt(&info, 1, offsetOf(source, "a; }", 0));
+
+  assert(declaration.table == INFO_EXPR);
+  assert(use.table == INFO_EXPR);
+
+  finish(&info);
+}
+
 int main(void) {
   testInitIsEmpty();
   testAddGivesNextPosition();
@@ -315,5 +423,11 @@ int main(void) {
   testExpressionsAreRecordedWithTheirTypes();
   testRetypedLiteralKeepsItsFinalType();
   testExpressionWithAnErrorHasNoType();
+  testFindAtGivesADeclarationForItsName();
+  testFindAtGivesAUseBeforeItsExpression();
+  testFindAtGivesTheSmallestExpression();
+  testFindAtEndOfASpanIsOutsideIt();
+  testFindAtGivesNothingOutsideEveryEntry();
+  testFindAtSkipsEntriesWithoutAType();
   return 0;
 }

@@ -35,4 +35,13 @@ LspTextPosition lspTextPositionFromBytes(const char *text, int line,
 LspTextRange lspTextRangeFromBytes(const char *text, int startLine,
                                    int startColumn, int endLine, int endColumn);
 
+/**
+ * Turns an editor position into a byte offset in `text`. A position between
+ * the two units of one character gives the start of that character. A
+ * character past the end of the line gives the end of the line, which leaves
+ * out its line ending. A line past the end of the text gives the end of the
+ * last line.
+ */
+int lspByteOffsetFromPosition(const char *text, LspTextPosition position);
+
 #endif

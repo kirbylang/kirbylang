@@ -6,6 +6,7 @@
 #include "../src/check_program.h"
 #include "../src/common.h"
 #include "../src/source_error.h"
+#include "../src/type_info.h"
 
 typedef struct {
   const char *path;
@@ -225,6 +226,102 @@ static void test_a_lib_does_not_get_the_libs(void) {
                            "/work/src/stock.krb"));
 }
 
+/* What the reader sees of the checked file */
+typedef struct {
+  int calls;
+  int fileId;
+  int defCount;
+  int exprCount;
+  char firstDefType[32];
+} Seen;
+
+static void read(const TypeInfo *info, int fileId, void *data) {
+  Seen *seen = data;
+
+  seen->calls++;
+  seen->fileId = fileId;
+  seen->defCount = info->defCount;
+
+  for (int i = 0; i < info->exprCount; i++) {
+    if (info->exprs[i].span.fileId == fileId)
+      seen->exprCount++;
+  }
+
+  if (info->defCount > 0 && info->defs[0].type != NULL)
+    snprintf(seen->firstDefType, sizeof seen->firstDefType, "%s",
+             typeToString(info->defs[0].type));
+}
+
+static bool checkWithInfo(FakeFolder *folder, const char *path,
+                          ProjectError *error, TypeInfo *info, Seen *seen) {
+  FileSource fileSource = {fakeRead, fakeExists, folder};
+  *seen = (Seen){0};
+  sourceErrorSetSink(receive, &(Reported){0});
+  bool ok = checkProgramWithInfo(&fileSource, NULL, path, SOURCE_ENTRY_FILE,
+                                 false, error, info, read, seen);
+  sourceErrorSetSink(NULL, NULL);
+  return ok;
+}
+
+static void test_the_reader_sees_the_info_of_the_checked_file(void) {
+  FakeFile list[] = {{"main.krb", CLEAN}};
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error;
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  assert(checkWithInfo(&folder, "main.krb", &error, &info, &seen));
+  assert(seen.calls == 1);
+  assert(seen.defCount == 1);
+  assert(seen.exprCount > 0);
+  assert(strcmp(seen.firstDefType, "i64") == 0);
+  typeInfoFree(&info);
+}
+
+static void test_the_reader_sees_the_file_by_the_id_it_was_given(void) {
+  FakeFile list[] = {{"main.krb", CLEAN}};
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error;
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  checkWithInfo(&folder, "main.krb", &error, &info, &seen);
+
+  /* The standard library is the first file, so the program is not file 0 */
+  assert(seen.fileId > 0);
+  typeInfoFree(&info);
+}
+
+static void test_the_reader_is_called_when_the_program_has_an_error(void) {
+  FakeFile list[] = {
+      {"main.krb",
+       "fun main(): unit {\n  let a = 1;\n  let b: string = a;\n}\n"}};
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error;
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  assert(!checkWithInfo(&folder, "main.krb", &error, &info, &seen));
+  assert(seen.calls == 1);
+  assert(seen.defCount == 2);
+  typeInfoFree(&info);
+}
+
+static void test_the_reader_is_not_called_for_a_missing_file(void) {
+  FakeFolder folder = {.files = NULL, .count = 0};
+  ProjectError error = {0};
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  assert(!checkWithInfo(&folder, "main.krb", &error, &info, &seen));
+  assert(seen.calls == 0);
+  typeInfoFree(&info);
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
@@ -241,6 +338,10 @@ int main(void) {
   test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs();
   test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs();
   test_a_lib_does_not_get_the_libs();
+  test_the_reader_sees_the_info_of_the_checked_file();
+  test_the_reader_sees_the_file_by_the_id_it_was_given();
+  test_the_reader_is_called_when_the_program_has_an_error();
+  test_the_reader_is_not_called_for_a_missing_file();
 
   printf("All check program tests passed\n");
   return 0;

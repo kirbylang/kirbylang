@@ -139,6 +139,16 @@ int typeInfoAddDef(TypeInfo *info, InfoDef def);
 // already has.
 int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 
+// What is at byte `offset` of the file `fileId`, for a tool that points at the
+// source. It gives, in this order:
+//   - a declaration whose name holds the offset,
+//   - a use that holds it,
+//   - the smallest expression that holds it.
+// An entry whose type the checker did not find is skipped, as is a declaration
+// that has no place in a file. The result has index -1 when nothing is there.
+// A span holds the offsets from its start up to, but not including, its end.
+InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset);
+
 // Frees the tables and leaves them empty
 void typeInfoFree(TypeInfo *info);
 

@@ -83,8 +83,12 @@ It keeps the text of each file the editor has open, including changes that are
 not saved, and checks the file whenever it is opened or changed. The errors are
 sent to the editor as diagnostics, the same errors `krb compile` finds in that
 file. An error found in a library of the project is shown at the top of the file
-being checked, with the library's name, line and column. It has no other editor
-features yet.
+being checked, with the library's name, line and column.
+
+On hover it checks the file again and shows the type of what is under the
+pointer. A variable or parameter, at its declaration or where it is used, shows
+as `name: type`, and any other expression shows its type. It has no other
+editor features yet.
 
 ## Docs
 

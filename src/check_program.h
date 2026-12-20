@@ -5,6 +5,7 @@
 
 #include "compile_source.h"
 #include "project.h"
+#include "type_info.h"
 
 /**
  * Checks the file at `path` the way `krb compile` does: compiles the standard
@@ -25,5 +26,25 @@
 bool checkProgram(const FileSource *fileSource, const char *root,
                   const char *path, SourceKind kind, bool withLibs,
                   ProjectError *error);
+
+/**
+ * Called after the file is compiled, while the checker's session is still
+ * open, so the `Type` pointers in `info` are valid. `fileId` is the id of the
+ * checked file in the spans. The `Type` pointers are not valid after it
+ * returns.
+ */
+typedef void (*CheckedInfoReader)(const TypeInfo *info, int fileId,
+                                  void *context);
+
+/**
+ * Checks as checkProgram() does, and records what the checker finds about the
+ * file in `info`, which the caller initialized and frees. `reader` is called
+ * once with it if the file could be read, whether or not it has errors. Without
+ * an `info` or a `reader`, nothing is read.
+ */
+bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
+                          const char *path, SourceKind kind, bool withLibs,
+                          ProjectError *error, TypeInfo *info,
+                          CheckedInfoReader reader, void *context);
 
 #endif

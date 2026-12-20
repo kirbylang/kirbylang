@@ -124,6 +124,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_collect_errors.c
     src/lsp_documents.c
     src/lsp_file_uri.c
+    src/lsp_hover.c
     src/lsp_text_range.c
     lib/cjson/cJSON.c
 )

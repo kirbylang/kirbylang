@@ -103,6 +103,27 @@ static int clampedLine(const char *text, int line) {
   return count;
 }
 
+int lspByteOffsetFromPosition(const char *text, LspTextPosition position) {
+  Line line = findLine(text, position.line);
+  int units = 0;
+  int at = 0;
+
+  if (clampedLine(text, position.line) != position.line)
+    return (int)(line.start - text) + line.length;
+
+  while (at < line.length) {
+    int length = characterLength(line.start + at);
+
+    if (units + unitsOf(length) > position.character)
+      break;
+
+    units += unitsOf(length);
+    at += length;
+  }
+
+  return (int)(line.start - text) + at;
+}
+
 LspTextPosition lspTextPositionFromBytes(const char *text, int line,
                                          int byteColumn) {
   Line found = findLine(text, line);
