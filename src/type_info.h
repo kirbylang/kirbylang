@@ -85,11 +85,14 @@ typedef struct {
   InfoRef parent;
 } InfoUse;
 
-// Finds the entry of a table that has a given span. `spans` holds the span of
-// each entry by position. A slot holds a position plus one, and 0 for an empty
-// slot. The slot count is a power of two.
+// Finds the entry of a table that has a given span and key. `spans` and `keys`
+// hold the span and the key of each entry by position. The key tells apart
+// entries that have one span, and is 0 where a table has no such entries. A
+// slot holds a position plus one, and 0 for an empty slot. The slot count is a
+// power of two.
 typedef struct {
   Span *spans;
+  int *keys;
   int count;
   int capacity;
   int *slots;
@@ -135,8 +138,9 @@ int typeInfoAddExpr(TypeInfo *info, Span span, InfoRef parent);
 int typeInfoAddDef(TypeInfo *info, InfoDef def);
 
 // Adds a use of the declaration at position `def` and returns its position. A
-// use with the same span is only added once: the call replaces the entry it
-// already has.
+// use with the same span and the same declaration is only added once: the call
+// replaces the entry it already has. A name that refers to two declarations,
+// such as the `x` of `Point { x }`, has two uses with one span.
 int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 
 // What is at byte `offset` of the file `fileId`, for a tool that points at the
@@ -148,6 +152,14 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 // that has no place in a file. The result has index -1 when nothing is there.
 // A span holds the offsets from its start up to, but not including, its end.
 InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset);
+
+// The declarations the name at byte `offset` of the file `fileId` refers to. It
+// takes the first use that holds the offset, as typeInfoFindAt() does, and
+// gives every use with that use's span. It writes their positions to `uses` in
+// the order they were added, up to `max` of them, and returns how many it
+// wrote. A declaration is not a use of itself, so it gives 0 there.
+int typeInfoFindUsesAt(const TypeInfo *info, int fileId, int offset, int *uses,
+                       int max);
 
 // Frees the tables and leaves them empty
 void typeInfoFree(TypeInfo *info);

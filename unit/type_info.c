@@ -127,12 +127,12 @@ static void testSameNameSpanReplacesTheDef(void) {
   typeInfoFree(&info);
 }
 
-static void testSameSpanReplacesTheUse(void) {
+static void testSameSpanAndDeclarationReplaceTheUse(void) {
   TypeInfo info;
   typeInfoInit(&info);
 
-  int first = typeInfoAddUse(&info, spanAt(1, 9, 10), 0, INFO_NO_REF);
-  int other = typeInfoAddUse(&info, spanAt(1, 11, 12), 0, INFO_NO_REF);
+  int first = typeInfoAddUse(&info, spanAt(1, 9, 10), 3, INFO_NO_REF);
+  int other = typeInfoAddUse(&info, spanAt(1, 11, 12), 3, INFO_NO_REF);
   int again = typeInfoAddUse(&info, spanAt(1, 9, 10), 3, exprRef(2));
 
   assert(first == 0);
@@ -141,6 +141,45 @@ static void testSameSpanReplacesTheUse(void) {
   assert(info.useCount == 2);
   assert(info.uses[first].def == 3);
   assert(info.uses[first].parent.index == 2);
+
+  typeInfoFree(&info);
+}
+
+static void testANameOfTwoDeclarationsHasTwoUses(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int local = typeInfoAddUse(&info, spanAt(1, 9, 10), 0, INFO_NO_REF);
+  int field = typeInfoAddUse(&info, spanAt(1, 9, 10), 1, INFO_NO_REF);
+  int again = typeInfoAddUse(&info, spanAt(1, 9, 10), 0, exprRef(2));
+
+  assert(local == 0);
+  assert(field == 1);
+  assert(again == local);
+  assert(info.useCount == 2);
+  assert(info.uses[local].def == 0);
+  assert(info.uses[field].def == 1);
+
+  typeInfoFree(&info);
+}
+
+static void testUsesOfOneNameSurviveGrowth(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  for (int i = 0; i < 500; i++) {
+    assert(typeInfoAddUse(&info, spanAt(1, i, i + 1), 0, INFO_NO_REF) == 2 * i);
+    assert(typeInfoAddUse(&info, spanAt(1, i, i + 1), 1, INFO_NO_REF) ==
+           2 * i + 1);
+  }
+
+  for (int i = 0; i < 500; i++) {
+    assert(typeInfoAddUse(&info, spanAt(1, i, i + 1), 1, INFO_NO_REF) ==
+           2 * i + 1);
+    assert(typeInfoAddUse(&info, spanAt(1, i, i + 1), 0, INFO_NO_REF) == 2 * i);
+  }
+
+  assert(info.useCount == 1000);
 
   typeInfoFree(&info);
 }
@@ -344,6 +383,80 @@ static void testAFunctionIsTheParentOfItsParametersAndBody(void) {
   finish(&info);
 }
 
+// Adds a second use at the span of the use of `a`, which refers to `b`, as a
+// shorthand's name does. Gives the positions of the two uses and of `b`.
+static void addUseOfAAsB(TypeInfo *info, const char *source, int *first,
+                         int *second, int *bDef) {
+  int offset = offsetOf(source, "a; }", 0);
+  InfoRef use = typeInfoFindAt(info, 1, offset);
+  InfoRef b = typeInfoFindAt(info, 1, offsetOf(source, "b = a", 0));
+
+  assert(use.table == INFO_USE && b.table == INFO_DEF);
+  *first = use.index;
+  *bDef = b.index;
+  *second =
+      typeInfoAddUse(info, info->uses[use.index].span, b.index, INFO_NO_REF);
+}
+
+static void testFindUsesAtGivesEveryUseOfTheName(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  int first, second, bDef;
+  int uses[4];
+
+  addUseOfAAsB(&info, source, &first, &second, &bDef);
+  assert(first != second);
+
+  int count =
+      typeInfoFindUsesAt(&info, 1, offsetOf(source, "a; }", 0), uses, 4);
+
+  assert(count == 2);
+  assert(uses[0] == first);
+  assert(uses[1] == second);
+  assert(info.uses[uses[1]].def == bDef);
+
+  finish(&info);
+}
+
+static void testFindUsesAtStopsAtTheRoomItIsGiven(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  int first, second, bDef;
+  int uses[1];
+
+  addUseOfAAsB(&info, source, &first, &second, &bDef);
+
+  assert(typeInfoFindUsesAt(&info, 1, offsetOf(source, "a; }", 0), uses, 1) ==
+         1);
+  assert(uses[0] == first);
+
+  finish(&info);
+}
+
+static void testFindUsesAtGivesNothingWhereThereIsNoUse(void) {
+  const char *source = "fun main(): unit { let a = 1; let b = a; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  int uses[4];
+
+  // On the declaration of `a`, which is not a use of itself
+  assert(typeInfoFindUsesAt(&info, 1, offsetOf(source, "a = 1", 0), uses, 4) ==
+         0);
+  // On `let`
+  assert(typeInfoFindUsesAt(&info, 1, offsetOf(source, "let a", 0), uses, 4) ==
+         0);
+
+  finish(&info);
+}
+
 static void testFindAtGivesADeclarationForItsName(void) {
   const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
   TypeInfo info;
@@ -452,7 +565,9 @@ int main(void) {
   testSpansThatDifferAreDifferentEntries();
   testLookupSurvivesGrowth();
   testSameNameSpanReplacesTheDef();
-  testSameSpanReplacesTheUse();
+  testSameSpanAndDeclarationReplaceTheUse();
+  testANameOfTwoDeclarationsHasTwoUses();
+  testUsesOfOneNameSurviveGrowth();
   testDefsAndUsesSurviveGrowth();
   testFreeLeavesItEmpty();
   testCheckWithInfoAcceptsAGoodProgram();
@@ -462,6 +577,9 @@ int main(void) {
   testRetypedLiteralKeepsItsFinalType();
   testExpressionWithAnErrorHasNoType();
   testAFunctionIsTheParentOfItsParametersAndBody();
+  testFindUsesAtGivesEveryUseOfTheName();
+  testFindUsesAtStopsAtTheRoomItIsGiven();
+  testFindUsesAtGivesNothingWhereThereIsNoUse();
   testFindAtGivesADeclarationForItsName();
   testFindAtGivesAUseBeforeItsExpression();
   testFindAtGivesTheSmallestExpression();
