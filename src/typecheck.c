@@ -512,6 +512,8 @@ typedef struct {
   // type parameters are numbered after them. NULL for other owners.
   Type *receiver;
   int implParamCount;
+  // The position of the method's declaration in a TypeInfo's `defs`, or -1.
+  int def;
 } PrimitiveMethod;
 
 // Records that a primitive type implements a trait
@@ -1675,6 +1677,10 @@ static Type *typchkResolveArray(TypeEnv *env, Type *elementType,
     // Only the standard library declares `const` parameters to name here
     if (isDeclared || env->_isStdlib) {
       Type *param = typchkResolveLength(env, name);
+
+      if (param != NULL)
+        typchkRecordUseOfDef(env, length->span,
+                             typchkTypeEnvLookupGenericParamDef(env, *name));
 
       return elementType == NULL || param == NULL
                  ? NULL
@@ -5140,8 +5146,69 @@ static PrimitiveMethod *typchkPrimitiveMethodAppend(TypeEnv *env) {
   return &env->primitiveMethods[env->primitiveMethodCount++];
 }
 
+// The type a list, array or tuple impl is for, as it is written: `[T]`,
+// `[T; N]` or `(A, B)`. Allocated like a type. NULL for any other impl.
+static const char *typchkImplTargetText(const ImplNode *impl) {
+  StrBuf text;
+  sb_init(&text);
+
+  switch (impl->targetKind) {
+  case IMPL_TARGET_LIST:
+    sb_appendf(&text, "[%.*s]", impl->itemName.length, impl->itemName.start);
+    break;
+  case IMPL_TARGET_ARRAY:
+    sb_appendf(&text, "[%.*s; %.*s]", impl->itemName.length,
+               impl->itemName.start, impl->lengthName.length,
+               impl->lengthName.start);
+    break;
+  case IMPL_TARGET_TUPLE:
+    sb_append(&text, "(");
+
+    for (int i = 0; i < impl->tupleItemCount; i++)
+      sb_appendf(&text, "%s%.*s", i == 0 ? "" : ", ",
+                 impl->tupleItems[i].length, impl->tupleItems[i].start);
+
+    sb_append(&text, impl->tupleItemCount == 1 ? ",)" : ")");
+    break;
+  default:
+    sb_free(&text);
+    return NULL;
+  }
+
+  char *copy = (char *)typesAllocRaw(strlen(text.data) + 1);
+
+  strcpy(copy, text.data);
+  sb_free(&text);
+  return copy;
+}
+
+// Records a method of an impl for a built-in type as a declaration, and
+// returns its position, or -1 when nothing is recorded. A type with a name,
+// such as `string`, owns the method. A list, array or tuple does not, so the
+// method keeps the type the impl is written for.
+static int typchkAddPrimitiveMethodDef(TypeEnv *env, const ImplNode *impl,
+                                       Type *primitive,
+                                       const FunctionNode *method,
+                                       Type *methodType) {
+  if (env->_info == NULL)
+    return -1;
+
+  int owner = impl->targetKind == IMPL_TARGET_NAME
+                  ? typeInfoBuiltinDef(env->_info, primitive,
+                                       internTokenName(impl->targetName))
+                  : -1;
+  InfoRef outer = typchkEnterDef(env, owner);
+  int def = typchkAddDef(env, method->name, methodType, DEF_METHOD,
+                         method->nameSpan, astFunctionSpan(method));
+
+  env->_infoParent = outer;
+  env->_info->defs[def].owner = typchkImplTargetText(impl);
+  return def;
+}
+
 static void typchkPrimitiveMethodAdd(TypeEnv *env, const char *owner,
-                                     Token name, Type *type, bool isPublic) {
+                                     Token name, Type *type, bool isPublic,
+                                     int def) {
   *typchkPrimitiveMethodAppend(env) =
       (PrimitiveMethod){owner,
                         internTokenName(name),
@@ -5151,12 +5218,13 @@ static void typchkPrimitiveMethodAdd(TypeEnv *env, const char *owner,
                         false,
                         {0},
                         env->_currentImplReceiver,
-                        env->_implGenericCount};
+                        env->_implGenericCount,
+                        def};
 }
 
 static void typchkPrimitiveTraitMethodAdd(TypeEnv *env, const char *owner,
                                           Token name, Type *type, bool hasSelf,
-                                          InternedName trait) {
+                                          InternedName trait, int def) {
   *typchkPrimitiveMethodAppend(env) =
       (PrimitiveMethod){owner,
                         internTokenName(name),
@@ -5166,7 +5234,8 @@ static void typchkPrimitiveTraitMethodAdd(TypeEnv *env, const char *owner,
                         true,
                         trait,
                         env->_currentImplReceiver,
-                        env->_implGenericCount};
+                        env->_implGenericCount,
+                        def};
 }
 
 static bool typchkPrimitiveImplements(TypeEnv *env, const char *owner,
@@ -5256,6 +5325,7 @@ static Type *typchkInferPrimitiveStaticGet(TypeEnv *env, GetNode *get,
   }
 
   typchkMarkPrimitiveTraitCall(get, owner, method);
+  typchkRecordUseOfDef(env, get->nameSpan, method->def);
   return method->type;
 }
 
@@ -6198,7 +6268,14 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       get->primitiveOwner = primitiveOwner;
-      return typchkUsePrimitiveMethod(env, method, objectType, &get->name);
+
+      Type *type =
+          typchkUsePrimitiveMethod(env, method, objectType, &get->name);
+
+      if (type != NULL)
+        typchkRecordUseOfDef(env, get->nameSpan, method->def);
+
+      return type;
     }
 
     PrimitiveMethod *traitMethod =
@@ -6223,7 +6300,14 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       }
 
       typchkMarkPrimitiveTraitCall(get, primitiveOwner, traitMethod);
-      return typchkUsePrimitiveMethod(env, traitMethod, objectType, &get->name);
+
+      Type *type =
+          typchkUsePrimitiveMethod(env, traitMethod, objectType, &get->name);
+
+      if (type != NULL)
+        typchkRecordUseOfDef(env, get->nameSpan, traitMethod->def);
+
+      return type;
     }
   }
 
@@ -9975,8 +10059,11 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
       continue;
     }
 
-    typchkPrimitiveTraitMethodAdd(env, owner, method->name, concreteMethodType,
-                                  method->hasSelf, traitName);
+    typchkPrimitiveTraitMethodAdd(
+        env, owner, method->name, concreteMethodType, method->hasSelf,
+        traitName,
+        typchkAddPrimitiveMethodDef(env, impl, primitive, method,
+                                    concreteMethodType));
   }
 
   env->_currentImplSelfType = NULL;
@@ -10318,8 +10405,9 @@ static void typchkRegisterPrimitiveImplMethods(TypeEnv *env, AstNode *node,
       continue;
     }
 
-    typchkPrimitiveMethodAdd(env, owner, method->name, methodType,
-                             method->isPublic);
+    typchkPrimitiveMethodAdd(
+        env, owner, method->name, methodType, method->isPublic,
+        typchkAddPrimitiveMethodDef(env, impl, primitive, method, methodType));
   }
 
   env->_currentImplSelfType = NULL;
@@ -10521,6 +10609,23 @@ static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
   if (unnamedLength) {
     params[declared] = typeGenericParam(impl->lengthName, declared, isOpaque);
     params[declared]->as.genericParam.isLength = true;
+  }
+
+  // Each name the target writes is a use of the parameter it names
+  if (impl->targetKind == IMPL_TARGET_TUPLE) {
+    for (int i = 0; i < impl->tupleItemCount; i++)
+      typchkRecordUseOfDef(
+          env, impl->tupleItemSpans[i],
+          typchkTypeEnvLookupGenericParamDef(env, impl->tupleItems[i]));
+  } else {
+    typchkRecordUseOfDef(
+        env, impl->itemNameSpan,
+        typchkTypeEnvLookupGenericParamDef(env, impl->itemName));
+
+    if (impl->targetKind == IMPL_TARGET_ARRAY)
+      typchkRecordUseOfDef(
+          env, impl->lengthNameSpan,
+          typchkTypeEnvLookupGenericParamDef(env, impl->lengthName));
   }
 
   if (impl->targetKind == IMPL_TARGET_TUPLE) {

@@ -74,6 +74,10 @@ typedef struct {
   Type *type;
   // The expression the name is declared in, or none
   InfoRef parent;
+  // For a method of a list, array or tuple impl: the type the impl is for as
+  // it is written, such as `[T]`. NULL for any other declaration. Valid as long
+  // as a `Type *` is.
+  const char *owner;
 } InfoDef;
 
 // A name where it is used, and the declaration it refers to

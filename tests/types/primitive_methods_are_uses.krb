@@ -1,0 +1,12 @@
+// A method call on a built-in type refers to the method the standard library declares
+fun main(): unit {
+  let n = "abc".len();
+  let s = 5.to_string();
+  let l: [i64] = [1, 2, 3];
+  let k = l.len();
+  let a: [i64; 2] = [1, 2];
+  let r = a.reverse();
+  let t = (1, "a").to_string();
+  let d = i64.default();
+  let e = string.default();
+}

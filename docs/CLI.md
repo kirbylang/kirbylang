@@ -92,7 +92,9 @@ as `name: type`. Other declarations start with their kind: `struct Counter`,
 `type alias Tally = Counter`, `type parameter T: Display`, `fun next: fun () => i64` and
 `method Counter::next: fun () => i64`. A built-in type shows as
 `builtin type i64`. A name from the standard library or a project library shows
-the same way, such as `trait Display`. Any other expression shows its type.
+the same way, such as `trait Display`. A method of a built-in type starts with
+its owner, such as `method string::len: fun () => i64`, or `method [T]::len: fun () => i64` for a list.
+Any other expression shows its type.
 
 On go to definition it checks the file again, and for a variable, parameter,
 function, method, struct, enum, variant, field, trait, type alias or type parameter that is used, it answers with where it is

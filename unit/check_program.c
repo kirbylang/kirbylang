@@ -6,6 +6,7 @@
 #include "../src/check_program.h"
 #include "../src/common.h"
 #include "../src/source_error.h"
+#include "../src/stdlib_source.h"
 #include "../src/type_info.h"
 
 typedef struct {
@@ -335,6 +336,202 @@ static void test_the_reader_is_not_called_for_a_missing_file(void) {
   typeInfoFree(&info);
 }
 
+/* What a use at one place refers to */
+typedef struct {
+  bool inStdlib;
+  int offset;
+  int count;
+  DefKind kind;
+  int defFileId;
+  int defStart;
+  char defText[32];
+  bool hasParent;
+  DefKind parentKind;
+  char parentName[16];
+  bool hasOwner;
+  char owner[16];
+} Probe;
+
+static void probe(const TypeInfo *info, int fileId, void *data) {
+  Probe *found = data;
+  int uses[4];
+
+  found->count = typeInfoFindUsesAt(info, found->inStdlib ? 0 : fileId,
+                                    found->offset, uses, 4);
+
+  if (found->count == 0)
+    return;
+
+  const InfoDef *def = &info->defs[info->uses[uses[0]].def];
+
+  found->kind = def->kind;
+  found->defFileId = def->nameSpan.fileId;
+  found->defStart = def->nameSpan.startOffset;
+  snprintf(found->defText, sizeof found->defText, "%.*s",
+           def->nameSpan.endOffset - def->nameSpan.startOffset,
+           KIRBY_STDLIB + def->nameSpan.startOffset);
+
+  if (def->parent.table == INFO_DEF && def->parent.index >= 0) {
+    const InfoDef *parent = &info->defs[def->parent.index];
+
+    found->hasParent = true;
+    found->parentKind = parent->kind;
+    snprintf(found->parentName, sizeof found->parentName, "%.*s",
+             parent->name.length, internedNameChars(parent->name));
+  }
+
+  if (def->owner != NULL) {
+    found->hasOwner = true;
+    snprintf(found->owner, sizeof found->owner, "%s", def->owner);
+  }
+}
+
+/* Checks a program that is only `main`, and probes the use of the first
+ * `word` in the statement it holds */
+static Probe probeCall(const char *statement, const char *word) {
+  char text[256];
+
+  snprintf(text, sizeof text, "fun main(): unit { %s }\n", statement);
+
+  FakeFile list[] = {{"main.krb", text}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  ProjectError error;
+  TypeInfo info;
+  Probe found = {.offset = (int)(strstr(text, word) - text)};
+
+  typeInfoInit(&info);
+  sourceErrorSetSink(receive, &(Reported){0});
+  assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
+                              false, &error, &info, probe, &found));
+  sourceErrorSetSink(NULL, NULL);
+  typeInfoFree(&info);
+  return found;
+}
+
+/* Probes a use inside the standard library. `before` is the text the use
+ * follows, and the use starts right after it. */
+static Probe probeStdlib(const char *before) {
+  FakeFile list[] = {{"main.krb", CLEAN}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  ProjectError error;
+  TypeInfo info;
+  const char *start = strstr(KIRBY_STDLIB, before);
+
+  assert(start != NULL);
+
+  Probe found = {.inStdlib = true,
+                 .offset = (int)(start - KIRBY_STDLIB) + (int)strlen(before)};
+
+  typeInfoInit(&info);
+  sourceErrorSetSink(receive, &(Reported){0});
+  assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
+                              false, &error, &info, probe, &found));
+  sourceErrorSetSink(NULL, NULL);
+  typeInfoFree(&info);
+  return found;
+}
+
+static void test_a_string_method_call_refers_to_the_stdlib_method(void) {
+  Probe found = probeCall("let n = \"abc\".len();", "len");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.defFileId == 0);
+  assert(strcmp(found.defText, "len") == 0);
+  assert(found.hasParent && found.parentKind == DEF_BUILTIN);
+  assert(strcmp(found.parentName, "string") == 0);
+  assert(!found.hasOwner);
+}
+
+static void test_a_number_trait_method_call_refers_to_the_stdlib_method(void) {
+  Probe found = probeCall("let s = 5.to_string();", "to_string");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.defFileId == 0);
+  assert(strcmp(found.defText, "to_string") == 0);
+  assert(found.hasParent && found.parentKind == DEF_BUILTIN);
+  assert(strcmp(found.parentName, "i64") == 0);
+}
+
+static void test_a_static_primitive_call_refers_to_the_stdlib_method(void) {
+  Probe found = probeCall("let d = i64.default();", "default");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.defFileId == 0);
+  assert(strcmp(found.defText, "default") == 0);
+  assert(found.hasParent && strcmp(found.parentName, "i64") == 0);
+}
+
+static void test_a_list_method_names_the_type_the_impl_is_written_for(void) {
+  Probe found = probeCall("let l: [i64] = [1, 2]; let n = l.len();", "len");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(!found.hasParent);
+  assert(found.hasOwner && strcmp(found.owner, "[T]") == 0);
+}
+
+static void test_an_array_method_names_the_type_the_impl_is_written_for(void) {
+  Probe found =
+      probeCall("let a: [i64; 2] = [1, 2]; let r = a.reverse();", "reverse");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.hasOwner && strcmp(found.owner, "[T; N]") == 0);
+}
+
+static void test_a_tuple_method_names_the_type_the_impl_is_written_for(void) {
+  Probe found = probeCall("let t = (1, \"a\").to_string();", "to_string");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.hasOwner && strcmp(found.owner, "(A, B)") == 0);
+}
+
+static void test_the_item_of_a_list_impl_is_a_use_of_its_parameter(void) {
+  Probe found = probeStdlib("impl[T] [");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(found.defText, "T") == 0);
+}
+
+static void test_the_parts_of_an_array_impl_are_uses_of_its_parameters(void) {
+  const char *header = "impl[T, const N] [T; N] {";
+  Probe item = probeStdlib("impl[T, const N] [");
+  Probe length = probeStdlib("impl[T, const N] [T; ");
+  const char *declared = strstr(KIRBY_STDLIB, header);
+
+  assert(item.count == 1 && item.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(item.defText, "T") == 0);
+  assert(length.count == 1 && length.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(length.defText, "N") == 0);
+  assert(length.defStart ==
+         (int)(declared - KIRBY_STDLIB) + (int)strlen("impl[T, const "));
+}
+
+static void test_the_length_of_an_array_type_is_a_use_of_its_parameter(void) {
+  Probe found = probeStdlib("pub fun copy(self): [T; ");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(found.defText, "N") == 0);
+}
+
+static void test_the_items_of_a_tuple_impl_are_uses_of_its_parameters(void) {
+  Probe first = probeStdlib("impl[A: Display, B: Display] Display for (");
+  Probe second = probeStdlib("impl[A: Display, B: Display] Display for (A, ");
+
+  assert(first.count == 1 && first.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(first.defText, "A") == 0);
+  assert(second.count == 1 && second.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(second.defText, "B") == 0);
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
@@ -355,6 +552,16 @@ int main(void) {
   test_the_reader_sees_the_file_by_the_id_it_was_given();
   test_the_reader_is_called_when_the_program_has_an_error();
   test_the_reader_is_not_called_for_a_missing_file();
+  test_a_string_method_call_refers_to_the_stdlib_method();
+  test_a_number_trait_method_call_refers_to_the_stdlib_method();
+  test_a_static_primitive_call_refers_to_the_stdlib_method();
+  test_a_list_method_names_the_type_the_impl_is_written_for();
+  test_an_array_method_names_the_type_the_impl_is_written_for();
+  test_a_tuple_method_names_the_type_the_impl_is_written_for();
+  test_the_item_of_a_list_impl_is_a_use_of_its_parameter();
+  test_the_parts_of_an_array_impl_are_uses_of_its_parameters();
+  test_the_length_of_an_array_type_is_a_use_of_its_parameter();
+  test_the_items_of_a_tuple_impl_are_uses_of_its_parameters();
 
   printf("All check program tests passed\n");
   return 0;

@@ -684,8 +684,13 @@ typedef struct {
    * the length's, which can be `_`. */
   Token itemName;
   Token lengthName;
+  /** The spans of `itemName` and `lengthName`. */
+  Span itemNameSpan;
+  Span lengthNameSpan;
   /** The item names in a tuple target, as `A` and `B` in `(A, B)`. */
   Token *tupleItems;
+  /** The span of each name in `tupleItems`. */
+  Span *tupleItemSpans;
   int tupleItemCount;
   // impl Trait for Struct?
   bool hasTraitName;

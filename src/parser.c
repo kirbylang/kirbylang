@@ -2430,9 +2430,11 @@ static AstNode *skipRejectedImpl(Parser *p, Token target, Span start) {
 // The `[T]` or `[T; N]` an impl is for, after the `[`. `target` is that `[`
 // token, and grows to cover the whole text up to `]`.
 static void parseImplListOrArrayTarget(Parser *p, Token *target, Token *item,
-                                       Token *length, ImplTargetKind *kind) {
+                                       Span *itemSpan, Token *length,
+                                       Span *lengthSpan, ImplTargetKind *kind) {
   consume(p, TOKEN_IDENTIFIER, "Expect the item type's name after '['.");
   *item = p->previous;
+  *itemSpan = token_span(p, &p->previous);
   *kind = IMPL_TARGET_LIST;
 
   if (check(p, TOKEN_LEFT_BRACKET)) {
@@ -2450,6 +2452,7 @@ static void parseImplListOrArrayTarget(Parser *p, Token *target, Token *item,
     }
 
     *length = p->previous;
+    *lengthSpan = token_span(p, &p->previous);
     *kind = IMPL_TARGET_ARRAY;
   }
 
@@ -2461,8 +2464,10 @@ static void parseImplListOrArrayTarget(Parser *p, Token *target, Token *item,
 // The `(A, B)` an impl is for, after the `(`. `target` is that `(` token, and
 // grows to cover the whole text up to `)`. Returns the item names, in the
 // arena.
-static Token *parseImplTupleTarget(Parser *p, Token *target, int *count) {
+static Token *parseImplTupleTarget(Parser *p, Token *target, int *count,
+                                   Span **spans) {
   Token buffer[256];
+  Span spanBuffer[256];
   int n = 0;
   bool trailingComma = false;
 
@@ -2480,6 +2485,7 @@ static Token *parseImplTupleTarget(Parser *p, Token *target, int *count) {
     if (p->panicMode)
       return NULL;
 
+    spanBuffer[n] = token_span(p, &p->previous);
     buffer[n++] = p->previous;
     trailingComma = false;
 
@@ -2514,6 +2520,7 @@ static Token *parseImplTupleTarget(Parser *p, Token *target, int *count) {
 
   Token *items = (Token *)astAllocRaw((size_t)n * sizeof(Token));
   memcpy(items, buffer, (size_t)n * sizeof(Token));
+  *spans = copySpans(spanBuffer, n);
   return items;
 }
 
@@ -2618,6 +2625,9 @@ static AstNode *implDeclaration(Parser *p) {
   ImplTargetKind targetKind = IMPL_TARGET_NAME;
   Token itemName = {0};
   Token lengthName = {0};
+  Span itemNameSpan = {0};
+  Span lengthNameSpan = {0};
+  Span *tupleItemSpans = NULL;
   Token *tupleItems = NULL;
   int tupleItemCount = 0;
   bool hasTraitName = false;
@@ -2685,14 +2695,15 @@ static AstNode *implDeclaration(Parser *p) {
     } else if (match(p, TOKEN_LEFT_PAREN)) {
       targetName = p->previous;
       targetKind = IMPL_TARGET_TUPLE;
-      tupleItems = parseImplTupleTarget(p, &targetName, &tupleItemCount);
+      tupleItems = parseImplTupleTarget(p, &targetName, &tupleItemCount,
+                                        &tupleItemSpans);
     } else {
       consume(p, TOKEN_LEFT_BRACKET,
               "Expect a list, array or tuple type, such as '[T]', after the "
               "impl's parameters.");
       targetName = p->previous;
-      parseImplListOrArrayTarget(p, &targetName, &itemName, &lengthName,
-                                 &targetKind);
+      parseImplListOrArrayTarget(p, &targetName, &itemName, &itemNameSpan,
+                                 &lengthName, &lengthNameSpan, &targetKind);
     }
 
     if (p->panicMode)
@@ -2844,6 +2855,9 @@ static AstNode *implDeclaration(Parser *p) {
           : copyGenericBounds(genericBoundBuf, genericParamCount);
   node->as.impl.itemName = itemName;
   node->as.impl.lengthName = lengthName;
+  node->as.impl.itemNameSpan = itemNameSpan;
+  node->as.impl.lengthNameSpan = lengthNameSpan;
+  node->as.impl.tupleItemSpans = tupleItemSpans;
   node->as.impl.tupleItems = tupleItems;
   node->as.impl.tupleItemCount = tupleItemCount;
 

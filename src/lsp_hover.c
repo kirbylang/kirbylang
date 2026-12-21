@@ -19,9 +19,15 @@ static void appendName(StrBuf *out, const InfoDef *def) {
   sb_appendf(out, "%.*s", def->name.length, internedNameChars(def->name));
 }
 
-// `Owner::` when the declaration is inside a struct or an enum
+// `Owner::` when the declaration is inside a struct, an enum or a built-in
+// type, or the type a list, array or tuple impl is written for
 static void appendOwnerPath(StrBuf *out, const TypeInfo *info,
                             const InfoDef *def) {
+  if (def->owner != NULL) {
+    sb_appendf(out, "%s::", def->owner);
+    return;
+  }
+
   if (def->parent.table != INFO_DEF || def->parent.index < 0)
     return;
 

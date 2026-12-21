@@ -31,3 +31,4 @@
 7:16-7:21 'items' use 5:6-5:11
 7:16-7:25 'items.len' expr : fun () => i64
 7:16-7:27 'items.len()' expr : i64
+7:22-7:25 'len' use stdlib:1012:12-1012:15
