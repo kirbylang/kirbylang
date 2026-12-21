@@ -1,0 +1,18 @@
+1:5-1:16 'OrderStatus' def enum whole 1:0-4:1 : OrderStatus
+2:2-2:9 'Pending' def variant whole 2:2-2:9 : OrderStatus
+3:2-3:9 'Shipped' def variant whole 3:2-3:9 : OrderStatus
+6:5-6:11 'Status' def type alias whole 6:0-6:26 : OrderStatus
+6:14-6:25 'OrderStatus' use 1:5-1:16
+8:4-8:8 'main' def function whole 8:0-12:1 : fun () => unit
+8:12-8:16 'unit' use builtin
+8:17-12:1 '{   le...ed); }' expr : unit
+9:6-9:12 'status' def variable whole 9:2-9:31 : OrderStatus
+9:15-9:21 'Status' use 6:5-6:11
+9:15-9:30 'Status::Pending' expr : OrderStatus
+9:23-9:30 'Pending' use 2:2-2:9
+11:11-11:17 'status' expr : OrderStatus
+11:11-11:17 'status' use 9:6-9:12
+11:11-11:36 'status...hipped' expr : bool
+11:21-11:27 'Status' use 6:5-6:11
+11:21-11:36 'Status::Shipped' expr : OrderStatus
+11:29-11:36 'Shipped' use 3:2-3:9

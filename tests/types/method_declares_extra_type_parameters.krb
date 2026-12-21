@@ -1,0 +1,12 @@
+// A method can declare type parameters of its own next to the impl's
+struct Box[T] {
+  pub var value: T;
+}
+
+impl Box[Content] {
+  pub fun map[Result](self, convert: fun (Content) => Result): Box[Result] {
+    return Box { value: convert(self.value) };
+  }
+}
+
+fun main(): unit {}

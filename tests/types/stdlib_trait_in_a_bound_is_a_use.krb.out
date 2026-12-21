@@ -1,0 +1,14 @@
+1:4-1:8 'show' def function whole 1:0-1:59 : fun (T) => string
+1:9-1:10 'T' def generic parameter whole 1:9-1:10 : T
+1:12-1:19 'Display' use stdlib:0:6-0:13
+1:21-1:26 'value' def parameter whole 1:21-1:29 : T
+1:28-1:29 'T' use 1:9-1:10
+1:32-1:38 'string' use builtin
+1:41-1:46 'value' expr : T
+1:41-1:46 'value' use 1:21-1:26
+1:41-1:56 'value.to_string' expr : fun () => string
+1:41-1:58 'value....ring()' expr : string
+1:47-1:56 'to_string' use stdlib:1:8-1:17
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

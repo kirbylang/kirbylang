@@ -1,0 +1,4 @@
+// A tuple pattern with too few names still has the tuple's type
+fun main(): unit {
+  let (width, height) = (1, 2, 3);
+}

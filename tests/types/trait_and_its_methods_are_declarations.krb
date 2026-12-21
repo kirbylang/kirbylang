@@ -1,0 +1,7 @@
+// A trait and each of its methods is a declaration
+trait Priced {
+  fun total(self): i64;
+  fun free(): i64;
+}
+
+fun main(): unit {}

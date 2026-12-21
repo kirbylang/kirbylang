@@ -1,0 +1,9 @@
+// An alias written in a field's type, alone or inside a list, is a use of the alias
+type Meters = i64;
+
+struct Trip {
+  pub var length: Meters;
+  pub var legs: [Meters];
+}
+
+fun main(): unit {}

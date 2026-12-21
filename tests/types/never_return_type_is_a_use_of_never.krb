@@ -1,0 +1,4 @@
+// The return type `never` is a use of the built-in `never` type
+fun fail(reason: string): never = @panic(reason);
+
+fun main(): unit {}

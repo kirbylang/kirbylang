@@ -1,0 +1,12 @@
+// A struct pattern is a use of the struct and of each field, and a name in it is a variable
+struct Account {
+  pub var owner: string;
+  pub var balance: i64;
+}
+
+fun main(): unit {
+  let Account { owner, balance: funds } = Account { owner: "Ana", balance: 50 };
+
+  @println(owner);
+  @println(funds);
+}

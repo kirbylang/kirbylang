@@ -1,0 +1,5 @@
+1:5-1:12 'Celsius' def type alias whole 1:0-1:19 : f64
+1:15-1:18 'f64' use builtin
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

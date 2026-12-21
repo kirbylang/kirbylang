@@ -1,0 +1,10 @@
+// A trait named in a bound is a use of the trait
+trait Priced {
+  fun total(self): i64;
+}
+
+fun cost[T: Priced](item: T): i64 {
+  return item.total();
+}
+
+fun main(): unit {}

@@ -1,0 +1,10 @@
+// Building a variant with named values is a use of each value's declaration
+enum Shape {
+  Rect { width: f64, height: f64 },
+}
+
+fun main(): unit {
+  let flat = Shape::Rect { width: 1.0, height: 2.0 };
+
+  @println(flat == Shape::Rect { width: 3.0, height: 4.0 });
+}

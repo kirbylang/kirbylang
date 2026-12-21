@@ -1,0 +1,6 @@
+1:4-1:8 'main' def function whole 1:0-3:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-3:1 '{   fi...m(); }' expr : unit
+2:2-2:12 'first_item' expr : fun () => Item
+2:2-2:12 'first_item' use src/shop.krb:8:4-8:14
+2:2-2:14 'first_item()' expr : Item

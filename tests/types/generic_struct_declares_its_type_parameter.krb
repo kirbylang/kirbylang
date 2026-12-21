@@ -1,0 +1,7 @@
+// A generic struct declares its type parameter, and its fields use it
+struct Box[T] {
+  pub var value: T;
+  pub var history: [T];
+}
+
+fun main(): unit {}

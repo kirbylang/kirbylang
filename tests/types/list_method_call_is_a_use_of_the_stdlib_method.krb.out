@@ -1,0 +1,14 @@
+1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-5:1 '{   le...()); }' expr : unit
+2:6-2:12 'scores' def variable whole 2:2-2:35 : [i64]
+2:15-2:18 'i64' use builtin
+2:22-2:34 '[90, 85, 70]' expr : [i64]
+2:23-2:25 '90' expr : i64
+2:27-2:29 '85' expr : i64
+2:31-2:33 '70' expr : i64
+4:11-4:17 'scores' expr : [i64]
+4:11-4:17 'scores' use 2:6-2:12
+4:11-4:21 'scores.len' expr : fun () => i64
+4:11-4:23 'scores.len()' expr : i64
+4:18-4:21 'len' use stdlib:858:12-858:15

@@ -1,0 +1,7 @@
+// A tuple pattern and the tuple pattern inside it each have their own type
+fun main(): unit {
+  let (label, (width, height)) = ("box", (3, 4));
+
+  @println(label);
+  @println(width * height);
+}

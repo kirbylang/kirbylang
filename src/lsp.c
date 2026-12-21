@@ -11,8 +11,11 @@
 #include "common.h"
 #include "lsp.h"
 #include "lsp_collect_errors.h"
+#include "lsp_definition.h"
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
+#include "lsp_hover.h"
+#include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
 
@@ -286,6 +289,9 @@ static cJSON *initializeResult(void) {
   /* Open and close are reported, and every change carries the whole text */
   checkAllocation(cJSON_AddBoolToObject(sync, "openClose", true));
   checkAllocation(cJSON_AddNumberToObject(sync, "change", 1));
+  checkAllocation(cJSON_AddBoolToObject(capabilities, "hoverProvider", true));
+  checkAllocation(
+      cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
@@ -323,6 +329,153 @@ static char *workspaceRoot(const cJSON *params) {
   return path;
 }
 
+static const char *stringField(const cJSON *object, const char *name);
+
+static cJSON *rangeJson(LspTextRange range) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  cJSON_AddItemToObject(json, "start", positionJson(range.start));
+  cJSON_AddItemToObject(json, "end", positionJson(range.end));
+  return json;
+}
+
+/* The open document and position a textDocument request asks about. False when
+ * the request is malformed or the document is not open. */
+static bool requestedPosition(Server *server, const cJSON *params,
+                              const LspDocument **document,
+                              LspTextPosition *position) {
+  const cJSON *identifier =
+      cJSON_GetObjectItemCaseSensitive(params, "textDocument");
+  const cJSON *where = cJSON_GetObjectItemCaseSensitive(params, "position");
+  const cJSON *line = cJSON_GetObjectItemCaseSensitive(where, "line");
+  const cJSON *character = cJSON_GetObjectItemCaseSensitive(where, "character");
+  const char *uri = stringField(identifier, "uri");
+
+  if (uri == NULL || !cJSON_IsNumber(line) || !cJSON_IsNumber(character))
+    return false;
+
+  *document = lspDocumentsFindUri(&server->documents, uri);
+  *position =
+      (LspTextPosition){(int)line->valuedouble, (int)character->valuedouble};
+  return *document != NULL;
+}
+
+/* The answer to textDocument/hover: what is at the position, or null */
+static cJSON *hoverResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspHover hover = {0};
+  bool found = lspHover(&source, root != NULL ? root : server->root, open->path,
+                        open->text, position, &hover);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+  cJSON *contents =
+      checkAllocation(cJSON_AddObjectToObject(result, "contents"));
+
+  checkAllocation(cJSON_AddStringToObject(contents, "kind", "markdown"));
+  checkAllocation(cJSON_AddStringToObject(contents, "value", hover.markdown));
+  cJSON_AddItemToObject(result, "range", rangeJson(hover.range));
+  lspHoverFree(&hover);
+  return result;
+}
+
+/* The URI of the file a declaration is in, which the caller frees, or NULL if
+ * there is none. The document asked about keeps the URI the editor used for
+ * it. The standard library is written to the cache folder, and `cacheFile` is
+ * that file, made once for the answer. */
+static char *definitionUri(const LspDocument *open,
+                           const LspDefinition *definition, char **cacheFile) {
+  const char *path = definition->path;
+
+  if (path == NULL) {
+    if (*cacheFile == NULL)
+      *cacheFile = lspStdlibCacheFile();
+
+    path = *cacheFile;
+  }
+
+  if (path == NULL)
+    return NULL;
+
+  if (strcmp(path, open->path) == 0) {
+    char *copy = checkAllocation(malloc(strlen(open->uri) + 1));
+
+    return strcpy(copy, open->uri);
+  }
+
+  return lspFileUriFromPath(path);
+}
+
+/* The answer to textDocument/definition: where the name at the position is
+ * declared, or null. It is one location, or a list of them when the name refers
+ * to more than one declaration. A declaration can be in the document asked
+ * about, in a library of the project, or in the standard library. */
+static cJSON *definitionResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspDefinitions definitions = {0};
+  bool found = lspDefinition(&source, root != NULL ? root : server->root,
+                             open->path, open->text, position, &definitions);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *locations = checkAllocation(cJSON_CreateArray());
+  char *cacheFile = NULL;
+
+  for (int i = 0; i < definitions.count; i++) {
+    char *uri = definitionUri(open, &definitions.items[i], &cacheFile);
+
+    if (uri == NULL)
+      continue;
+
+    cJSON *location = checkAllocation(cJSON_CreateObject());
+
+    checkAllocation(cJSON_AddStringToObject(location, "uri", uri));
+    cJSON_AddItemToObject(location, "range",
+                          rangeJson(definitions.items[i].range));
+    cJSON_AddItemToArray(locations, location);
+    free(uri);
+  }
+
+  free(cacheFile);
+  lspDefinitionsFree(&definitions);
+
+  int count = cJSON_GetArraySize(locations);
+
+  if (count == 0) {
+    cJSON_Delete(locations);
+    return cJSON_CreateNull();
+  }
+
+  if (count > 1)
+    return locations;
+
+  cJSON *only = cJSON_DetachItemFromArray(locations, 0);
+
+  cJSON_Delete(locations);
+  return only;
+}
+
 static void handleRequest(Server *server, const cJSON *id, const char *method,
                           const cJSON *params) {
   if (server->shuttingDown) {
@@ -342,6 +495,10 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
   } else if (strcmp(method, "shutdown") == 0) {
     server->shuttingDown = true;
     sendResult(server, id, cJSON_CreateNull());
+  } else if (strcmp(method, "textDocument/hover") == 0) {
+    sendResult(server, id, hoverResult(server, params));
+  } else if (strcmp(method, "textDocument/definition") == 0) {
+    sendResult(server, id, definitionResult(server, params));
   } else {
     sendError(server, id, METHOD_NOT_FOUND, "Method not found");
   }

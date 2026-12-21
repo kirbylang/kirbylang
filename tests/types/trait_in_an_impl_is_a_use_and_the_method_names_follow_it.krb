@@ -1,0 +1,14 @@
+// `impl Priced for Order` is a use of the trait, and the impl's methods are declarations
+trait Priced {
+  fun total(self): i64;
+}
+
+struct Order {
+  pub var price: i64;
+}
+
+impl Priced for Order {
+  fun total(self): i64 = self.price;
+}
+
+fun main(): unit {}

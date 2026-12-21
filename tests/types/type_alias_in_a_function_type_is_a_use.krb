@@ -1,0 +1,10 @@
+// An alias written inside a function type is a use of the alias
+type Meters = i64;
+
+fun double(distance: Meters): Meters = distance * 2;
+
+fun main(): unit {
+  let measure: fun (Meters) => Meters = double;
+
+  @println(measure(3));
+}

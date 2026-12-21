@@ -1,0 +1,9 @@
+1:4-1:8 'main' def function whole 1:0-3:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-3:1 '{   @p...()); }' expr : unit
+2:11-2:19 '(1, "a")' expr : (i64, string)
+2:11-2:29 '(1, "a...string' expr : fun () => string
+2:11-2:31 '(1, "a...ring()' expr : string
+2:12-2:13 '1' expr : i64
+2:15-2:18 '"a"' expr : string
+2:20-2:29 'to_string' use stdlib:1099:8-1099:17

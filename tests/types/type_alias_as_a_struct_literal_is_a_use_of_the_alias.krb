@@ -1,0 +1,12 @@
+// A struct literal written with an alias is a use of the alias
+struct Counter {
+  pub var count: i64;
+}
+
+type Tally = Counter;
+
+fun main(): unit {
+  let visits = Tally { count: 1 };
+
+  @println(visits.count);
+}

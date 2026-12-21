@@ -1,0 +1,8 @@
+// A function's name used as a value is a use of the function
+fun with_tax(price: i64): i64 = price + price / 5;
+
+fun main(): unit {
+  let apply_tax = with_tax;
+
+  @println(apply_tax(100));
+}

@@ -194,14 +194,15 @@ static bool isProjectOption(const char *arg) {
  * and registers their prefixes for the program. Exits on any problem. Only the
  * project's "bin" file and its examples get them, unless forced is true, which
  * also makes a missing kirby.project.toml an error. The caller frees the list
- * with projectLibsFree() after the program. Each library is added to files. */
+ * with projectLibsFree() after the program. Each library is added to files.
+ * What the checker finds in them is recorded in info, unless it is NULL. */
 static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *path,
-                                      bool forced) {
+                                      bool forced, TypeInfo *info) {
   ProjectLibs libs;
   ProjectError error;
 
-  if (!projectLibsCompile(&diskFileSource, files, NULL, path, forced, &libs,
-                          &error)) {
+  if (!projectLibsCompileWithInfo(&diskFileSource, files, NULL, path, forced,
+                                  &libs, &error, info)) {
     fprintf(stderr, "%s\n", error.message);
     exit(error.exitCode);
   }
@@ -220,7 +221,7 @@ static void runProgram(int argc, char *argv[], const char *path,
   SourceFileSet files;
   sessionBegin(&files, scriptArgc, args);
 
-  ProjectLibs libs = compileProjectLibs(&files, path, withLibs);
+  ProjectLibs libs = compileProjectLibs(&files, path, withLibs, NULL);
 
   for (int i = 0; i < libs.count; i++) {
     if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
@@ -464,7 +465,7 @@ static int cmdBuild(int argc, char *argv[]) {
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  ProjectLibs libs = compileProjectLibs(&files, path, withLibs);
+  ProjectLibs libs = compileProjectLibs(&files, path, withLibs, NULL);
   CompiledUnit *program = compileSource(source, &files, SOURCE_ENTRY_FILE, path,
                                         NULL, /*typecheck=*/true);
   free(source);
@@ -573,17 +574,17 @@ static int cmdTypes(int argc, char *argv[]) {
   SourceFileSet files;
   fileSetInit(&files);
 
-  CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME,
-                    NULL, /*typecheck=*/true);
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  CompiledUnit *stdlib = compileSourceWithInfo(
+      KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
+      /*typecheck=*/true, &info);
 
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  ProjectLibs libs = compileProjectLibs(&files, path, /*forced=*/false);
-
-  TypeInfo info;
-  typeInfoInit(&info);
+  ProjectLibs libs = compileProjectLibs(&files, path, /*forced=*/false, &info);
 
   int programId = files.count;
   CompiledUnit *program = compileSourceWithInfo(
@@ -592,7 +593,7 @@ static int cmdTypes(int argc, char *argv[]) {
 
   StrBuf output;
   sb_init(&output);
-  typeInfoPrint(&output, &info, programId, source);
+  typeInfoPrint(&output, &info, programId, source, &files);
   printf("%s", output.data);
   sb_free(&output);
 

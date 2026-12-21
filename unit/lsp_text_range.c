@@ -161,6 +161,66 @@ static void test_a_range_on_an_unknown_line_is_the_top_of_the_text(void) {
       0, 0));
 }
 
+/* Byte offsets */
+
+static LspTextPosition at(int line, int character) {
+  return (LspTextPosition){line, character};
+}
+
+static void test_a_position_in_plain_text_is_the_same_offset(void) {
+  assert(lspByteOffsetFromPosition("let total = 3;", at(0, 10)) == 10);
+}
+
+static void test_a_position_on_a_later_line_adds_the_lines_before_it(void) {
+  // The second line starts at byte 13
+  assert(lspByteOffsetFromPosition(shop, at(1, 6)) == 19);
+}
+
+static void test_a_two_byte_character_is_one_unit_in_an_offset(void) {
+  // "é" is the bytes 7 and 8, so the "=" after it is the byte 10
+  assert(lspByteOffsetFromPosition("let café = 1;", at(0, 9)) == 10);
+}
+
+static void test_a_four_byte_character_is_two_units_in_an_offset(void) {
+  // The emoji is the bytes 12 to 15, so the quote after it is the byte 16
+  assert(lspByteOffsetFromPosition("let mood = \"😀\";", at(0, 14)) == 16);
+}
+
+static void
+test_a_position_between_the_units_of_a_character_is_its_start(void) {
+  assert(lspByteOffsetFromPosition("let mood = \"😀\";", at(0, 13)) == 12);
+}
+
+static void
+test_a_position_past_the_end_of_the_line_is_the_end_of_the_line(void) {
+  assert(lspByteOffsetFromPosition("let total = 3;\nlet tax = 1;\n",
+                                   at(0, 99)) == 14);
+}
+
+static void
+test_a_position_past_the_end_of_a_windows_line_leaves_out_its_return(void) {
+  assert(lspByteOffsetFromPosition("let total = 3;\r\nlet tax = 1;\r\n",
+                                   at(0, 99)) == 14);
+}
+
+static void
+test_a_line_past_the_end_of_the_text_is_the_end_of_the_last_line(void) {
+  assert(lspByteOffsetFromPosition("let total = 3;\nlet tax = 1;", at(5, 2)) ==
+         27);
+}
+
+static void test_a_position_in_empty_text_is_offset_0(void) {
+  assert(lspByteOffsetFromPosition("", at(3, 4)) == 0);
+}
+
+static void test_an_offset_and_a_position_agree(void) {
+  // The position of a byte column turns back into the same byte
+  const char *text = "let café = \"😀\";\nlet tax = 1;\n";
+  LspTextPosition position = lspTextPositionFromBytes(text, 0, 17);
+
+  assert(lspByteOffsetFromPosition(text, position) == 17);
+}
+
 int main(void) {
   test_a_column_in_plain_text_is_the_same_number();
   test_a_position_on_a_later_line_counts_from_that_line();
@@ -187,6 +247,17 @@ int main(void) {
   test_a_range_with_no_extent_on_an_empty_line_stays_empty();
   test_a_range_that_ends_before_it_starts_is_treated_as_having_no_extent();
   test_a_range_on_an_unknown_line_is_the_top_of_the_text();
+
+  test_a_position_in_plain_text_is_the_same_offset();
+  test_a_position_on_a_later_line_adds_the_lines_before_it();
+  test_a_two_byte_character_is_one_unit_in_an_offset();
+  test_a_four_byte_character_is_two_units_in_an_offset();
+  test_a_position_between_the_units_of_a_character_is_its_start();
+  test_a_position_past_the_end_of_the_line_is_the_end_of_the_line();
+  test_a_position_past_the_end_of_a_windows_line_leaves_out_its_return();
+  test_a_line_past_the_end_of_the_text_is_the_end_of_the_last_line();
+  test_a_position_in_empty_text_is_offset_0();
+  test_an_offset_and_a_position_agree();
 
   puts("All text range tests passed");
   return 0;

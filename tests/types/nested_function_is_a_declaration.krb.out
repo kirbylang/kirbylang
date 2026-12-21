@@ -1,0 +1,15 @@
+1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-5:1 '{   fu...2)); }' expr : unit
+2:6-2:12 'triple' def function whole 2:2-2:42 : fun (i64) => i64
+2:13-2:18 'count' def parameter whole 2:13-2:23 : i64
+2:20-2:23 'i64' use builtin
+2:26-2:29 'i64' use builtin
+2:32-2:37 'count' expr : i64
+2:32-2:37 'count' use 2:13-2:18
+2:32-2:41 'count * 3' expr : i64
+2:40-2:41 '3' expr : i64
+4:11-4:17 'triple' expr : fun (i64) => i64
+4:11-4:17 'triple' use 2:6-2:12
+4:11-4:20 'triple(2)' expr : i64
+4:18-4:19 '2' expr : i64

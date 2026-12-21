@@ -1,0 +1,6 @@
+// A `bool` annotation on a `let` is a use of the built-in `bool` type
+fun main(): unit {
+  let finished: bool = true;
+
+  @println(finished);
+}

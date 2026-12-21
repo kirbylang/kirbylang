@@ -1,0 +1,4 @@
+// A method call on a string is a use of the method the standard library declares
+fun main(): unit {
+  @println("abc".len());
+}

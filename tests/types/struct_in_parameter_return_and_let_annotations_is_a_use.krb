@@ -1,0 +1,14 @@
+// A struct named in a parameter, a return type or a `let` annotation is a use of the struct
+struct Account {
+  pub var balance: i64;
+}
+
+fun open_account(): Account = Account { balance: 0 };
+
+fun close_account(account: Account): Account = account;
+
+fun main(): unit {
+  let savings: Account = open_account();
+
+  @println(close_account(savings).balance);
+}

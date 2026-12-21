@@ -16,7 +16,8 @@ static void freeUnit(CompiledUnit *unit) {
 
 /* Compiles the program after the libraries are in place. */
 static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
-                      const char *path, SourceKind kind, ProjectError *error) {
+                      const char *path, SourceKind kind, ProjectError *error,
+                      TypeInfo *info, CheckedInfoReader reader, void *context) {
   char *source = fileSourceRead(fileSource, path);
 
   if (source == NULL) {
@@ -26,9 +27,13 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
     return false;
   }
 
-  CompiledUnit *unit =
-      compileSource(source, files, kind, path, NULL, /*typecheck=*/true);
+  int fileId = files->count;
+  CompiledUnit *unit = compileSourceWithInfo(source, files, kind, path, NULL,
+                                             /*typecheck=*/true, info);
   free(source);
+
+  if (reader != NULL && info != NULL)
+    reader(info, fileId, files, context);
 
   error->exitCode = EXIT_CODE_COMPILER_ERR;
   error->message[0] = '\0';
@@ -40,9 +45,10 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
   return true;
 }
 
-bool checkProgram(const FileSource *fileSource, const char *root,
-                  const char *path, SourceKind kind, bool withLibs,
-                  ProjectError *error) {
+bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
+                          const char *path, SourceKind kind, bool withLibs,
+                          ProjectError *error, TypeInfo *info,
+                          CheckedInfoReader reader, void *context) {
   bool ok = false;
 
   typchkSessionBegin();
@@ -50,9 +56,9 @@ bool checkProgram(const FileSource *fileSource, const char *root,
   SourceFileSet files;
   fileSetInit(&files);
 
-  CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME,
-                    NULL, /*typecheck=*/true);
+  CompiledUnit *stdlib = compileSourceWithInfo(
+      KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
+      /*typecheck=*/true, info);
 
   if (stdlib == NULL) {
     error->exitCode = EXIT_CODE_COMPILER_ERR;
@@ -63,12 +69,13 @@ bool checkProgram(const FileSource *fileSource, const char *root,
 
     ProjectLibs libs;
 
-    if (projectLibsCompile(fileSource, &files, root, path, withLibs, &libs,
-                           error)) {
+    if (projectLibsCompileWithInfo(fileSource, &files, root, path, withLibs,
+                                   &libs, error, info)) {
       for (int i = 0; i < libs.count; i++)
         freeUnit(libs.units[i]);
 
-      ok = checkFile(fileSource, &files, path, kind, error);
+      ok = checkFile(fileSource, &files, path, kind, error, info, reader,
+                     context);
       projectLibsFree(&libs);
     }
   }
@@ -77,4 +84,11 @@ bool checkProgram(const FileSource *fileSource, const char *root,
   compilerSessionEnd();
   typchkSessionEnd();
   return ok;
+}
+
+bool checkProgram(const FileSource *fileSource, const char *root,
+                  const char *path, SourceKind kind, bool withLibs,
+                  ProjectError *error) {
+  return checkProgramWithInfo(fileSource, root, path, kind, withLibs, error,
+                              NULL, NULL, NULL);
 }

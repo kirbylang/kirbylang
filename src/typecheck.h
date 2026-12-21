@@ -89,6 +89,10 @@ bool typchkCheckProgramWithInfo(AstNode **program, int count, TypeInfo *info);
 // are builtin: no other unit can declare a trait with the same name.
 bool typchkCheckStdlib(AstNode **program, int count);
 
+// Like typchkCheckStdlib, and also records what it finds in `info`, which the
+// caller owns. NULL records nothing.
+bool typchkCheckStdlibWithInfo(AstNode **program, int count, TypeInfo *info);
+
 bool typchkHadError(void);
 void typchkResetError(void);
 

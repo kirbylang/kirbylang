@@ -1,0 +1,10 @@
+// Building a variant that holds a value is a use of the variant and of its enum
+enum Shape {
+  Circle(f64),
+}
+
+fun main(): unit {
+  let round = Shape::Circle(1.0);
+
+  @println(round == Shape::Circle(2.0));
+}

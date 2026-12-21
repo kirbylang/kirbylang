@@ -364,6 +364,7 @@ static TypeMember *internMembers(UninternedTypeMember *pending, int count) {
   for (int i = 0; i < count; i++) {
     members[i].name = internTokenName(pending[i].name);
     members[i].type = pending[i].type;
+    members[i].def = -1;
   }
 
   return members;
@@ -376,8 +377,8 @@ static void appendMember(TypeMember **array, int *count, Token name,
       (TypeMember *)typesAllocRaw(newCount * sizeof(TypeMember));
   if (*count > 0)
     memcpy(newArray, *array, (size_t)(*count) * sizeof(TypeMember));
-  newArray[newCount - 1] =
-      (TypeMember){.name = internTokenName(name), .type = memberType};
+  newArray[newCount - 1] = (TypeMember){
+      .name = internTokenName(name), .type = memberType, .def = -1};
   *array = newArray;
   *count = newCount;
 }
@@ -393,6 +394,7 @@ static void appendMemberWithVisibility(TypeMember **array, bool **isPublicArray,
     memcpy(newMembers, *array, (size_t)(*count) * sizeof(TypeMember));
   newMembers[newCount - 1].name = internTokenName(name);
   newMembers[newCount - 1].type = memberType;
+  newMembers[newCount - 1].def = -1;
 
   bool *newIsPublic = (bool *)typesAllocRaw((size_t)newCount * sizeof(bool));
   if (*count > 0)
@@ -407,6 +409,7 @@ static void appendMemberWithVisibility(TypeMember **array, bool **isPublicArray,
 Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount) {
   Type *type = allocType(TYPE_STRUCT);
   typeStructData(type)->name = internTokenName(name);
+  typeStructData(type)->def = -1;
   typeStructData(type)->fields = internMembers(fields, fieldCount);
   typeStructData(type)->fieldCount = fieldCount;
 
@@ -418,10 +421,15 @@ Type *typeEnum(Token name, const Token *variants, int count) {
   typeEnumData(type)->name = internTokenName(name);
   typeEnumData(type)->variants =
       (InternedName *)typesAllocRaw((size_t)count * sizeof(InternedName));
+  typeEnumData(type)->variantDefs =
+      (int *)typesAllocRaw((size_t)count * sizeof(int));
   typeEnumData(type)->variantCount = count;
+  typeEnumData(type)->def = -1;
 
-  for (int i = 0; i < count; i++)
+  for (int i = 0; i < count; i++) {
     typeEnumData(type)->variants[i] = internTokenName(variants[i]);
+    typeEnumData(type)->variantDefs[i] = -1;
+  }
 
   return type;
 }
@@ -456,6 +464,31 @@ bool typeEnumHasVariant(const Type *type, Token name) {
   return typeEnumVariantIndex(type, name) >= 0;
 }
 
+void typeEnumSetDef(Type *type, int def) { typeEnumData(type)->def = def; }
+
+int typeEnumDef(Type *type) {
+  if (type == NULL || type->kind != TYPE_ENUM)
+    return -1;
+
+  return typeEnumData(type)->def;
+}
+
+void typeEnumSetVariantDef(Type *type, int index, int def) {
+  assert(index >= 0 && index < typeEnumData(type)->variantCount);
+  typeEnumData(type)->variantDefs[index] = def;
+}
+
+int typeEnumVariantDef(Type *type, int index) {
+  if (index < 0 || !typeIsEnum(type))
+    return -1;
+
+  return typeEnumData(type)->variantDefs[index];
+}
+
+int typeDeclaredDef(Type *type) {
+  return typeEnumDef(type) >= 0 ? typeEnumDef(type) : typeStructDef(type);
+}
+
 void typeEnumSetVariantValues(Type *type, VariantValues *values) {
   typeEnumData(type)->variantValues = values;
 }
@@ -477,6 +510,7 @@ instantiateVariantValues(const Type *type, const VariantValues *values) {
       (VariantValues *)typesAllocRaw(sizeof(VariantValues));
   instance->count = values->count;
   instance->names = values->names;
+  instance->defs = values->defs;
   instance->types =
       (Type **)typesAllocRaw((size_t)values->count * sizeof(Type *));
 
@@ -561,7 +595,44 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
   type->as.trait_.instanceMethods =
       internMembers(instanceMethods, instanceMethodCount);
   type->as.trait_.instanceMethodCount = instanceMethodCount;
+  type->as.trait_.def = -1;
   return type;
+}
+
+static int memberDefLookup(TypeMember *members, int count, Token name);
+
+void typeTraitSetDef(Type *type, int def) { type->as.trait_.def = def; }
+
+int typeTraitDef(Type *type) {
+  return type != NULL && type->kind == TYPE_TRAIT ? type->as.trait_.def : -1;
+}
+
+void typeTraitSetMethodDefs(Type *type, const int *staticDefs, int staticCount,
+                            const int *instanceDefs, int instanceCount) {
+  assert(staticCount == type->as.trait_.staticMethodCount);
+  assert(instanceCount == type->as.trait_.instanceMethodCount);
+
+  for (int i = 0; i < staticCount; i++)
+    type->as.trait_.staticMethods[i].def = staticDefs[i];
+
+  for (int i = 0; i < instanceCount; i++)
+    type->as.trait_.instanceMethods[i].def = instanceDefs[i];
+}
+
+int typeTraitInstanceMethodDef(Type *type, Token methodName) {
+  if (type == NULL || type->kind != TYPE_TRAIT)
+    return -1;
+
+  return memberDefLookup(type->as.trait_.instanceMethods,
+                         type->as.trait_.instanceMethodCount, methodName);
+}
+
+int typeTraitStaticMethodDef(Type *type, Token methodName) {
+  if (type == NULL || type->kind != TYPE_TRAIT)
+    return -1;
+
+  return memberDefLookup(type->as.trait_.staticMethods,
+                         type->as.trait_.staticMethodCount, methodName);
 }
 
 void typeTraitSetGenericParamCount(Type *type, int count) {
@@ -594,24 +665,27 @@ static TypeMethods *typeMethodsOf(Type *type) {
   return NULL;
 }
 
-void typeDeclaredAddStaticMethod(Type *type, Token name, Type *methodType,
-                                 bool isPublic) {
+TypeMember *typeDeclaredAddStaticMethod(Type *type, Token name,
+                                        Type *methodType, bool isPublic) {
   TypeMethods *methods = typeMethodsOf(type);
   appendMemberWithVisibility(
       &methods->staticMethods, &methods->staticMethodIsPublic,
       &methods->staticMethodCount, name, methodType, isPublic);
+  return &methods->staticMethods[methods->staticMethodCount - 1];
 }
 
-void typeDeclaredAddInstanceMethod(Type *type, Token name, Type *methodType,
-                                   bool isPublic) {
+TypeMember *typeDeclaredAddInstanceMethod(Type *type, Token name,
+                                          Type *methodType, bool isPublic) {
   TypeMethods *methods = typeMethodsOf(type);
   appendMemberWithVisibility(
       &methods->instanceMethods, &methods->instanceMethodIsPublic,
       &methods->instanceMethodCount, name, methodType, isPublic);
+  return &methods->instanceMethods[methods->instanceMethodCount - 1];
 }
 
-void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
-                                Type *methodType, bool hasSelf) {
+TypeMember *typeDeclaredAddTraitMethod(Type *type, InternedName trait,
+                                       Token name, Type *methodType,
+                                       bool hasSelf) {
   TypeMethods *methods = typeMethodsOf(type);
   TypeMember **members =
       hasSelf ? &methods->traitInstanceMethods : &methods->traitStaticMethods;
@@ -620,6 +694,7 @@ void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
 
   appendMember(members, count, name, methodType);
   (*members)[*count - 1].trait = trait;
+  return &(*members)[*count - 1];
 }
 
 void typeDeclaredMarkTraitImplemented(Type *type, InternedName traitName) {
@@ -1553,6 +1628,34 @@ Type *typeStructFieldLookup(Type *type, Token fieldName) {
                          typeStructData(declaration)->fieldCount, fieldName));
 }
 
+void typeStructSetDef(Type *type, int def) { typeStructData(type)->def = def; }
+
+int typeStructDef(Type *type) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return -1;
+
+  return typeStructData(typeStructDeclaration(type))->def;
+}
+
+void typeStructSetFieldDef(Type *type, int index, int def) {
+  assert(index >= 0 && index < typeStructData(type)->fieldCount);
+  typeStructData(type)->fields[index].def = def;
+}
+
+int typeStructFieldDef(Type *type, Token fieldName) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return -1;
+
+  StructData *declaration = typeStructData(typeStructDeclaration(type));
+
+  for (int i = 0; i < declaration->fieldCount; i++) {
+    if (internedNameEqualsToken(declaration->fields[i].name, fieldName))
+      return declaration->fields[i].def;
+  }
+
+  return -1;
+}
+
 Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName) {
   TypeMethods *methods = typeMethodsOf(type);
 
@@ -1573,6 +1676,67 @@ Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName) {
   return instantiateMember(type, memberLookup(methods->staticMethods,
                                               methods->staticMethodCount,
                                               methodName));
+}
+
+static int memberDefLookup(TypeMember *members, int count, Token name) {
+  for (int i = 0; i < count; i++) {
+    if (internedNameEqualsToken(members[i].name, name))
+      return members[i].def;
+  }
+  return -1;
+}
+
+int typeDeclaredInstanceMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->instanceMethods,
+                               methods->instanceMethodCount, methodName);
+}
+
+int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
+                                 Token methodName, bool hasSelf) {
+  TypeMethods *methods = typeMethodsOf(type);
+
+  if (methods == NULL)
+    return -1;
+
+  TypeMember *members =
+      hasSelf ? methods->traitInstanceMethods : methods->traitStaticMethods;
+  int count = hasSelf ? methods->traitInstanceMethodCount
+                      : methods->traitStaticMethodCount;
+
+  for (int i = 0; i < count; i++) {
+    if (internedNamesEqual(members[i].trait, trait) &&
+        internedNameEqualsToken(members[i].name, methodName))
+      return members[i].def;
+  }
+
+  return -1;
+}
+
+int typeDeclaredStaticMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->staticMethods,
+                               methods->staticMethodCount, methodName);
+}
+
+int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->traitInstanceMethods,
+                               methods->traitInstanceMethodCount, methodName);
+}
+
+int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName) {
+  TypeMethods *methods = typeMethodsOf(type);
+  return methods == NULL
+             ? -1
+             : memberDefLookup(methods->traitStaticMethods,
+                               methods->traitStaticMethodCount, methodName);
 }
 
 static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,

@@ -1,0 +1,14 @@
+// The name before the dot of a static call is a use of the alias, not of the struct behind it
+struct Counter {
+  pub var count: i64;
+}
+
+type Tally = Counter;
+
+impl Counter {
+  pub fun starting(): Counter = Counter { count: 0 };
+}
+
+fun main(): unit {
+  @println(Tally.starting().count);
+}

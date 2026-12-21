@@ -1,0 +1,11 @@
+// The name in `Account { balance }` is a use of the variable and of the field
+struct Account {
+  pub var balance: i64;
+}
+
+fun main(): unit {
+  let balance = 50;
+  let savings = Account { balance };
+
+  @println(savings.balance);
+}

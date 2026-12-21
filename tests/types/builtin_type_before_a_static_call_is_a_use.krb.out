@@ -1,0 +1,10 @@
+1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-5:1 '{   le...nt); }' expr : unit
+2:6-2:20 'starting_count' def variable whole 2:2-2:37 : i64
+2:23-2:26 'i64' use builtin
+2:23-2:34 'i64.default' expr : fun () => i64
+2:23-2:36 'i64.default()' expr : i64
+2:27-2:34 'default' use stdlib:543:8-543:15
+4:11-4:25 'starting_count' expr : i64
+4:11-4:25 'starting_count' use 2:6-2:20

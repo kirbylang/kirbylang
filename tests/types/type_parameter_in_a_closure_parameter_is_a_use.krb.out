@@ -1,0 +1,22 @@
+1:4-1:13 'keep_each' def function whole 1:0-5:1 : fun (T) => T
+1:14-1:15 'T' def generic parameter whole 1:14-1:15 : T
+1:17-1:21 'item' def parameter whole 1:17-1:24 : T
+1:23-1:24 'T' use 1:14-1:15
+1:27-1:28 'T' use 1:14-1:15
+1:29-5:1 '{   le...em); }' expr : unit
+2:6-2:10 'keep' def variable whole 2:2-2:57 : fun (T) => T
+2:13-2:56 'fun (c...ate; }' expr : fun (T) => T
+2:18-2:27 'candidate' def parameter whole 2:18-2:30 : T
+2:29-2:30 'T' use 1:14-1:15
+2:33-2:34 'T' use 1:14-1:15
+2:35-2:56 '{ retu...ate; }' expr : unit
+2:44-2:53 'candidate' expr : T
+2:44-2:53 'candidate' use 2:18-2:27
+4:9-4:13 'keep' expr : fun (T) => T
+4:9-4:13 'keep' use 2:6-2:10
+4:9-4:19 'keep(item)' expr : T
+4:14-4:18 'item' expr : T
+4:14-4:18 'item' use 1:17-1:21
+7:4-7:8 'main' def function whole 7:0-7:19 : fun () => unit
+7:12-7:16 'unit' use builtin
+7:17-7:19 '{}' expr : unit

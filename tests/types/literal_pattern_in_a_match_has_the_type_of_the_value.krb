@@ -1,0 +1,9 @@
+// A literal pattern has the type of the value being matched
+fun describe(count: i64): string {
+  return match (count) {
+    0 => "none",
+    _ => "some",
+  };
+}
+
+fun main(): unit {}

@@ -1,0 +1,26 @@
+1:5-1:13 'Playlist' def enum whole 1:0-4:1 : Playlist
+2:2-2:5 'End' def variant whole 2:2-2:5 : Playlist
+3:2-3:7 'Track' def variant whole 3:2-3:15 : Playlist
+3:8-3:14 'string' use builtin
+6:4-6:9 'title' def function whole 6:0-11:1 : fun (Playlist) => string
+6:10-6:18 'playlist' def parameter whole 6:10-6:28 : Playlist
+6:20-6:28 'Playlist' use 1:5-1:13
+6:31-6:37 'string' use builtin
+6:38-11:1 '{   re...  }; }' expr : unit
+7:9-10:3 'match ...",   }' expr : string
+7:16-7:24 'playlist' expr : Playlist
+7:16-7:24 'playlist' use 6:10-6:18
+8:4-8:12 'Playlist' use 1:5-1:13
+8:4-8:25 'Playli...(name)' pat : Playlist
+8:14-8:19 'Track' use 3:2-3:7
+8:20-8:24 'name' pat : string
+8:20-8:24 'name' def variable whole 8:20-8:24 : string
+8:29-8:33 'name' expr : string
+8:29-8:33 'name' use 8:20-8:24
+9:4-9:12 'Playlist' use 1:5-1:13
+9:4-9:17 'Playlist::End' pat : Playlist
+9:14-9:17 'End' use 2:2-2:5
+9:21-9:30 '"silence"' expr : string
+13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
+13:12-13:16 'unit' use builtin
+13:17-13:19 '{}' expr : unit

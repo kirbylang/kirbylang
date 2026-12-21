@@ -1,0 +1,30 @@
+1:7-1:14 'Account' def struct whole 1:0-3:1 : Account
+2:10-2:17 'balance' def field whole 2:2-2:23 : i64
+2:19-2:22 'i64' use builtin
+5:4-5:16 'open_account' def function whole 5:0-5:53 : fun () => Account
+5:20-5:27 'Account' use 1:7-1:14
+5:30-5:37 'Account' use 1:7-1:14
+5:30-5:52 'Accoun...e: 0 }' expr : Account
+5:40-5:47 'balance' use 2:10-2:17
+5:49-5:50 '0' expr : i64
+7:4-7:17 'close_account' def function whole 7:0-7:55 : fun (Account) => Account
+7:18-7:25 'account' def parameter whole 7:18-7:34 : Account
+7:27-7:34 'Account' use 1:7-1:14
+7:37-7:44 'Account' use 1:7-1:14
+7:47-7:54 'account' expr : Account
+7:47-7:54 'account' use 7:18-7:25
+9:4-9:8 'main' def function whole 9:0-13:1 : fun () => unit
+9:12-9:16 'unit' use builtin
+9:17-13:1 '{   le...ce); }' expr : unit
+10:6-10:13 'savings' def variable whole 10:2-10:40 : Account
+10:15-10:22 'Account' use 1:7-1:14
+10:25-10:37 'open_account' expr : fun () => Account
+10:25-10:37 'open_account' use 5:4-5:16
+10:25-10:39 'open_account()' expr : Account
+12:11-12:24 'close_account' expr : fun (Account) => Account
+12:11-12:24 'close_account' use 7:4-7:17
+12:11-12:33 'close_...vings)' expr : Account
+12:11-12:41 'close_...alance' expr : i64
+12:25-12:32 'savings' expr : Account
+12:25-12:32 'savings' use 10:6-10:13
+12:34-12:41 'balance' use 2:10-2:17

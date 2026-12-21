@@ -1,0 +1,14 @@
+// A name bound by a variant pattern in a `match` arm is a variable
+enum Shape {
+  Dot,
+  Circle(f64),
+}
+
+fun radius(shape: Shape): f64 {
+  return match (shape) {
+    Shape::Circle(size) => size,
+    Shape::Dot => 0.0,
+  };
+}
+
+fun main(): unit {}

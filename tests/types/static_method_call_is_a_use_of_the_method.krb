@@ -1,0 +1,16 @@
+// Calling a method on the type's name is a use of the method
+struct Counter {
+  pub var count: i64;
+}
+
+impl Counter {
+  pub fun starting(): Counter {
+    return Counter { count: 0 };
+  }
+}
+
+fun main(): unit {
+  let visits = Counter.starting();
+
+  @println(visits.count);
+}

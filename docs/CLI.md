@@ -83,8 +83,31 @@ It keeps the text of each file the editor has open, including changes that are
 not saved, and checks the file whenever it is opened or changed. The errors are
 sent to the editor as diagnostics, the same errors `krb compile` finds in that
 file. An error found in a library of the project is shown at the top of the file
-being checked, with the library's name, line and column. It has no other editor
-features yet.
+being checked, with the library's name, line and column.
+
+On hover it checks the file again and shows the type of what is under the
+pointer. A variable or parameter, at its declaration or where it is used, shows
+as `name: type`. Other declarations start with their kind: `struct Counter`,
+`enum Shape`, `variant Shape::Dot`, `field count: i64`, `trait Priced`,
+`type alias Tally = Counter`, `type parameter T: Display`, `fun next: fun () => i64` and
+`method Counter::next: fun () => i64`. A built-in type shows as
+`builtin type i64`. A name from the standard library or a project library shows
+the same way, such as `trait Display`. A method of a built-in type starts with
+its owner, such as `method string::len: fun () => i64`, or `method [T]::len: fun () => i64` for a list.
+Any other expression shows its type.
+
+On go to definition it checks the file again, and for a variable, parameter,
+function, method, struct, enum, variant, field, trait, type alias or type parameter that is used, it answers with where it is
+declared. A built-in type is declared in no file, so it answers with nothing. A declaration in a
+library of the project answers with the library's file. A declaration in the
+standard library, which is built into `krb` and has no file, answers with a copy
+the server writes to a cache folder as `stdlib-<version>.krb`, so two versions
+of `krb` never share a file. The folder is the first of these that is set:
+`KRB_LSP_CACHE_DIR`, `$XDG_CACHE_HOME/kirby`, then `~/Library/Caches/kirby` on
+macOS or `~/.cache/kirby` elsewhere. If that file can't be written, it answers
+with nothing. A name that refers to two declarations, such as the `x` of
+`Point { x }`, which is a variable and a field, answers with both places. It has
+no other editor features yet.
 
 ## Docs
 

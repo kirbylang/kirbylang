@@ -9,4 +9,11 @@
  */
 char *lspFileUriToPath(const char *uri);
 
+/**
+ * The `file:` URI for an absolute path, which the caller frees. Every byte
+ * except letters, digits and `-._~/` is written as `%XX`, so the result gives
+ * `path` back through lspFileUriToPath().
+ */
+char *lspFileUriFromPath(const char *path);
+
 #endif

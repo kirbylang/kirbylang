@@ -1,0 +1,23 @@
+1:7-1:14 'Counter' def struct whole 1:0-3:1 : Counter
+2:10-2:15 'count' def field whole 2:2-2:21 : i64
+2:17-2:20 'i64' use builtin
+5:5-5:12 'Counter' use 1:7-1:14
+6:10-6:18 'starting' def method whole 6:2-8:3 : fun () => Counter
+6:22-6:29 'Counter' use 1:7-1:14
+6:30-8:3 '{     ...};   }' expr : unit
+7:11-7:18 'Counter' use 1:7-1:14
+7:11-7:31 'Counte...t: 0 }' expr : Counter
+7:21-7:26 'count' use 2:10-2:15
+7:28-7:29 '0' expr : i64
+11:4-11:8 'main' def function whole 11:0-15:1 : fun () => unit
+11:12-11:16 'unit' use builtin
+11:17-15:1 '{   le...nt); }' expr : unit
+12:6-12:12 'visits' def variable whole 12:2-12:34 : Counter
+12:15-12:22 'Counter' use 1:7-1:14
+12:15-12:31 'Counte...arting' expr : fun () => Counter
+12:15-12:33 'Counte...ting()' expr : Counter
+12:23-12:31 'starting' use 6:10-6:18
+14:11-14:17 'visits' expr : Counter
+14:11-14:17 'visits' use 12:6-12:12
+14:11-14:23 'visits.count' expr : i64
+14:18-14:23 'count' use 2:10-2:15

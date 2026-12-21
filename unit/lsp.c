@@ -10,9 +10,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "../lib/cjson/cJSON.h"
 #include "../src/lsp.h"
+#include "../src/lsp_file_uri.h"
+#include "../src/lsp_stdlib_cache.h"
 
 /* The files of a folder that exist only in memory */
 
@@ -134,6 +137,20 @@ static void sendClose(Input *input, const char *uri) {
   send(input, message);
 }
 
+static void sendDefinition(Input *input, const char *uri, int line,
+                           int character) {
+  cJSON *message = newMessage("textDocument/definition");
+  cJSON *params = cJSON_AddObjectToObject(message, "params");
+  cJSON *document = cJSON_AddObjectToObject(params, "textDocument");
+  cJSON *position = cJSON_AddObjectToObject(params, "position");
+
+  cJSON_AddNumberToObject(message, "id", 2);
+  cJSON_AddStringToObject(document, "uri", uri);
+  cJSON_AddNumberToObject(position, "line", line);
+  cJSON_AddNumberToObject(position, "character", character);
+  send(input, message);
+}
+
 static void sendEnd(Input *input) {
   cJSON *shutdown = newMessage("shutdown");
 
@@ -209,6 +226,36 @@ static const cJSON *lastDiagnostics(const Output *output, const char *uri) {
   }
 
   return found;
+}
+
+/* The result of the definition request, which is a location, a list or null */
+static const cJSON *definitionResult(const Output *output) {
+  for (int i = 0; i < output->count; i++) {
+    const cJSON *id = cJSON_GetObjectItemCaseSensitive(output->items[i], "id");
+
+    if (cJSON_IsNumber(id) && id->valueint == 2)
+      return cJSON_GetObjectItemCaseSensitive(output->items[i], "result");
+  }
+
+  return NULL;
+}
+
+/* True if the location is in the file at `uri` and covers exactly the lines and
+ * characters given */
+static bool locationIs(const cJSON *location, const char *uri, int line,
+                       int startCharacter, int endCharacter) {
+  const cJSON *range = cJSON_GetObjectItemCaseSensitive(location, "range");
+  const cJSON *start = cJSON_GetObjectItemCaseSensitive(range, "start");
+  const cJSON *end = cJSON_GetObjectItemCaseSensitive(range, "end");
+  const cJSON *found = cJSON_GetObjectItemCaseSensitive(location, "uri");
+
+  return cJSON_IsString(found) && strcmp(found->valuestring, uri) == 0 &&
+         cJSON_GetObjectItemCaseSensitive(start, "line")->valueint == line &&
+         cJSON_GetObjectItemCaseSensitive(start, "character")->valueint ==
+             startCharacter &&
+         cJSON_GetObjectItemCaseSensitive(end, "line")->valueint == line &&
+         cJSON_GetObjectItemCaseSensitive(end, "character")->valueint ==
+             endCharacter;
 }
 
 static const char *messageAt(const cJSON *diagnostics, int index) {
@@ -352,7 +399,132 @@ static void test_a_program_is_checked_with_the_project_nearest_to_it(void) {
   assert(!programIsClean(SHOP_URI, "file:///work/inner/bin/main.krb", &nested));
 }
 
+static const FakeFile PRICE_FILES[] = {
+    {"/work/my shop/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
+    {"/work/my shop/src/till.krb", "fun total(): i64 { return 3; }\n"}};
+
+static const FakeFolder PRICE_SHOP = {PRICE_FILES, 2};
+
+static void test_definition_of_a_library_function_is_in_the_library_file(void) {
+  Input input = {0};
+
+  sendInitialize(&input, SHOP_URI);
+  sendOpen(&input, PROGRAM_URI, 1, PROGRAM);
+  sendDefinition(&input, PROGRAM_URI, 1, 20);
+  sendEnd(&input);
+
+  Output output = runSession(&input, &SHOP);
+
+  assert(output.exitCode == 0);
+  assert(locationIs(definitionResult(&output), TILL_URI, 0, 4, 9));
+  freeOutput(&output);
+}
+
+static void test_definition_in_a_library_uses_the_text_the_editor_holds(void) {
+  Input input = {0};
+
+  // The name follows a character that takes two UTF-16 units, and the disk's
+  // text has the name at another place
+  sendInitialize(&input, SHOP_URI);
+  sendOpen(&input, TILL_URI, 1,
+           "fun face(): string { return \"\xf0\x9f\x98\x80\"; } "
+           "fun total(): i64 { return 3; }\n");
+  sendOpen(&input, PROGRAM_URI, 1, PROGRAM);
+  sendDefinition(&input, PROGRAM_URI, 1, 20);
+  sendEnd(&input);
+
+  Output output = runSession(&input, &SHOP);
+
+  assert(locationIs(definitionResult(&output), TILL_URI, 0, 40, 45));
+  freeOutput(&output);
+}
+
+static void test_the_uri_of_a_library_file_encodes_its_path(void) {
+  Input input = {0};
+
+  sendInitialize(&input, "file:///work/my%20shop");
+  sendOpen(&input, "file:///work/my%20shop/bin/main.krb", 1, PROGRAM);
+  sendDefinition(&input, "file:///work/my%20shop/bin/main.krb", 1, 20);
+  sendEnd(&input);
+
+  Output output = runSession(&input, &PRICE_SHOP);
+
+  assert(locationIs(definitionResult(&output),
+                    "file:///work/my%20shop/src/till.krb", 0, 4, 9));
+  freeOutput(&output);
+}
+
+static const char *const OPTION_PROGRAM =
+    "fun main(): unit {\n  let found: Option[i64] = Option::Some(1);\n}\n";
+
+static char *makeCacheFolder(void) {
+  char *folder = malloc(64);
+
+  assert(folder != NULL);
+  strcpy(folder, "/tmp/krb-lsp-unit-XXXXXX");
+  assert(mkdtemp(folder) != NULL);
+  setenv("KRB_LSP_CACHE_DIR", folder, 1);
+  return folder;
+}
+
+static void test_definition_of_a_stdlib_enum_is_in_the_cache_file(void) {
+  char *folder = makeCacheFolder();
+  Input input = {0};
+
+  sendInitialize(&input, SHOP_URI);
+  sendOpen(&input, PROGRAM_URI, 1, OPTION_PROGRAM);
+  sendDefinition(&input, PROGRAM_URI, 1, 15);
+  sendEnd(&input);
+
+  Output output = runSession(&input, &SHOP);
+  char *path = lspStdlibCacheFile();
+  char *uri = lspFileUriFromPath(path);
+
+  // `enum Option[T] {` is on line 1458 of the stdlib
+  assert(locationIs(definitionResult(&output), uri, 1457, 5, 11));
+  free(uri);
+  free(path);
+  free(folder);
+  freeOutput(&output);
+  unsetenv("KRB_LSP_CACHE_DIR");
+}
+
+static void test_definition_of_a_stdlib_enum_is_nothing_without_a_cache(void) {
+  char *folder = makeCacheFolder();
+  char *plain = malloc(strlen(folder) + 16);
+
+  assert(plain != NULL);
+  sprintf(plain, "%s/plain", folder);
+
+  FILE *file = fopen(plain, "w");
+
+  assert(file != NULL);
+  fclose(file);
+  strcat(plain, "/cache");
+  setenv("KRB_LSP_CACHE_DIR", plain, 1);
+
+  Input input = {0};
+
+  sendInitialize(&input, SHOP_URI);
+  sendOpen(&input, PROGRAM_URI, 1, OPTION_PROGRAM);
+  sendDefinition(&input, PROGRAM_URI, 1, 15);
+  sendEnd(&input);
+
+  Output output = runSession(&input, &SHOP);
+
+  assert(cJSON_IsNull(definitionResult(&output)));
+  free(plain);
+  free(folder);
+  freeOutput(&output);
+  unsetenv("KRB_LSP_CACHE_DIR");
+}
+
 int main(void) {
+  test_definition_of_a_library_function_is_in_the_library_file();
+  test_definition_in_a_library_uses_the_text_the_editor_holds();
+  test_the_uri_of_a_library_file_encodes_its_path();
+  test_definition_of_a_stdlib_enum_is_in_the_cache_file();
+  test_definition_of_a_stdlib_enum_is_nothing_without_a_cache();
   test_a_program_is_checked_with_the_libraries_of_the_workspace();
   test_a_program_is_checked_against_the_unsaved_text_of_a_library();
   test_a_program_is_checked_again_when_its_library_is_edited();

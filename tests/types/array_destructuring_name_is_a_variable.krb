@@ -1,0 +1,6 @@
+// A name in a destructuring `let` of a list is a variable
+fun main(): unit {
+  let [first_score, ..] = [90, 85, 70];
+
+  @println(first_score);
+}

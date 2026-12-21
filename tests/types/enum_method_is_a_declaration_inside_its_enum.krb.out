@@ -1,0 +1,24 @@
+1:5-1:16 'OrderStatus' def enum whole 1:0-4:1 : OrderStatus
+2:2-2:9 'Pending' def variant whole 2:2-2:9 : OrderStatus
+3:2-3:9 'Shipped' def variant whole 3:2-3:9 : OrderStatus
+6:5-6:16 'OrderStatus' use 1:5-1:16
+7:10-7:17 'is_done' def method whole 7:2-9:3 : fun () => bool
+7:25-7:29 'bool' use builtin
+7:30-9:3 '{     ...d;   }' expr : unit
+8:11-8:15 'self' expr : OrderStatus
+8:11-8:39 'self =...hipped' expr : bool
+8:19-8:30 'OrderStatus' use 1:5-1:16
+8:19-8:39 'OrderS...hipped' expr : OrderStatus
+8:32-8:39 'Shipped' use 3:2-3:9
+12:4-12:8 'main' def function whole 12:0-16:1 : fun () => unit
+12:12-12:16 'unit' use builtin
+12:17-16:1 '{   le...()); }' expr : unit
+13:6-13:12 'status' def variable whole 13:2-13:36 : OrderStatus
+13:15-13:26 'OrderStatus' use 1:5-1:16
+13:15-13:35 'OrderS...hipped' expr : OrderStatus
+13:28-13:35 'Shipped' use 3:2-3:9
+15:11-15:17 'status' expr : OrderStatus
+15:11-15:17 'status' use 13:6-13:12
+15:11-15:25 'status.is_done' expr : fun () => bool
+15:11-15:27 'status...done()' expr : bool
+15:18-15:25 'is_done' use 7:10-7:17

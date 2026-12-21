@@ -1,0 +1,7 @@
+// A generic enum declares its type parameter, and its variants use it
+enum Lookup[T] {
+  Found(T),
+  Missing,
+}
+
+fun main(): unit {}

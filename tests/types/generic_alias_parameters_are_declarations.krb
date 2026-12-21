@@ -1,0 +1,8 @@
+// A generic alias declares its parameters, and its target uses them
+struct Box[T] {
+  pub var value: T;
+}
+
+type Converter[Input, Output] = fun (Input) => Box[Output];
+
+fun main(): unit {}

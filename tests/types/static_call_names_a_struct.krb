@@ -1,0 +1,12 @@
+// The name before the dot of a static call is a use of the struct
+struct Counter {
+  pub var count: i64;
+}
+
+impl Counter {
+  pub fun starting(): Counter = Counter { count: 0 };
+}
+
+fun main(): unit {
+  @println(Counter.starting().count);
+}

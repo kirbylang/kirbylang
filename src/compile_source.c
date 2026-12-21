@@ -51,7 +51,7 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
 
   if (!hadError && typecheck) {
     bool checked = kind == SOURCE_STDLIB
-                       ? typchkCheckStdlib(ast, count)
+                       ? typchkCheckStdlibWithInfo(ast, count, info)
                        : typchkCheckProgramWithInfo(ast, count, info);
     if (!checked) {
       hadError = true;

@@ -73,6 +73,8 @@ typedef struct AstNode AstNode;
  */
 typedef struct {
   Token *traits;
+  // The span of each of `traits`, in the same order
+  Span *traitSpans;
   int count;
   /**
    * The type nodes written after each trait, as `T` in `S: Source[T]`: one
@@ -297,6 +299,8 @@ typedef struct {
    * A name, or a number token for a tuple position such as `pair.0`
    */
   Token name;
+  // The name or the number alone
+  Span nameSpan;
   /**
    * Set by the type checker when the call is to a method of a primitive type,
    * such as "string". NULL for every other get. The compiler turns the call
@@ -321,6 +325,8 @@ typedef struct {
 typedef struct {
   AstNode *object;
   Token name;
+  // The name alone
+  Span nameSpan;
   AstNode *value;
 } SetNode;
 
@@ -351,12 +357,16 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone
+  Span nameSpan;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `type Wrapper[T] = T;`. Distinct from TypeNode.genericArgs --
    * these are parameter *declarations* (bare names), not type arguments.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /** The traits each parameter must implement. NULL when there are no
    * parameters. */
@@ -406,7 +416,7 @@ typedef struct {
   // Set for a struct's field, which is not a node of its own
   Span span;
   Token name;
-  // The name alone. Not set for a struct's field.
+  // The name alone
   Span nameSpan;
   AstNode *initializer;
   /**
@@ -458,6 +468,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone. For a lambda, which has no name, the `fun` keyword.
+  Span nameSpan;
   /**
    * arena-allocated array of Token
    */
@@ -496,6 +508,8 @@ typedef struct {
    * Never set for lambdas -- there's no name slot to attach `[T]` to.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /**
    * The traits each generic parameter must implement, such as the `Display` in
@@ -511,11 +525,15 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone
+  Span nameSpan;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `struct Box[T]`. NULL/0 for a non-generic struct.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /** The traits each parameter must implement. NULL when there are no
    * parameters. */
@@ -538,12 +556,16 @@ typedef struct {
   bool hasNumber;
   NumberKind numberKind;
   NumberPayload number;
+  // The name alone. `span` covers the whole variant.
+  Span nameSpan;
   // How many values the variant holds. 0 for a variant with no values.
   int valueCount;
   // True for `Name { a: T }`, false for `Name(T)`.
   bool isNamed;
   // arena-allocated. NULL when `isNamed` is false or there are no values.
   Token *valueNames;
+  // The name alone of each of `valueNames`, in the same order
+  Span *valueNameSpans;
   // arena-allocated type nodes, one per value
   AstNode **valueTypes;
   /**
@@ -555,6 +577,7 @@ typedef struct {
 
 typedef struct {
   Token name;
+  Span nameSpan;
   // The `u8` in `enum(u8) Name`. NULL when no type is written.
   AstNode *numberType;
   /**
@@ -562,6 +585,8 @@ typedef struct {
    * `T` in `enum Option[T]`. NULL/0 for a non-generic enum.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   /** The traits each parameter must implement. NULL when there are no
    * parameters. */
@@ -582,6 +607,8 @@ typedef struct {
 typedef struct {
   Token owner;
   Token name;
+  Span ownerSpan;
+  Span nameSpan;
   /**
    * The declared name of the enum, set by the type checker, as `owner` can be
    * `Self` or a type alias.
@@ -593,6 +620,9 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone. For the shorthand `Point { x }` it is also the span of the
+  // value.
+  Span nameSpan;
   AstNode *value;
   // For a variant's values: the position of the value in the variant's
   // declaration, set by the type checker
@@ -627,6 +657,8 @@ typedef struct {
    * The type's name, or the `[` token for a list or array target.
    */
   Token targetName;
+  // The name alone, for a struct or enum target.
+  Span targetNameSpan;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `impl Box[T]` or `impl[T] [T]`. A struct impl has as many as the
@@ -634,6 +666,12 @@ typedef struct {
    * names can differ. A list or array impl declares its own after `impl`.
    */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
+  /** The span of each parameter a struct impl with a header writes again after
+   * the struct's name, as the `T` of `impl[T] Display for Box[T]`. NULL
+   * otherwise. */
+  Span *targetParamSpans;
   int genericParamCount;
   /** Which parameters are lengths, declared as `const N`. NULL for a struct
    * impl. */
@@ -646,12 +684,18 @@ typedef struct {
    * the length's, which can be `_`. */
   Token itemName;
   Token lengthName;
+  /** The spans of `itemName` and `lengthName`. */
+  Span itemNameSpan;
+  Span lengthNameSpan;
   /** The item names in a tuple target, as `A` and `B` in `(A, B)`. */
   Token *tupleItems;
+  /** The span of each name in `tupleItems`. */
+  Span *tupleItemSpans;
   int tupleItemCount;
   // impl Trait for Struct?
   bool hasTraitName;
   Token traitName;
+  Span traitNameSpan;
   /**
    * Set by the type checker when the impl's methods are named by more than the
    * trait: `Source[i64]` for `impl Source[i64] for Counter`. NULL otherwise.
@@ -676,12 +720,16 @@ typedef struct {
 
 typedef struct {
   Token name;
+  Span nameSpan;
   /** arena-allocated type parameter names, as `T` in `trait Source[T]`. NULL
    * for a trait without any. */
   Token *genericParams;
+  /** The span of each name in `genericParams`. */
+  Span *genericParamSpans;
   int genericParamCount;
   bool hasSupertrait;
   Token supertrait;
+  Span supertraitSpan;
   /**
    * arena-allocated array of FunctionNode pointers, each with
    * isTraitSignature == true -- required methods with no body.
@@ -774,6 +822,8 @@ typedef struct {
   AstNode **items;
   // The value each item is for, in the order written, when `isNamed`
   Token *itemNames;
+  // The span of each of `itemNames`, in the same order
+  Span *itemNameSpans;
   bool isNamed;
   // Which declared value each item takes, counting from 0. Set when the
   // pattern is checked.
@@ -782,6 +832,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name alone. A shorthand field's name pattern has the same span.
+  Span nameSpan;
   AstNode *pattern;
 } PatternFieldNode;
 

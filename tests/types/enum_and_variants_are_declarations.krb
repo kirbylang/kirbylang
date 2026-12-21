@@ -1,0 +1,7 @@
+// An enum and each of its variants is a declaration
+enum OrderStatus {
+  Pending,
+  Shipped,
+}
+
+fun main(): unit {}

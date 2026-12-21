@@ -1,0 +1,4 @@
+// Each number type written in a parameter is a use of that built-in type
+fun record(signed8: i8, signed16: i16, signed32: i32, signed64: i64, unsigned8: u8, unsigned16: u16, unsigned32: u32, unsigned64: u64, single: f32, double: f64): unit {}
+
+fun main(): unit {}

@@ -1,0 +1,1 @@
+[./tests/types/struct_pattern_that_does_not_fit_its_value_still_has_a_type.krb:7:7] Error: Expected Account, got i64.

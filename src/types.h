@@ -44,6 +44,9 @@ typedef struct {
   Type *type;
   // The trait a struct got the method from. Unset for every other member.
   InternedName trait;
+  // The position of the member's declaration in a TypeInfo's `defs`, or -1.
+  // See typeStructSetFieldDef.
+  int def;
 } TypeMember;
 
 // A whole number of any kind, as its sign and size
@@ -58,6 +61,9 @@ typedef struct {
   // The value names of `Name { a: T }`. NULL for `Name(T)`.
   InternedName *names;
   Type **types;
+  // The position of each named value's declaration in a TypeInfo's `defs`, in
+  // the order of `names`. NULL when nothing was recorded.
+  int *defs;
 } VariantValues;
 
 // What the type checker has found out about whether an enum with values gets a
@@ -118,6 +124,9 @@ typedef struct {
 // What a struct type records. Read it with typeStructData.
 typedef struct {
   InternedName name;
+  // The position of the struct's declaration in a TypeInfo's `defs`, or -1.
+  // See typeStructSetDef.
+  int def;
   TypeMember *fields;
   int fieldCount;
   TypeMethods methods;
@@ -132,11 +141,16 @@ typedef struct {
 // What an enum type records. Read it with typeEnumData.
 typedef struct {
   InternedName name;
+  // See typeStructSetDef.
+  int def;
   TypeMethods methods;
   // Type parameters and type arguments. Read it with typeGenerics.
   TypeGenerics generics;
   // The variants in the order they are declared
   InternedName *variants;
+  // The position of each variant's declaration in a TypeInfo's `defs`, or -1.
+  // The same length as `variants`.
+  int *variantDefs;
   int variantCount;
   // True if the variants have numbers, which can be cast to
   bool hasNumbers;
@@ -212,6 +226,8 @@ struct Type {
       // How many type parameters `trait Source[T]` declares. 0 if none. The
       // method types use them as generic parameters numbered from 0.
       int genericParamCount;
+      // See typeStructSetDef.
+      int def;
     } trait_;
   } as;
 };
@@ -359,6 +375,14 @@ bool typeEnumHasVariant(const Type *type, Token name);
 int typeEnumVariantIndex(const Type *type, Token name);
 // Sets the values each variant holds, one entry per variant
 void typeEnumSetVariantValues(Type *type, VariantValues *values);
+// As typeStructSetDef and typeStructDef
+void typeEnumSetDef(Type *type, int def);
+int typeEnumDef(Type *type);
+void typeEnumSetVariantDef(Type *type, int index, int def);
+// -1 when `index` is -1, as typeEnumVariantIndex gives for an unknown variant
+int typeEnumVariantDef(Type *type, int index);
+// typeStructDef or typeEnumDef, by the kind of `type`. -1 for any other type.
+int typeDeclaredDef(Type *type);
 // True if any variant of the enum holds values
 bool typeEnumHasValues(const Type *type);
 // The values the variant called `name` holds. NULL for a variant with none.
@@ -394,14 +418,17 @@ Type *typeTrait(Token name, UninternedTypeMember *staticMethods,
 
 void typeStructSetFields(Type *type, UninternedTypeMember *fields,
                          int fieldCount);
-void typeDeclaredAddStaticMethod(Type *type, Token name, Type *methodType,
-                                 bool isPublic);
-void typeDeclaredAddInstanceMethod(Type *type, Token name, Type *methodType,
-                                   bool isPublic);
+// These return the new entry, so the caller can set its `def` to the method's
+// position in a TypeInfo's `defs`. It is -1 until then.
+TypeMember *typeDeclaredAddStaticMethod(Type *type, Token name,
+                                        Type *methodType, bool isPublic);
+TypeMember *typeDeclaredAddInstanceMethod(Type *type, Token name,
+                                          Type *methodType, bool isPublic);
 // `hasSelf` picks which of traitInstanceMethods/traitStaticMethods the
 // method is stored in -- see the field's doc comment above.
-void typeDeclaredAddTraitMethod(Type *type, InternedName trait, Token name,
-                                Type *methodType, bool hasSelf);
+TypeMember *typeDeclaredAddTraitMethod(Type *type, InternedName trait,
+                                       Token name, Type *methodType,
+                                       bool hasSelf);
 
 // Records that `type` has an `impl Trait for` block, where `traitName` is
 // the trait's interned name. Used for flat coherence checking (has this
@@ -547,10 +574,35 @@ bool typesEqual(const Type *a, const Type *b);
 
 // Returns NULL if `type` isn't TYPE_STRUCT or has no field with this name.
 Type *typeStructFieldLookup(Type *type, Token fieldName);
+
+// Remembers where a struct is declared: its position in a TypeInfo's `defs`.
+// A struct that has not been told has -1. `type` is the declaration, not an
+// instance of a generic struct.
+void typeStructSetDef(Type *type, int def);
+// The position set for the struct `type` is the declaration of, or for an
+// instance, the one of its declaration. -1 when `type` is not a struct or none
+// was set.
+int typeStructDef(Type *type);
+// Remembers where the field at position `index` of a struct is declared. The
+// struct's fields have to be set first.
+void typeStructSetFieldDef(Type *type, int index, int def);
+// The position set for the field with this name, found as
+// typeStructFieldLookup() does, or -1 when there is no such field or no
+// position was set.
+int typeStructFieldDef(Type *type, Token fieldName);
 Type *typeDeclaredInstanceMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredStaticMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredTraitInstanceMethodLookup(Type *type, Token methodName);
 Type *typeDeclaredTraitStaticMethodLookup(Type *type, Token methodName);
+// The position set for the method the matching lookup above finds, or -1 when
+// there is no such method or no position was set.
+int typeDeclaredInstanceMethodDef(Type *type, Token methodName);
+int typeDeclaredStaticMethodDef(Type *type, Token methodName);
+int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
+int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
+// As typeDeclaredTraitMethodOf() finds it.
+int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
+                                 Token methodName, bool hasSelf);
 // The instance method of this name that `trait` gave the struct, or NULL
 Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
                                 Token methodName, bool hasSelf);
@@ -573,6 +625,17 @@ bool typeDeclaredStaticMethodIsPublic(Type *type, Token methodName);
 // this name in the given category.
 Type *typeTraitInstanceMethodLookup(Type *type, Token methodName);
 Type *typeTraitStaticMethodLookup(Type *type, Token methodName);
+
+// As typeStructSetDef and typeStructDef
+void typeTraitSetDef(Type *type, int def);
+int typeTraitDef(Type *type);
+// Sets the `def` of the trait's methods, in the order they were given to
+// typeTraitSetMethods. Call it after that.
+void typeTraitSetMethodDefs(Type *type, const int *staticDefs, int staticCount,
+                            const int *instanceDefs, int instanceCount);
+// The `def` of the method a lookup above finds, or -1
+int typeTraitInstanceMethodDef(Type *type, Token methodName);
+int typeTraitStaticMethodDef(Type *type, Token methodName);
 
 int typeTraitInstanceMethodCount(Type *type);
 TypeMember typeTraitInstanceMethodAt(Type *type, int index);

@@ -1,0 +1,17 @@
+// A method of an enum is a declaration, and its `impl` names the enum
+enum OrderStatus {
+  Pending,
+  Shipped,
+}
+
+impl OrderStatus {
+  pub fun is_done(self): bool {
+    return self == OrderStatus::Shipped;
+  }
+}
+
+fun main(): unit {
+  let status = OrderStatus::Shipped;
+
+  @println(status.is_done());
+}

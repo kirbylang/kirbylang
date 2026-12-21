@@ -5,7 +5,10 @@
 
 #include "../src/check_program.h"
 #include "../src/common.h"
+#include "../src/compile_source.h"
 #include "../src/source_error.h"
+#include "../src/stdlib_source.h"
+#include "../src/type_info.h"
 
 typedef struct {
   const char *path;
@@ -225,6 +228,364 @@ static void test_a_lib_does_not_get_the_libs(void) {
                            "/work/src/stock.krb"));
 }
 
+/* What the reader sees of the checked file */
+typedef struct {
+  int calls;
+  int fileId;
+  char programName[32];
+  char stdlibName[32];
+  int defCount;
+  int otherFileDefCount;
+  int exprCount;
+  char firstDefType[32];
+} Seen;
+
+static void copyName(char *to, const SourceFileSet *files, int id) {
+  const SourceFile *file = fileSetGet(files, id);
+
+  snprintf(to, 32, "%s", file == NULL ? "(none)" : file->name);
+}
+
+static void read(const TypeInfo *info, int fileId, const SourceFileSet *files,
+                 void *data) {
+  Seen *seen = data;
+
+  seen->calls++;
+  seen->fileId = fileId;
+  copyName(seen->programName, files, fileId);
+  copyName(seen->stdlibName, files, 0);
+
+  for (int i = 0; i < info->exprCount; i++) {
+    if (info->exprs[i].span.fileId == fileId)
+      seen->exprCount++;
+  }
+
+  for (int i = 0; i < info->defCount; i++) {
+    const InfoDef *def = &info->defs[i];
+
+    if (!def->hasPlace || def->nameSpan.fileId != fileId) {
+      seen->otherFileDefCount++;
+      continue;
+    }
+
+    if (seen->defCount == 0 && def->type != NULL)
+      snprintf(seen->firstDefType, sizeof seen->firstDefType, "%s",
+               typeToString(def->type));
+
+    seen->defCount++;
+  }
+}
+
+static bool checkWithInfo(FakeFolder *folder, const char *path,
+                          ProjectError *error, TypeInfo *info, Seen *seen) {
+  FileSource fileSource = {fakeRead, fakeExists, folder};
+  *seen = (Seen){0};
+  sourceErrorSetSink(receive, &(Reported){0});
+  bool ok = checkProgramWithInfo(&fileSource, NULL, path, SOURCE_ENTRY_FILE,
+                                 false, error, info, read, seen);
+  sourceErrorSetSink(NULL, NULL);
+  return ok;
+}
+
+static Seen readCleanProgram(void) {
+  FakeFile list[] = {{"main.krb", CLEAN}};
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error;
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  assert(checkWithInfo(&folder, "main.krb", &error, &info, &seen));
+  typeInfoFree(&info);
+  return seen;
+}
+
+static void test_the_reader_is_called_once_for_a_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  assert(seen.calls == 1);
+}
+
+static void test_the_reader_sees_the_declarations_of_the_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  /* `main`, which is recorded first, and `total` */
+  assert(seen.defCount == 2);
+  assert(strcmp(seen.firstDefType, "fun () => unit") == 0);
+}
+
+static void test_the_reader_sees_the_declarations_of_the_stdlib_too(void) {
+  Seen seen = readCleanProgram();
+
+  assert(seen.otherFileDefCount > 0);
+}
+
+static void test_the_reader_sees_the_expressions_of_the_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  assert(seen.exprCount > 0);
+}
+
+static void test_the_reader_is_given_the_id_of_the_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  /* The standard library is the first file, so the program is not file 0 */
+  assert(seen.fileId > 0);
+}
+
+static void test_the_reader_can_name_the_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  assert(strcmp(seen.programName, "main.krb") == 0);
+}
+
+static void test_the_reader_can_name_the_stdlib_file(void) {
+  Seen seen = readCleanProgram();
+
+  assert(strcmp(seen.stdlibName, STDLIB_SOURCE_NAME) == 0);
+}
+
+static void test_the_reader_is_called_when_the_program_has_an_error(void) {
+  FakeFile list[] = {{"main.krb", "fun main(): unit {\n  let price = 1;\n  let "
+                                  "label: string = price;\n}\n"}};
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error;
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  assert(!checkWithInfo(&folder, "main.krb", &error, &info, &seen));
+  assert(seen.calls == 1);
+  assert(seen.defCount == 3);
+  typeInfoFree(&info);
+}
+
+static void test_the_reader_is_not_called_for_a_missing_file(void) {
+  FakeFolder folder = {.files = NULL, .count = 0};
+  ProjectError error = {0};
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  assert(!checkWithInfo(&folder, "main.krb", &error, &info, &seen));
+  assert(seen.calls == 0);
+  typeInfoFree(&info);
+}
+
+/* What a use at one place refers to */
+typedef struct {
+  bool inStdlib;
+  int offset;
+  int count;
+  DefKind kind;
+  int defFileId;
+  int defStart;
+  char defText[32];
+  bool hasParent;
+  DefKind parentKind;
+  char parentName[16];
+  bool hasOwner;
+  char owner[16];
+} Probe;
+
+static void probe(const TypeInfo *info, int fileId, const SourceFileSet *files,
+                  void *data) {
+  (void)files;
+  Probe *found = data;
+  int uses[4];
+
+  found->count = typeInfoFindUsesAt(info, found->inStdlib ? 0 : fileId,
+                                    found->offset, uses, 4);
+
+  if (found->count == 0)
+    return;
+
+  const InfoDef *def = &info->defs[info->uses[uses[0]].def];
+
+  found->kind = def->kind;
+  found->defFileId = def->nameSpan.fileId;
+  found->defStart = def->nameSpan.startOffset;
+  snprintf(found->defText, sizeof found->defText, "%.*s",
+           def->nameSpan.endOffset - def->nameSpan.startOffset,
+           KIRBY_STDLIB + def->nameSpan.startOffset);
+
+  if (def->parent.table == INFO_DEF && def->parent.index >= 0) {
+    const InfoDef *parent = &info->defs[def->parent.index];
+
+    found->hasParent = true;
+    found->parentKind = parent->kind;
+    snprintf(found->parentName, sizeof found->parentName, "%.*s",
+             parent->name.length, internedNameChars(parent->name));
+  }
+
+  if (def->owner != NULL) {
+    found->hasOwner = true;
+    snprintf(found->owner, sizeof found->owner, "%s", def->owner);
+  }
+}
+
+/* Checks a program that is only `main`, and probes the use of the first
+ * `word` in the statement it holds */
+static Probe probeCall(const char *statement, const char *word) {
+  char text[256];
+
+  snprintf(text, sizeof text, "fun main(): unit { %s }\n", statement);
+
+  FakeFile list[] = {{"main.krb", text}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  ProjectError error;
+  TypeInfo info;
+  Probe found = {.offset = (int)(strstr(text, word) - text)};
+
+  typeInfoInit(&info);
+  sourceErrorSetSink(receive, &(Reported){0});
+  assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
+                              false, &error, &info, probe, &found));
+  sourceErrorSetSink(NULL, NULL);
+  typeInfoFree(&info);
+  return found;
+}
+
+/* Probes a use inside the standard library. `before` is the text the use
+ * follows, and the use starts right after it. */
+static Probe probeStdlib(const char *before) {
+  FakeFile list[] = {{"main.krb", CLEAN}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  ProjectError error;
+  TypeInfo info;
+  const char *start = strstr(KIRBY_STDLIB, before);
+
+  assert(start != NULL);
+
+  Probe found = {.inStdlib = true,
+                 .offset = (int)(start - KIRBY_STDLIB) + (int)strlen(before)};
+
+  typeInfoInit(&info);
+  sourceErrorSetSink(receive, &(Reported){0});
+  assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
+                              false, &error, &info, probe, &found));
+  sourceErrorSetSink(NULL, NULL);
+  typeInfoFree(&info);
+  return found;
+}
+
+static void test_a_string_method_call_refers_to_the_stdlib_method(void) {
+  Probe found = probeCall("let size = \"abc\".len();", "len");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.defFileId == 0);
+  assert(strcmp(found.defText, "len") == 0);
+  assert(found.hasParent && found.parentKind == DEF_BUILTIN);
+  assert(strcmp(found.parentName, "string") == 0);
+  assert(!found.hasOwner);
+}
+
+static void test_a_number_trait_method_call_refers_to_the_stdlib_method(void) {
+  Probe found = probeCall("let text = 5.to_string();", "to_string");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.defFileId == 0);
+  assert(strcmp(found.defText, "to_string") == 0);
+  assert(found.hasParent && found.parentKind == DEF_BUILTIN);
+  assert(strcmp(found.parentName, "i64") == 0);
+}
+
+static void test_a_static_primitive_call_refers_to_the_stdlib_method(void) {
+  Probe found = probeCall("let start = i64.default();", "default");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.defFileId == 0);
+  assert(strcmp(found.defText, "default") == 0);
+  assert(found.hasParent && strcmp(found.parentName, "i64") == 0);
+}
+
+static void test_a_list_method_names_the_type_the_impl_is_written_for(void) {
+  Probe found =
+      probeCall("let prices: [i64] = [1, 2]; let count = prices.len();", "len");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(!found.hasParent);
+  assert(found.hasOwner && strcmp(found.owner, "[T]") == 0);
+}
+
+static void test_an_array_method_names_the_type_the_impl_is_written_for(void) {
+  Probe found = probeCall("let prices: [i64; 2] = [1, 2]; "
+                          "let latest_first = prices.reverse();",
+                          "reverse");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.hasOwner && strcmp(found.owner, "[T; N]") == 0);
+}
+
+static void test_a_tuple_method_names_the_type_the_impl_is_written_for(void) {
+  Probe found = probeCall("let text = (1, \"rent\").to_string();", "to_string");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_METHOD);
+  assert(found.hasOwner && strcmp(found.owner, "(A, B)") == 0);
+}
+
+static void test_the_item_of_a_list_impl_is_a_use_of_its_parameter(void) {
+  Probe found = probeStdlib("impl[T] [");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(found.defText, "T") == 0);
+}
+
+static void test_the_item_of_an_array_impl_is_a_use_of_its_parameter(void) {
+  Probe item = probeStdlib("impl[T, const N] [");
+
+  assert(item.count == 1);
+  assert(item.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(item.defText, "T") == 0);
+}
+
+static void test_the_length_of_an_array_impl_is_a_use_of_its_parameter(void) {
+  const char *header = "impl[T, const N] [T; N] {";
+  Probe length = probeStdlib("impl[T, const N] [T; ");
+  const char *declared = strstr(KIRBY_STDLIB, header);
+
+  assert(length.count == 1);
+  assert(length.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(length.defText, "N") == 0);
+  assert(length.defStart ==
+         (int)(declared - KIRBY_STDLIB) + (int)strlen("impl[T, const "));
+}
+
+static void test_the_length_of_an_array_type_is_a_use_of_its_parameter(void) {
+  Probe found = probeStdlib("pub fun copy(self): [T; ");
+
+  assert(found.count == 1);
+  assert(found.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(found.defText, "N") == 0);
+}
+
+static void
+test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter(void) {
+  Probe first = probeStdlib("impl[A: Display, B: Display] Display for (");
+
+  assert(first.count == 1);
+  assert(first.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(first.defText, "A") == 0);
+}
+
+static void
+test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter(void) {
+  Probe second = probeStdlib("impl[A: Display, B: Display] Display for (A, ");
+
+  assert(second.count == 1);
+  assert(second.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(second.defText, "B") == 0);
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
@@ -241,6 +602,27 @@ int main(void) {
   test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs();
   test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs();
   test_a_lib_does_not_get_the_libs();
+  test_the_reader_is_called_once_for_a_checked_file();
+  test_the_reader_sees_the_declarations_of_the_checked_file();
+  test_the_reader_sees_the_declarations_of_the_stdlib_too();
+  test_the_reader_sees_the_expressions_of_the_checked_file();
+  test_the_reader_is_given_the_id_of_the_checked_file();
+  test_the_reader_can_name_the_checked_file();
+  test_the_reader_can_name_the_stdlib_file();
+  test_the_reader_is_called_when_the_program_has_an_error();
+  test_the_reader_is_not_called_for_a_missing_file();
+  test_a_string_method_call_refers_to_the_stdlib_method();
+  test_a_number_trait_method_call_refers_to_the_stdlib_method();
+  test_a_static_primitive_call_refers_to_the_stdlib_method();
+  test_a_list_method_names_the_type_the_impl_is_written_for();
+  test_an_array_method_names_the_type_the_impl_is_written_for();
+  test_a_tuple_method_names_the_type_the_impl_is_written_for();
+  test_the_item_of_a_list_impl_is_a_use_of_its_parameter();
+  test_the_item_of_an_array_impl_is_a_use_of_its_parameter();
+  test_the_length_of_an_array_impl_is_a_use_of_its_parameter();
+  test_the_length_of_an_array_type_is_a_use_of_its_parameter();
+  test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter();
+  test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter();
 
   printf("All check program tests passed\n");
   return 0;

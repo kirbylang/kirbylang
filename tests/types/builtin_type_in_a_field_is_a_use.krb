@@ -1,0 +1,7 @@
+// A built-in type written as a field's type is a use of that type
+struct Reading {
+  pub var label: string;
+  pub var celsius: f64;
+}
+
+fun main(): unit {}

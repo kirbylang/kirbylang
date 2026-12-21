@@ -1,0 +1,9 @@
+struct Item {
+  pub let name: string;
+}
+
+trait Priced {
+  fun cents(self): i64;
+}
+
+fun first_item(): Item = Item { name: "pen" };

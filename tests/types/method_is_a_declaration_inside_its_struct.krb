@@ -1,0 +1,12 @@
+// A method is a declaration inside its struct, and its `impl` names the struct
+struct Counter {
+  pub var count: i64;
+}
+
+impl Counter {
+  pub fun next(self): i64 {
+    return self.count + 1;
+  }
+}
+
+fun main(): unit {}

@@ -1,0 +1,10 @@
+1:5-1:11 'Meters' def type alias whole 1:0-1:18 : i64
+1:14-1:17 'i64' use builtin
+3:7-3:11 'Trip' def struct whole 3:0-6:1 : Trip
+4:10-4:16 'length' def field whole 4:2-4:25 : i64
+4:18-4:24 'Meters' use 1:5-1:11
+5:10-5:14 'legs' def field whole 5:2-5:25 : [i64]
+5:17-5:23 'Meters' use 1:5-1:11
+8:4-8:8 'main' def function whole 8:0-8:19 : fun () => unit
+8:12-8:16 'unit' use builtin
+8:17-8:19 '{}' expr : unit

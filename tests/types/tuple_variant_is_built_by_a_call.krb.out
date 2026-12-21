@@ -1,0 +1,18 @@
+1:5-1:10 'Shape' def enum whole 1:0-3:1 : Shape
+2:2-2:8 'Circle' def variant whole 2:2-2:13 : Shape
+2:9-2:12 'f64' use builtin
+5:4-5:8 'main' def function whole 5:0-9:1 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-9:1 '{   le...0)); }' expr : unit
+6:6-6:11 'round' def variable whole 6:2-6:33 : Shape
+6:14-6:19 'Shape' use 1:5-1:10
+6:14-6:32 'Shape:...e(1.0)' expr : Shape
+6:21-6:27 'Circle' use 2:2-2:8
+6:28-6:31 '1.0' expr : f64
+8:11-8:16 'round' expr : Shape
+8:11-8:16 'round' use 6:6-6:11
+8:11-8:38 'round ...e(2.0)' expr : bool
+8:20-8:25 'Shape' use 1:5-1:10
+8:20-8:38 'Shape:...e(2.0)' expr : Shape
+8:27-8:33 'Circle' use 2:2-2:8
+8:34-8:37 '2.0' expr : f64

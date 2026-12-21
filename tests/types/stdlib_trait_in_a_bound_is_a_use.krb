@@ -1,0 +1,4 @@
+// A bound that names a standard library trait is a use of the trait's declaration
+fun show[T: Display](value: T): string = value.to_string();
+
+fun main(): unit {}

@@ -1,0 +1,8 @@
+// A type parameter written in a closure's parameter is a use
+fun keep_each[T](item: T): T {
+  let keep = fun (candidate: T): T { return candidate; };
+
+  return keep(item);
+}
+
+fun main(): unit {}

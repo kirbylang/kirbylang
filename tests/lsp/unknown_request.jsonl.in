@@ -1,8 +1,8 @@
 Content-Length: 75
 
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}Content-Length: 74
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}Content-Length: 84
 
-{"jsonrpc":"2.0","id":"hover-1","method":"textDocument/hover","params":{}}Content-Length: 44
+{"jsonrpc":"2.0","id":"completion-1","method":"textDocument/completion","params":{}}Content-Length: 44
 
 {"jsonrpc":"2.0","id":2,"method":"shutdown"}Content-Length: 33
 

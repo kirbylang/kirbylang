@@ -1,0 +1,12 @@
+1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-5:1 '{   le...re); }' expr : unit
+2:6-2:23 '[first...e, ..]' pat : [i64; 3]
+2:7-2:18 'first_score' pat : i64
+2:7-2:18 'first_score' def variable whole 2:7-2:18 : i64
+2:26-2:38 '[90, 85, 70]' expr : [i64; 3]
+2:27-2:29 '90' expr : i64
+2:31-2:33 '85' expr : i64
+2:35-2:37 '70' expr : i64
+4:11-4:22 'first_score' expr : i64
+4:11-4:22 'first_score' use 2:7-2:18

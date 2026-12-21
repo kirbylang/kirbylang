@@ -1,0 +1,8 @@
+1:7-1:14 'Reading' def struct whole 1:0-4:1 : Reading
+2:10-2:15 'label' def field whole 2:2-2:24 : string
+2:17-2:23 'string' use builtin
+3:10-3:17 'celsius' def field whole 3:2-3:23 : f64
+3:19-3:22 'f64' use builtin
+6:4-6:8 'main' def function whole 6:0-6:19 : fun () => unit
+6:12-6:16 'unit' use builtin
+6:17-6:19 '{}' expr : unit

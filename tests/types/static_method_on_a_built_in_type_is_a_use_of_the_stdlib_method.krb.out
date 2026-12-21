@@ -1,0 +1,11 @@
+1:4-1:8 'main' def function whole 1:0-4:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-4:1 '{   @p...()); }' expr : unit
+2:11-2:14 'i64' use builtin
+2:11-2:22 'i64.default' expr : fun () => i64
+2:11-2:24 'i64.default()' expr : i64
+2:15-2:22 'default' use stdlib:543:8-543:15
+3:11-3:17 'string' use builtin
+3:11-3:25 'string.default' expr : fun () => string
+3:11-3:27 'string...ault()' expr : string
+3:18-3:25 'default' use stdlib:821:8-821:15

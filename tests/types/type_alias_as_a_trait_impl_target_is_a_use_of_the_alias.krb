@@ -1,0 +1,16 @@
+// The type a trait impl is written for is a use of the alias, not of the struct behind it
+trait Sized {
+  fun size(self): i64;
+}
+
+struct Counter {
+  pub var count: i64;
+}
+
+type Tally = Counter;
+
+impl Sized for Tally {
+  fun size(self): i64 = self.count;
+}
+
+fun main(): unit {}

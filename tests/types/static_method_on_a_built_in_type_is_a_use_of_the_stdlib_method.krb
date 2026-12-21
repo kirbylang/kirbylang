@@ -1,0 +1,5 @@
+// A static call on a built-in type is a use of the method the standard library declares
+fun main(): unit {
+  @println(i64.default());
+  @println(string.default());
+}

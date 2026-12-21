@@ -1,0 +1,10 @@
+// Assigning to a field is a use of the field's declaration
+struct Account {
+  pub var balance: i64;
+}
+
+fun main(): unit {
+  let savings = Account { balance: 50 };
+
+  savings.balance = 80;
+}

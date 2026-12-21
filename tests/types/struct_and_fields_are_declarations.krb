@@ -1,0 +1,7 @@
+// A struct and each of its fields is a declaration
+struct Account {
+  pub var owner: string;
+  pub var balance: i64;
+}
+
+fun main(): unit {}

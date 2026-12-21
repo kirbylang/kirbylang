@@ -1,0 +1,6 @@
+// A method call on an array is a use of the method the standard library declares
+fun main(): unit {
+  let scores: [i64; 2] = [90, 85];
+
+  @println(scores.reverse());
+}

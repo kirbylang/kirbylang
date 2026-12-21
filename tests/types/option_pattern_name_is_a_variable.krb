@@ -1,0 +1,10 @@
+// A name bound by `Option::Some` is a variable inside its arm
+fun main(): unit {
+  let stock: Option[i64] = Option::Some(5);
+  let doubled = match (stock) {
+    Option::Some(count) => count * 2,
+    _ => 0,
+  };
+
+  @println(doubled);
+}

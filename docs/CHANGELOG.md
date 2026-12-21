@@ -2,10 +2,11 @@
 
 ## Next
 
-- `krb types <path>` prints the type of each expression of a file, one line each, as `line:column-line:column 'text' expr : type`. The checker records them in a `TypeInfo`, which `typchkCheckProgramWithInfo` and `compileSourceWithInfo` take. A function body's `BlockNode` now has a `span`. `krb types` also prints each parameter and `let`/`var` name as `def`, and each place one is used as `use`, with the span of the name it refers to. Entries of a `TypeInfo` point to their enclosing expression with an `InfoRef`, a table and a position. `VarDeclNode` has a `nameSpan`, and `FunctionNode` has `paramNameSpans` and `paramSpans`
+- `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
 - Language Server
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
+  - Hover and go to declaration support
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

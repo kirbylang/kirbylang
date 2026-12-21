@@ -1,0 +1,16 @@
+// A method of a generic struct instance is a use of the method
+struct Box[T] {
+  pub var item: T;
+}
+
+impl Box[T] {
+  pub fun get(self): T {
+    return self.item;
+  }
+}
+
+fun main(): unit {
+  let parcel = Box { item: 1 };
+
+  @println(parcel.get());
+}

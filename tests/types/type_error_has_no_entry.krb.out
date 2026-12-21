@@ -1,3 +1,5 @@
+0:4-0:8 'main' def function whole 0:0-3:1 : fun () => unit
+0:12-0:16 'unit' use builtin
 0:17-3:1 '{   le...= 2; }' expr : unit
 1:10-1:11 '1' expr : i64
 1:14-1:17 '"x"' expr : string

@@ -1,0 +1,7 @@
+// The names in a destructuring `let` of a tuple are variables
+fun main(): unit {
+  let (title, copies) = ("Emma", 3);
+
+  @println(title);
+  @println(copies);
+}

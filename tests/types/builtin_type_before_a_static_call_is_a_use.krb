@@ -1,0 +1,6 @@
+// The built-in type before the dot of a static call is a use of that type
+fun main(): unit {
+  let starting_count = i64.default();
+
+  @println(starting_count);
+}
