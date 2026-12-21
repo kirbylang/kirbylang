@@ -58,6 +58,21 @@ add_custom_command(
     COMMENT "Generating stdlib.c"
 )
 
+file(GLOB HOVER_MARKDOWN CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/docs/hovers/*.md)
+set(HOVERS_C ${GENERATED_DIR}/hovers.c)
+
+add_custom_command(
+    OUTPUT ${HOVERS_C}
+    COMMAND bash
+        ${CMAKE_SOURCE_DIR}/scripts/generate_hovers_c.sh
+        ${HOVERS_C}
+        ${CMAKE_SOURCE_DIR}/docs/hovers
+    DEPENDS
+        ${HOVER_MARKDOWN}
+        ${CMAKE_SOURCE_DIR}/scripts/generate_hovers_c.sh
+    COMMENT "Generating hovers.c"
+)
+
 # -----------------------------------------------------------------------------
 # Shared source list
 # -----------------------------------------------------------------------------
@@ -120,6 +135,7 @@ set(KIRBY_FRONTEND_SOURCES
 
 # Only the language server uses these. They are not part of the Kirby libraries.
 set(KIRBY_LSP_SOURCES
+    src/hover_docs.c
     src/lsp.c
     src/lsp_check_info.c
     src/lsp_collect_errors.c
@@ -130,6 +146,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_stdlib_cache.c
     src/lsp_text_range.c
     lib/cjson/cJSON.c
+    ${HOVERS_C}
 )
 
 set(KIRBY_CLI_SOURCES
@@ -1056,6 +1073,25 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-lsp-stdlib-cache-unit-test
         COMMAND kirby-lsp-stdlib-cache-unit-test
+    )
+
+    add_executable(kirby-hover-docs-unit-test
+        unit/hover_docs.c
+        src/hover_docs.c
+        ${HOVERS_C}
+    )
+
+    target_link_libraries(kirby-hover-docs-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-hover-docs-unit-test)
+    enable_coverage(kirby-hover-docs-unit-test)
+
+    add_test(
+        NAME kirby-hover-docs-unit-test
+        COMMAND kirby-hover-docs-unit-test
     )
 
     add_executable(kirby-span-table-unit-test

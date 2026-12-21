@@ -93,7 +93,10 @@ Other important files:
   the open documents (`lsp_documents.c`). A definition in the standard library
   points at a copy of it that `lsp_stdlib_cache.c` writes to a cache folder:
   `KRB_LSP_CACHE_DIR`, else `$XDG_CACHE_HOME/kirby`, else the user's cache
-  folder. `vsc/` is the VS Code client that starts `krb lsp --stdio`.
+  folder. Hover also shows the description of a native function, a keyword,
+  `Option` or `Result` from `docs/hovers/*.md` (`hover_docs.c`), which
+  `scripts/generate_hovers_c.sh` embeds in the binary at build time. `vsc/` is
+  the VS Code client that starts `krb lsp --stdio`.
 - `project.c`, `project_libs.c`: `kirby.project.toml` and the project's libs.
 - `VERSION.txt`: the version. `build/generated/version.c` is generated from it.
 - `CMakeLists.txt`: a new `src/*.c` file must be added to `KIRBY_SOURCES` (and
@@ -190,7 +193,8 @@ strings, and to native function names.
   `standard-library.md`, `opcodes.md`, `tokens.md`, `ast.md`. Update the page
   that describes what you changed.
 - `docs/TYPES.md` for type system changes.
-- `vsc/`: VS Code extension (`hovers/@name.md`, `snippets.json`).
+- `docs/hovers/`: the hover text of a native function (`@name.md`), a keyword
+  and `Option`/`Result`. `vsc/`: VS Code extension (`snippets.json`).
 
 ## Workflows
 

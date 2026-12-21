@@ -1,0 +1,9 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 820
+
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nenum Option\n```\n\n---\n\nA value that is either there or missing. `Option[T]` has two variants, `Some(T)` and `None`, and every program has it.\n\n## Usage\n\n```kirby\nfun pageCount(title: string): Option[i64] {\n    if (title == \"Dune\") {\n        return Option::Some(612);\n    }\n\n    return Option::None;\n}\n\nfun main(): unit {\n    match (pageCount(\"Dune\")) {\n        Option::Some(pages) => @println($\"{pages} pages\"),\n        Option::None => @println(\"Unknown book\"),\n    }\n}\n```\n\n`Option::None` has no value, so it needs a written type, such as `Option[i64]`.\n\n## Reference\n\nhttps://kirbylang.github.io/kirbylang/enums.html\n"},"range":{"start":{"line":0,"character":30},"end":{"line":0,"character":36}}}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

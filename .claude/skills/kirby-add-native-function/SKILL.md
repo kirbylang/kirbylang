@@ -1,6 +1,6 @@
 ---
 name: kirby-add-native-function
-description: Add or change a Kirby built-in native function (an @name function implemented in C), including its type signature, tests, docs, and VS Code hover. Use when asked for a new @function or to change an existing one.
+description: Add or change a Kirby built-in native function (an @name function implemented in C), including its type signature, tests, docs, and hover text. Use when asked for a new @function or to change an existing one.
 ---
 
 # Add A Native Function
@@ -71,10 +71,11 @@ other name. The example below adds `@str_reverse(s)`.
    - `book/src/reference/builtin-functions.md`: a ``### `@str_reverse` ``
      section in the right group, with a short description and a `kirby`
      example.
-   - `vsc/hovers/@str_reverse.md`, in the format of `vsc/hovers/@now.md`: a
-     `kirby` block with the `native fun` declaration (leave it out if there is
-     none), the same description, the example under `## Usage`, and the book
-     link under `## Reference`.
+   - `docs/hovers/@str_reverse.md`, in the format of `docs/hovers/@now.md`:
+     the same description, the example under `## Usage`, and the book link
+     under `## Reference`. Do not write the signature: the language server
+     shows it from the declaration. The file is built into `krb`, and
+     `unit/hover_docs.c` fails when a declared native has no file.
    - If you added a method, list it in
      `book/src/reference/standard-library.md`, `book/src/basics.md` and
      `docs/TYPES.md`.

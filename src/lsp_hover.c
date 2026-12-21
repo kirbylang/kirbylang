@@ -1,8 +1,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "hover_docs.h"
 #include "lsp_check_info.h"
 #include "lsp_hover.h"
+#include "scanner.h"
 #include "strbuf.h"
 #include "types.h"
 
@@ -113,46 +115,99 @@ static void appendDeclaration(StrBuf *out, const TypeInfo *info,
   sb_appendf(out, ": %s", typeToString(def->type));
 }
 
+// The word at the offset that has a description, such as `match` or `@max`.
+// Words inside strings and comments are not found.
+static bool findDescribedWord(const char *text, int offset, Token *word,
+                              const char **description) {
+  Scanner scanner;
+  initScanner(&scanner, text);
+
+  for (;;) {
+    Token token = scanToken(&scanner);
+
+    if (token.type == TOKEN_EOF)
+      return false;
+
+    int start = (int)(token.start - text);
+
+    if (offset < start)
+      return false;
+
+    if (offset < start + token.length) {
+      *description = hoverDocFor(token.start, token.length);
+      *word = token;
+      return *description != NULL;
+    }
+  }
+}
+
+static bool spanIsWord(const Span *span, const Token *word) {
+  return span->startLine == word->line && span->startColumn == word->column &&
+         span->endLine == word->line &&
+         span->endColumn == word->column + word->length;
+}
+
 // Writes what is at the offset. The types are only valid while the check's
-// session is open, so the text is made here.
+// session is open, so the text is made here. A word that has a description
+// adds it to what the word shows, or shows it alone when the checker found
+// something larger than the word.
 static void describe(const TypeInfo *info, int fileId,
                      const SourceFileSet *files, void *context) {
   (void)files;
   Lookup *lookup = context;
   InfoRef hit = typeInfoFindAt(info, fileId, lookup->offset);
+  Token word;
+  const char *description = NULL;
+  bool hasDescription =
+      findDescribedWord(lookup->text, lookup->offset, &word, &description);
 
-  if (hit.index < 0)
+  if (hit.index < 0 && !hasDescription)
     return;
 
   StrBuf out;
   sb_init(&out);
-  sb_append(&out, "```kirby\n");
+  Span span = {0};
 
-  Span span;
+  if (hit.index >= 0) {
+    sb_append(&out, "```kirby\n");
 
-  if (hit.table == INFO_DEF) {
-    const InfoDef *def = &info->defs[hit.index];
+    if (hit.table == INFO_DEF) {
+      const InfoDef *def = &info->defs[hit.index];
 
-    appendDeclaration(&out, info, def);
-    span = def->nameSpan;
-  } else if (hit.table == INFO_USE) {
-    const InfoUse *use = &info->uses[hit.index];
+      appendDeclaration(&out, info, def);
+      span = def->nameSpan;
+    } else if (hit.table == INFO_USE) {
+      const InfoUse *use = &info->uses[hit.index];
 
-    appendDeclaration(&out, info, &info->defs[use->def]);
-    span = use->span;
-  } else if (hit.table == INFO_PAT) {
-    const InfoPat *pat = &info->pats[hit.index];
+      appendDeclaration(&out, info, &info->defs[use->def]);
+      span = use->span;
+    } else if (hit.table == INFO_PAT) {
+      const InfoPat *pat = &info->pats[hit.index];
 
-    sb_append(&out, typeToString(pat->type));
-    span = pat->span;
-  } else {
-    const InfoExpr *expr = &info->exprs[hit.index];
+      sb_append(&out, typeToString(pat->type));
+      span = pat->span;
+    } else {
+      const InfoExpr *expr = &info->exprs[hit.index];
 
-    sb_append(&out, typeToString(expr->type));
-    span = expr->span;
+      sb_append(&out, typeToString(expr->type));
+      span = expr->span;
+    }
+
+    sb_append(&out, "\n```");
   }
 
-  sb_append(&out, "\n```");
+  if (hasDescription && hit.index >= 0 && spanIsWord(&span, &word)) {
+    sb_append(&out, "\n\n---\n\n");
+    sb_append(&out, description);
+  } else if (hasDescription) {
+    sb_free(&out);
+    sb_init(&out);
+    sb_append(&out, description);
+    span = (Span){.startLine = word.line,
+                  .startColumn = word.column,
+                  .endLine = word.line,
+                  .endColumn = word.column + word.length};
+  }
 
   lookup->hover->markdown = out.data;
   lookup->hover->range =

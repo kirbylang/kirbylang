@@ -54,6 +54,6 @@ Development [scripts](../scripts/README.md)
    the top of `unit/native_signatures.c` instead.
 4. If the type checker should reject some constant values, add a rule to
    `src/native_signatures.c`.
-5. Document it in `book/src/reference/builtin-functions.md`, `vsc/hovers/`,
+5. Document it in `book/src/reference/builtin-functions.md`, `docs/hovers/`,
    `vsc/snippets.json` and under `## Next` in [CHANGELOG.md](./CHANGELOG.md).
 6. Run `just verify`.

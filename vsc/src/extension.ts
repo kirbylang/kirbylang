@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import { readFileSync, existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import {
   LanguageClient,
@@ -8,8 +7,6 @@ import {
 } from "vscode-languageclient/node";
 
 let client: LanguageClient | undefined;
-
-const hoverCache = new Map<string, string | null>();
 
 function shellQuote(value: string) {
   return `"${value.replace(/(["$`\\])/g, "\\$1")}"`;
@@ -65,41 +62,6 @@ async function stopLanguageServer() {
 }
 
 export function activate(context: vscode.ExtensionContext) {
-  const EXT_ROOT = context.extensionPath;
-
-  const hoverProvider = vscode.languages.registerHoverProvider("kirby", {
-    provideHover(doc, position) {
-      const wordRange = doc.getWordRangeAtPosition(position);
-
-      if (!wordRange) {
-        return;
-      }
-
-      const currentWord = doc.getText(wordRange);
-
-      if (hoverCache.has(currentWord)) {
-        const cached = hoverCache.get(currentWord);
-
-        return cached
-          ? new vscode.Hover(new vscode.MarkdownString(cached))
-          : undefined;
-      }
-
-      const hoverFilePath = join(EXT_ROOT, "hovers", `${currentWord}.md`);
-
-      if (!existsSync(hoverFilePath)) {
-        hoverCache.set(currentWord, null);
-
-        return;
-      }
-
-      const hoverText = readFileSync(hoverFilePath, "utf8");
-      hoverCache.set(currentWord, hoverText);
-
-      return new vscode.Hover(new vscode.MarkdownString(hoverText));
-    },
-  });
-
   const runCommand = vscode.commands.registerCommand("kirby.run", () => {
     const editor = vscode.window.activeTextEditor;
     if (!editor) return;
@@ -132,7 +94,7 @@ export function activate(context: vscode.ExtensionContext) {
     },
   );
 
-  context.subscriptions.push(hoverProvider, runCommand, restartOnNewPath);
+  context.subscriptions.push(runCommand, restartOnNewPath);
 
   return startLanguageServer();
 }

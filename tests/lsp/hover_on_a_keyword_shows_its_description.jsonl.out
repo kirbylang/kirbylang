@@ -1,0 +1,9 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 1068
+
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"Run the first arm whose pattern fits a value. An arm is a pattern, `=>` and an expression. A `match` is an expression, and it has to cover every value.\n\n## Usage\n\n```kirby\nenum Color {\n    Red,\n    Green,\n}\n\nfun describe(color: Color, count: i64): string {\n    let size = match (count) {\n        0 => \"none\",\n        1 => \"one\",\n        n => $\"{n} of them\",\n    };\n\n    let name = match (color) {\n        Color::Red => \"red\",\n        Color::Green => \"green\",\n    };\n\n    return $\"{size} {name}\";\n}\n\nfun main(): unit {\n    @println(describe(Color::Red, 3)); // 3 of them red\n}\n```\n\nA pattern can be a number, string, `true` or `false`, a variant such as `Color::Red` or `Shape::Circle(radius)`, a name that holds the value, `_`, or a tuple, struct, list or array pattern that takes the value apart.\n\n## Reference\n\nhttps://kirbylang.github.io/kirbylang/basics.html#match\n"},"range":{"start":{"line":1,"character":9},"end":{"line":1,"character":14}}}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

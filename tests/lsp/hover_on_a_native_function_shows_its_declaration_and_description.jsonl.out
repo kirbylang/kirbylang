@@ -1,0 +1,9 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 424
+
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nfun @max: fun (f64, f64) => f64\n```\n\n---\n\nGet the larger of two numbers.\n\n## Usage\n\n```kirby\n@println(@max(3, 7)); // 7\n@println(@max(-1, -5)); // -1\n```\n\n## Reference\n\nhttps://kirbylang.github.io/kirbylang/reference/builtin-functions.html#max\n"},"range":{"start":{"line":1,"character":15},"end":{"line":1,"character":19}}}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}
