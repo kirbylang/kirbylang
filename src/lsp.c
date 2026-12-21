@@ -15,6 +15,7 @@
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
 #include "lsp_hover.h"
+#include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
 
@@ -389,10 +390,37 @@ static cJSON *hoverResult(Server *server, const cJSON *params) {
   return result;
 }
 
+/* The URI of the file a declaration is in, which the caller frees, or NULL if
+ * there is none. The document asked about keeps the URI the editor used for
+ * it. The standard library is written to the cache folder, and `cacheFile` is
+ * that file, made once for the answer. */
+static char *definitionUri(const LspDocument *open,
+                           const LspDefinition *definition, char **cacheFile) {
+  const char *path = definition->path;
+
+  if (path == NULL) {
+    if (*cacheFile == NULL)
+      *cacheFile = lspStdlibCacheFile();
+
+    path = *cacheFile;
+  }
+
+  if (path == NULL)
+    return NULL;
+
+  if (strcmp(path, open->path) == 0) {
+    char *copy = checkAllocation(malloc(strlen(open->uri) + 1));
+
+    return strcpy(copy, open->uri);
+  }
+
+  return lspFileUriFromPath(path);
+}
+
 /* The answer to textDocument/definition: where the name at the position is
  * declared, or null. It is one location, or a list of them when the name refers
- * to more than one declaration. A declaration is always in the document asked
- * about. */
+ * to more than one declaration. A declaration can be in the document asked
+ * about, in a library of the project, or in the standard library. */
 static cJSON *definitionResult(Server *server, const cJSON *params) {
   const LspDocument *open;
   LspTextPosition position;
@@ -412,16 +440,34 @@ static cJSON *definitionResult(Server *server, const cJSON *params) {
     return cJSON_CreateNull();
 
   cJSON *locations = checkAllocation(cJSON_CreateArray());
+  char *cacheFile = NULL;
 
   for (int i = 0; i < definitions.count; i++) {
+    char *uri = definitionUri(open, &definitions.items[i], &cacheFile);
+
+    if (uri == NULL)
+      continue;
+
     cJSON *location = checkAllocation(cJSON_CreateObject());
 
-    checkAllocation(cJSON_AddStringToObject(location, "uri", open->uri));
-    cJSON_AddItemToObject(location, "range", rangeJson(definitions.ranges[i]));
+    checkAllocation(cJSON_AddStringToObject(location, "uri", uri));
+    cJSON_AddItemToObject(location, "range",
+                          rangeJson(definitions.items[i].range));
     cJSON_AddItemToArray(locations, location);
+    free(uri);
   }
 
-  if (definitions.count > 1)
+  free(cacheFile);
+  lspDefinitionsFree(&definitions);
+
+  int count = cJSON_GetArraySize(locations);
+
+  if (count == 0) {
+    cJSON_Delete(locations);
+    return cJSON_CreateNull();
+  }
+
+  if (count > 1)
     return locations;
 
   cJSON *only = cJSON_DetachItemFromArray(locations, 0);

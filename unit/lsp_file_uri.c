@@ -90,7 +90,50 @@ static void test_an_encoded_zero_byte_gives_nothing(void) {
   assert(lspFileUriToPath("file:///work/shop%00/main.krb") == NULL);
 }
 
+// True if the path gives exactly this URI, and frees the URI
+static bool uriIs(const char *path, const char *expected) {
+  char *uri = lspFileUriFromPath(path);
+  bool same = uri != NULL && strcmp(uri, expected) == 0;
+
+  free(uri);
+  return same;
+}
+
+static void test_a_path_becomes_a_file_uri_with_no_host(void) {
+  assert(uriIs("/work/shop/bin/main.krb", "file:///work/shop/bin/main.krb"));
+}
+
+static void test_a_space_in_a_path_is_encoded(void) {
+  assert(uriIs("/work/my shop/main.krb", "file:///work/my%20shop/main.krb"));
+}
+
+static void test_a_percent_sign_in_a_path_is_encoded(void) {
+  assert(uriIs("/work/100%/main.krb", "file:///work/100%25/main.krb"));
+}
+
+static void test_a_hash_and_a_question_mark_in_a_path_are_encoded(void) {
+  assert(uriIs("/work/a#b?c.krb", "file:///work/a%23b%3Fc.krb"));
+}
+
+static void test_utf8_bytes_in_a_path_are_encoded(void) {
+  assert(uriIs("/work/caf\xc3\xa9.krb", "file:///work/caf%C3%A9.krb"));
+}
+
+static void test_a_path_to_uri_and_back_gives_the_same_path(void) {
+  const char *path = "/work/my shop/caf\xc3\xa9 #1/100%.krb";
+  char *uri = lspFileUriFromPath(path);
+
+  assert(uri != NULL && pathIs(uri, path));
+  free(uri);
+}
+
 int main(void) {
+  test_a_path_becomes_a_file_uri_with_no_host();
+  test_a_space_in_a_path_is_encoded();
+  test_a_percent_sign_in_a_path_is_encoded();
+  test_a_hash_and_a_question_mark_in_a_path_are_encoded();
+  test_utf8_bytes_in_a_path_are_encoded();
+  test_a_path_to_uri_and_back_gives_the_same_path();
   test_a_file_uri_with_no_host_gives_its_path();
   test_a_file_uri_for_localhost_gives_its_path();
   test_the_scheme_and_host_can_be_in_any_case();

@@ -115,7 +115,9 @@ static void appendDeclaration(StrBuf *out, const TypeInfo *info,
 
 // Writes what is at the offset. The types are only valid while the check's
 // session is open, so the text is made here.
-static void describe(const TypeInfo *info, int fileId, void *context) {
+static void describe(const TypeInfo *info, int fileId,
+                     const SourceFileSet *files, void *context) {
+  (void)files;
   Lookup *lookup = context;
   InfoRef hit = typeInfoFindAt(info, fileId, lookup->offset);
 

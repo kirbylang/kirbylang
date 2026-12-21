@@ -127,6 +127,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_documents.c
     src/lsp_file_uri.c
     src/lsp_hover.c
+    src/lsp_stdlib_cache.c
     src/lsp_text_range.c
     lib/cjson/cJSON.c
 )
@@ -1037,6 +1038,24 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-lsp-file-uri-unit-test
         COMMAND kirby-lsp-file-uri-unit-test
+    )
+
+    add_executable(kirby-lsp-stdlib-cache-unit-test
+        unit/lsp_stdlib_cache.c
+        src/lsp_stdlib_cache.c
+    )
+
+    target_link_libraries(kirby-lsp-stdlib-cache-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-stdlib-cache-unit-test)
+    enable_coverage(kirby-lsp-stdlib-cache-unit-test)
+
+    add_test(
+        NAME kirby-lsp-stdlib-cache-unit-test
+        COMMAND kirby-lsp-stdlib-cache-unit-test
     )
 
     add_executable(kirby-span-table-unit-test

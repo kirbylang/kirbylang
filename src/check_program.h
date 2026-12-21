@@ -30,11 +30,13 @@ bool checkProgram(const FileSource *fileSource, const char *root,
 /**
  * Called after the file is compiled, while the checker's session is still
  * open, so the `Type` pointers in `info` are valid. `fileId` is the id of the
- * checked file in the spans. The `Type` pointers are not valid after it
+ * checked file in the spans. `files` names every file of the run, the standard
+ * library and the project's libraries as well, so any span's `fileId` can be
+ * looked up in it. The `Type` pointers and `files` are not valid after it
  * returns.
  */
 typedef void (*CheckedInfoReader)(const TypeInfo *info, int fileId,
-                                  void *context);
+                                  const SourceFileSet *files, void *context);
 
 /**
  * Checks as checkProgram() does, and records what the checker finds about the

@@ -33,7 +33,7 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
   free(source);
 
   if (reader != NULL && info != NULL)
-    reader(info, fileId, context);
+    reader(info, fileId, files, context);
 
   error->exitCode = EXIT_CODE_COMPILER_ERR;
   error->message[0] = '\0';

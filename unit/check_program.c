@@ -5,6 +5,7 @@
 
 #include "../src/check_program.h"
 #include "../src/common.h"
+#include "../src/compile_source.h"
 #include "../src/source_error.h"
 #include "../src/stdlib_source.h"
 #include "../src/type_info.h"
@@ -231,17 +232,28 @@ static void test_a_lib_does_not_get_the_libs(void) {
 typedef struct {
   int calls;
   int fileId;
+  char programName[32];
+  char stdlibName[32];
   int defCount;
   int otherFileDefCount;
   int exprCount;
   char firstDefType[32];
 } Seen;
 
-static void read(const TypeInfo *info, int fileId, void *data) {
+static void copyName(char *to, const SourceFileSet *files, int id) {
+  const SourceFile *file = fileSetGet(files, id);
+
+  snprintf(to, 32, "%s", file == NULL ? "(none)" : file->name);
+}
+
+static void read(const TypeInfo *info, int fileId, const SourceFileSet *files,
+                 void *data) {
   Seen *seen = data;
 
   seen->calls++;
   seen->fileId = fileId;
+  copyName(seen->programName, files, fileId);
+  copyName(seen->stdlibName, files, 0);
 
   for (int i = 0; i < info->exprCount; i++) {
     if (info->exprs[i].span.fileId == fileId)
@@ -308,6 +320,21 @@ static void test_the_reader_sees_the_file_by_the_id_it_was_given(void) {
   typeInfoFree(&info);
 }
 
+static void test_the_reader_sees_the_names_of_the_files(void) {
+  FakeFile list[] = {{"main.krb", CLEAN}};
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error;
+  TypeInfo info;
+  Seen seen;
+
+  typeInfoInit(&info);
+  checkWithInfo(&folder, "main.krb", &error, &info, &seen);
+
+  assert(strcmp(seen.programName, "main.krb") == 0);
+  assert(strcmp(seen.stdlibName, STDLIB_SOURCE_NAME) == 0);
+  typeInfoFree(&info);
+}
+
 static void test_the_reader_is_called_when_the_program_has_an_error(void) {
   FakeFile list[] = {
       {"main.krb",
@@ -352,7 +379,9 @@ typedef struct {
   char owner[16];
 } Probe;
 
-static void probe(const TypeInfo *info, int fileId, void *data) {
+static void probe(const TypeInfo *info, int fileId, const SourceFileSet *files,
+                  void *data) {
+  (void)files;
   Probe *found = data;
   int uses[4];
 
@@ -550,6 +579,7 @@ int main(void) {
   test_a_lib_does_not_get_the_libs();
   test_the_reader_sees_the_info_of_the_checked_file();
   test_the_reader_sees_the_file_by_the_id_it_was_given();
+  test_the_reader_sees_the_names_of_the_files();
   test_the_reader_is_called_when_the_program_has_an_error();
   test_the_reader_is_not_called_for_a_missing_file();
   test_a_string_method_call_refers_to_the_stdlib_method();

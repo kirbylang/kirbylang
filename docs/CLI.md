@@ -98,8 +98,14 @@ Any other expression shows its type.
 
 On go to definition it checks the file again, and for a variable, parameter,
 function, method, struct, enum, variant, field, trait, type alias or type parameter that is used, it answers with where it is
-declared. A built-in type is declared in no file, so it answers with nothing. A declaration in another file, such as the standard
-library's, answers with nothing yet. A name that refers to two declarations, such as the `x` of
+declared. A built-in type is declared in no file, so it answers with nothing. A declaration in a
+library of the project answers with the library's file. A declaration in the
+standard library, which is built into `krb` and has no file, answers with a copy
+the server writes to a cache folder as `stdlib-<version>.krb`, so two versions
+of `krb` never share a file. The folder is the first of these that is set:
+`KRB_LSP_CACHE_DIR`, `$XDG_CACHE_HOME/kirby`, then `~/Library/Caches/kirby` on
+macOS or `~/.cache/kirby` elsewhere. If that file can't be written, it answers
+with nothing. A name that refers to two declarations, such as the `x` of
 `Point { x }`, which is a variable and a field, answers with both places. It has
 no other editor features yet.
 
