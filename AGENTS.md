@@ -27,7 +27,7 @@ compiler, and readline (`libreadline-dev`) first.
 | Task                                         | Command                                                    |
 | -------------------------------------------- | ---------------------------------------------------------- |
 | Build the debug build                        | `just build`                                               |
-| All E2E tests (~30s, builds first)           | `just test` (or `just check`)                              |
+| All E2E tests (~1 min, builds first)         | `just test` (or `just check`)                              |
 | Tests whose path contains a pattern          | `just test run/strings/`                                   |
 | Update snapshots for matching tests          | `just build && ./scripts/tests.sh PATTERN --update`        |
 | Create a new test                            | `just new-test tests/run/dir/name.krb`                     |
@@ -37,6 +37,7 @@ compiler, and readline (`libreadline-dev`) first.
 | Run a file with the debug build              | `./build/debug/kirby-test run file.krb`                    |
 | Run a one-liner                              | `./build/debug/kirby-test exec '@println(1 + 2);'`         |
 | Show tokens / AST                            | `./build/debug/kirby-test lex file.krb` / `parse file.krb` |
+| Show the types of a file                     | `./build/debug/kirby-test types file.krb`                  |
 | Format changed lines `*.c`, `*.h`            | `just fmt`                                                 |
 | Format all `*.c`, `*.h`                      | `just fmt-all`                                             |
 
@@ -55,7 +56,9 @@ compiler, and readline (`libreadline-dev`) first.
 
 ## How Source Becomes Running Code
 
-`src/main.c` `compileSource()` drives the front end.
+`src/compile_source.c` `compileSource()` drives the front end.
+`check_program.c` runs the same front end over a project's files and libs
+without running them, for `krb types` and the language server.
 
 | Stage           | File                                                                                      | Output                                         |
 | --------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -81,6 +84,17 @@ Other important files:
   at build time by `scripts/generate_stdlib_c.sh`.
 - `native_signatures.c`: limits on a native's constant arguments that its type
   can't express.
+- `type_info.c`: while the typechecker runs it records the type of each
+  expression and pattern, and each declaration and use of a name, with their
+  spans. `krb types` prints it (`type_info_print.c`) and the language server
+  reads it.
+- `lsp.c` and the other `lsp_*.c` files: the language server, `krb lsp`. It
+  answers hover (`lsp_hover.c`) and go to definition (`lsp_definition.c`) for
+  the open documents (`lsp_documents.c`). A definition in the standard library
+  points at a copy of it that `lsp_stdlib_cache.c` writes to a cache folder:
+  `KRB_LSP_CACHE_DIR`, else `$XDG_CACHE_HOME/kirby`, else the user's cache
+  folder. `vsc/` is the VS Code client that starts `krb lsp --stdio`.
+- `project.c`, `project_libs.c`: `kirby.project.toml` and the project's libs.
 - `VERSION.txt`: the version. `build/generated/version.c` is generated from it.
 - `CMakeLists.txt`: a new `src/*.c` file must be added to `KIRBY_SOURCES` (and
   to `KIRBY_RUNTIME_SOURCES` if the VM needs it at run time). A new `unit/*.c`
@@ -95,6 +109,21 @@ E2E tests are file based snapshots. Full details are in `tests/README.md`.
 - Snapshots: `.out` (stdout), `.err` (stderr, which holds the bytecode listing
   for successful runs), `.exit` (exit code).
 - Optional: `.in` (stdin), `.env` (environment, can `cd`).
+- The folders under `tests/` are the subcommand or area they test: `run`,
+  `compile`, `parse`, `exec`, `repl`, `config`, `build`, `example`, `types`
+  and `lsp`. `tests/fixtures/` holds the projects some tests run in.
+- `tests/types/` tests are `krb types` snapshots. A program there needs a
+  `fun main(): unit`.
+- `tests/lsp/` tests send messages to `krb lsp`. Write one message per line in
+  `name.jsonl`, then run `./scripts/new-lsp-test.sh tests/lsp/name.jsonl` to
+  make the `.in` and `.argv` files.
+- `tests/.normalize.sed` rewrites output that changes with the version or the
+  machine before it is compared. A snapshot must not change on a version bump.
+- A test never writes outside the repository. One that makes the server write
+  a file sets `KRB_LSP_CACHE_DIR` in its `.env` to a folder under `tests/.tmp`
+  (git ignores it), or to `/dev/null/cache` so that nothing is written.
+- Keep each test to one idea, with realistic names and no single letter
+  variables (`writing-tests` skill).
 - Error tests go in `tests/run/errors/` or next to the feature
   (`native_fn_<name>_call_too_many_args.krb`).
 - After `--update`, run `git status` and confirm that only the snapshots you
@@ -107,6 +136,13 @@ E2E tests are file based snapshots. Full details are in `tests/README.md`.
   first `#include`. The standard headers decide at the first `#include` which
   POSIX functions, such as `setenv`, are declared. The define inside the `.c`
   file is then too late. `unit/parser.c` and `unit/native_files.c` do this.
+- A unit test that only calls POSIX functions (`mkdtemp`, `nftw`, `setenv`)
+  starts with the `_DARWIN_C_SOURCE` / `_XOPEN_SOURCE 700` block that
+  `unit/lsp_documents.c` has, and includes `<unistd.h>` for `mkdtemp`.
+- A unit test that makes a folder or file in `/tmp` removes it when it
+  finishes (see `removeFolder` in `unit/lsp_documents.c`).
+- `just unit` builds the unit tests first. `./scripts/unit.sh` does not, so
+  run `just build-tests` before it, or it runs the old binaries.
 - Read every compiler warning in the build output, not only the errors. A call
   to an undeclared function is a warning on some compilers and an error on
   newer ones, such as the one CI uses, so a build can pass on your machine and
@@ -148,7 +184,8 @@ strings, and to native function names.
 ## Docs To Update With A Change
 
 - `docs/CHANGELOG.md`: add a bullet under `## Next` for every user visible
-  change.
+  change. Keep it to one short bullet for the feature, not one per detail.
+- `docs/CLI.md` and `book/src/cli.md`: for a new or changed `krb` command.
 - `book/src/`: the user guide. `reference/` holds `builtin-functions.md`,
   `standard-library.md`, `opcodes.md`, `tokens.md`, `ast.md`. Update the page
   that describes what you changed.

@@ -7,9 +7,11 @@
 #undef NDEBUG
 
 #include <assert.h>
+#include <ftw.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "../lib/cjson/cJSON.h"
@@ -457,6 +459,18 @@ static void test_the_uri_of_a_library_file_encodes_its_path(void) {
 static const char *const OPTION_PROGRAM =
     "fun main(): unit {\n  let found: Option[i64] = Option::Some(1);\n}\n";
 
+static int removeEntry(const char *path, const struct stat *info, int type,
+                       struct FTW *position) {
+  (void)info;
+  (void)type;
+  (void)position;
+  return remove(path);
+}
+
+static void removeFolder(const char *folder) {
+  assert(nftw(folder, removeEntry, 8, FTW_DEPTH | FTW_PHYS) == 0);
+}
+
 static char *makeCacheFolder(void) {
   char *folder = malloc(64);
 
@@ -484,6 +498,7 @@ static void test_definition_of_a_stdlib_enum_is_in_the_cache_file(void) {
   assert(locationIs(definitionResult(&output), uri, 1457, 5, 11));
   free(uri);
   free(path);
+  removeFolder(folder);
   free(folder);
   freeOutput(&output);
   unsetenv("KRB_LSP_CACHE_DIR");
@@ -514,6 +529,7 @@ static void test_definition_of_a_stdlib_enum_is_nothing_without_a_cache(void) {
 
   assert(cJSON_IsNull(definitionResult(&output)));
   free(plain);
+  removeFolder(folder);
   free(folder);
   freeOutput(&output);
   unsetenv("KRB_LSP_CACHE_DIR");

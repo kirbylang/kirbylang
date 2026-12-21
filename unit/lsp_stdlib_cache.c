@@ -7,6 +7,7 @@
 #undef NDEBUG
 
 #include <assert.h>
+#include <ftw.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +26,18 @@ static char *makeFolder(void) {
   strcpy(folder, "/tmp/krb-stdlib-cache-XXXXXX");
   assert(mkdtemp(folder) != NULL);
   return folder;
+}
+
+static int removeEntry(const char *path, const struct stat *info, int type,
+                       struct FTW *position) {
+  (void)info;
+  (void)type;
+  (void)position;
+  return remove(path);
+}
+
+static void removeFolder(const char *folder) {
+  assert(nftw(folder, removeEntry, 8, FTW_DEPTH | FTW_PHYS) == 0);
 }
 
 static char *join(const char *folder, const char *rest) {
@@ -93,6 +106,7 @@ static void test_the_cache_file_is_in_the_folder_in_the_variable(void) {
   assert(strcmp(path, expected) == 0);
   free(expected);
   free(path);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -112,6 +126,7 @@ static void test_the_cache_file_holds_the_stdlib(void) {
   assert(strcmp(text, KIRBY_STDLIB) == 0);
   free(text);
   free(path);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -127,6 +142,7 @@ static void test_the_file_name_holds_the_krb_version(void) {
   assert(path != NULL);
   assert(strstr(path, KIRBY_VERSION) != NULL);
   free(path);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -147,6 +163,7 @@ static void test_a_folder_that_does_not_exist_is_made(void) {
   free(expected);
   free(path);
   free(nested);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -172,6 +189,7 @@ static void test_a_file_with_other_text_is_written_again(void) {
   free(text);
   free(second);
   free(first);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -193,6 +211,7 @@ static void test_a_file_with_the_same_text_is_left_alone(void) {
   assert(second != NULL && strcmp(first, second) == 0);
   free(second);
   free(first);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -208,6 +227,7 @@ static void test_a_folder_that_cannot_be_made_gives_nothing(void) {
   assert(lspStdlibCacheFile() == NULL);
   free(under);
   free(file);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -227,6 +247,7 @@ static void test_an_empty_variable_is_ignored(void) {
   free(expected);
   free(kirby);
   free(path);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -246,6 +267,7 @@ static void test_the_xdg_cache_folder_holds_a_kirby_folder(void) {
   free(expected);
   free(kirby);
   free(path);
+  removeFolder(folder);
   free(folder);
 }
 
@@ -269,6 +291,7 @@ static void test_the_home_folder_is_used_when_there_is_no_xdg_folder(void) {
   free(expected);
   free(cache);
   free(path);
+  removeFolder(home);
   free(home);
 }
 

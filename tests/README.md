@@ -65,7 +65,11 @@ cd tests/fixtures/project
 `tests/.normalize.sed` holds `sed -E` rules. They are applied to `stdout` and
 `stderr` before they are compared, or written by `--update`. Output that changes
 with every release, such as the version in the usage text, the REPL's banner and
-the project's banner, is written as `<version>` in the snapshots.
+the project's banner, is written as `<version>` in the snapshots. The file the
+language server writes the standard library to is written as
+`<stdlib cache file>`, because its path holds the version and the folder. A test
+that makes the server write it sets `KRB_LSP_CACHE_DIR` in its `.env` to a
+folder of its own under `tests/.tmp`, which git ignores.
 
 ## Writing A Test
 
