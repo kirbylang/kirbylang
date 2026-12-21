@@ -1,0 +1,14 @@
+1:4-1:12 'first_or' def function whole 1:0-1:65 : fun ([T], fun () => T) => T
+1:13-1:14 'T' def generic parameter whole 1:13-1:14 : T
+1:16-1:21 'items' def parameter whole 1:16-1:26 : [T]
+1:24-1:25 'T' use 1:13-1:14
+1:28-1:36 'fallback' def parameter whole 1:28-1:49 : fun () => T
+1:48-1:49 'T' use 1:13-1:14
+1:52-1:53 'T' use 1:13-1:14
+1:56-1:61 'items' expr : [T]
+1:56-1:61 'items' use 1:16-1:21
+1:56-1:64 'items[0]' expr : T
+1:62-1:63 '0' expr : i64
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

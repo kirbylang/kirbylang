@@ -1,0 +1,20 @@
+1:6-1:12 'Source' def trait whole 1:0-3:1 : Source
+1:13-1:14 'T' def generic parameter whole 1:13-1:14 : T
+2:6-2:10 'next' def method whole 2:2-2:20 : fun () => T
+2:18-2:19 'T' use 1:13-1:14
+5:4-5:8 'take' def function whole 5:0-7:1 : fun (S) => i64
+5:9-5:10 'S' def generic parameter whole 5:9-5:10 : S
+5:12-5:18 'Source' use 1:6-1:12
+5:19-5:22 'i64' use builtin
+5:25-5:31 'source' def parameter whole 5:25-5:34 : S
+5:33-5:34 'S' use 5:9-5:10
+5:37-5:40 'i64' use builtin
+5:41-7:1 '{   re...t(); }' expr : unit
+6:9-6:15 'source' expr : S
+6:9-6:15 'source' use 5:25-5:31
+6:9-6:20 'source.next' expr : fun () => i64
+6:9-6:22 'source.next()' expr : i64
+6:16-6:20 'next' use 2:6-2:10
+9:4-9:8 'main' def function whole 9:0-9:19 : fun () => unit
+9:12-9:16 'unit' use builtin
+9:17-9:19 '{}' expr : unit

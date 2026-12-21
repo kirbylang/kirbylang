@@ -1,0 +1,10 @@
+// A bound that gives a generic trait a concrete argument is a use of the trait
+trait Source[T] {
+  fun next(self): T;
+}
+
+fun take[S: Source[i64]](source: S): i64 {
+  return source.next();
+}
+
+fun main(): unit {}

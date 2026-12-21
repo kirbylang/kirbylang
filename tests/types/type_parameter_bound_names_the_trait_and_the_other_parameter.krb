@@ -1,0 +1,8 @@
+// A bound such as `Source[Item]` uses the trait and a parameter declared after it
+trait Source[T] {
+  fun get(self): T;
+}
+
+fun read_from[Reader: Source[Item], Item](reader: Reader): Item = reader.get();
+
+fun main(): unit {}

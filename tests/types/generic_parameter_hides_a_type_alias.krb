@@ -1,6 +1,6 @@
-// A type parameter named like an alias is used instead of the alias
+// A type parameter named like an alias is used in place of the alias
 type Meters = i64;
 
-fun same[Meters](x: Meters): Meters = x;
+fun twice[Meters](distance: Meters): Meters = distance;
 
 fun main(): unit {}

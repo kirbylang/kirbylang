@@ -1,0 +1,9 @@
+1:7-1:10 'Pen' def struct whole 1:0-1:13 : Pen
+3:5-3:11 'Priced' use src/shop.krb:4:6-4:12
+3:16-3:19 'Pen' use 1:7-1:10
+4:6-4:11 'cents' def method whole 4:2-4:29 : fun () => i64
+4:19-4:22 'i64' use builtin
+4:25-4:28 '120' expr : i64
+7:4-7:8 'main' def function whole 7:0-7:19 : fun () => unit
+7:12-7:16 'unit' use builtin
+7:17-7:19 '{}' expr : unit

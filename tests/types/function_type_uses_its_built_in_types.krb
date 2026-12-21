@@ -1,0 +1,8 @@
+// The built-in types inside a function type annotation are uses
+fun main(): unit {
+  let is_positive: fun (i64) => bool = fun (amount: i64): bool {
+    return amount > 0;
+  };
+
+  @println(is_positive(5));
+}

@@ -1,0 +1,20 @@
+1:6-1:12 'Source' def trait whole 1:0-3:1 : Source
+1:13-1:14 'T' def generic parameter whole 1:13-1:14 : T
+2:6-2:9 'get' def method whole 2:2-2:19 : fun () => T
+2:17-2:18 'T' use 1:13-1:14
+5:4-5:13 'read_from' def function whole 5:0-5:79 : fun (Reader) => Item
+5:14-5:20 'Reader' def generic parameter whole 5:14-5:20 : Reader
+5:22-5:28 'Source' use 1:6-1:12
+5:29-5:33 'Item' use 5:36-5:40
+5:36-5:40 'Item' def generic parameter whole 5:36-5:40 : Item
+5:42-5:48 'reader' def parameter whole 5:42-5:56 : Reader
+5:50-5:56 'Reader' use 5:14-5:20
+5:59-5:63 'Item' use 5:36-5:40
+5:66-5:72 'reader' expr : Reader
+5:66-5:72 'reader' use 5:42-5:48
+5:66-5:76 'reader.get' expr : fun () => Item
+5:66-5:78 'reader.get()' expr : Item
+5:73-5:76 'get' use 2:6-2:9
+7:4-7:8 'main' def function whole 7:0-7:19 : fun () => unit
+7:12-7:16 'unit' use builtin
+7:17-7:19 '{}' expr : unit

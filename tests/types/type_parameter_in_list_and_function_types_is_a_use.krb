@@ -1,0 +1,4 @@
+// A type parameter written inside a list type and a function type is a use
+fun first_or[T](items: [T], fallback: fun () => T): T = items[0];
+
+fun main(): unit {}

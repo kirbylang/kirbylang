@@ -1,0 +1,4 @@
+// A built-in type inside a list type is a use of that type
+fun count_samples(samples: [u8]): i64 = samples.len();
+
+fun main(): unit {}

@@ -1,0 +1,1 @@
+[./tests/types/tuple_pattern_with_the_wrong_length_still_has_a_type.krb:3:7] Error: Expected a tuple with 2 items, got (i64, i64, i64).

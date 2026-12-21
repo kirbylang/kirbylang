@@ -1,8 +1,8 @@
 Content-Length: 142
 
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 223
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 228
 
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let a: i64 = 1;\n  let b = a + 2;\n}\n"}}}Content-Length: 166
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let price = 100;\n\n  @println(price);\n}\n"}}}Content-Length: 166
 
 {"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":1,"character":6}}}Content-Length: 45
 

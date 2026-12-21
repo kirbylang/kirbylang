@@ -1,2 +1,0 @@
-[./tests/types/pattern_that_does_not_fit.krb:7:7] Error: Expected Point, got i64.
-[./tests/types/pattern_that_does_not_fit.krb:8:7] Error: Expected a tuple with 2 items, got (i64, i64, i64).

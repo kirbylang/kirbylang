@@ -1,0 +1,12 @@
+// The name an impl is written for is a use of the alias, not of the struct behind it
+struct Counter {
+  pub var count: i64;
+}
+
+type Tally = Counter;
+
+impl Tally {
+  pub fun doubled(self): i64 = self.count * 2;
+}
+
+fun main(): unit {}

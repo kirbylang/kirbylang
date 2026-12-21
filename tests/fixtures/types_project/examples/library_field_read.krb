@@ -1,0 +1,4 @@
+// Reading a field of a library's struct is a use of the field the library declares
+fun label(item: Item): string = item.name;
+
+fun main(): unit {}

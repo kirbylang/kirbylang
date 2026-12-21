@@ -1,0 +1,4 @@
+// A trait method called on a number literal is a use of the method the standard library declares
+fun main(): unit {
+  @println(5.to_string());
+}

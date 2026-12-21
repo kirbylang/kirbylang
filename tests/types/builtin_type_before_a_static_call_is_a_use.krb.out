@@ -1,20 +1,10 @@
-1:5-1:9 'Name' def type alias whole 1:0-1:19 : string
-1:12-1:18 'string' use builtin
-3:4-3:8 'main' def function whole 3:0-7:1 : fun () => unit
-3:12-3:16 'unit' use builtin
-3:17-7:1 '{   le...t(); }' expr : unit
-4:6-4:7 'a' def variable whole 4:2-4:24 : i64
-4:10-4:13 'i64' use builtin
-4:10-4:21 'i64.default' expr : fun () => i64
-4:10-4:23 'i64.default()' expr : i64
-4:14-4:21 'default' use stdlib:543:8-543:15
-5:6-5:7 'b' def variable whole 5:2-5:27 : string
-5:10-5:16 'string' use builtin
-5:10-5:24 'string.default' expr : fun () => string
-5:10-5:26 'string...ault()' expr : string
-5:17-5:24 'default' use stdlib:821:8-821:15
-6:6-6:7 'c' def variable whole 6:2-6:25 : string
-6:10-6:14 'Name' use 1:5-1:9
-6:10-6:22 'Name.default' expr : fun () => string
-6:10-6:24 'Name.default()' expr : string
-6:15-6:22 'default' use stdlib:821:8-821:15
+1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-5:1 '{   le...nt); }' expr : unit
+2:6-2:20 'starting_count' def variable whole 2:2-2:37 : i64
+2:23-2:26 'i64' use builtin
+2:23-2:34 'i64.default' expr : fun () => i64
+2:23-2:36 'i64.default()' expr : i64
+2:27-2:34 'default' use stdlib:543:8-543:15
+4:11-4:25 'starting_count' expr : i64
+4:11-4:25 'starting_count' use 2:6-2:20

@@ -1,0 +1,18 @@
+1:7-1:10 'Box' def struct whole 1:0-3:1 : Box
+1:11-1:12 'T' def generic parameter whole 1:11-1:12 : T
+2:10-2:15 'value' def field whole 2:2-2:19 : T
+2:17-2:18 'T' use 1:11-1:12
+5:4-5:8 'main' def function whole 5:0-9:1 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-9:1 '{   le...ue); }' expr : unit
+6:6-6:12 'parcel' def variable whole 6:2-6:42 : Box[f64]
+6:14-6:17 'Box' use 1:7-1:10
+6:18-6:21 'f64' use builtin
+6:25-6:28 'Box' use 1:7-1:10
+6:25-6:41 'Box { ...e: 1 }' expr : Box[f64]
+6:31-6:36 'value' use 2:10-2:15
+6:38-6:39 '1' expr : f64
+8:11-8:17 'parcel' expr : Box[f64]
+8:11-8:17 'parcel' use 6:6-6:12
+8:11-8:23 'parcel.value' expr : f64
+8:18-8:23 'value' use 2:10-2:15

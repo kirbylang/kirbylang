@@ -1,10 +1,10 @@
 Content-Length: 142
 
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 236
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 255
 
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let a: [i64; 2] = [1, 2]; let r = a.reverse();\n}\n"}}}Content-Length: 162
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let prices: [i64; 2] = [10, 20];\n\n  @println(prices.reverse());\n}\n"}}}Content-Length: 162
 
-{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":1,"character":39}}}Content-Length: 45
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":3,"character":18}}}Content-Length: 45
 
 {"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
 

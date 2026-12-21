@@ -1,0 +1,6 @@
+// A library type written with its prefix is one use, from the prefix to the end of the name
+fun main(): unit {
+  let price: pricing::Price = pricing::Price { cents: 450 };
+
+  @println(price.cents);
+}

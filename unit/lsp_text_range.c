@@ -215,7 +215,7 @@ static void test_a_position_in_empty_text_is_offset_0(void) {
 
 static void test_an_offset_and_a_position_agree(void) {
   // The position of a byte column turns back into the same byte
-  const char *text = "let café = \"😀\";\nlet x = 1;\n";
+  const char *text = "let café = \"😀\";\nlet tax = 1;\n";
   LspTextPosition position = lspTextPositionFromBytes(text, 0, 17);
 
   assert(lspByteOffsetFromPosition(text, position) == 17);

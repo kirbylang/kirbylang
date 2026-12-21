@@ -1,5 +1,0 @@
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let a: i64 = 1;\n  let b = a + 2;\n}\n"}}}
-{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":2,"character":10}}}
-{"jsonrpc":"2.0","id":99,"method":"shutdown"}
-{"jsonrpc":"2.0","method":"exit"}

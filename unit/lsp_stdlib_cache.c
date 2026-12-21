@@ -79,7 +79,7 @@ static char *expectedPath(const char *folder) {
   return path;
 }
 
-static void test_the_stdlib_is_written_to_the_folder_in_the_variable(void) {
+static void test_the_cache_file_is_in_the_folder_in_the_variable(void) {
   clearVariables();
 
   char *folder = makeFolder();
@@ -91,12 +91,26 @@ static void test_the_stdlib_is_written_to_the_folder_in_the_variable(void) {
 
   assert(path != NULL);
   assert(strcmp(path, expected) == 0);
+  free(expected);
+  free(path);
+  free(folder);
+}
+
+static void test_the_cache_file_holds_the_stdlib(void) {
+  clearVariables();
+
+  char *folder = makeFolder();
+
+  setenv("KRB_LSP_CACHE_DIR", folder, 1);
+
+  char *path = lspStdlibCacheFile();
+
+  assert(path != NULL);
 
   char *text = readFile(path);
 
   assert(strcmp(text, KIRBY_STDLIB) == 0);
   free(text);
-  free(expected);
   free(path);
   free(folder);
 }
@@ -264,7 +278,8 @@ static void test_no_folder_variable_and_no_home_gives_nothing(void) {
 }
 
 int main(void) {
-  test_the_stdlib_is_written_to_the_folder_in_the_variable();
+  test_the_cache_file_is_in_the_folder_in_the_variable();
+  test_the_cache_file_holds_the_stdlib();
   test_the_file_name_holds_the_krb_version();
   test_a_folder_that_does_not_exist_is_made();
   test_a_file_with_other_text_is_written_again();

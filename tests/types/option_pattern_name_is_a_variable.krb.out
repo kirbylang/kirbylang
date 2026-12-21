@@ -1,7 +1,7 @@
-1:4-1:8 'main' def function whole 1:0-7:1 : fun () => unit
+1:4-1:8 'main' def function whole 1:0-9:1 : fun () => unit
 1:12-1:16 'unit' use builtin
-1:17-7:1 '{   le...  }; }' expr : unit
-2:6-2:11 'found' def variable whole 2:2-2:43 : Option[i64]
+1:17-9:1 '{   le...ed); }' expr : unit
+2:6-2:11 'stock' def variable whole 2:2-2:43 : Option[i64]
 2:13-2:19 'Option' use stdlib:1457:5-1457:11
 2:20-2:23 'i64' use builtin
 2:27-2:33 'Option' use stdlib:1457:5-1457:11
@@ -10,16 +10,18 @@
 2:40-2:41 '5' expr : i64
 3:6-3:13 'doubled' def variable whole 3:2-6:4 : i64
 3:16-6:3 'match ...0,   }' expr : i64
-3:23-3:28 'found' expr : Option[i64]
-3:23-3:28 'found' use 2:6-2:11
+3:23-3:28 'stock' expr : Option[i64]
+3:23-3:28 'stock' use 2:6-2:11
 4:4-4:10 'Option' use stdlib:1457:5-1457:11
-4:4-4:23 'Option...value)' pat : Option[i64]
+4:4-4:23 'Option...count)' pat : Option[i64]
 4:12-4:16 'Some' use stdlib:1459:4-1459:8
-4:17-4:22 'value' pat : i64
-4:17-4:22 'value' def variable whole 4:17-4:22 : i64
-4:27-4:32 'value' expr : i64
-4:27-4:32 'value' use 4:17-4:22
-4:27-4:36 'value * 2' expr : i64
+4:17-4:22 'count' pat : i64
+4:17-4:22 'count' def variable whole 4:17-4:22 : i64
+4:27-4:32 'count' expr : i64
+4:27-4:32 'count' use 4:17-4:22
+4:27-4:36 'count * 2' expr : i64
 4:35-4:36 '2' expr : i64
 5:4-5:5 '_' pat : Option[i64]
 5:9-5:10 '0' expr : i64
+8:11-8:18 'doubled' expr : i64
+8:11-8:18 'doubled' use 3:6-3:13

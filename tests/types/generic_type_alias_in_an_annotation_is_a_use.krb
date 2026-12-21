@@ -1,0 +1,12 @@
+// A generic alias written in an annotation is a use of the alias
+struct Box[T] {
+  pub var value: T;
+}
+
+type Parcel[Content] = Box[Content];
+
+fun main(): unit {
+  let gift: Parcel[i64] = Box { value: 1 };
+
+  @println(gift.value);
+}

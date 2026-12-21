@@ -1,0 +1,4 @@
+// A built-in type written as the target of a type alias is a use of that type
+type Celsius = f64;
+
+fun main(): unit {}

@@ -6,16 +6,16 @@
 5:11-5:12 'T' def generic parameter whole 5:11-5:12 : T
 6:10-6:15 'value' def field whole 6:2-6:19 : T
 6:17-6:18 'T' use 5:11-5:12
-9:5-9:6 'A' def generic parameter whole 9:5-9:6 : A
-9:8-9:14 'Source' use 1:6-1:12
-9:15-9:16 'A' use 9:5-9:6
-9:22-9:25 'Box' use 5:7-5:10
-9:26-9:27 'A' use 9:5-9:6
-10:6-10:9 'get' def method whole 10:2-10:32 : fun () => A
-10:17-10:18 'A' use 9:5-9:6
-10:21-10:25 'self' expr : Box[A]
-10:21-10:31 'self.value' expr : A
-10:26-10:31 'value' use 6:10-6:15
+9:5-9:12 'Content' def generic parameter whole 9:5-9:12 : Content
+9:14-9:20 'Source' use 1:6-1:12
+9:21-9:28 'Content' use 9:5-9:12
+9:34-9:37 'Box' use 5:7-5:10
+9:38-9:45 'Content' use 9:5-9:12
+10:6-10:9 'get' def method whole 10:2-10:38 : fun () => Content
+10:17-10:24 'Content' use 9:5-9:12
+10:27-10:31 'self' expr : Box[Content]
+10:27-10:37 'self.value' expr : Content
+10:32-10:37 'value' use 6:10-6:15
 13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
 13:12-13:16 'unit' use builtin
 13:17-13:19 '{}' expr : unit

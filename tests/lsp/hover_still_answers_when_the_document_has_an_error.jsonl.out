@@ -2,10 +2,8 @@ Content-Length: 176
 
 {"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 288
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":2,"character":18},"end":{"line":2,"character":19}},"severity":1,"source":"kirby","message":"Expected string, got i64."}]}}Content-Length: 172
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":2,"character":22},"end":{"line":2,"character":27}},"severity":1,"source":"kirby","message":"Expected string, got i64."}]}}Content-Length: 178
 
-{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nc: i64\n```"},"range":{"start":{"line":3,"character":6},"end":{"line":3,"character":7}}}}Content-Length: 175
-
-{"jsonrpc":"2.0","id":3,"result":{"contents":{"kind":"markdown","value":"```kirby\nb: string\n```"},"range":{"start":{"line":2,"character":6},"end":{"line":2,"character":7}}}}Content-Length: 39
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nprice: i64\n```"},"range":{"start":{"line":4,"character":11},"end":{"line":4,"character":16}}}}Content-Length: 39
 
 {"jsonrpc":"2.0","id":99,"result":null}

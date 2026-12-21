@@ -1,0 +1,6 @@
+// A call to a function declared further down is a use of that declaration
+fun main(): unit {
+  @println(with_tax(100));
+}
+
+fun with_tax(price: i64): i64 = price + price / 5;

@@ -1,0 +1,19 @@
+1:5-1:11 'Lookup' def enum whole 1:0-4:1 : Lookup
+1:12-1:13 'T' def generic parameter whole 1:12-1:13 : T
+2:2-2:7 'Found' def variant whole 2:2-2:10 : Lookup
+2:8-2:9 'T' use 1:12-1:13
+3:2-3:9 'Missing' def variant whole 3:2-3:9 : Lookup
+6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
+6:12-6:16 'unit' use builtin
+6:17-9:1 '{   le...ing; }' expr : unit
+7:6-7:11 'found' def variable whole 7:2-7:31 : Lookup[i64]
+7:14-7:20 'Lookup' use 1:5-1:11
+7:14-7:30 'Lookup...und(5)' expr : Lookup[i64]
+7:22-7:27 'Found' use 2:2-2:7
+7:28-7:29 '5' expr : i64
+8:6-8:13 'missing' def variable whole 8:2-8:45 : Lookup[i64]
+8:15-8:21 'Lookup' use 1:5-1:11
+8:22-8:25 'i64' use builtin
+8:29-8:35 'Lookup' use 1:5-1:11
+8:29-8:44 'Lookup::Missing' expr : Lookup[i64]
+8:37-8:44 'Missing' use 3:2-3:9

@@ -1,0 +1,7 @@
+// A generic trait declares its type parameter, and its methods use it
+trait Source[T] {
+  fun get(self): T;
+  fun put(self, item: T): T;
+}
+
+fun main(): unit {}

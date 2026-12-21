@@ -1,0 +1,8 @@
+// A type parameter written in a `let` annotation is a use
+fun copy_all[T](items: [T]): [T] {
+  let copy: [T] = items;
+
+  return copy;
+}
+
+fun main(): unit {}

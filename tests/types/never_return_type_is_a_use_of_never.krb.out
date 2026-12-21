@@ -1,0 +1,12 @@
+1:4-1:8 'fail' def function whole 1:0-1:49 : fun (string) => never
+1:9-1:15 'reason' def parameter whole 1:9-1:23 : string
+1:17-1:23 'string' use builtin
+1:26-1:31 'never' use builtin
+1:34-1:40 '@panic' expr : fun (string) => never
+1:34-1:40 '@panic' use stdlib:1423:11-1423:17
+1:34-1:48 '@panic(reason)' expr : never
+1:41-1:47 'reason' expr : string
+1:41-1:47 'reason' use 1:9-1:15
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

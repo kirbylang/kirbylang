@@ -1,10 +1,10 @@
 Content-Length: 142
 
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 382
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 232
 
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Counter {\n  pub var count: i64;\n}\n\ntype Tally = Counter;\n\nimpl Counter {\n  pub fun start(): Counter {\n    return Counter { count: 0 };\n  }\n}\n\nfun main(): unit {\n  let t: Tally = Counter.start();\n}\n"}}}Content-Length: 161
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Counter {\n  pub var count: i64;\n}\n\ntype Tally = Counter;\n"}}}Content-Length: 161
 
-{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":4,"character":6}}}Content-Length: 45
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":4,"character":5}}}Content-Length: 45
 
 {"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
 

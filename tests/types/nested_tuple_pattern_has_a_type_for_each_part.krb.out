@@ -1,0 +1,23 @@
+1:4-1:8 'main' def function whole 1:0-6:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-6:1 '{   le...ht); }' expr : unit
+2:6-2:30 '(label...ight))' pat : (string, (i64, i64))
+2:7-2:12 'label' pat : string
+2:7-2:12 'label' def variable whole 2:7-2:12 : string
+2:14-2:29 '(width, height)' pat : (i64, i64)
+2:15-2:20 'width' pat : i64
+2:15-2:20 'width' def variable whole 2:15-2:20 : i64
+2:22-2:28 'height' pat : i64
+2:22-2:28 'height' def variable whole 2:22-2:28 : i64
+2:33-2:48 '("box", (3, 4))' expr : (string, (i64, i64))
+2:34-2:39 '"box"' expr : string
+2:41-2:47 '(3, 4)' expr : (i64, i64)
+2:42-2:43 '3' expr : i64
+2:45-2:46 '4' expr : i64
+4:11-4:16 'label' expr : string
+4:11-4:16 'label' use 2:7-2:12
+5:11-5:16 'width' expr : i64
+5:11-5:16 'width' use 2:15-2:20
+5:11-5:25 'width * height' expr : i64
+5:19-5:25 'height' expr : i64
+5:19-5:25 'height' use 2:22-2:28

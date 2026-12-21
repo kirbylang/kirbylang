@@ -1,0 +1,10 @@
+// A struct named as another struct's field type is a use of the struct
+struct Address {
+  pub var city: string;
+}
+
+struct Customer {
+  pub var home: Address;
+}
+
+fun main(): unit {}

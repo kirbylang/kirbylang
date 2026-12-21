@@ -1,0 +1,10 @@
+// The trait named after the colon in a trait's header is a use of that trait
+trait Priced {
+  fun total(self): i64;
+}
+
+trait Taxed: Priced {
+  fun tax(self): i64;
+}
+
+fun main(): unit {}

@@ -1,0 +1,26 @@
+1:7-1:10 'Box' def struct whole 1:0-3:1 : Box
+1:11-1:12 'T' def generic parameter whole 1:11-1:12 : T
+2:10-2:15 'value' def field whole 2:2-2:19 : T
+2:17-2:18 'T' use 1:11-1:12
+5:5-5:8 'Box' use 1:7-1:10
+5:9-5:16 'Content' def generic parameter whole 5:9-5:16 : Content
+6:10-6:13 'map' def method whole 6:2-8:3 : fun (fun (Content) => Result) => Box[Result]
+6:14-6:20 'Result' def generic parameter whole 6:14-6:20 : Result
+6:28-6:35 'convert' def parameter whole 6:28-6:60 : fun (Content) => Result
+6:42-6:49 'Content' use 5:9-5:16
+6:54-6:60 'Result' use 6:14-6:20
+6:63-6:66 'Box' use 1:7-1:10
+6:67-6:73 'Result' use 6:14-6:20
+6:75-8:3 '{     ...};   }' expr : unit
+7:11-7:14 'Box' use 1:7-1:10
+7:11-7:45 'Box { ...lue) }' expr : Box[Result]
+7:17-7:22 'value' use 2:10-2:15
+7:24-7:31 'convert' expr : fun (Content) => Result
+7:24-7:31 'convert' use 6:28-6:35
+7:24-7:43 'conver...value)' expr : Result
+7:32-7:36 'self' expr : Box[Content]
+7:32-7:42 'self.value' expr : Content
+7:37-7:42 'value' use 2:10-2:15
+11:4-11:8 'main' def function whole 11:0-11:19 : fun () => unit
+11:12-11:16 'unit' use builtin
+11:17-11:19 '{}' expr : unit

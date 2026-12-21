@@ -1,0 +1,10 @@
+// An impl declares its own name for the struct's parameter, and its members use it
+struct Box[T] {
+  pub var value: T;
+}
+
+impl Box[Content] {
+  pub fun get(self): Content = self.value;
+}
+
+fun main(): unit {}

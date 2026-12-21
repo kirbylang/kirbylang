@@ -1,0 +1,19 @@
+1:4-1:8 'main' def function whole 1:0-7:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-7:1 '{   le...5)); }' expr : unit
+2:6-2:17 'is_positive' def variable whole 2:2-4:4 : fun (i64) => bool
+2:24-2:27 'i64' use builtin
+2:32-2:36 'bool' use builtin
+2:39-4:3 'fun (a...0;   }' expr : fun (i64) => bool
+2:44-2:50 'amount' def parameter whole 2:44-2:55 : i64
+2:52-2:55 'i64' use builtin
+2:58-2:62 'bool' use builtin
+2:63-4:3 '{     ...0;   }' expr : unit
+3:11-3:17 'amount' expr : i64
+3:11-3:17 'amount' use 2:44-2:50
+3:11-3:21 'amount > 0' expr : bool
+3:20-3:21 '0' expr : i64
+6:11-6:22 'is_positive' expr : fun (i64) => bool
+6:11-6:22 'is_positive' use 2:6-2:17
+6:11-6:25 'is_positive(5)' expr : bool
+6:23-6:24 '5' expr : i64

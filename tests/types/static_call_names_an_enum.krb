@@ -1,0 +1,13 @@
+// The name before the dot of a static call is a use of the enum
+enum OrderStatus {
+  Pending,
+  Shipped,
+}
+
+impl OrderStatus {
+  pub fun first(): OrderStatus = OrderStatus::Pending;
+}
+
+fun main(): unit {
+  @println(OrderStatus.first() == OrderStatus::Shipped);
+}

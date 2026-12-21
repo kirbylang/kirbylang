@@ -1,0 +1,4 @@
+// A standard library enum in an annotation and in a variant is a use of its declaration
+fun main(): unit {
+  let stock: Option[i64] = Option::Some(1);
+}

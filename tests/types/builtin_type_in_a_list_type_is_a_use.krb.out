@@ -1,0 +1,12 @@
+1:4-1:17 'count_samples' def function whole 1:0-1:54 : fun ([u8]) => i64
+1:18-1:25 'samples' def parameter whole 1:18-1:31 : [u8]
+1:28-1:30 'u8' use builtin
+1:34-1:37 'i64' use builtin
+1:40-1:47 'samples' expr : [u8]
+1:40-1:47 'samples' use 1:18-1:25
+1:40-1:51 'samples.len' expr : fun () => i64
+1:40-1:53 'samples.len()' expr : i64
+1:48-1:51 'len' use stdlib:858:12-858:15
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

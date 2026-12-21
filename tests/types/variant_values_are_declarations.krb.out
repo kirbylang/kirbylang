@@ -1,24 +1,9 @@
-1:5-1:10 'Shape' def enum whole 1:0-4:1 : Shape
-2:2-2:8 'Circle' def variant whole 2:2-2:13 : Shape
-2:9-2:12 'f64' use builtin
-3:2-3:6 'Rect' def variant whole 3:2-3:34 : Shape
-3:9-3:14 'width' def field whole 3:9-3:19 : f64
-3:16-3:19 'f64' use builtin
-3:21-3:27 'height' def field whole 3:21-3:32 : f64
-3:29-3:32 'f64' use builtin
-6:4-6:8 'main' def function whole 6:0-9:1 : fun () => unit
-6:12-6:16 'unit' use builtin
-6:17-9:1 '{   le...0 }; }' expr : unit
-7:6-7:7 'a' def variable whole 7:2-7:29 : Shape
-7:10-7:15 'Shape' use 1:5-1:10
-7:10-7:28 'Shape:...e(1.0)' expr : Shape
-7:17-7:23 'Circle' use 2:2-2:8
-7:24-7:27 '1.0' expr : f64
-8:6-8:7 'r' def variable whole 8:2-8:50 : Shape
-8:10-8:15 'Shape' use 1:5-1:10
-8:10-8:49 'Shape:... 2.0 }' expr : Shape
-8:17-8:21 'Rect' use 3:2-3:6
-8:24-8:29 'width' use 3:9-3:14
-8:31-8:34 '1.0' expr : f64
-8:36-8:42 'height' use 3:21-3:27
-8:44-8:47 '2.0' expr : f64
+1:5-1:10 'Shape' def enum whole 1:0-3:1 : Shape
+2:2-2:6 'Rect' def variant whole 2:2-2:34 : Shape
+2:9-2:14 'width' def field whole 2:9-2:19 : f64
+2:16-2:19 'f64' use builtin
+2:21-2:27 'height' def field whole 2:21-2:32 : f64
+2:29-2:32 'f64' use builtin
+5:4-5:8 'main' def function whole 5:0-5:19 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-5:19 '{}' expr : unit

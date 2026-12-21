@@ -1,0 +1,4 @@
+// A type alias is a declaration, and its type is the built-in type it stands for
+type Meters = i64;
+
+fun main(): unit {}

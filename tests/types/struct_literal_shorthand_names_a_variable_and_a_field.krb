@@ -1,9 +1,11 @@
-// The name in `Point { x }` is a use of the variable and of the field
-struct Point {
-  pub var x: i64;
+// The name in `Account { balance }` is a use of the variable and of the field
+struct Account {
+  pub var balance: i64;
 }
 
 fun main(): unit {
-  let x = 1;
-  let p = Point { x };
+  let balance = 50;
+  let savings = Account { balance };
+
+  @println(savings.balance);
 }

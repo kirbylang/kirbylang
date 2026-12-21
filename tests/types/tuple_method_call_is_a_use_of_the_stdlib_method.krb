@@ -1,0 +1,4 @@
+// A method call on a tuple is a use of the method the standard library declares
+fun main(): unit {
+  @println((1, "a").to_string());
+}

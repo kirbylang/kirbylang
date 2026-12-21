@@ -1,0 +1,26 @@
+1:4-1:10 'record' def function whole 1:0-1:169 : fun (i8, i16, i32, i64, u8, u16, u32, u64, f32, f64) => unit
+1:11-1:18 'signed8' def parameter whole 1:11-1:22 : i8
+1:20-1:22 'i8' use builtin
+1:24-1:32 'signed16' def parameter whole 1:24-1:37 : i16
+1:34-1:37 'i16' use builtin
+1:39-1:47 'signed32' def parameter whole 1:39-1:52 : i32
+1:49-1:52 'i32' use builtin
+1:54-1:62 'signed64' def parameter whole 1:54-1:67 : i64
+1:64-1:67 'i64' use builtin
+1:69-1:78 'unsigned8' def parameter whole 1:69-1:82 : u8
+1:80-1:82 'u8' use builtin
+1:84-1:94 'unsigned16' def parameter whole 1:84-1:99 : u16
+1:96-1:99 'u16' use builtin
+1:101-1:111 'unsigned32' def parameter whole 1:101-1:116 : u32
+1:113-1:116 'u32' use builtin
+1:118-1:128 'unsigned64' def parameter whole 1:118-1:133 : u64
+1:130-1:133 'u64' use builtin
+1:135-1:141 'single' def parameter whole 1:135-1:146 : f32
+1:143-1:146 'f32' use builtin
+1:148-1:154 'double' def parameter whole 1:148-1:159 : f64
+1:156-1:159 'f64' use builtin
+1:162-1:166 'unit' use builtin
+1:167-1:169 '{}' expr : unit
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

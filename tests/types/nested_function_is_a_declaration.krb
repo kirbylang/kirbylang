@@ -1,0 +1,6 @@
+// A function declared inside another function is a declaration found by name
+fun main(): unit {
+  fun triple(count: i64): i64 = count * 3;
+
+  @println(triple(2));
+}

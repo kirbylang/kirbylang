@@ -1,0 +1,13 @@
+// An alias written before `::` in a variant is a use of the alias
+enum OrderStatus {
+  Pending,
+  Shipped,
+}
+
+type Status = OrderStatus;
+
+fun main(): unit {
+  let status = Status::Pending;
+
+  @println(status == Status::Shipped);
+}

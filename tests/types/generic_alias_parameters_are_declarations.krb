@@ -3,6 +3,6 @@ struct Box[T] {
   pub var value: T;
 }
 
-type Pair[A, B] = fun (A) => Box[B];
+type Converter[Input, Output] = fun (Input) => Box[Output];
 
 fun main(): unit {}

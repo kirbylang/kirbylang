@@ -1,0 +1,11 @@
+// A struct literal is a use of the struct and of each field it sets
+struct Account {
+  pub var owner: string;
+  pub var balance: i64;
+}
+
+fun main(): unit {
+  let savings = Account { owner: "Ana", balance: 50 };
+
+  @println(savings.owner);
+}

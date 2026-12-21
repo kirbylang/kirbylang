@@ -1,0 +1,18 @@
+1:4-1:8 'main' def function whole 1:0-3:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-3:1 '{   @p...0)); }' expr : unit
+2:11-2:19 'with_tax' expr : fun (i64) => i64
+2:11-2:19 'with_tax' use 5:4-5:12
+2:11-2:24 'with_tax(100)' expr : i64
+2:20-2:23 '100' expr : i64
+5:4-5:12 'with_tax' def function whole 5:0-5:50 : fun (i64) => i64
+5:13-5:18 'price' def parameter whole 5:13-5:23 : i64
+5:20-5:23 'i64' use builtin
+5:26-5:29 'i64' use builtin
+5:32-5:37 'price' expr : i64
+5:32-5:37 'price' use 5:13-5:18
+5:32-5:49 'price ...ce / 5' expr : i64
+5:40-5:45 'price' expr : i64
+5:40-5:45 'price' use 5:13-5:18
+5:40-5:49 'price / 5' expr : i64
+5:48-5:49 '5' expr : i64

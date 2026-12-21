@@ -300,14 +300,6 @@ static void testExpressionsAreRecordedWithTheirTypes(void) {
   assert(info.exprs[sum].parent.table == INFO_EXPR);
   assert(info.exprs[sum].parent.index == body);
 
-  // The body of a function is inside the function's declaration
-  assert(info.exprs[body].parent.table == INFO_DEF);
-
-  const InfoDef *main_ = &info.defs[info.exprs[body].parent.index];
-
-  assert(main_->kind == DEF_FUNCTION);
-  assert(strcmp(typeToString(main_->type), "fun () => unit") == 0);
-
   finish(&info);
 }
 
@@ -352,127 +344,189 @@ static int offsetOf(const char *source, const char *text, int shift) {
   return (int)(at - source) + shift;
 }
 
-static void testAFunctionIsTheParentOfItsParametersAndBody(void) {
-  const char *source = "fun main(): unit { fun inner(p: i64): i64 = p; }";
+static InfoRef findAtText(const TypeInfo *info, const char *source,
+                          const char *text) {
+  return typeInfoFindAt(info, 1, offsetOf(source, text, 0));
+}
+
+static void testTheBodyOfAFunctionIsInsideTheFunction(void) {
+  const char *source = "fun main(): unit { @println(1); }";
   TypeInfo info;
   typeInfoInit(&info);
   assert(check(source, &info));
 
-  InfoRef main_ = typeInfoFindAt(&info, 1, offsetOf(source, "main", 0));
-  InfoRef inner = typeInfoFindAt(&info, 1, offsetOf(source, "inner", 0));
-  InfoRef param = typeInfoFindAt(&info, 1, offsetOf(source, "p: i64", 0));
+  int body = findExpr(&info, source, "{ @println(1); }");
+  InfoRef function = findAtText(&info, source, "main");
 
-  assert(main_.table == INFO_DEF && inner.table == INFO_DEF);
-  assert(info.defs[main_.index].kind == DEF_FUNCTION);
-  assert(info.defs[inner.index].kind == DEF_FUNCTION);
-
-  // A function that is declared inside another is in the other's body
-  int mainBody = findExpr(&info, source, "{ fun inner(p: i64): i64 = p; }");
-  assert(info.defs[inner.index].parent.table == INFO_EXPR);
-  assert(info.defs[inner.index].parent.index == mainBody);
-  assert(info.exprs[mainBody].parent.table == INFO_DEF);
-  assert(info.exprs[mainBody].parent.index == main_.index);
-
-  assert(info.defs[param.index].parent.table == INFO_DEF);
-  assert(info.defs[param.index].parent.index == inner.index);
-
-  int value = findExprAt(&info, offsetOf(source, "= p", 2), 1);
-  assert(info.exprs[value].parent.table == INFO_DEF);
-  assert(info.exprs[value].parent.index == inner.index);
+  assert(function.table == INFO_DEF);
+  assert(info.exprs[body].parent.table == INFO_DEF);
+  assert(info.exprs[body].parent.index == function.index);
 
   finish(&info);
 }
 
-// Adds a second use at the span of the use of `a`, which refers to `b`, as a
-// shorthand's name does. Gives the positions of the two uses and of `b`.
-static void addUseOfAAsB(TypeInfo *info, const char *source, int *first,
-                         int *second, int *bDef) {
-  int offset = offsetOf(source, "a; }", 0);
-  InfoRef use = typeInfoFindAt(info, 1, offset);
-  InfoRef b = typeInfoFindAt(info, 1, offsetOf(source, "b = a", 0));
-
-  assert(use.table == INFO_USE && b.table == INFO_DEF);
-  *first = use.index;
-  *bDef = b.index;
-  *second =
-      typeInfoAddUse(info, info->uses[use.index].span, b.index, INFO_NO_REF);
-}
-
-static void testFindUsesAtGivesEveryUseOfTheName(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a; }";
+static void testAParameterIsInsideItsFunction(void) {
+  const char *source = "fun main(): unit {}\n"
+                       "fun double(amount: i64): i64 = amount * 2;";
   TypeInfo info;
   typeInfoInit(&info);
   assert(check(source, &info));
 
-  int first, second, bDef;
-  int uses[4];
+  InfoRef function = findAtText(&info, source, "double");
+  InfoRef parameter = findAtText(&info, source, "amount: i64");
 
-  addUseOfAAsB(&info, source, &first, &second, &bDef);
-  assert(first != second);
+  assert(info.defs[parameter.index].kind == DEF_PARAMETER);
+  assert(info.defs[parameter.index].parent.table == INFO_DEF);
+  assert(info.defs[parameter.index].parent.index == function.index);
+
+  finish(&info);
+}
+
+static void testTheValueOfAShortFunctionIsInsideTheFunction(void) {
+  const char *source = "fun main(): unit {}\n"
+                       "fun double(amount: i64): i64 = amount * 2;";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef function = findAtText(&info, source, "double");
+  int value = findExpr(&info, source, "amount * 2");
+
+  assert(info.exprs[value].parent.table == INFO_DEF);
+  assert(info.exprs[value].parent.index == function.index);
+
+  finish(&info);
+}
+
+static void testAFunctionInsideAFunctionIsInsideItsBody(void) {
+  const char *source =
+      "fun main(): unit { fun double(amount: i64): i64 = amount * 2; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef inner = findAtText(&info, source, "double");
+  int body =
+      findExpr(&info, source, "{ fun double(amount: i64): i64 = amount * 2; }");
+
+  assert(info.defs[inner.index].kind == DEF_FUNCTION);
+  assert(info.defs[inner.index].parent.table == INFO_EXPR);
+  assert(info.defs[inner.index].parent.index == body);
+
+  finish(&info);
+}
+
+static const char *const TWO_LETS =
+    "fun main(): unit { let price = 100; let total = price; }";
+
+// Adds a second use over the use of `price`, which refers to `total`, as the
+// name in a shorthand does. Gives the two uses and the declaration of `total`.
+static void addSecondUseOfPrice(TypeInfo *info, int *firstUse, int *secondUse,
+                                int *totalDeclaration) {
+  InfoRef use = findAtText(info, TWO_LETS, "price; }");
+  InfoRef total = findAtText(info, TWO_LETS, "total = price");
+
+  assert(use.table == INFO_USE && total.table == INFO_DEF);
+  *firstUse = use.index;
+  *totalDeclaration = total.index;
+  *secondUse = typeInfoAddUse(info, info->uses[use.index].span, total.index,
+                              INFO_NO_REF);
+}
+
+static void testFindUsesAtGivesEveryUseOverTheSameName(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(TWO_LETS, &info));
+
+  int firstUse, secondUse, totalDeclaration;
+  int found[4];
+
+  addSecondUseOfPrice(&info, &firstUse, &secondUse, &totalDeclaration);
 
   int count =
-      typeInfoFindUsesAt(&info, 1, offsetOf(source, "a; }", 0), uses, 4);
+      typeInfoFindUsesAt(&info, 1, offsetOf(TWO_LETS, "price; }", 0), found, 4);
 
   assert(count == 2);
-  assert(uses[0] == first);
-  assert(uses[1] == second);
-  assert(info.uses[uses[1]].def == bDef);
+  assert(found[0] == firstUse);
+  assert(found[1] == secondUse);
+  assert(info.uses[found[1]].def == totalDeclaration);
 
   finish(&info);
 }
 
 static void testFindUsesAtStopsAtTheRoomItIsGiven(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a; }";
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(TWO_LETS, &info));
 
-  int first, second, bDef;
-  int uses[1];
+  int firstUse, secondUse, totalDeclaration;
+  int found[1];
 
-  addUseOfAAsB(&info, source, &first, &second, &bDef);
+  addSecondUseOfPrice(&info, &firstUse, &secondUse, &totalDeclaration);
 
-  assert(typeInfoFindUsesAt(&info, 1, offsetOf(source, "a; }", 0), uses, 1) ==
-         1);
-  assert(uses[0] == first);
+  int count =
+      typeInfoFindUsesAt(&info, 1, offsetOf(TWO_LETS, "price; }", 0), found, 1);
+
+  assert(count == 1);
+  assert(found[0] == firstUse);
 
   finish(&info);
 }
 
-static void testFindUsesAtGivesNothingWhereThereIsNoUse(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a; }";
+static void testFindUsesAtGivesNothingOnADeclaration(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(TWO_LETS, &info));
 
-  int uses[4];
+  int found[4];
 
-  // On the declaration of `a`, which is not a use of itself
-  assert(typeInfoFindUsesAt(&info, 1, offsetOf(source, "a = 1", 0), uses, 4) ==
-         0);
-  // On `let`
-  assert(typeInfoFindUsesAt(&info, 1, offsetOf(source, "let a", 0), uses, 4) ==
-         0);
+  assert(typeInfoFindUsesAt(&info, 1, offsetOf(TWO_LETS, "price = 100", 0),
+                            found, 4) == 0);
+
+  finish(&info);
+}
+
+static void testFindUsesAtGivesNothingOnAKeyword(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(TWO_LETS, &info));
+
+  int found[4];
+
+  assert(typeInfoFindUsesAt(&info, 1, offsetOf(TWO_LETS, "let price", 0), found,
+                            4) == 0);
 
   finish(&info);
 }
 
 static void testAFieldIsInsideItsStruct(void) {
-  const char *source = "struct Point { pub var x: i64; }\n"
-                       "fun main(): unit { let p = Point { x: 1 }; }";
+  const char *source = "struct Account { pub var balance: i64; }\n"
+                       "fun main(): unit {}";
   TypeInfo info;
   typeInfoInit(&info);
   assert(check(source, &info));
 
-  InfoRef point = typeInfoFindAt(&info, 1, offsetOf(source, "Point {", 0));
-  InfoRef field = typeInfoFindAt(&info, 1, offsetOf(source, "x: i64", 0));
+  InfoRef account = findAtText(&info, source, "Account");
+  InfoRef balance = findAtText(&info, source, "balance");
 
-  assert(point.table == INFO_DEF && field.table == INFO_DEF);
-  assert(info.defs[point.index].kind == DEF_STRUCT);
-  assert(info.defs[field.index].kind == DEF_FIELD);
-  assert(info.defs[point.index].parent.index == -1);
-  assert(info.defs[field.index].parent.table == INFO_DEF);
-  assert(info.defs[field.index].parent.index == point.index);
+  assert(info.defs[balance.index].kind == DEF_FIELD);
+  assert(info.defs[balance.index].parent.table == INFO_DEF);
+  assert(info.defs[balance.index].parent.index == account.index);
+
+  finish(&info);
+}
+
+static void testAStructIsInsideNothing(void) {
+  const char *source = "struct Account { pub var balance: i64; }\n"
+                       "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef account = findAtText(&info, source, "Account");
+
+  assert(info.defs[account.index].kind == DEF_STRUCT);
+  assert(info.defs[account.index].parent.index == -1);
 
   finish(&info);
 }
@@ -484,61 +538,97 @@ static void testATraitMethodIsInsideItsTrait(void) {
   typeInfoInit(&info);
   assert(check(source, &info));
 
-  InfoRef trait = typeInfoFindAt(&info, 1, offsetOf(source, "Priced", 0));
-  InfoRef method = typeInfoFindAt(&info, 1, offsetOf(source, "total", 0));
+  InfoRef trait = findAtText(&info, source, "Priced");
+  InfoRef method = findAtText(&info, source, "total");
 
-  assert(trait.table == INFO_DEF && method.table == INFO_DEF);
-  assert(info.defs[trait.index].kind == DEF_TRAIT);
   assert(info.defs[method.index].kind == DEF_METHOD);
-  assert(info.defs[trait.index].parent.index == -1);
   assert(info.defs[method.index].parent.table == INFO_DEF);
   assert(info.defs[method.index].parent.index == trait.index);
 
   finish(&info);
 }
 
-static void testAMethodIsInsideItsStructAndItsBodyInsideIt(void) {
-  const char *source = "struct Point { pub var x: i64; }\n"
-                       "impl Point { pub fun get(self): i64 { return 1; } }\n"
-                       "fun main(): unit {}";
+static void testAMethodIsInsideItsStruct(void) {
+  const char *source =
+      "struct Counter { pub var count: i64; }\n"
+      "impl Counter { pub fun next(self): i64 { return 1; } }\n"
+      "fun main(): unit {}";
   TypeInfo info;
   typeInfoInit(&info);
   assert(check(source, &info));
 
-  InfoRef point = typeInfoFindAt(&info, 1, offsetOf(source, "Point {", 0));
-  InfoRef method = typeInfoFindAt(&info, 1, offsetOf(source, "get", 0));
-  InfoRef body = typeInfoFindAt(&info, 1, offsetOf(source, "{ return", 0));
+  InfoRef counter = findAtText(&info, source, "Counter {");
+  InfoRef method = findAtText(&info, source, "next");
 
-  assert(method.table == INFO_DEF);
   assert(info.defs[method.index].kind == DEF_METHOD);
   assert(info.defs[method.index].parent.table == INFO_DEF);
-  assert(info.defs[method.index].parent.index == point.index);
-  assert(body.table == INFO_EXPR);
-  assert(info.exprs[body.index].parent.table == INFO_DEF);
-  assert(info.exprs[body.index].parent.index == method.index);
+  assert(info.defs[method.index].parent.index == counter.index);
 
   finish(&info);
 }
 
-static void testAVariantIsInsideItsEnumAndItsValueInsideTheVariant(void) {
+static void testTheBodyOfAMethodIsInsideTheMethod(void) {
+  const char *source =
+      "struct Counter { pub var count: i64; }\n"
+      "impl Counter { pub fun next(self): i64 { return 1; } }\n"
+      "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef method = findAtText(&info, source, "next");
+  int body = findExpr(&info, source, "{ return 1; }");
+
+  assert(info.exprs[body].parent.table == INFO_DEF);
+  assert(info.exprs[body].parent.index == method.index);
+
+  finish(&info);
+}
+
+static void testAVariantIsInsideItsEnum(void) {
   const char *source = "enum Shape { Dot, Rect { width: f64 } }\n"
-                       "impl Shape { pub fun id(self): i64 { return 1; } }\n"
                        "fun main(): unit {}";
   TypeInfo info;
   typeInfoInit(&info);
   assert(check(source, &info));
 
-  InfoRef shape = typeInfoFindAt(&info, 1, offsetOf(source, "Shape {", 0));
-  InfoRef rect = typeInfoFindAt(&info, 1, offsetOf(source, "Rect", 0));
-  InfoRef width = typeInfoFindAt(&info, 1, offsetOf(source, "width", 0));
-  InfoRef method = typeInfoFindAt(&info, 1, offsetOf(source, "id(self)", 0));
+  InfoRef shape = findAtText(&info, source, "Shape");
+  InfoRef rect = findAtText(&info, source, "Rect");
 
   assert(info.defs[shape.index].kind == DEF_ENUM);
-  assert(info.defs[shape.index].parent.index == -1);
   assert(info.defs[rect.index].kind == DEF_VARIANT);
   assert(info.defs[rect.index].parent.index == shape.index);
+
+  finish(&info);
+}
+
+static void testTheValueOfAVariantIsInsideTheVariant(void) {
+  const char *source = "enum Shape { Dot, Rect { width: f64 } }\n"
+                       "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef rect = findAtText(&info, source, "Rect");
+  InfoRef width = findAtText(&info, source, "width");
+
   assert(info.defs[width.index].kind == DEF_FIELD);
   assert(info.defs[width.index].parent.index == rect.index);
+
+  finish(&info);
+}
+
+static void testAMethodOfAnEnumIsInsideTheEnum(void) {
+  const char *source = "enum Shape { Dot, Rect { width: f64 } }\n"
+                       "impl Shape { pub fun sides(self): i64 { return 1; } }\n"
+                       "fun main(): unit {}";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  InfoRef shape = findAtText(&info, source, "Shape {");
+  InfoRef method = findAtText(&info, source, "sides");
+
   assert(info.defs[method.index].kind == DEF_METHOD);
   assert(info.defs[method.index].parent.index == shape.index);
 
@@ -550,137 +640,231 @@ static void testAPatternWithTheSameSpanIsAddedOnce(void) {
   typeInfoInit(&info);
 
   int first = typeInfoAddPat(&info, spanAt(1, 0, 3), INFO_NO_REF);
-  info.pats[first].type = NULL;
+  int again = typeInfoAddPat(&info, spanAt(1, 0, 3), exprRef(0));
 
-  assert(first == 0);
-  assert(typeInfoAddPat(&info, spanAt(1, 0, 3), exprRef(0)) == 0);
-  assert(typeInfoAddPat(&info, spanAt(1, 4, 5), INFO_NO_REF) == 1);
-  assert(info.patCount == 2);
-  assert(info.pats[0].parent.index == -1);
+  assert(again == first);
+  assert(info.patCount == 1);
 
   typeInfoFree(&info);
 }
 
-static void testAPatternIsTheParentOfItsPartsAndNames(void) {
-  const char *source = "fun main(): unit { let (a, (b, c)) = (1, (2, 3)); }";
+static void testAPatternWithAnotherSpanIsAnotherEntry(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
 
-  InfoRef outer = typeInfoFindAt(&info, 1, offsetOf(source, "(a,", 0));
-  InfoRef inner = typeInfoFindAt(&info, 1, offsetOf(source, "(b,", 0));
-  InfoRef name = typeInfoFindAt(&info, 1, offsetOf(source, "b,", 0));
-  InfoRef a = typeInfoFindAt(&info, 1, offsetOf(source, "a,", 0));
+  int first = typeInfoAddPat(&info, spanAt(1, 0, 3), INFO_NO_REF);
+  int other = typeInfoAddPat(&info, spanAt(1, 4, 5), INFO_NO_REF);
 
-  assert(outer.table == INFO_PAT);
-  assert(inner.table == INFO_PAT);
+  assert(first == 0);
+  assert(other == 1);
+  assert(info.patCount == 2);
+
+  typeInfoFree(&info);
+}
+
+static const char *const NESTED_PATTERN =
+    "fun main(): unit { let (width, (height, depth)) = (1, (2, 3)); }";
+
+static void testAPatternInsideAPatternIsInsideIt(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(NESTED_PATTERN, &info));
+
+  InfoRef outer = findAtText(&info, NESTED_PATTERN, "(width,");
+  InfoRef inner = findAtText(&info, NESTED_PATTERN, "(height,");
+
+  assert(outer.table == INFO_PAT && inner.table == INFO_PAT);
   assert(info.pats[inner.index].parent.table == INFO_PAT);
   assert(info.pats[inner.index].parent.index == outer.index);
-  assert(name.table == INFO_DEF);
-  assert(info.defs[name.index].parent.table == INFO_PAT);
-  assert(info.defs[name.index].parent.index == inner.index);
-  assert(info.defs[a.index].parent.index == outer.index);
 
   finish(&info);
 }
 
-static void testFindAtGivesADeclarationForItsName(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+static void testANameInANestedPatternIsInsideTheInnerPattern(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(NESTED_PATTERN, &info));
 
-  InfoRef hit = typeInfoFindAt(&info, 1, offsetOf(source, "a = 1", 0));
+  InfoRef inner = findAtText(&info, NESTED_PATTERN, "(height,");
+  InfoRef height = findAtText(&info, NESTED_PATTERN, "height,");
 
-  assert(hit.table == INFO_DEF);
-  assert(info.defs[hit.index].nameSpan.startOffset ==
-         offsetOf(source, "a = 1", 0));
+  assert(height.table == INFO_DEF);
+  assert(info.defs[height.index].parent.table == INFO_PAT);
+  assert(info.defs[height.index].parent.index == inner.index);
 
   finish(&info);
 }
 
-static void testFindAtGivesAUseBeforeItsExpression(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+static void testANameBesideANestedPatternIsInsideTheOuterPattern(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(NESTED_PATTERN, &info));
 
-  InfoRef hit = typeInfoFindAt(&info, 1, offsetOf(source, "a + 2", 0));
+  InfoRef outer = findAtText(&info, NESTED_PATTERN, "(width,");
+  InfoRef width = findAtText(&info, NESTED_PATTERN, "width,");
 
-  assert(hit.table == INFO_USE);
-  assert(info.defs[info.uses[hit.index].def].nameSpan.startOffset ==
-         offsetOf(source, "a = 1", 0));
+  assert(info.defs[width.index].parent.table == INFO_PAT);
+  assert(info.defs[width.index].parent.index == outer.index);
 
   finish(&info);
 }
 
-static void testFindAtGivesTheSmallestExpression(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+static const char *const PRICE_AND_TOTAL =
+    "fun main(): unit { let price = 100; let total = price + 20; }";
+
+static void testFindAtOnANameGivesItsDeclaration(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(PRICE_AND_TOTAL, &info));
 
-  InfoRef plus = typeInfoFindAt(&info, 1, offsetOf(source, "+ 2", 0));
-  InfoRef two = typeInfoFindAt(&info, 1, offsetOf(source, "2;", 0));
-  InfoRef space = typeInfoFindAt(&info, 1, offsetOf(source, " let a", 0));
+  InfoRef found = findAtText(&info, PRICE_AND_TOTAL, "price = 100");
 
-  assert(plus.table == INFO_EXPR);
-  assert(info.exprs[plus.index].span.startOffset ==
-         offsetOf(source, "a + 2", 0));
-  assert(info.exprs[plus.index].span.endOffset == offsetOf(source, "a + 2", 5));
-  assert(two.table == INFO_EXPR);
-  assert(info.exprs[two.index].span.endOffset -
-             info.exprs[two.index].span.startOffset ==
-         1);
-  assert(space.table == INFO_EXPR);
-  assert(info.exprs[space.index].span.startOffset ==
-         offsetOf(source, "{ let a", 0));
+  assert(found.table == INFO_DEF);
+  assert(info.defs[found.index].nameSpan.startOffset ==
+         offsetOf(PRICE_AND_TOTAL, "price = 100", 0));
 
   finish(&info);
 }
 
-static void testFindAtEndOfASpanIsOutsideIt(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+static void testFindAtOnAUseGivesTheUseNotItsExpression(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(PRICE_AND_TOTAL, &info));
 
-  // The space after the use of `a` is in `a + 2`, not in the use
-  InfoRef hit = typeInfoFindAt(&info, 1, offsetOf(source, "a + 2", 1));
+  InfoRef found = findAtText(&info, PRICE_AND_TOTAL, "price + 20");
 
-  assert(hit.table == INFO_EXPR);
+  assert(found.table == INFO_USE);
+  assert(info.defs[info.uses[found.index].def].nameSpan.startOffset ==
+         offsetOf(PRICE_AND_TOTAL, "price = 100", 0));
 
   finish(&info);
 }
 
-static void testFindAtGivesNothingOutsideEveryEntry(void) {
-  const char *source = "fun main(): unit { let a = 1; let b = a + 2; }";
+static void testFindAtOnAnOperatorGivesTheWholeOperation(void) {
   TypeInfo info;
   typeInfoInit(&info);
-  assert(check(source, &info));
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  InfoRef found = findAtText(&info, PRICE_AND_TOTAL, "+ 20");
+
+  assert(found.table == INFO_EXPR);
+  assert(info.exprs[found.index].span.startOffset ==
+         offsetOf(PRICE_AND_TOTAL, "price + 20", 0));
+  assert(info.exprs[found.index].span.endOffset ==
+         offsetOf(PRICE_AND_TOTAL, "price + 20", 10));
+
+  finish(&info);
+}
+
+static void testFindAtOnALiteralGivesTheLiteral(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  InfoRef found = findAtText(&info, PRICE_AND_TOTAL, "20;");
+
+  assert(found.table == INFO_EXPR);
+  assert(info.exprs[found.index].span.endOffset -
+             info.exprs[found.index].span.startOffset ==
+         2);
+
+  finish(&info);
+}
+
+static void testFindAtBetweenStatementsGivesTheBlock(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  InfoRef found = findAtText(&info, PRICE_AND_TOTAL, " let total");
+
+  assert(found.table == INFO_EXPR);
+  assert(info.exprs[found.index].span.startOffset ==
+         offsetOf(PRICE_AND_TOTAL, "{ let price", 0));
+
+  finish(&info);
+}
+
+static void testFindAtTheEndOfASpanIsOutsideIt(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  // The space after the use of `price` belongs to `price + 20`
+  InfoRef found =
+      typeInfoFindAt(&info, 1, offsetOf(PRICE_AND_TOTAL, "price + 20", 5));
+
+  assert(found.table == INFO_EXPR);
+
+  finish(&info);
+}
+
+static void testFindAtBeforeTheFirstEntryGivesNothing(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
 
   assert(typeInfoFindAt(&info, 1, 0).index == -1);
-  assert(typeInfoFindAt(&info, 1, (int)strlen(source)).index == -1);
-  assert(typeInfoFindAt(&info, 1, 9999).index == -1);
-  // Another file has no entry here
-  assert(typeInfoFindAt(&info, 7, offsetOf(source, "a + 2", 0)).index == -1);
 
   finish(&info);
 }
 
-static void testFindAtSkipsEntriesWithoutAType(void) {
-  const char *source = "fun main(): unit { let a = 1 + \"x\"; let b = a; }";
+static void testFindAtTheEndOfTheSourceGivesNothing(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  assert(typeInfoFindAt(&info, 1, (int)strlen(PRICE_AND_TOTAL)).index == -1);
+
+  finish(&info);
+}
+
+static void testFindAtPastTheSourceGivesNothing(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  assert(typeInfoFindAt(&info, 1, 9999).index == -1);
+
+  finish(&info);
+}
+
+static void testFindAtInAnotherFileGivesNothing(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(PRICE_AND_TOTAL, &info));
+
+  assert(typeInfoFindAt(&info, 7, offsetOf(PRICE_AND_TOTAL, "price + 20", 0))
+             .index == -1);
+
+  finish(&info);
+}
+
+static void testFindAtSkipsADeclarationWithoutAType(void) {
+  const char *source =
+      "fun main(): unit { let total = 1 + \"x\"; let doubled = total; }";
   TypeInfo info;
   typeInfoInit(&info);
   assert(!check(source, &info));
 
-  // `a` has no type, so neither it nor its use answers. The use is in `a`,
-  // whose expression has no type either, and the block above it does.
-  InfoRef declaration = typeInfoFindAt(&info, 1, offsetOf(source, "a = 1", 0));
-  InfoRef use = typeInfoFindAt(&info, 1, offsetOf(source, "a; }", 0));
+  // `total` has no type, so the block around it answers instead
+  InfoRef found = findAtText(&info, source, "total = 1");
 
-  assert(declaration.table == INFO_EXPR);
-  assert(use.table == INFO_EXPR);
+  assert(found.table == INFO_EXPR);
+
+  finish(&info);
+}
+
+static void testFindAtSkipsAUseWithoutAType(void) {
+  const char *source =
+      "fun main(): unit { let total = 1 + \"x\"; let doubled = total; }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(!check(source, &info));
+
+  InfoRef found = findAtText(&info, source, "total; }");
+
+  assert(found.table == INFO_EXPR);
 
   finish(&info);
 }
@@ -703,21 +887,38 @@ int main(void) {
   testExpressionsAreRecordedWithTheirTypes();
   testRetypedLiteralKeepsItsFinalType();
   testExpressionWithAnErrorHasNoType();
-  testAFunctionIsTheParentOfItsParametersAndBody();
-  testFindUsesAtGivesEveryUseOfTheName();
+  testTheBodyOfAFunctionIsInsideTheFunction();
+  testAParameterIsInsideItsFunction();
+  testTheValueOfAShortFunctionIsInsideTheFunction();
+  testAFunctionInsideAFunctionIsInsideItsBody();
+  testFindUsesAtGivesEveryUseOverTheSameName();
   testFindUsesAtStopsAtTheRoomItIsGiven();
-  testFindUsesAtGivesNothingWhereThereIsNoUse();
+  testFindUsesAtGivesNothingOnADeclaration();
+  testFindUsesAtGivesNothingOnAKeyword();
   testAFieldIsInsideItsStruct();
-  testAMethodIsInsideItsStructAndItsBodyInsideIt();
-  testAVariantIsInsideItsEnumAndItsValueInsideTheVariant();
-  testAPatternWithTheSameSpanIsAddedOnce();
-  testAPatternIsTheParentOfItsPartsAndNames();
+  testAStructIsInsideNothing();
   testATraitMethodIsInsideItsTrait();
-  testFindAtGivesADeclarationForItsName();
-  testFindAtGivesAUseBeforeItsExpression();
-  testFindAtGivesTheSmallestExpression();
-  testFindAtEndOfASpanIsOutsideIt();
-  testFindAtGivesNothingOutsideEveryEntry();
-  testFindAtSkipsEntriesWithoutAType();
+  testAMethodIsInsideItsStruct();
+  testTheBodyOfAMethodIsInsideTheMethod();
+  testAVariantIsInsideItsEnum();
+  testTheValueOfAVariantIsInsideTheVariant();
+  testAMethodOfAnEnumIsInsideTheEnum();
+  testAPatternWithTheSameSpanIsAddedOnce();
+  testAPatternWithAnotherSpanIsAnotherEntry();
+  testAPatternInsideAPatternIsInsideIt();
+  testANameInANestedPatternIsInsideTheInnerPattern();
+  testANameBesideANestedPatternIsInsideTheOuterPattern();
+  testFindAtOnANameGivesItsDeclaration();
+  testFindAtOnAUseGivesTheUseNotItsExpression();
+  testFindAtOnAnOperatorGivesTheWholeOperation();
+  testFindAtOnALiteralGivesTheLiteral();
+  testFindAtBetweenStatementsGivesTheBlock();
+  testFindAtTheEndOfASpanIsOutsideIt();
+  testFindAtBeforeTheFirstEntryGivesNothing();
+  testFindAtTheEndOfTheSourceGivesNothing();
+  testFindAtPastTheSourceGivesNothing();
+  testFindAtInAnotherFileGivesNothing();
+  testFindAtSkipsADeclarationWithoutAType();
+  testFindAtSkipsAUseWithoutAType();
   return 0;
 }

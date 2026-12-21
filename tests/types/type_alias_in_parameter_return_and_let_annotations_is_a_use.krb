@@ -1,0 +1,10 @@
+// An alias written in a parameter, a return type and a `let` annotation is a use of the alias
+type Meters = i64;
+
+fun double(distance: Meters): Meters = distance * 2;
+
+fun main(): unit {
+  let total: Meters = double(3);
+
+  @println(total);
+}

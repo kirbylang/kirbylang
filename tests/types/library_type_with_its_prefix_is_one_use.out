@@ -1,0 +1,13 @@
+1:4-1:8 'main' def function whole 1:0-5:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-5:1 '{   le...ts); }' expr : unit
+2:6-2:11 'price' def variable whole 2:2-2:60 : pricing::Price
+2:13-2:27 'pricing::Price' use src/pricing.krb:0:7-0:12
+2:30-2:44 'pricing::Price' use src/pricing.krb:0:7-0:12
+2:30-2:59 'pricin... 450 }' expr : pricing::Price
+2:47-2:52 'cents' use src/pricing.krb:1:10-1:15
+2:54-2:57 '450' expr : i64
+4:11-4:16 'price' expr : pricing::Price
+4:11-4:16 'price' use 2:6-2:11
+4:11-4:22 'price.cents' expr : i64
+4:17-4:22 'cents' use src/pricing.krb:1:10-1:15

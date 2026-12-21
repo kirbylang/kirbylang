@@ -1,0 +1,10 @@
+// A variant of a generic enum is a use of the variant, whether the type is inferred or written
+enum Lookup[T] {
+  Found(T),
+  Missing,
+}
+
+fun main(): unit {
+  let found = Lookup::Found(5);
+  let missing: Lookup[i64] = Lookup::Missing;
+}

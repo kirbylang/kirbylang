@@ -1,8 +1,0 @@
-// A function is a declaration, and a call or a value use of its name points at it
-fun main(): unit {
-  let n = double(4);
-  let f = double;
-  let m = f(n);
-}
-
-fun double(x: i64): i64 = x * 2;

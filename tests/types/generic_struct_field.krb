@@ -1,9 +1,0 @@
-// A field of a generic struct instance points at the field in the declaration
-struct Box[T] {
-  pub var value: T;
-}
-
-fun main(): unit {
-  let b = Box { value: 5 };
-  let v = b.value;
-}

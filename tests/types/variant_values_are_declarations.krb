@@ -1,10 +1,6 @@
-// Named values of a variant are declarations, used where a variant is built
+// The named values of a variant are declarations
 enum Shape {
-  Circle(f64),
   Rect { width: f64, height: f64 },
 }
 
-fun main(): unit {
-  let a = Shape::Circle(1.0);
-  let r = Shape::Rect { width: 1.0, height: 2.0 };
-}
+fun main(): unit {}

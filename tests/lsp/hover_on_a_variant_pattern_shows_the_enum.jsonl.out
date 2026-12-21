@@ -4,6 +4,6 @@ Content-Length: 176
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 172
 
-{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nShape\n```"},"range":{"start":{"line":7,"character":4},"end":{"line":7,"character":20}}}}Content-Length: 39
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nShape\n```"},"range":{"start":{"line":7,"character":4},"end":{"line":7,"character":23}}}}Content-Length: 39
 
 {"jsonrpc":"2.0","id":99,"result":null}

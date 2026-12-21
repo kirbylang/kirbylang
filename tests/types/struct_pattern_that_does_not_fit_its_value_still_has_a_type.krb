@@ -1,0 +1,8 @@
+// A struct pattern matched against a number still has the number's type
+struct Account {
+  pub var balance: i64;
+}
+
+fun main(): unit {
+  let Account { balance } = 5;
+}

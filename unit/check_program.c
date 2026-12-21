@@ -287,7 +287,7 @@ static bool checkWithInfo(FakeFolder *folder, const char *path,
   return ok;
 }
 
-static void test_the_reader_sees_the_info_of_the_checked_file(void) {
+static Seen readCleanProgram(void) {
   FakeFile list[] = {{"main.krb", CLEAN}};
   FakeFolder folder = {.files = list, .count = 1};
   ProjectError error;
@@ -296,49 +296,58 @@ static void test_the_reader_sees_the_info_of_the_checked_file(void) {
 
   typeInfoInit(&info);
   assert(checkWithInfo(&folder, "main.krb", &error, &info, &seen));
-  assert(seen.calls == 1);
-  /* `main`, which is recorded first, and `total` */
-  assert(seen.defCount == 2);
-  assert(seen.otherFileDefCount > 0);
-  assert(seen.exprCount > 0);
-  assert(strcmp(seen.firstDefType, "fun () => unit") == 0);
   typeInfoFree(&info);
+  return seen;
 }
 
-static void test_the_reader_sees_the_file_by_the_id_it_was_given(void) {
-  FakeFile list[] = {{"main.krb", CLEAN}};
-  FakeFolder folder = {.files = list, .count = 1};
-  ProjectError error;
-  TypeInfo info;
-  Seen seen;
+static void test_the_reader_is_called_once_for_a_checked_file(void) {
+  Seen seen = readCleanProgram();
 
-  typeInfoInit(&info);
-  checkWithInfo(&folder, "main.krb", &error, &info, &seen);
+  assert(seen.calls == 1);
+}
+
+static void test_the_reader_sees_the_declarations_of_the_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  /* `main`, which is recorded first, and `total` */
+  assert(seen.defCount == 2);
+  assert(strcmp(seen.firstDefType, "fun () => unit") == 0);
+}
+
+static void test_the_reader_sees_the_declarations_of_the_stdlib_too(void) {
+  Seen seen = readCleanProgram();
+
+  assert(seen.otherFileDefCount > 0);
+}
+
+static void test_the_reader_sees_the_expressions_of_the_checked_file(void) {
+  Seen seen = readCleanProgram();
+
+  assert(seen.exprCount > 0);
+}
+
+static void test_the_reader_is_given_the_id_of_the_checked_file(void) {
+  Seen seen = readCleanProgram();
 
   /* The standard library is the first file, so the program is not file 0 */
   assert(seen.fileId > 0);
-  typeInfoFree(&info);
 }
 
-static void test_the_reader_sees_the_names_of_the_files(void) {
-  FakeFile list[] = {{"main.krb", CLEAN}};
-  FakeFolder folder = {.files = list, .count = 1};
-  ProjectError error;
-  TypeInfo info;
-  Seen seen;
-
-  typeInfoInit(&info);
-  checkWithInfo(&folder, "main.krb", &error, &info, &seen);
+static void test_the_reader_can_name_the_checked_file(void) {
+  Seen seen = readCleanProgram();
 
   assert(strcmp(seen.programName, "main.krb") == 0);
+}
+
+static void test_the_reader_can_name_the_stdlib_file(void) {
+  Seen seen = readCleanProgram();
+
   assert(strcmp(seen.stdlibName, STDLIB_SOURCE_NAME) == 0);
-  typeInfoFree(&info);
 }
 
 static void test_the_reader_is_called_when_the_program_has_an_error(void) {
-  FakeFile list[] = {
-      {"main.krb",
-       "fun main(): unit {\n  let a = 1;\n  let b: string = a;\n}\n"}};
+  FakeFile list[] = {{"main.krb", "fun main(): unit {\n  let price = 1;\n  let "
+                                  "label: string = price;\n}\n"}};
   FakeFolder folder = {.files = list, .count = 1};
   ProjectError error;
   TypeInfo info;
@@ -463,7 +472,7 @@ static Probe probeStdlib(const char *before) {
 }
 
 static void test_a_string_method_call_refers_to_the_stdlib_method(void) {
-  Probe found = probeCall("let n = \"abc\".len();", "len");
+  Probe found = probeCall("let size = \"abc\".len();", "len");
 
   assert(found.count == 1);
   assert(found.kind == DEF_METHOD);
@@ -475,7 +484,7 @@ static void test_a_string_method_call_refers_to_the_stdlib_method(void) {
 }
 
 static void test_a_number_trait_method_call_refers_to_the_stdlib_method(void) {
-  Probe found = probeCall("let s = 5.to_string();", "to_string");
+  Probe found = probeCall("let text = 5.to_string();", "to_string");
 
   assert(found.count == 1);
   assert(found.kind == DEF_METHOD);
@@ -486,7 +495,7 @@ static void test_a_number_trait_method_call_refers_to_the_stdlib_method(void) {
 }
 
 static void test_a_static_primitive_call_refers_to_the_stdlib_method(void) {
-  Probe found = probeCall("let d = i64.default();", "default");
+  Probe found = probeCall("let start = i64.default();", "default");
 
   assert(found.count == 1);
   assert(found.kind == DEF_METHOD);
@@ -496,7 +505,8 @@ static void test_a_static_primitive_call_refers_to_the_stdlib_method(void) {
 }
 
 static void test_a_list_method_names_the_type_the_impl_is_written_for(void) {
-  Probe found = probeCall("let l: [i64] = [1, 2]; let n = l.len();", "len");
+  Probe found =
+      probeCall("let prices: [i64] = [1, 2]; let count = prices.len();", "len");
 
   assert(found.count == 1);
   assert(found.kind == DEF_METHOD);
@@ -505,8 +515,9 @@ static void test_a_list_method_names_the_type_the_impl_is_written_for(void) {
 }
 
 static void test_an_array_method_names_the_type_the_impl_is_written_for(void) {
-  Probe found =
-      probeCall("let a: [i64; 2] = [1, 2]; let r = a.reverse();", "reverse");
+  Probe found = probeCall("let prices: [i64; 2] = [1, 2]; "
+                          "let latest_first = prices.reverse();",
+                          "reverse");
 
   assert(found.count == 1);
   assert(found.kind == DEF_METHOD);
@@ -514,7 +525,7 @@ static void test_an_array_method_names_the_type_the_impl_is_written_for(void) {
 }
 
 static void test_a_tuple_method_names_the_type_the_impl_is_written_for(void) {
-  Probe found = probeCall("let t = (1, \"a\").to_string();", "to_string");
+  Probe found = probeCall("let text = (1, \"rent\").to_string();", "to_string");
 
   assert(found.count == 1);
   assert(found.kind == DEF_METHOD);
@@ -529,15 +540,21 @@ static void test_the_item_of_a_list_impl_is_a_use_of_its_parameter(void) {
   assert(strcmp(found.defText, "T") == 0);
 }
 
-static void test_the_parts_of_an_array_impl_are_uses_of_its_parameters(void) {
-  const char *header = "impl[T, const N] [T; N] {";
+static void test_the_item_of_an_array_impl_is_a_use_of_its_parameter(void) {
   Probe item = probeStdlib("impl[T, const N] [");
+
+  assert(item.count == 1);
+  assert(item.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(item.defText, "T") == 0);
+}
+
+static void test_the_length_of_an_array_impl_is_a_use_of_its_parameter(void) {
+  const char *header = "impl[T, const N] [T; N] {";
   Probe length = probeStdlib("impl[T, const N] [T; ");
   const char *declared = strstr(KIRBY_STDLIB, header);
 
-  assert(item.count == 1 && item.kind == DEF_GENERIC_PARAM);
-  assert(strcmp(item.defText, "T") == 0);
-  assert(length.count == 1 && length.kind == DEF_GENERIC_PARAM);
+  assert(length.count == 1);
+  assert(length.kind == DEF_GENERIC_PARAM);
   assert(strcmp(length.defText, "N") == 0);
   assert(length.defStart ==
          (int)(declared - KIRBY_STDLIB) + (int)strlen("impl[T, const "));
@@ -551,13 +568,21 @@ static void test_the_length_of_an_array_type_is_a_use_of_its_parameter(void) {
   assert(strcmp(found.defText, "N") == 0);
 }
 
-static void test_the_items_of_a_tuple_impl_are_uses_of_its_parameters(void) {
+static void
+test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter(void) {
   Probe first = probeStdlib("impl[A: Display, B: Display] Display for (");
+
+  assert(first.count == 1);
+  assert(first.kind == DEF_GENERIC_PARAM);
+  assert(strcmp(first.defText, "A") == 0);
+}
+
+static void
+test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter(void) {
   Probe second = probeStdlib("impl[A: Display, B: Display] Display for (A, ");
 
-  assert(first.count == 1 && first.kind == DEF_GENERIC_PARAM);
-  assert(strcmp(first.defText, "A") == 0);
-  assert(second.count == 1 && second.kind == DEF_GENERIC_PARAM);
+  assert(second.count == 1);
+  assert(second.kind == DEF_GENERIC_PARAM);
   assert(strcmp(second.defText, "B") == 0);
 }
 
@@ -577,9 +602,13 @@ int main(void) {
   test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs();
   test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs();
   test_a_lib_does_not_get_the_libs();
-  test_the_reader_sees_the_info_of_the_checked_file();
-  test_the_reader_sees_the_file_by_the_id_it_was_given();
-  test_the_reader_sees_the_names_of_the_files();
+  test_the_reader_is_called_once_for_a_checked_file();
+  test_the_reader_sees_the_declarations_of_the_checked_file();
+  test_the_reader_sees_the_declarations_of_the_stdlib_too();
+  test_the_reader_sees_the_expressions_of_the_checked_file();
+  test_the_reader_is_given_the_id_of_the_checked_file();
+  test_the_reader_can_name_the_checked_file();
+  test_the_reader_can_name_the_stdlib_file();
   test_the_reader_is_called_when_the_program_has_an_error();
   test_the_reader_is_not_called_for_a_missing_file();
   test_a_string_method_call_refers_to_the_stdlib_method();
@@ -589,9 +618,11 @@ int main(void) {
   test_an_array_method_names_the_type_the_impl_is_written_for();
   test_a_tuple_method_names_the_type_the_impl_is_written_for();
   test_the_item_of_a_list_impl_is_a_use_of_its_parameter();
-  test_the_parts_of_an_array_impl_are_uses_of_its_parameters();
+  test_the_item_of_an_array_impl_is_a_use_of_its_parameter();
+  test_the_length_of_an_array_impl_is_a_use_of_its_parameter();
   test_the_length_of_an_array_type_is_a_use_of_its_parameter();
-  test_the_items_of_a_tuple_impl_are_uses_of_its_parameters();
+  test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter();
+  test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter();
 
   printf("All check program tests passed\n");
   return 0;

@@ -1,0 +1,4 @@
+// A struct a library declares is a use of that declaration when written in an annotation
+fun describe(item: Item): unit {}
+
+fun main(): unit {}

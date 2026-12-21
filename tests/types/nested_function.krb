@@ -1,5 +1,0 @@
-// A function declared inside another function is a declaration found by name
-fun main(): unit {
-  fun triple(x: i64): i64 = x * 3;
-  let n = triple(2);
-}

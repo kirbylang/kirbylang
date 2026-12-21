@@ -1,0 +1,10 @@
+// A generic literal checked against a written type is still a use of its struct and fields
+struct Box[T] {
+  pub var value: T;
+}
+
+fun main(): unit {
+  let parcel: Box[f64] = Box { value: 1 };
+
+  @println(parcel.value);
+}

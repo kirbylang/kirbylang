@@ -1,0 +1,26 @@
+1:5-1:10 'Shape' def enum whole 1:0-4:1 : Shape
+2:2-2:5 'Dot' def variant whole 2:2-2:5 : Shape
+3:2-3:8 'Circle' def variant whole 3:2-3:13 : Shape
+3:9-3:12 'f64' use builtin
+6:4-6:10 'radius' def function whole 6:0-11:1 : fun (Shape) => f64
+6:11-6:16 'shape' def parameter whole 6:11-6:23 : Shape
+6:18-6:23 'Shape' use 1:5-1:10
+6:26-6:29 'f64' use builtin
+6:30-11:1 '{   re...  }; }' expr : unit
+7:9-10:3 'match ...0,   }' expr : f64
+7:16-7:21 'shape' expr : Shape
+7:16-7:21 'shape' use 6:11-6:16
+8:4-8:9 'Shape' use 1:5-1:10
+8:4-8:23 'Shape:...(size)' pat : Shape
+8:11-8:17 'Circle' use 3:2-3:8
+8:18-8:22 'size' pat : f64
+8:18-8:22 'size' def variable whole 8:18-8:22 : f64
+8:27-8:31 'size' expr : f64
+8:27-8:31 'size' use 8:18-8:22
+9:4-9:9 'Shape' use 1:5-1:10
+9:4-9:14 'Shape::Dot' pat : Shape
+9:11-9:14 'Dot' use 2:2-2:5
+9:18-9:21 '0.0' expr : f64
+13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
+13:12-13:16 'unit' use builtin
+13:17-13:19 '{}' expr : unit

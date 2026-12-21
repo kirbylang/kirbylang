@@ -1,8 +1,0 @@
-// A generic literal checked against a written type still names its struct and fields
-struct Box[T] {
-  pub var value: T;
-}
-
-fun main(): unit {
-  let b: Box[f64] = Box { value: 1 };
-}

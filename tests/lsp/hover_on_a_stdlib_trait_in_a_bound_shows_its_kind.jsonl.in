@@ -1,10 +1,10 @@
 Content-Length: 142
 
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 320
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 230
 
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun show[T: Display](value: T): string = value.to_string();\n\nfun main(): unit {\n  let found: Option[i64] = Option::Some(1);\n  let items = [1, 2, 3];\n}\n"}}}Content-Length: 162
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun show[Item: Display](value: Item): string = value.to_string();\n"}}}Content-Length: 162
 
-{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":0,"character":13}}}Content-Length: 45
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":0,"character":15}}}Content-Length: 45
 
 {"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
 

@@ -1,0 +1,10 @@
+1:4-1:8 'main' def function whole 1:0-3:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-3:1 '{   le...(1); }' expr : unit
+2:6-2:11 'stock' def variable whole 2:2-2:43 : Option[i64]
+2:13-2:19 'Option' use stdlib:1457:5-1457:11
+2:20-2:23 'i64' use builtin
+2:27-2:33 'Option' use stdlib:1457:5-1457:11
+2:27-2:42 'Option::Some(1)' expr : Option[i64]
+2:35-2:39 'Some' use stdlib:1459:4-1459:8
+2:40-2:41 '1' expr : i64

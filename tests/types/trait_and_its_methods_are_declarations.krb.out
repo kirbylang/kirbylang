@@ -1,0 +1,8 @@
+1:6-1:12 'Priced' def trait whole 1:0-4:1 : Priced
+2:6-2:11 'total' def method whole 2:2-2:23 : fun () => i64
+2:19-2:22 'i64' use builtin
+3:6-3:10 'free' def method whole 3:2-3:18 : fun () => i64
+3:14-3:17 'i64' use builtin
+6:4-6:8 'main' def function whole 6:0-6:19 : fun () => unit
+6:12-6:16 'unit' use builtin
+6:17-6:19 '{}' expr : unit

@@ -1,0 +1,8 @@
+1:4-1:12 'describe' def function whole 1:0-1:33 : fun (Item) => unit
+1:13-1:17 'item' def parameter whole 1:13-1:23 : Item
+1:19-1:23 'Item' use src/shop.krb:0:7-0:11
+1:26-1:30 'unit' use builtin
+1:31-1:33 '{}' expr : unit
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

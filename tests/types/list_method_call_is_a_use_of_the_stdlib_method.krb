@@ -1,0 +1,6 @@
+// A method call on a list is a use of the method the standard library declares
+fun main(): unit {
+  let scores: [i64] = [90, 85, 70];
+
+  @println(scores.len());
+}

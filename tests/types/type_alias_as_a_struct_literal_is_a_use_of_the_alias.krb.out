@@ -1,0 +1,17 @@
+1:7-1:14 'Counter' def struct whole 1:0-3:1 : Counter
+2:10-2:15 'count' def field whole 2:2-2:21 : i64
+2:17-2:20 'i64' use builtin
+5:5-5:10 'Tally' def type alias whole 5:0-5:21 : Counter
+5:13-5:20 'Counter' use 1:7-1:14
+7:4-7:8 'main' def function whole 7:0-11:1 : fun () => unit
+7:12-7:16 'unit' use builtin
+7:17-11:1 '{   le...nt); }' expr : unit
+8:6-8:12 'visits' def variable whole 8:2-8:34 : Counter
+8:15-8:20 'Tally' use 5:5-5:10
+8:15-8:33 'Tally ...t: 1 }' expr : Counter
+8:23-8:28 'count' use 2:10-2:15
+8:30-8:31 '1' expr : i64
+10:11-10:17 'visits' expr : Counter
+10:11-10:17 'visits' use 8:6-8:12
+10:11-10:23 'visits.count' expr : i64
+10:18-10:23 'count' use 2:10-2:15

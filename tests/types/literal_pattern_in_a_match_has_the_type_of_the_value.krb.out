@@ -1,0 +1,16 @@
+1:4-1:12 'describe' def function whole 1:0-6:1 : fun (i64) => string
+1:13-1:18 'count' def parameter whole 1:13-1:23 : i64
+1:20-1:23 'i64' use builtin
+1:26-1:32 'string' use builtin
+1:33-6:1 '{   re...  }; }' expr : unit
+2:9-5:3 'match ...",   }' expr : string
+2:16-2:21 'count' expr : i64
+2:16-2:21 'count' use 1:13-1:18
+3:4-3:5 '0' expr : i64
+3:4-3:5 '0' pat : i64
+3:9-3:15 '"none"' expr : string
+4:4-4:5 '_' pat : i64
+4:9-4:15 '"some"' expr : string
+8:4-8:8 'main' def function whole 8:0-8:19 : fun () => unit
+8:12-8:16 'unit' use builtin
+8:17-8:19 '{}' expr : unit

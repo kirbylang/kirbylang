@@ -1,0 +1,5 @@
+// An alias can name another alias that is declared after it
+type Distance = Meters;
+type Meters = i64;
+
+fun main(): unit {}

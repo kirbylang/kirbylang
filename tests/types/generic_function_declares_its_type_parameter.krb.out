@@ -1,0 +1,12 @@
+1:4-1:14 'pick_first' def function whole 1:0-1:50 : fun (T, T) => T
+1:15-1:16 'T' def generic parameter whole 1:15-1:16 : T
+1:18-1:23 'first' def parameter whole 1:18-1:26 : T
+1:25-1:26 'T' use 1:15-1:16
+1:28-1:34 'second' def parameter whole 1:28-1:37 : T
+1:36-1:37 'T' use 1:15-1:16
+1:40-1:41 'T' use 1:15-1:16
+1:44-1:49 'first' expr : T
+1:44-1:49 'first' use 1:18-1:23
+3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-3:19 '{}' expr : unit

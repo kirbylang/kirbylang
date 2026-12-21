@@ -2,12 +2,12 @@
 1:11-1:12 'T' def generic parameter whole 1:11-1:12 : T
 2:10-2:15 'value' def field whole 2:2-2:19 : T
 2:17-2:18 'T' use 1:11-1:12
-5:5-5:9 'Pair' def type alias whole 5:0-5:36 : fun (A) => Box[B]
-5:10-5:11 'A' def generic parameter whole 5:10-5:11 : A
-5:13-5:14 'B' def generic parameter whole 5:13-5:14 : B
-5:23-5:24 'A' use 5:10-5:11
-5:29-5:32 'Box' use 1:7-1:10
-5:33-5:34 'B' use 5:13-5:14
+5:5-5:14 'Converter' def type alias whole 5:0-5:59 : fun (Input) => Box[Output]
+5:15-5:20 'Input' def generic parameter whole 5:15-5:20 : Input
+5:22-5:28 'Output' def generic parameter whole 5:22-5:28 : Output
+5:37-5:42 'Input' use 5:15-5:20
+5:47-5:50 'Box' use 1:7-1:10
+5:51-5:57 'Output' use 5:22-5:28
 7:4-7:8 'main' def function whole 7:0-7:19 : fun () => unit
 7:12-7:16 'unit' use builtin
 7:17-7:19 '{}' expr : unit

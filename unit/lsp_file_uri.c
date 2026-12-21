@@ -112,7 +112,7 @@ static void test_a_percent_sign_in_a_path_is_encoded(void) {
 }
 
 static void test_a_hash_and_a_question_mark_in_a_path_are_encoded(void) {
-  assert(uriIs("/work/a#b?c.krb", "file:///work/a%23b%3Fc.krb"));
+  assert(uriIs("/work/q3#report?.krb", "file:///work/q3%23report%3F.krb"));
 }
 
 static void test_utf8_bytes_in_a_path_are_encoded(void) {

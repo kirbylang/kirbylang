@@ -1,0 +1,16 @@
+// Calling a method on a value is a use of the method
+struct Counter {
+  pub var count: i64;
+}
+
+impl Counter {
+  pub fun next(self): i64 {
+    return self.count + 1;
+  }
+}
+
+fun main(): unit {
+  let visits = Counter { count: 0 };
+
+  @println(visits.next());
+}

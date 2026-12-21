@@ -1,6 +1,0 @@
-// A generic function is declared with its type parameter, and its call uses it
-fun first[T](a: T, b: T): T = a;
-
-fun main(): unit {
-  let n = first(1, 2);
-}
