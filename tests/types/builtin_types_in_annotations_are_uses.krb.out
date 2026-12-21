@@ -12,6 +12,7 @@
 9:17-9:23 'string' use builtin
 9:26-9:31 'never' use builtin
 9:34-9:40 '@panic' expr : fun (string) => never
+9:34-9:40 '@panic' use stdlib:1423:11-1423:17
 9:34-9:48 '@panic(reason)' expr : never
 9:41-9:47 'reason' expr : string
 9:41-9:47 'reason' use 9:9-9:15

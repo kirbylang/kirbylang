@@ -129,7 +129,8 @@ void projectLibsFree(ProjectLibs *libs) {
  * with the units and sources freed. */
 static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
                            const char *root, const ProjectLib *entries,
-                           int count, ProjectLibs *libs, ProjectError *error) {
+                           int count, ProjectLibs *libs, ProjectError *error,
+                           TypeInfo *info) {
   char **sources = calloc((size_t)count + 1, sizeof(char *));
   bool ok = sources != NULL;
 
@@ -164,9 +165,9 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
   }
 
   for (int i = 0; ok && i < count; i++) {
-    CompiledUnit *unit =
-        compileSource(sources[i], files, SOURCE_LIBRARY_FILE, entries[i].path,
-                      entries[i].prefix, /*typecheck=*/true);
+    CompiledUnit *unit = compileSourceWithInfo(
+        sources[i], files, SOURCE_LIBRARY_FILE, entries[i].path,
+        entries[i].prefix, /*typecheck=*/true, info);
 
     if (unit == NULL) {
       failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",
@@ -193,6 +194,15 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
 bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
                         const char *root, const char *path, bool forced,
                         ProjectLibs *libs, ProjectError *error) {
+  return projectLibsCompileWithInfo(fileSource, files, root, path, forced, libs,
+                                    error, NULL);
+}
+
+bool projectLibsCompileWithInfo(const FileSource *fileSource,
+                                SourceFileSet *files, const char *root,
+                                const char *path, bool forced,
+                                ProjectLibs *libs, ProjectError *error,
+                                TypeInfo *info) {
   *libs = (ProjectLibs){0};
 
   char *projectFile = projectPath(root, "kirby.project.toml");
@@ -248,7 +258,8 @@ bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
 
   libs->project = project;
 
-  if (!compileEntries(fileSource, files, root, entries, count, libs, error)) {
+  if (!compileEntries(fileSource, files, root, entries, count, libs, error,
+                      info)) {
     projectLibsFree(libs);
     return false;
   }

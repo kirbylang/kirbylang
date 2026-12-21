@@ -6,6 +6,7 @@
 #include "compiled_unit.h"
 #include "project.h"
 #include "source_file_set.h"
+#include "type_info.h"
 
 // The compiled libraries of a project, in the order they load
 typedef struct {
@@ -32,6 +33,16 @@ typedef struct {
 bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
                         const char *root, const char *path, bool forced,
                         ProjectLibs *libs, ProjectError *error);
+
+/**
+ * Like projectLibsCompile(), and also records what the checker finds in each
+ * library in `info`, which the caller owns. NULL records nothing.
+ */
+bool projectLibsCompileWithInfo(const FileSource *fileSource,
+                                SourceFileSet *files, const char *root,
+                                const char *path, bool forced,
+                                ProjectLibs *libs, ProjectError *error,
+                                TypeInfo *info);
 
 /**
  * Frees the list and the project, and forgets the registered prefixes. The

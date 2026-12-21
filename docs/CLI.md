@@ -91,11 +91,13 @@ as `name: type`. Other declarations start with their kind: `struct Counter`,
 `enum Shape`, `variant Shape::Dot`, `field count: i64`, `trait Priced`,
 `type alias Tally = Counter`, `type parameter T: Display`, `fun next: fun () => i64` and
 `method Counter::next: fun () => i64`. A built-in type shows as
-`builtin type i64`. Any other expression shows its type.
+`builtin type i64`. A name from the standard library or a project library shows
+the same way, such as `trait Display`. Any other expression shows its type.
 
 On go to definition it checks the file again, and for a variable, parameter,
 function, method, struct, enum, variant, field, trait, type alias or type parameter that is used, it answers with where it is
-declared. A built-in type is declared in no file, so it answers with nothing. A name that refers to two declarations, such as the `x` of
+declared. A built-in type is declared in no file, so it answers with nothing. A declaration in another file, such as the standard
+library's, answers with nothing yet. A name that refers to two declarations, such as the `x` of
 `Point { x }`, which is a variable and a field, answers with both places. It has
 no other editor features yet.
 

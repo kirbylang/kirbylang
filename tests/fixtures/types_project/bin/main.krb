@@ -1,0 +1,13 @@
+struct Pen {}
+
+impl Priced for Pen {
+  fun cents(self): i64 = 120;
+}
+
+fun main(): unit {
+  let item: Item = first_item();
+  let p = Pen {};
+
+  @println(item.name);
+  @println(p.cents());
+}

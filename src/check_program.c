@@ -56,9 +56,9 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
   SourceFileSet files;
   fileSetInit(&files);
 
-  CompiledUnit *stdlib =
-      compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME,
-                    NULL, /*typecheck=*/true);
+  CompiledUnit *stdlib = compileSourceWithInfo(
+      KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
+      /*typecheck=*/true, info);
 
   if (stdlib == NULL) {
     error->exitCode = EXIT_CODE_COMPILER_ERR;
@@ -69,8 +69,8 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
 
     ProjectLibs libs;
 
-    if (projectLibsCompile(fileSource, &files, root, path, withLibs, &libs,
-                           error)) {
+    if (projectLibsCompileWithInfo(fileSource, &files, root, path, withLibs,
+                                   &libs, error, info)) {
       for (int i = 0; i < libs.count; i++)
         freeUnit(libs.units[i]);
 

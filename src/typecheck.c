@@ -11426,5 +11426,9 @@ bool typchkCheckProgramWithInfo(AstNode **program, int count, TypeInfo *info) {
 }
 
 bool typchkCheckStdlib(AstNode **program, int count) {
-  return typchkCheckUnit(program, count, /*isStdlib=*/true, NULL);
+  return typchkCheckStdlibWithInfo(program, count, NULL);
+}
+
+bool typchkCheckStdlibWithInfo(AstNode **program, int count, TypeInfo *info) {
+  return typchkCheckUnit(program, count, /*isStdlib=*/true, info);
 }

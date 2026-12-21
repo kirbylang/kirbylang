@@ -1,0 +1,9 @@
+// A use of something the standard library declares names a place in it
+fun show[T: Display](value: T): string = value.to_string();
+
+fun main(): unit {
+  let found: Option[i64] = Option::Some(1);
+  let items = [1, 2, 3];
+
+  @println(show(items.len()));
+}

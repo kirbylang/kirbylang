@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "common.h"
+#include "compile_source.h"
 
 #define MAX_TEXT_BYTES 15
 
@@ -132,8 +133,25 @@ static void addLine(Line *lines, int *count, Span span, InfoTable table,
                              .entry = {.table = table, .index = index}};
 }
 
+// Where a declaration of another file is: `stdlib:` or the file's path, then
+// the range
+static void appendOtherFile(StrBuf *out, const SourceFileSet *files,
+                            Span span) {
+  const SourceFile *file = fileSetGet(files, span.fileId);
+
+  if (file == NULL)
+    sb_append(out, "?");
+  else if (strcmp(file->name, STDLIB_SOURCE_NAME) == 0)
+    sb_append(out, "stdlib");
+  else
+    sb_append(out, file->name);
+
+  sb_append(out, ":");
+  appendRange(out, span);
+}
+
 void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
-                   const char *source) {
+                   const char *source, const SourceFileSet *files) {
   size_t room = (size_t)(info->exprCount + info->patCount + info->defCount +
                          info->useCount + 1);
   Line *lines = (Line *)malloc(sizeof(Line) * room);
@@ -168,8 +186,7 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
 
     const InfoDef *def = &info->defs[use->def];
 
-    if (use->span.fileId == fileId &&
-        (isPrintedDef(def, fileId) || (!def->hasPlace && def->type != NULL)))
+    if (use->span.fileId == fileId && def->type != NULL)
       addLine(lines, &count, use->span, INFO_USE, i);
   }
 
@@ -207,10 +224,14 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
       appendText(out, source, use->span);
       sb_append(out, "' use ");
 
-      if (info->defs[use->def].hasPlace)
-        appendRange(out, info->defs[use->def].nameSpan);
+      const InfoDef *def = &info->defs[use->def];
+
+      if (!def->hasPlace)
+        sb_append(out, defKindName(def->kind));
+      else if (def->nameSpan.fileId == fileId)
+        appendRange(out, def->nameSpan);
       else
-        sb_append(out, defKindName(info->defs[use->def].kind));
+        appendOtherFile(out, files, def->nameSpan);
 
       sb_append(out, "\n");
       break;

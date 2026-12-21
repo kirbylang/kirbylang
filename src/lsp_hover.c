@@ -13,31 +13,31 @@ typedef struct {
   bool found;
 } Lookup;
 
-static void appendName(StrBuf *out, const char *text, Span nameSpan) {
-  sb_append_bytes(out, text + nameSpan.startOffset,
-                  (size_t)(nameSpan.endOffset - nameSpan.startOffset));
+// The declaration's name. It is read from the declaration, not from the open
+// file, because the declaration can be in another file.
+static void appendName(StrBuf *out, const InfoDef *def) {
+  sb_appendf(out, "%.*s", def->name.length, internedNameChars(def->name));
 }
 
 // `Owner::` when the declaration is inside a struct or an enum
-static void appendOwnerPath(StrBuf *out, const char *text, const TypeInfo *info,
+static void appendOwnerPath(StrBuf *out, const TypeInfo *info,
                             const InfoDef *def) {
   if (def->parent.table != INFO_DEF || def->parent.index < 0)
     return;
 
-  appendName(out, text, info->defs[def->parent.index].nameSpan);
+  appendName(out, &info->defs[def->parent.index]);
   sb_append(out, "::");
 }
 
 // `type parameter T: Display + Source[U]`. A parameter that is a length reads
 // `const parameter N`.
-static void appendGenericParam(StrBuf *out, const char *text,
-                               const InfoDef *def) {
+static void appendGenericParam(StrBuf *out, const InfoDef *def) {
   const Type *param = def->type;
 
   sb_append(out, param != NULL && param->as.genericParam.isLength
                      ? "const parameter "
                      : "type parameter ");
-  appendName(out, text, def->nameSpan);
+  appendName(out, def);
 
   for (int i = 0; param != NULL && i < param->as.genericParam.boundCount; i++) {
     InternedName trait = param->as.genericParam.boundTraits[i];
@@ -57,28 +57,28 @@ static void appendGenericParam(StrBuf *out, const char *text,
 }
 
 // How a declaration reads in a hover: its kind, then its name and type
-static void appendDeclaration(StrBuf *out, const char *text,
-                              const TypeInfo *info, const InfoDef *def) {
+static void appendDeclaration(StrBuf *out, const TypeInfo *info,
+                              const InfoDef *def) {
   switch (def->kind) {
   case DEF_STRUCT:
     sb_append(out, "struct ");
-    appendName(out, text, def->nameSpan);
+    appendName(out, def);
     return;
   case DEF_ENUM:
     sb_append(out, "enum ");
-    appendName(out, text, def->nameSpan);
+    appendName(out, def);
     return;
   case DEF_TRAIT:
     sb_append(out, "trait ");
-    appendName(out, text, def->nameSpan);
+    appendName(out, def);
     return;
   case DEF_TYPE_ALIAS:
     sb_append(out, "type alias ");
-    appendName(out, text, def->nameSpan);
+    appendName(out, def);
     sb_appendf(out, " = %s", typeToString(def->type));
     return;
   case DEF_GENERIC_PARAM:
-    appendGenericParam(out, text, def);
+    appendGenericParam(out, def);
     return;
   case DEF_BUILTIN:
     sb_appendf(out, "builtin type %.*s", def->name.length,
@@ -86,8 +86,8 @@ static void appendDeclaration(StrBuf *out, const char *text,
     return;
   case DEF_VARIANT:
     sb_append(out, "variant ");
-    appendOwnerPath(out, text, info, def);
-    appendName(out, text, def->nameSpan);
+    appendOwnerPath(out, info, def);
+    appendName(out, def);
     return;
   case DEF_FIELD:
     sb_append(out, "field ");
@@ -97,13 +97,13 @@ static void appendDeclaration(StrBuf *out, const char *text,
     break;
   case DEF_METHOD:
     sb_append(out, "method ");
-    appendOwnerPath(out, text, info, def);
+    appendOwnerPath(out, info, def);
     break;
   default:
     break;
   }
 
-  appendName(out, text, def->nameSpan);
+  appendName(out, def);
   sb_appendf(out, ": %s", typeToString(def->type));
 }
 
@@ -125,12 +125,12 @@ static void describe(const TypeInfo *info, int fileId, void *context) {
   if (hit.table == INFO_DEF) {
     const InfoDef *def = &info->defs[hit.index];
 
-    appendDeclaration(&out, lookup->text, info, def);
+    appendDeclaration(&out, info, def);
     span = def->nameSpan;
   } else if (hit.table == INFO_USE) {
     const InfoUse *use = &info->uses[hit.index];
 
-    appendDeclaration(&out, lookup->text, info, &info->defs[use->def]);
+    appendDeclaration(&out, info, &info->defs[use->def]);
     span = use->span;
   } else if (hit.table == INFO_PAT) {
     const InfoPat *pat = &info->pats[hit.index];

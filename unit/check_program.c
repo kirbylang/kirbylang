@@ -231,6 +231,7 @@ typedef struct {
   int calls;
   int fileId;
   int defCount;
+  int otherFileDefCount;
   int exprCount;
   char firstDefType[32];
 } Seen;
@@ -240,16 +241,26 @@ static void read(const TypeInfo *info, int fileId, void *data) {
 
   seen->calls++;
   seen->fileId = fileId;
-  seen->defCount = info->defCount;
 
   for (int i = 0; i < info->exprCount; i++) {
     if (info->exprs[i].span.fileId == fileId)
       seen->exprCount++;
   }
 
-  if (info->defCount > 0 && info->defs[0].type != NULL)
-    snprintf(seen->firstDefType, sizeof seen->firstDefType, "%s",
-             typeToString(info->defs[0].type));
+  for (int i = 0; i < info->defCount; i++) {
+    const InfoDef *def = &info->defs[i];
+
+    if (!def->hasPlace || def->nameSpan.fileId != fileId) {
+      seen->otherFileDefCount++;
+      continue;
+    }
+
+    if (seen->defCount == 0 && def->type != NULL)
+      snprintf(seen->firstDefType, sizeof seen->firstDefType, "%s",
+               typeToString(def->type));
+
+    seen->defCount++;
+  }
 }
 
 static bool checkWithInfo(FakeFolder *folder, const char *path,
@@ -275,6 +286,7 @@ static void test_the_reader_sees_the_info_of_the_checked_file(void) {
   assert(seen.calls == 1);
   /* `main`, which is recorded first, and `total` */
   assert(seen.defCount == 2);
+  assert(seen.otherFileDefCount > 0);
   assert(seen.exprCount > 0);
   assert(strcmp(seen.firstDefType, "fun () => unit") == 0);
   typeInfoFree(&info);
