@@ -152,6 +152,9 @@ A library holds only declarations and can't declare a name that the program or
 another library also declares under the same prefix, or without one. A top-level `let` or `var` can't use a value from
 another file.
 
+`krb compile` and the language server check a library with the libraries listed
+before it, under its own prefix.
+
 ## Examples
 
 `krb example <name>` runs `<name>.krb` from the `examples` folder. The folder is

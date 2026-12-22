@@ -1,0 +1,1 @@
+fun restock_title(): string = receipt_title();

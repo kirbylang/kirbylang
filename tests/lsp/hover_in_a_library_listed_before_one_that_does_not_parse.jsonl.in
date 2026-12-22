@@ -1,0 +1,17 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 238
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/kirby.project.toml","languageId":"toml","version":1,"text":"libs = [\"src/money.krb\", \"src/till.krb\", \"src/unfinished.krb\"]\n"}}}Content-Length: 206
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/money.krb","languageId":"kirby","version":1,"text":"struct Price {\n  pub let cents: i64;\n}\n"}}}Content-Length: 188
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/unfinished.krb","languageId":"kirby","version":1,"text":"fun half_written(\n"}}}Content-Length: 214
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/till.krb","languageId":"kirby","version":1,"text":"fun total_cents(price: Price): i64 = price.cents;\n"}}}Content-Length: 162
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/src/till.krb"},"position":{"line":0,"character":23}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

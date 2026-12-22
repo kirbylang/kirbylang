@@ -12,6 +12,7 @@
 #include "namespaces.h"
 #include "parser.h"
 #include "project_libs.h"
+#include "source_error.h"
 
 static void fail(ProjectError *error, int exitCode, const char *message) {
   error->exitCode = exitCode;
@@ -92,6 +93,21 @@ static bool isProjectProgram(const KirbyProject *project, const char *root,
   return isProgram;
 }
 
+/* The position of `path` in the project's libraries, or `count`. */
+static int libIndex(const ProjectLib *entries, int count, const char *root,
+                    const char *path) {
+  for (int i = 0; i < count; i++) {
+    char *location = projectPath(root, entries[i].path);
+    bool same = isSameFile(path, location);
+    free(location);
+
+    if (same)
+      return i;
+  }
+
+  return count;
+}
+
 /* Records what a library declares. False when it can't be parsed. */
 static bool expectLib(const char *source, const char *path,
                       const char *prefix) {
@@ -125,12 +141,13 @@ void projectLibsFree(ProjectLibs *libs) {
   *libs = (ProjectLibs){0};
 }
 
-/* Reads and compiles the libraries in `entries`. Returns false on a problem,
- * with the units and sources freed. */
+/* Reads the libraries in `entries` and compiles the first `loadCount`. The
+ * rest only say which names they declare, so one that can't be parsed is
+ * skipped. Returns false on a problem, with the units and sources freed. */
 static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
                            const char *root, const ProjectLib *entries,
-                           int count, ProjectLibs *libs, ProjectError *error,
-                           TypeInfo *info) {
+                           int count, int loadCount, ProjectLibs *libs,
+                           ProjectError *error, TypeInfo *info) {
   char **sources = calloc((size_t)count + 1, sizeof(char *));
   bool ok = sources != NULL;
 
@@ -144,7 +161,13 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
     sources[i] = fileSourceRead(fileSource, location);
     free(location);
 
-    if (sources[i] == NULL) {
+    if (i >= loadCount) {
+      if (sources[i] != NULL) {
+        sourceErrorSetMuted(true);
+        expectLib(sources[i], entries[i].path, entries[i].prefix);
+        sourceErrorSetMuted(false);
+      }
+    } else if (sources[i] == NULL) {
       failAt(error, EXIT_CODE_OS_ERR,
              "Could not open \"%s\", listed in \"libs\".", entries[i].path);
       ok = false;
@@ -164,7 +187,7 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
     exit(EXIT_CODE_OS_ERR);
   }
 
-  for (int i = 0; ok && i < count; i++) {
+  for (int i = 0; ok && i < loadCount; i++) {
     CompiledUnit *unit = compileSourceWithInfo(
         sources[i], files, SOURCE_LIBRARY_FILE, entries[i].path,
         entries[i].prefix, /*typecheck=*/true, info);
@@ -194,15 +217,15 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
 bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
                         const char *root, const char *path, bool forced,
                         ProjectLibs *libs, ProjectError *error) {
-  return projectLibsCompileWithInfo(fileSource, files, root, path, forced, libs,
-                                    error, NULL);
+  return projectLibsCompileWithInfo(fileSource, files, root, path, forced,
+                                    /*pathMayBeLib=*/false, libs, error, NULL);
 }
 
 bool projectLibsCompileWithInfo(const FileSource *fileSource,
                                 SourceFileSet *files, const char *root,
                                 const char *path, bool forced,
-                                ProjectLibs *libs, ProjectError *error,
-                                TypeInfo *info) {
+                                bool pathMayBeLib, ProjectLibs *libs,
+                                ProjectError *error, TypeInfo *info) {
   *libs = (ProjectLibs){0};
 
   char *projectFile = projectPath(root, "kirby.project.toml");
@@ -225,16 +248,7 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
   if (!projectLoad(fileSource, root, &project, error))
     return false;
 
-  if (!forced && !isProjectProgram(&project, root, path)) {
-    projectFree(&project);
-    return true;
-  }
-
-  if (!projectCheckLibs(&project, error)) {
-    projectFree(&project);
-    return false;
-  }
-
+  bool isProgram = isProjectProgram(&project, root, path);
   ProjectLib defaultLib = {.path = "src/lib.krb"};
   ProjectLib *entries = project.libs;
   int count = project.libCount;
@@ -250,6 +264,23 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
     free(location);
   }
 
+  int loadCount = count;
+
+  if (pathMayBeLib && !isProgram)
+    loadCount = libIndex(entries, count, root, path);
+
+  bool isLib = loadCount < count;
+
+  if (!forced && !isProgram && !isLib) {
+    projectFree(&project);
+    return true;
+  }
+
+  if (!projectCheckLibs(&project, error)) {
+    projectFree(&project);
+    return false;
+  }
+
   // All of them first, so any file can name any prefix
   for (int i = 0; i < count; i++) {
     if (entries[i].prefix != NULL)
@@ -258,8 +289,11 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
 
   libs->project = project;
 
-  if (!compileEntries(fileSource, files, root, entries, count, libs, error,
-                      info)) {
+  if (isLib)
+    libs->pathPrefix = entries[loadCount].prefix;
+
+  if (!compileEntries(fileSource, files, root, entries, count, loadCount, libs,
+                      error, info)) {
     projectLibsFree(libs);
     return false;
   }

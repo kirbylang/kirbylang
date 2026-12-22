@@ -1,0 +1,1 @@
+[src/stock.krb:1:31] Error at 'receipt_title': 'receipt_title' is declared by a later file. List that file first.

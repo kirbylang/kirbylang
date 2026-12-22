@@ -1,0 +1,1 @@
+fun total_cents(price: Price): i64 = price.cents;

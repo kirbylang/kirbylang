@@ -16,8 +16,9 @@ static void freeUnit(CompiledUnit *unit) {
 
 /* Compiles the program after the libraries are in place. */
 static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
-                      const char *path, SourceKind kind, ProjectError *error,
-                      TypeInfo *info, CheckedInfoReader reader, void *context) {
+                      const char *path, const char *prefix, SourceKind kind,
+                      ProjectError *error, TypeInfo *info,
+                      CheckedInfoReader reader, void *context) {
   char *source = fileSourceRead(fileSource, path);
 
   if (source == NULL) {
@@ -28,7 +29,7 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
   }
 
   int fileId = files->count;
-  CompiledUnit *unit = compileSourceWithInfo(source, files, kind, path, NULL,
+  CompiledUnit *unit = compileSourceWithInfo(source, files, kind, path, prefix,
                                              /*typecheck=*/true, info);
   free(source);
 
@@ -70,12 +71,13 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
     ProjectLibs libs;
 
     if (projectLibsCompileWithInfo(fileSource, &files, root, path, withLibs,
-                                   &libs, error, info)) {
+                                   kind == SOURCE_LIBRARY_FILE, &libs, error,
+                                   info)) {
       for (int i = 0; i < libs.count; i++)
         freeUnit(libs.units[i]);
 
-      ok = checkFile(fileSource, &files, path, kind, error, info, reader,
-                     context);
+      ok = checkFile(fileSource, &files, path, libs.pathPrefix, kind, error,
+                     info, reader, context);
       projectLibsFree(&libs);
     }
   }

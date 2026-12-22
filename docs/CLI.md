@@ -74,6 +74,9 @@ krb parse path/to/file.krb
 krb exec '@println("Hello World");'
 ```
 
+`krb compile` on a library of the project checks it with the libraries listed
+before it in `libs`, under its own prefix. `-p` is not needed for that.
+
 ## Language Server
 
 `krb lsp` talks to an editor with the Language Server Protocol on stdin and

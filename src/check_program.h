@@ -21,7 +21,8 @@
  * Files are read through `fileSource`. Libraries are found from `root`, or the
  * current directory when it is NULL. `path` is used as given. The project's
  * libraries are used when `path` is the project's "bin" file or one of its
- * examples, or always when `withLibs` is true.
+ * examples, or always when `withLibs` is true. A SOURCE_LIBRARY_FILE that is
+ * one of the libraries gets the ones listed before it and its own prefix.
  */
 bool checkProgram(const FileSource *fileSource, const char *root,
                   const char *path, SourceKind kind, bool withLibs,

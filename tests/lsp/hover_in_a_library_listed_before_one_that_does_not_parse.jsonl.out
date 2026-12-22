@@ -1,0 +1,27 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":61},"end":{"line":0,"character":62}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 144
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":61},"end":{"line":0,"character":62}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 319
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/unfinished.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"severity":1,"source":"kirby","message":"Could not open \"src/till.krb\", listed in \"libs\"."}]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":61},"end":{"line":0,"character":62}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 144
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[]}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/till.krb","version":1,"diagnostics":[]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":61},"end":{"line":0,"character":62}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 144
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[]}}Content-Length: 289
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/unfinished.krb","version":1,"diagnostics":[{"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":0}},"severity":1,"source":"kirby","message":"Expect parameter name."}]}}Content-Length: 180
+
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nstruct Price\n```"},"range":{"start":{"line":0,"character":23},"end":{"line":0,"character":28}}}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

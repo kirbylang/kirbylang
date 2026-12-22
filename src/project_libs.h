@@ -13,6 +13,8 @@ typedef struct {
   CompiledUnit **units;
   int count;
   KirbyProject project; // the registered prefixes point into it
+  // The prefix to compile the file with when it is itself a library, or NULL
+  const char *pathPrefix;
 } ProjectLibs;
 
 /**
@@ -37,12 +39,16 @@ bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
 /**
  * Like projectLibsCompile(), and also records what the checker finds in each
  * library in `info`, which the caller owns. NULL records nothing.
+ *
+ * With `pathMayBeLib`, a `path` that is one of the project's libraries gets the
+ * libraries listed before it, and `libs->pathPrefix` is set to its prefix. The
+ * ones listed after it are only read for the names they declare.
  */
 bool projectLibsCompileWithInfo(const FileSource *fileSource,
                                 SourceFileSet *files, const char *root,
                                 const char *path, bool forced,
-                                ProjectLibs *libs, ProjectError *error,
-                                TypeInfo *info);
+                                bool pathMayBeLib, ProjectLibs *libs,
+                                ProjectError *error, TypeInfo *info);
 
 /**
  * Frees the list and the project, and forgets the registered prefixes. The
