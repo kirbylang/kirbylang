@@ -1,0 +1,27 @@
+1:6-1:12 'Joined' def trait whole 1:0-3:1 : Joined
+2:6-2:10 'join' def method whole 2:2-2:36 : fun (Self) => Self
+5:7-5:13 'Basket' def struct whole 5:0-7:1 : Basket
+6:6-6:11 'items' def field whole 6:2-6:17 : i64
+6:13-6:16 'i64' use builtin
+9:5-9:11 'Joined' use 1:6-1:12
+9:16-9:22 'Basket' use 5:7-5:13
+10:6-10:10 'join' def method whole 10:2-10:79 : fun (Basket) => Basket
+10:11-10:15 'self' def parameter whole 10:11-10:15 : Basket
+10:17-10:22 'other' def parameter whole 10:17-10:28 : Basket
+10:24-10:28 'Self' use 5:7-5:13
+10:31-10:35 'Self' use 5:7-5:13
+10:38-10:42 'Self' use 5:7-5:13
+10:38-10:78 'Self {...tems }' expr : Basket
+10:45-10:50 'items' use 6:6-6:11
+10:52-10:56 'self' expr : Basket
+10:52-10:56 'self' use 10:11-10:15
+10:52-10:62 'self.items' expr : i64
+10:52-10:76 'self.i....items' expr : i64
+10:57-10:62 'items' use 6:6-6:11
+10:65-10:70 'other' expr : Basket
+10:65-10:70 'other' use 10:17-10:22
+10:65-10:76 'other.items' expr : i64
+10:71-10:76 'items' use 6:6-6:11
+13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
+13:12-13:16 'unit' use builtin
+13:17-13:19 '{}' expr : unit

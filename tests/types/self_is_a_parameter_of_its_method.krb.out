@@ -1,0 +1,24 @@
+1:7-1:11 'Till' def struct whole 1:0-3:1 : Till
+2:6-2:11 'total' def field whole 2:2-2:17 : i64
+2:13-2:16 'i64' use builtin
+5:5-5:9 'Till' use 1:7-1:11
+6:10-6:13 'add' def method whole 6:2-8:3 : fun (i64) => unit
+6:14-6:18 'self' def parameter whole 6:14-6:18 : Till
+6:20-6:25 'price' def parameter whole 6:20-6:30 : i64
+6:27-6:30 'i64' use builtin
+6:33-6:37 'unit' use builtin
+6:38-8:3 '{     ...e;   }' expr : unit
+7:4-7:8 'self' expr : Till
+7:4-7:8 'self' use 6:14-6:18
+7:4-7:35 'self.t... price' expr : i64
+7:9-7:14 'total' use 2:6-2:11
+7:17-7:21 'self' expr : Till
+7:17-7:21 'self' use 6:14-6:18
+7:17-7:27 'self.total' expr : i64
+7:17-7:35 'self.t... price' expr : i64
+7:22-7:27 'total' use 2:6-2:11
+7:30-7:35 'price' expr : i64
+7:30-7:35 'price' use 6:20-6:25
+11:4-11:8 'main' def function whole 11:0-11:19 : fun () => unit
+11:12-11:16 'unit' use builtin
+11:17-11:19 '{}' expr : unit

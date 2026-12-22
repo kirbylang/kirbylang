@@ -3,9 +3,11 @@
 3:2-3:9 'Shipped' def variant whole 3:2-3:9 : OrderStatus
 6:5-6:16 'OrderStatus' use 1:5-1:16
 7:10-7:17 'is_done' def method whole 7:2-9:3 : fun () => bool
+7:18-7:22 'self' def parameter whole 7:18-7:22 : OrderStatus
 7:25-7:29 'bool' use builtin
 7:30-9:3 '{     ...d;   }' expr : unit
 8:11-8:15 'self' expr : OrderStatus
+8:11-8:15 'self' use 7:18-7:22
 8:11-8:39 'self =...hipped' expr : bool
 8:19-8:30 'OrderStatus' use 1:5-1:16
 8:19-8:39 'OrderS...hipped' expr : OrderStatus

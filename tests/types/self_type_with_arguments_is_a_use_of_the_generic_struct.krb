@@ -1,0 +1,10 @@
+// `Self[T]` names the struct that the impl is for
+struct Shelf[T] {
+  var item: T;
+}
+
+impl Shelf[T] {
+  pub fun holding(item: T): Self[T] = Self { item: item };
+}
+
+fun main(): unit {}

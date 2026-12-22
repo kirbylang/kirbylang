@@ -104,10 +104,15 @@ as `name: type`. Other declarations start with their kind: `struct Counter`,
 the same way, such as `trait Display`. A method of a built-in type starts with
 its owner, such as `method string::len: fun () => i64`, or `method [T]::len: fun () => i64` for a list.
 Any other expression shows its type.
+A keyword also shows its description. `self` is a parameter of its method, so it
+shows as `self: Counter`, and `Self` shows the struct or enum it stands for, such
+as `struct Counter`. Where `Self` stands for neither, as in a trait, only the
+description is shown.
 
 On go to definition it checks the file again, and for a variable, parameter,
 function, method, struct, enum, variant, field, trait, type alias or type parameter that is used, it answers with where it is
-declared. A built-in type is declared in no file, so it answers with nothing. A declaration in a
+declared. `self` answers with the `self` in the method's parameter list, and
+`Self` with the struct or enum. A built-in type is declared in no file, so it answers with nothing. A declaration in a
 library of the project answers with the library's file. A declaration in the
 standard library, which is built into `krb` and has no file, answers with a copy
 the server writes to a cache folder as `stdlib-<version>.krb`, so two versions

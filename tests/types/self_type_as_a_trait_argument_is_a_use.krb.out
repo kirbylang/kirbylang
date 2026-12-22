@@ -1,0 +1,18 @@
+1:6-1:13 'Accepts' def trait whole 1:0-3:1 : Accepts
+1:14-1:15 'T' def generic parameter whole 1:14-1:15 : T
+2:6-2:12 'accept' def method whole 2:2-2:34 : fun (T) => bool
+2:25-2:26 'T' use 1:14-1:15
+2:29-2:33 'bool' use builtin
+5:7-5:11 'Coin' def struct whole 5:0-5:14 : Coin
+7:5-7:12 'Accepts' use 1:6-1:13
+7:13-7:17 'Self' use 5:7-5:11
+7:23-7:27 'Coin' use 5:7-5:11
+8:6-8:12 'accept' def method whole 8:2-8:44 : fun (Coin) => bool
+8:13-8:17 'self' def parameter whole 8:13-8:17 : Coin
+8:19-8:23 'item' def parameter whole 8:19-8:29 : Coin
+8:25-8:29 'Coin' use 5:7-5:11
+8:32-8:36 'bool' use builtin
+8:39-8:43 'true' expr : bool
+11:4-11:8 'main' def function whole 11:0-11:19 : fun () => unit
+11:12-11:16 'unit' use builtin
+11:17-11:19 '{}' expr : unit

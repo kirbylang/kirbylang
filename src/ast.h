@@ -497,6 +497,8 @@ typedef struct {
   AstNode *returnType;
   bool isMethod;
   bool hasSelf;
+  // Where `self` is in the parameter list, when hasSelf is set
+  Span selfSpan;
   bool isLambda;
   bool isPublic;
   // Is this a fun declaration in a trait? e.g. no body

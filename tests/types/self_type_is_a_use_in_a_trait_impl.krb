@@ -1,0 +1,14 @@
+// In a trait impl `Self` names the type that implements the trait
+trait Joined {
+  fun join(self, other: Self): Self;
+}
+
+struct Basket {
+  var items: i64;
+}
+
+impl Joined for Basket {
+  fun join(self, other: Self): Self = Self { items: self.items + other.items };
+}
+
+fun main(): unit {}

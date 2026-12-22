@@ -1,0 +1,12 @@
+// In an impl's trait arguments `Self` names the struct the impl is for
+trait Accepts[T] {
+  fun accept(self, item: T): bool;
+}
+
+struct Coin {}
+
+impl Accepts[Self] for Coin {
+  fun accept(self, item: Coin): bool = true;
+}
+
+fun main(): unit {}
