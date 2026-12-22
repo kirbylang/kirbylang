@@ -1,7 +1,19 @@
+// -std=c11 hides the POSIX functions these tests use unless asked for them
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE
+#else
+#define _XOPEN_SOURCE 700
+#endif
+#undef NDEBUG
+
 #include <assert.h>
+#include <ftw.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "../src/common.h"
 #include "../src/project.h"
@@ -237,6 +249,126 @@ test_the_root_of_a_file_next_to_the_top_folder_is_the_top_folder(void) {
   free(root);
 }
 
+/* Real folders, for the root `krb` uses, which depends on where it is run */
+
+static int removeEntry(const char *path, const struct stat *info, int type,
+                       struct FTW *position) {
+  (void)info;
+  (void)type;
+  (void)position;
+  return remove(path);
+}
+
+// A new folder to work in, which becomes the current folder
+static void enterNewFolder(char *folder) {
+  char made[] = "/tmp/kirby_project_XXXXXX";
+  assert(mkdtemp(made) != NULL);
+  assert(realpath(made, folder) != NULL);
+  assert(chdir(folder) == 0);
+}
+
+static void removeFolder(const char *folder) {
+  assert(chdir("/") == 0);
+  assert(nftw(folder, removeEntry, 8, FTW_DEPTH | FTW_PHYS) == 0);
+}
+
+static void makeProject(const char *path) {
+  char file[PATH_MAX];
+  snprintf(file, sizeof file, "%s/kirby.project.toml", path);
+
+  mkdir(path, 0700);
+  FILE *made = fopen(file, "w");
+  assert(made != NULL);
+  fclose(made);
+}
+
+static void expectRoot(const char *path, const char *expected) {
+  char *root = projectRootForCommand(&diskFileSource, path);
+
+  if (expected == NULL) {
+    assert(root == NULL);
+  } else {
+    assert(root != NULL && strcmp(root, expected) == 0);
+  }
+
+  free(root);
+}
+
+static void test_the_root_is_found_from_the_folder_of_the_file(void) {
+  char folder[PATH_MAX];
+  enterNewFolder(folder);
+  makeProject("shop");
+  assert(mkdir("shop/bin", 0700) == 0);
+
+  char shop[PATH_MAX + 8];
+  snprintf(shop, sizeof shop, "%s/shop", folder);
+  expectRoot("shop/bin/main.krb", shop);
+
+  removeFolder(folder);
+}
+
+static void test_the_project_of_the_file_wins_over_the_current_one(void) {
+  char folder[PATH_MAX];
+  enterNewFolder(folder);
+  makeProject("shop");
+  makeProject("till");
+  assert(chdir("till") == 0);
+
+  char shop[PATH_MAX + 8];
+  snprintf(shop, sizeof shop, "%s/shop", folder);
+  expectRoot("../shop/main.krb", shop);
+
+  removeFolder(folder);
+}
+
+static void test_a_file_outside_any_project_uses_the_current_project(void) {
+  char folder[PATH_MAX];
+  enterNewFolder(folder);
+  makeProject("shop");
+  assert(mkdir("shop/src", 0700) == 0);
+  assert(mkdir("scripts", 0700) == 0);
+  assert(chdir("shop/src") == 0);
+
+  expectRoot("../../scripts/report.krb", "..");
+
+  removeFolder(folder);
+}
+
+static void test_without_a_file_the_search_starts_at_the_current_folder(void) {
+  char folder[PATH_MAX];
+  enterNewFolder(folder);
+  makeProject("shop");
+  assert(mkdir("shop/src", 0700) == 0);
+  assert(mkdir("shop/src/tills", 0700) == 0);
+  assert(chdir("shop/src/tills") == 0);
+
+  expectRoot(NULL, "../..");
+
+  removeFolder(folder);
+}
+
+static void test_the_current_folder_needs_no_root_when_it_is_the_project(void) {
+  char folder[PATH_MAX];
+  enterNewFolder(folder);
+  makeProject("shop");
+  assert(chdir("shop") == 0);
+
+  expectRoot(NULL, NULL);
+  expectRoot("main.krb", NULL);
+
+  removeFolder(folder);
+}
+
+static void test_there_is_no_root_when_there_is_no_project(void) {
+  char folder[PATH_MAX];
+  enterNewFolder(folder);
+
+  expectRoot(NULL, NULL);
+  expectRoot("main.krb", NULL);
+
+  removeFolder(folder);
+}
+
 int main(void) {
   test_a_folder_without_a_project_file_has_an_empty_project();
   test_the_project_file_is_read_from_the_project_folder();
@@ -252,6 +384,13 @@ int main(void) {
   test_a_folder_below_the_file_is_not_looked_in();
   test_a_path_that_is_not_absolute_has_no_root();
   test_the_root_of_a_file_next_to_the_top_folder_is_the_top_folder();
+
+  test_the_root_is_found_from_the_folder_of_the_file();
+  test_the_project_of_the_file_wins_over_the_current_one();
+  test_a_file_outside_any_project_uses_the_current_project();
+  test_without_a_file_the_search_starts_at_the_current_folder();
+  test_the_current_folder_needs_no_root_when_it_is_the_project();
+  test_there_is_no_root_when_there_is_no_project();
 
   printf("All project tests passed\n");
   return 0;

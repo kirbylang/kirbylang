@@ -48,6 +48,15 @@ void projectFree(KirbyProject *project);
 char *projectFindRoot(const FileSource *fileSource, const char *path);
 
 /**
+ * The project folder `krb` should use: the nearest one at or above the folder
+ * of the file at `path`, else the nearest at or above the current folder.
+ * `path` can be NULL. The caller frees the result. It is NULL when the current
+ * folder is the project folder or there is none, and written as "..", "../..",
+ * and so on when the current folder is inside it.
+ */
+char *projectRootForCommand(const FileSource *fileSource, const char *path);
+
+/**
  * `path` inside `root`. An absolute `path`, or a NULL `root`, gives `path`
  * itself. The caller frees the result.
  */

@@ -1,8 +1,14 @@
+// realpath() needs this, and it has to come before the first system header
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+
 // toml-c.h sets the feature macros the system headers need, so it comes first
 #include "../lib/toml-c/toml-c.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "common.h"
 #include "namespaces.h"
@@ -61,6 +67,85 @@ char *projectFindRoot(const FileSource *fileSource, const char *path) {
   free(candidate);
   free(folder);
   return NULL;
+}
+
+// The project folder of the folder `folder`, which is absolute
+static char *rootOfFolder(const FileSource *fileSource, const char *folder) {
+  size_t length = strlen(folder) + strlen("/x") + 1;
+  char *inside = checkedMalloc(length);
+  snprintf(inside, length, "%s/x", folder);
+
+  char *root = projectFindRoot(fileSource, inside);
+  free(inside);
+  return root;
+}
+
+// The project folder of the folder that holds the file at `path`
+static char *rootOfFile(const FileSource *fileSource, const char *path) {
+  const char *slash = strrchr(path, '/');
+  size_t length = slash == NULL ? 0 : (size_t)(slash - path) + 1;
+  char *folder = checkedMalloc(length + 2);
+
+  memcpy(folder, path, length);
+  strcpy(folder + length, ".");
+
+  // Resolves "." and "..", so the folders above are the real ones
+  char *resolved = realpath(folder, NULL);
+  free(folder);
+
+  if (resolved == NULL)
+    return NULL;
+
+  char *root = rootOfFolder(fileSource, resolved);
+  free(resolved);
+  return root;
+}
+
+// `root` as seen from `current`, when `current` is `root` or inside it
+static char *rootFrom(char *root, const char *current) {
+  size_t length = strcmp(root, "/") == 0 ? 0 : strlen(root);
+
+  if (strncmp(current, root, length) != 0 ||
+      (current[length] != '/' && current[length] != '\0'))
+    return root;
+
+  int depth = 0;
+
+  for (const char *c = current + length; *c != '\0'; c++) {
+    if (*c == '/' && c[1] != '\0')
+      depth++;
+  }
+
+  free(root);
+
+  if (depth == 0)
+    return NULL;
+
+  char *up = checkedMalloc((size_t)depth * strlen("../"));
+
+  for (int i = 0; i < depth; i++)
+    memcpy(up + i * strlen("../"), "../", strlen("../"));
+
+  up[depth * strlen("../") - 1] = '\0';
+  return up;
+}
+
+char *projectRootForCommand(const FileSource *fileSource, const char *path) {
+  char *current = realpath(".", NULL);
+
+  if (current == NULL)
+    return NULL;
+
+  char *root = path == NULL ? NULL : rootOfFile(fileSource, path);
+
+  if (root == NULL)
+    root = rootOfFolder(fileSource, current);
+
+  if (root != NULL)
+    root = rootFrom(root, current);
+
+  free(current);
+  return root;
 }
 
 /* Reads one entry of "libs": a path, or a [prefix, path] pair. */

@@ -117,13 +117,14 @@ static int usageError(void) {
   return 64;
 }
 
-/* Reads kirby.project.toml from the current directory, if present, and exits if
- * it isn't valid TOML. The caller frees the result with projectFree(). */
-static KirbyProject loadProject(void) {
+/* Reads kirby.project.toml from `root`, or the current directory when it is
+ * NULL, if present, and exits if it isn't valid TOML. The caller frees the
+ * result with projectFree(). */
+static KirbyProject loadProject(const char *root) {
   KirbyProject project;
   ProjectError error;
 
-  if (!projectLoad(&diskFileSource, NULL, &project, &error)) {
+  if (!projectLoad(&diskFileSource, root, &project, &error)) {
     fprintf(stderr, "%s\n", error.message);
     exit(error.exitCode);
   }
@@ -195,13 +196,15 @@ static bool isProjectOption(const char *arg) {
  * project's "bin" file and its examples get them, unless forced is true, which
  * also makes a missing kirby.project.toml an error. The caller frees the list
  * with projectLibsFree() after the program. Each library is added to files.
- * What the checker finds in them is recorded in info, unless it is NULL. */
-static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *path,
-                                      bool forced, TypeInfo *info) {
+ * What the checker finds in them is recorded in info, unless it is NULL. The
+ * project is the one in `root`, or the current directory when it is NULL. */
+static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *root,
+                                      const char *path, bool forced,
+                                      TypeInfo *info) {
   ProjectLibs libs;
   ProjectError error;
 
-  if (!projectLibsCompileWithInfo(&diskFileSource, files, NULL, path, forced,
+  if (!projectLibsCompileWithInfo(&diskFileSource, files, root, path, forced,
                                   /*pathMayBeLib=*/false, &libs, &error,
                                   info)) {
     fprintf(stderr, "%s\n", error.message);
@@ -214,15 +217,15 @@ static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *path,
 /* Runs the file at path with the standard library loaded, and the project's
  * libraries if the file is one of the project's programs, or if withLibs is
  * true. The script's own arguments are argv[scriptStart] on. */
-static void runProgram(int argc, char *argv[], const char *path,
-                       int scriptStart, bool withLibs) {
+static void runProgram(int argc, char *argv[], const char *root,
+                       const char *path, int scriptStart, bool withLibs) {
   int scriptArgc;
   char **args = scriptArgv((char *)path, argc, argv, scriptStart, &scriptArgc);
 
   SourceFileSet files;
   sessionBegin(&files, scriptArgc, args);
 
-  ProjectLibs libs = compileProjectLibs(&files, path, withLibs, NULL);
+  ProjectLibs libs = compileProjectLibs(&files, root, path, withLibs, NULL);
 
   for (int i = 0; i < libs.count; i++) {
     if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
@@ -271,11 +274,18 @@ static int cmdRun(int argc, char *argv[]) {
     pathIndex++;
   }
 
+  char *root = NULL;
+  char *bin = NULL;
+
   if (pathIndex < argc && strcmp(argv[pathIndex], "--") != 0) {
     file = argv[pathIndex];
+    root = projectRootForCommand(&diskFileSource, file);
   } else {
-    project = loadProject();
-    file = project.bin;
+    root = projectRootForCommand(&diskFileSource, NULL);
+    project = loadProject(root);
+
+    if (project.bin != NULL)
+      file = bin = projectPath(root, project.bin);
   }
 
   if (file == NULL) {
@@ -283,8 +293,10 @@ static int cmdRun(int argc, char *argv[]) {
     exit(1);
   }
 
-  runProgram(argc, argv, file, pathIndex + 1, withLibs);
+  runProgram(argc, argv, root, file, pathIndex + 1, withLibs);
   projectFree(&project);
+  free(bin);
+  free(root);
   return 0;
 }
 
@@ -320,7 +332,8 @@ static int cmdExample(int argc, char *argv[]) {
   if (argc < 3)
     return usageError();
 
-  KirbyProject project = loadProject();
+  char *root = projectRootForCommand(&diskFileSource, NULL);
+  KirbyProject project = loadProject(root);
   const char *dir = project.examples != NULL ? project.examples : "examples";
   const char *name = argv[2];
 
@@ -334,8 +347,12 @@ static int cmdExample(int argc, char *argv[]) {
 
   snprintf(file, length, "%s/%s.krb", dir, name);
 
-  runProgram(argc, argv, file, 3, /*withLibs=*/false);
+  char *located = projectPath(root, file);
   free(file);
+
+  runProgram(argc, argv, root, located, 3, /*withLibs=*/false);
+  free(located);
+  free(root);
   projectFree(&project);
   return 0;
 }
@@ -386,8 +403,12 @@ static int cmdCompile(int argc, char *argv[]) {
   const char *path = argv[pathIndex];
   ProjectError error;
 
-  if (!checkProgram(&diskFileSource, NULL, path, SOURCE_LIBRARY_FILE, withLibs,
-                    &error)) {
+  char *root = projectRootForCommand(&diskFileSource, path);
+  bool ok = checkProgram(&diskFileSource, root, path, SOURCE_LIBRARY_FILE,
+                         withLibs, &error);
+  free(root);
+
+  if (!ok) {
     if (error.message[0] != '\0')
       fprintf(stderr, "%s\n", error.message);
 
@@ -466,7 +487,9 @@ static int cmdBuild(int argc, char *argv[]) {
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  ProjectLibs libs = compileProjectLibs(&files, path, withLibs, NULL);
+  char *root = projectRootForCommand(&diskFileSource, path);
+  ProjectLibs libs = compileProjectLibs(&files, root, path, withLibs, NULL);
+  free(root);
   CompiledUnit *program = compileSource(source, &files, SOURCE_ENTRY_FILE, path,
                                         NULL, /*typecheck=*/true);
   free(source);
@@ -585,7 +608,10 @@ static int cmdTypes(int argc, char *argv[]) {
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
 
-  ProjectLibs libs = compileProjectLibs(&files, path, /*forced=*/false, &info);
+  char *root = projectRootForCommand(&diskFileSource, path);
+  ProjectLibs libs =
+      compileProjectLibs(&files, root, path, /*forced=*/false, &info);
+  free(root);
 
   int programId = files.count;
   CompiledUnit *program = compileSourceWithInfo(
@@ -622,7 +648,10 @@ static int cmdTypes(int argc, char *argv[]) {
 
 /* krb config */
 static int cmdConfig(int argc, char *argv[]) {
-  FILE *fp = fopen("kirby.project.toml", "r");
+  char *root = projectRootForCommand(&diskFileSource, NULL);
+  char *projectFile = projectPath(root, "kirby.project.toml");
+  FILE *fp = fopen(projectFile, "r");
+  free(projectFile);
   int exitCode = 0;
 
   if (fp == NULL) {
@@ -632,7 +661,7 @@ static int cmdConfig(int argc, char *argv[]) {
     switch (argc) {
     case 3: {
       char *arg = argv[2];
-      KirbyProject krb_project = loadProject();
+      KirbyProject krb_project = loadProject(root);
 
       if (strcmp(arg, "bin") == 0) {
         if (krb_project.bin == NULL) {
@@ -694,6 +723,7 @@ static int cmdConfig(int argc, char *argv[]) {
     fclose(fp);
   }
 
+  free(root);
   return exitCode;
 }
 

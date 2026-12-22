@@ -74,6 +74,12 @@ krb parse path/to/file.krb
 krb exec '@println("Hello World");'
 ```
 
+`krb` finds the project by looking for `kirby.project.toml` in the folder of the
+file it's given, then in each folder above it. When there is no file, or none of
+those folders has one, it looks in the current folder and each folder above it.
+The nearest one is used, and the paths in it start from its folder.
+`krb init` doesn't look: it creates the project in the current folder.
+
 `krb compile` on a library of the project checks it with the libraries listed
 before it in `libs`, under its own prefix. `-p` is not needed for that.
 

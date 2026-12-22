@@ -236,7 +236,8 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
     if (forced) {
       fail(error, EXIT_CODE_OS_ERR,
            "Could not open \"kirby.project.toml\". -p loads the libs of a "
-           "project, so run krb from the folder that holds it.");
+           "project, and there is none at or above the file or the current "
+           "folder.");
       return false;
     }
 
