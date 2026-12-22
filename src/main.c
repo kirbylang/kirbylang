@@ -202,7 +202,8 @@ static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *path,
   ProjectError error;
 
   if (!projectLibsCompileWithInfo(&diskFileSource, files, NULL, path, forced,
-                                  &libs, &error, info)) {
+                                  /*pathMayBeLib=*/false, &libs, &error,
+                                  info)) {
     fprintf(stderr, "%s\n", error.message);
     exit(error.exitCode);
   }

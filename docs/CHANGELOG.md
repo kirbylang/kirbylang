@@ -7,6 +7,7 @@
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
   - Hover and go to declaration support
+- `krb compile` and the language server check a project's library with the libraries listed before it
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

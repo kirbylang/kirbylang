@@ -1,0 +1,17 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":39},"end":{"line":0,"character":40}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 144
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":39},"end":{"line":0,"character":40}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/till.krb","version":1,"diagnostics":[]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":39},"end":{"line":0,"character":40}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 144
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

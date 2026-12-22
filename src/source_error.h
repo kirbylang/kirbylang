@@ -36,6 +36,9 @@ typedef void (*SourceErrorSink)(const SourceError *sourceError, void *data);
  */
 void sourceErrorSetSink(SourceErrorSink sink, void *data);
 
+// While muted, errors are dropped. The sink stays set.
+void sourceErrorSetMuted(bool muted);
+
 // Reports an error at a token. The source name is the one set for errors.
 void sourceErrorAtToken(const Token *token, const char *message);
 

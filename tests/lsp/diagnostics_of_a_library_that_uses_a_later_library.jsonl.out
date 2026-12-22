@@ -1,0 +1,17 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":39},"end":{"line":0,"character":40}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 314
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"severity":1,"source":"kirby","message":"Could not open \"src/till.krb\", listed in \"libs\"."}]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":39},"end":{"line":0,"character":40}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 321
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/till.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":23},"end":{"line":0,"character":28}},"severity":1,"source":"kirby","message":"'Price' is declared by a later file. List that file first."}]}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":39},"end":{"line":0,"character":40}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 490
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/money.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"severity":1,"source":"kirby","message":"src/till.krb:1:24: 'Price' is declared by a later file. List that file first."},{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"severity":1,"source":"kirby","message":"Could not load \"src/till.krb\"."}]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

@@ -5,11 +5,14 @@
 
 static SourceErrorSink sink = NULL;
 static void *sinkData = NULL;
+static bool muted = false;
 
 void sourceErrorSetSink(SourceErrorSink newSink, void *data) {
   sink = newSink;
   sinkData = data;
 }
+
+void sourceErrorSetMuted(bool newMuted) { muted = newMuted; }
 
 void sourceErrorFormat(StrBuf *out, const SourceError *sourceError) {
   if (sourceError->path == NULL && sourceError->startLine == NO_LINE) {
@@ -32,6 +35,9 @@ void sourceErrorFormat(StrBuf *out, const SourceError *sourceError) {
 }
 
 static void report(const SourceError *sourceError) {
+  if (muted)
+    return;
+
   if (sink != NULL) {
     sink(sourceError, sinkData);
     return;

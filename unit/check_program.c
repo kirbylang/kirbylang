@@ -586,6 +586,87 @@ test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter(void) {
   assert(strcmp(second.defText, "B") == 0);
 }
 
+static const FakeFile SHOP_LIBS[] = {
+    {"kirby.project.toml",
+     "libs = [[\"till\", \"till.krb\"], \"stock.krb\"]\n"},
+    {"till.krb", "fun opening_float(): i64 = 20;\n"},
+    {"stock.krb", "fun float_twice(): i64 = till::opening_float() * 2;\n"},
+};
+
+static bool checkLib(const FakeFile *list, int count, const char *path,
+                     ProjectError *error, Reported *reported) {
+  FakeFolder folder = {.files = list, .count = count};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  *reported = (Reported){0};
+  sourceErrorSetSink(receive, reported);
+  bool ok =
+      checkProgram(&fileSource, NULL, path, SOURCE_LIBRARY_FILE, false, error);
+  sourceErrorSetSink(NULL, NULL);
+  return ok;
+}
+
+static void test_a_library_is_checked_with_the_libraries_before_it(void) {
+  ProjectError error = {0};
+  Reported reported;
+
+  assert(checkLib(SHOP_LIBS, 3, "stock.krb", &error, &reported));
+  assert(reported.count == 0);
+}
+
+static void test_a_library_is_compiled_under_its_own_prefix(void) {
+  FakeFile list[] = {
+      {"kirby.project.toml", "libs = [[\"till\", \"till.krb\"]]\n"},
+      {"till.krb", "fun opening_float(): i64 = 20;\n"
+                   "fun float_twice(): i64 = till::opening_float() * 2;\n"},
+  };
+  ProjectError error = {0};
+  Reported reported;
+
+  assert(checkLib(list, 2, "till.krb", &error, &reported));
+}
+
+static void test_a_library_using_a_later_name_reports_one_error(void) {
+  FakeFile list[] = {
+      {"kirby.project.toml", "libs = [\"till.krb\", \"stock.krb\"]\n"},
+      {"till.krb", "fun shelf_total(): i64 = shelf_count();\n"},
+      {"stock.krb", "fun shelf_count(): i64 = 4;\n"},
+  };
+  ProjectError error = {0};
+  Reported reported;
+
+  assert(!checkLib(list, 3, "till.krb", &error, &reported));
+  assert(reported.count == 1);
+  assert(strcmp(reported.message, "'shelf_count' is declared by a later file. "
+                                  "List that file first.") == 0);
+  assert(error.message[0] == '\0');
+}
+
+static void test_a_later_library_that_does_not_parse_is_not_reported(void) {
+  FakeFile list[] = {
+      {"kirby.project.toml", "libs = [\"till.krb\", \"stock.krb\"]\n"},
+      {"till.krb", "fun opening_float(): i64 = 20;\n"},
+      {"stock.krb", "fun half_written(\n"},
+  };
+  ProjectError error = {0};
+  Reported reported;
+
+  assert(checkLib(list, 3, "till.krb", &error, &reported));
+  assert(reported.count == 0);
+}
+
+static void test_a_file_outside_the_libraries_is_checked_on_its_own(void) {
+  FakeFile list[] = {
+      {"kirby.project.toml", "libs = [\"till.krb\"]\n"},
+      {"till.krb", "fun opening_float(): i64 = 20;\n"},
+      {"notes.krb", "fun float_note(): i64 = opening_float();\n"},
+  };
+  ProjectError error = {0};
+  Reported reported;
+
+  assert(!checkLib(list, 3, "notes.krb", &error, &reported));
+  assert(strcmp(reported.message, "Undefined variable 'opening_float'.") == 0);
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
@@ -623,6 +704,11 @@ int main(void) {
   test_the_length_of_an_array_type_is_a_use_of_its_parameter();
   test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter();
   test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter();
+  test_a_library_is_checked_with_the_libraries_before_it();
+  test_a_library_is_compiled_under_its_own_prefix();
+  test_a_library_using_a_later_name_reports_one_error();
+  test_a_later_library_that_does_not_parse_is_not_reported();
+  test_a_file_outside_the_libraries_is_checked_on_its_own();
 
   printf("All check program tests passed\n");
   return 0;

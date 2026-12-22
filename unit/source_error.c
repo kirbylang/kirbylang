@@ -175,7 +175,20 @@ static void test_the_sink_is_removed_by_setting_it_to_null(void) {
   assert(received.count == 0);
 }
 
+static void report_an_error_while_muted(void) {
+  sourceErrorSetMuted(true);
+  sourceErrorWithoutPosition("Not enough shelves.");
+  sourceErrorSetMuted(false);
+}
+
+static void test_a_muted_error_does_not_reach_the_sink(void) {
+  Received received = collect(report_an_error_while_muted);
+
+  assert(received.count == 0);
+}
+
 int main(void) {
+  test_a_muted_error_does_not_reach_the_sink();
   test_a_token_error_names_the_token_and_ends_after_it();
   test_a_token_that_spans_lines_ends_on_its_last_line();
   test_the_end_of_input_is_at_end_and_has_no_extent();
