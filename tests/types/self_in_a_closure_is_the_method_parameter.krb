@@ -1,0 +1,14 @@
+// A closure in a method uses the method's `self`
+struct Till {
+  var total: i64;
+}
+
+impl Till {
+  pub fun reader(self): fun () => i64 {
+    return fun (): i64 {
+      return self.total;
+    };
+  }
+}
+
+fun main(): unit {}

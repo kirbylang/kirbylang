@@ -1,0 +1,31 @@
+1:5-1:10 'Stock' def enum whole 1:0-4:1 : Stock
+2:2-2:4 'In' def variant whole 2:2-2:9 : Stock
+2:5-2:8 'i64' use builtin
+3:2-3:5 'Out' def variant whole 3:2-3:5 : Stock
+6:5-6:10 'Stock' use 1:5-1:10
+7:10-7:14 'none' def method whole 7:2-7:35 : fun () => Stock
+7:18-7:22 'Self' use 1:5-1:10
+7:25-7:29 'Self' use 1:5-1:10
+7:25-7:34 'Self::Out' expr : Stock
+7:31-7:34 'Out' use 3:2-3:5
+9:10-9:15 'count' def method whole 9:2-14:3 : fun () => i64
+9:16-9:20 'self' def parameter whole 9:16-9:20 : Stock
+9:23-9:26 'i64' use builtin
+9:27-14:3 '{     ...};   }' expr : unit
+10:11-13:5 'match ...     }' expr : i64
+10:18-10:22 'self' expr : Stock
+10:18-10:22 'self' use 9:16-9:20
+11:6-11:10 'Self' use 1:5-1:10
+11:6-11:21 'Self::In(count)' pat : Stock
+11:12-11:14 'In' use 2:2-2:4
+11:15-11:20 'count' pat : i64
+11:15-11:20 'count' def variable whole 11:15-11:20 : i64
+11:25-11:30 'count' expr : i64
+11:25-11:30 'count' use 11:15-11:20
+12:6-12:10 'Self' use 1:5-1:10
+12:6-12:15 'Self::Out' pat : Stock
+12:12-12:15 'Out' use 3:2-3:5
+12:19-12:20 '0' expr : i64
+17:4-17:8 'main' def function whole 17:0-17:19 : fun () => unit
+17:12-17:16 'unit' use builtin
+17:17-17:19 '{}' expr : unit

@@ -1,0 +1,11 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 436
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Till {\n  var total: i64;\n}\n\nimpl Till {\n  pub fun empty(): Self {\n    return Self { total: 0 };\n  }\n\n  pub fun add(self, price: i64): unit {\n    self.total = self.total + price;\n  }\n}\n\nfun main(): unit {\n  let till = Till.empty();\n  till.add(5);\n}\n"}}}Content-Length: 167
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":6,"character":12}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

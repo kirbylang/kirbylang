@@ -1,0 +1,16 @@
+// `Self` as a return type, a literal, a static call, a pattern and a local type
+struct Till {
+  var total: i64;
+}
+
+impl Till {
+  pub fun empty(): Self = Self { total: 0 };
+
+  pub fun total(self): i64 {
+    let copy: Self = Self.empty();
+    let Self { total } = self;
+    return total;
+  }
+}
+
+fun main(): unit {}

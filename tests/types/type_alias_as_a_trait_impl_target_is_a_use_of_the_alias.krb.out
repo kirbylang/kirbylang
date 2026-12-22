@@ -9,8 +9,10 @@
 11:5-11:10 'Sized' use 1:6-1:11
 11:15-11:20 'Tally' use 9:5-9:10
 12:6-12:10 'size' def method whole 12:2-12:35 : fun () => i64
+12:11-12:15 'self' def parameter whole 12:11-12:15 : Counter
 12:18-12:21 'i64' use builtin
 12:24-12:28 'self' expr : Counter
+12:24-12:28 'self' use 12:11-12:15
 12:24-12:34 'self.count' expr : i64
 12:29-12:34 'count' use 6:10-6:15
 15:4-15:8 'main' def function whole 15:0-15:19 : fun () => unit

@@ -5,9 +5,11 @@
 5:5-5:8 'Box' use 1:7-1:10
 5:9-5:10 'T' def generic parameter whole 5:9-5:10 : T
 6:10-6:13 'get' def method whole 6:2-8:3 : fun () => T
+6:14-6:18 'self' def parameter whole 6:14-6:18 : Box[T]
 6:21-6:22 'T' use 5:9-5:10
 6:23-8:3 '{     ...m;   }' expr : unit
 7:11-7:15 'self' expr : Box[T]
+7:11-7:15 'self' use 6:14-6:18
 7:11-7:20 'self.item' expr : T
 7:16-7:20 'item' use 2:10-2:14
 11:4-11:8 'main' def function whole 11:0-15:1 : fun () => unit

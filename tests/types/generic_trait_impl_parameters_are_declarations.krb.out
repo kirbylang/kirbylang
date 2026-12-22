@@ -12,8 +12,10 @@
 9:34-9:37 'Box' use 5:7-5:10
 9:38-9:45 'Content' use 9:5-9:12
 10:6-10:9 'get' def method whole 10:2-10:38 : fun () => Content
+10:10-10:14 'self' def parameter whole 10:10-10:14 : Box[Content]
 10:17-10:24 'Content' use 9:5-9:12
 10:27-10:31 'self' expr : Box[Content]
+10:27-10:31 'self' use 10:10-10:14
 10:27-10:37 'self.value' expr : Content
 10:32-10:37 'value' use 6:10-6:15
 13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit

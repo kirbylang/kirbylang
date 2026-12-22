@@ -1952,6 +1952,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   int arity = 0;
 
   bool hasSelf = false;
+  Span selfSpan = {0};
   if (check(p, TOKEN_SELF)) {
     if (!isMethod) {
       error_at_current(
@@ -1959,6 +1960,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
     }
     advance(p);
     hasSelf = true;
+    selfSpan = token_span(p, &p->previous);
   }
 
   if (!check(p, TOKEN_RIGHT_PAREN) &&
@@ -2024,6 +2026,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   node->as.function.arity = arity;
   node->as.function.isMethod = isMethod;
   node->as.function.hasSelf = hasSelf;
+  node->as.function.selfSpan = selfSpan;
   node->as.function.isLambda = isLambda;
   node->as.function.isPublic = false; // set by implDeclaration when `pub`
   node->as.function.isTraitSignature = bodyKind == BODY_NONE_TRAIT_METHOD;

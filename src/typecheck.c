@@ -570,6 +570,11 @@ struct TypeEnv {
   // WIP State
 
   Type *_selfType; // NULL when not currently checking a method body.
+  // What `Self` names in an impl's trait arguments, which are resolved before
+  // the impl's target type is set. Only used to record the name.
+  Type *_traitArgsSelfType;
+  // The position in the info's `defs` of the `self` parameter in scope, or -1
+  int _selfDef;
   // Why a returned value is expected to have the current return type
   Reason _returnReason;
 
@@ -659,6 +664,7 @@ TypeEnv *typchkSessionEnv(void) { return sessionEnv; }
 TypeEnv *typchkTypeEnvCreate(void) {
   TypeEnv *env = (TypeEnv *)malloc(sizeof(TypeEnv));
   memset(env, 0, sizeof(TypeEnv));
+  env->_selfDef = -1;
   env->_daa = daaCreate();
   return env;
 }
@@ -841,13 +847,34 @@ static int typchkTypeNameDef(TypeEnv *env, Token name) {
   return def >= 0 ? def : typchkTypeEnvLookupAliasDef(env, name);
 }
 
+// Records that the `Self` at `span` names the struct or enum the impl is for.
+// There is none in a trait or in an impl for a built-in type.
+static void typchkRecordSelfUse(TypeEnv *env, Span span) {
+  if (env->_info == NULL)
+    return;
+
+  Type *target = env->_currentImplTargetType != NULL
+                     ? env->_currentImplTargetType
+                 : env->_currentImplSelfType != NULL ? env->_currentImplSelfType
+                                                     : env->_traitArgsSelfType;
+  int def = target != NULL ? typeDeclaredDef(target) : -1;
+
+  if (def >= 0)
+    typeInfoAddUse(env->_info, span, def, env->_infoParent);
+}
+
 // Records that the type written in `typeNode`, which starts with `name`, names
 // a generic parameter, a struct, an enum or a type alias whose declaration was
 // recorded
 static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
                                 Token name) {
-  if (env->_info == NULL || tokenTextEquals(&name, "Self"))
+  if (env->_info == NULL)
     return;
+
+  if (tokenTextEquals(&name, "Self")) {
+    typchkRecordSelfUse(env, typchkNameSpanAtStart(typeNode->span, name));
+    return;
+  }
 
   int def = typchkTypeNameDef(env, name);
 
@@ -1809,6 +1836,8 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
     return typchkRecordBuiltinUse(env, nameSpan, t->name,
                                   typeNumber(numberKind));
   if (tokenTextEquals(&t->name, "Self")) {
+    typchkRecordTypeUse(env, typeAnnotation, t->name);
+
     if (env->_currentImplSelfType != NULL)
       return env->_currentImplSelfType;
 
@@ -5576,7 +5605,9 @@ static void typchkRecordVariantUses(TypeEnv *env, const VariantNode *variant,
   if (env->_info == NULL)
     return;
 
-  if (!tokenTextEquals(&variant->owner, "Self"))
+  if (tokenTextEquals(&variant->owner, "Self"))
+    typchkRecordSelfUse(env, variant->ownerSpan);
+  else
     typchkRecordUseOfDef(env, variant->ownerSpan,
                          typchkTypeNameDef(env, variant->owner));
 
@@ -6062,6 +6093,10 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
     if (!shadowed) {
       bool isSelf = tokenTextEquals(objIdentifier, "Self");
+
+      if (isSelf)
+        typchkRecordSelfUse(env, get->object->span);
+
       Type *declaredType =
           isSelf ? typchkTypeEnvGetImplTargetType(env)
                  : typchkTypeEnvLookupDeclared(env, *objIdentifier);
@@ -6507,6 +6542,8 @@ static Type *typchkInferSelf(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
+  typchkRecordUseOfDef(env, node->span, env->_selfDef);
+
   return selfType;
 }
 
@@ -6793,7 +6830,7 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
 
 // Records the struct a literal names and each field it sets. `declared` is the
 // struct's declaration. The name is a use of the struct or of the alias it
-// is written as, and `Self` is no use of the struct.
+// is written as.
 static void typchkRecordStructInitUses(TypeEnv *env, AstNode *node,
                                        Type *declared) {
   if (env->_info == NULL)
@@ -6801,7 +6838,9 @@ static void typchkRecordStructInitUses(TypeEnv *env, AstNode *node,
 
   StructInitNode *si = &node->as.structInit;
 
-  if (!tokenTextEquals(&si->name, "Self"))
+  if (tokenTextEquals(&si->name, "Self"))
+    typchkRecordSelfUse(env, typchkNameSpanAtStart(node->span, si->name));
+  else
     typchkRecordUseOfDef(env, typchkNameSpanAtStart(node->span, si->name),
                          typchkTypeNameDef(env, si->name));
 
@@ -8657,6 +8696,15 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   Type *previousSelfType = typchkTypeEnvGetSelfType(env);
   typchkTypeEnvSetSelfType(env, selfType);
 
+  // A closure has no `self` of its own, so it keeps the method's
+  int previousSelfDef = env->_selfDef;
+  if (fn->hasSelf)
+    env->_selfDef =
+        selfType != NULL
+            ? typchkAddDef(env, tokenFromCString("self"), selfType,
+                           DEF_PARAMETER, fn->selfSpan, fn->selfSpan)
+            : -1;
+
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
   typchkTypeEnvSetCurrentReturnType(env, returnType);
   Reason previousReturnReason = env->_returnReason;
@@ -8701,6 +8749,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   typchkTypeEnvSetCurrentReturnType(env, previousReturnType);
   env->_returnReason = previousReturnReason;
   typchkTypeEnvSetSelfType(env, previousSelfType);
+  env->_selfDef = previousSelfDef;
   typchkTypeEnvEndScope(env);
 }
 
@@ -10172,7 +10221,11 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
   Type **traitArgs;
 
-  if (!typchkResolveTraitArgs(env, impl, traitType, &traitArgs)) {
+  env->_traitArgsSelfType = targetType;
+  bool argsOk = typchkResolveTraitArgs(env, impl, traitType, &traitArgs);
+  env->_traitArgsSelfType = NULL;
+
+  if (!argsOk) {
     env->_implGenericTypes = previousImplTypes;
     env->_implGenericCount = previousImplCount;
     typchkLeaveGenericParams(env, previousGenericCount);

@@ -1,0 +1,18 @@
+// `Self::` names the enum in a value and in a pattern
+enum Stock {
+  In(i64),
+  Out,
+}
+
+impl Stock {
+  pub fun none(): Self = Self::Out;
+
+  pub fun count(self): i64 {
+    return match (self) {
+      Self::In(count) => count,
+      Self::Out => 0,
+    };
+  }
+}
+
+fun main(): unit {}

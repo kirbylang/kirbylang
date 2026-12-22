@@ -1,0 +1,12 @@
+// The `self` in a parameter list is a declaration, and each later `self` uses it
+struct Till {
+  var total: i64;
+}
+
+impl Till {
+  pub fun add(self, price: i64): unit {
+    self.total = self.total + price;
+  }
+}
+
+fun main(): unit {}

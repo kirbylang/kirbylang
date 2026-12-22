@@ -7,8 +7,10 @@
 9:5-9:11 'Priced' use 1:6-1:12
 9:16-9:21 'Order' use 5:7-5:12
 10:6-10:11 'total' def method whole 10:2-10:36 : fun () => i64
+10:12-10:16 'self' def parameter whole 10:12-10:16 : Order
 10:19-10:22 'i64' use builtin
 10:25-10:29 'self' expr : Order
+10:25-10:29 'self' use 10:12-10:16
 10:25-10:35 'self.price' expr : i64
 10:30-10:35 'price' use 6:10-6:15
 13:4-13:8 'main' def function whole 13:0-13:19 : fun () => unit
