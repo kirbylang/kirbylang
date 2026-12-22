@@ -7,6 +7,7 @@
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
   - Hover and go to declaration support
+- `krb` looks for `kirby.project.toml` in the folders above the file it's given, then in the current folder and the folders above that, so commands work from inside a project
 - `krb compile` and the language server check a project's library with the libraries listed before it
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value

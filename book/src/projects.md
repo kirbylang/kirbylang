@@ -48,6 +48,25 @@ krb config libs
 # src/lib.krb
 ```
 
+## Finding The Project
+
+`krb` commands work from any folder inside a project. When a command is given a
+file, `krb` looks for `kirby.project.toml` in the file's folder, then in each
+folder above it. When there is no file, such as `krb run` or `krb config`, or
+none of those folders has one, it looks in the current folder and each folder
+above it. The nearest one is used.
+
+The paths in `kirby.project.toml` start from the folder it is in.
+
+```shell
+cd my_project/src
+
+krb run              # runs my_project/bin/main.krb
+krb example hello    # runs my_project/examples/hello.krb
+```
+
+`krb init` doesn't search: it creates the project in the current folder.
+
 ## Run
 
 In a Kirby project `krb run` will run `bin/main.krb` (if found) or whatever `bin` is configured to in `kirby.project.toml`.
@@ -90,7 +109,7 @@ For other files in the project, you can load `libs` by passing `--project` or `-
 krb run --project tests/mytest.krb
 ```
 
-This will cause an error if `kirby.project.toml` is not found in the current directory.
+This will cause an error if there is no [project](#finding-the-project) to load them from.
 
 ### Autoloading `src/lib.krb`
 
