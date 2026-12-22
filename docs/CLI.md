@@ -89,7 +89,9 @@ before it in `libs`, under its own prefix. `-p` is not needed for that.
 stdout.
 
 It keeps the text of each file the editor has open, including changes that are
-not saved, and checks the file whenever it is opened or changed. The errors are
+not saved. It checks the open files when one is opened or closed, and after an
+edit once 250 ms pass with no other edit, so errors don't come and go while you
+type. Hover and go to definition don't wait for that. The errors are
 sent to the editor as diagnostics, the same errors `krb compile` finds in that
 file. An error found in a library of the project is shown at the top of the file
 being checked, with the library's name, line and column.

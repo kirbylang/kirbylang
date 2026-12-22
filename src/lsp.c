@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 #include <unistd.h>
 
 #include "../lib/cjson/cJSON.h"
@@ -25,8 +24,8 @@
 #define METHOD_NOT_FOUND -32601
 #define SERVER_NOT_INITIALIZED -32002
 
-#define MAX_HEADER_LINE 1024
-#define MAX_CONTENT_LENGTH (64 * 1024 * 1024)
+// How long after an edit the documents are checked, unless another one comes
+#define CHECK_DELAY_MS 250
 
 typedef struct {
   FILE *out;
@@ -35,13 +34,11 @@ typedef struct {
   LspDocuments documents;
   /* The workspace folder as a path, or NULL when the client has none */
   char *root;
+  /* The document edited last when a check is waiting, or else NULL */
+  char *editedUri;
+  /* When the waiting check is due, as lspClockMs() counts */
+  long long checkDue;
 } Server;
-
-typedef enum {
-  READ_MESSAGE,
-  READ_END, /* the input closed between two messages */
-  READ_FAILED
-} ReadStatus;
 
 static void *checkAllocation(void *pointer) {
   if (pointer == NULL) {
@@ -50,100 +47,6 @@ static void *checkAllocation(void *pointer) {
   }
 
   return pointer;
-}
-
-static ReadStatus readError(const char *message) {
-  fprintf(stderr, "krb lsp: %s\n", message);
-  return READ_FAILED;
-}
-
-/* Reads a header line without its line ending */
-static ReadStatus readHeaderLine(FILE *in, char *line, bool atMessageStart) {
-  size_t length = 0;
-  int c;
-
-  while ((c = getc(in)) != '\n') {
-    if (c == EOF) {
-      if (atMessageStart && length == 0)
-        return READ_END;
-
-      return readError("the input ended inside a message");
-    }
-
-    if (length == MAX_HEADER_LINE - 1)
-      return readError("a message header line is too long");
-
-    line[length++] = (char)c;
-  }
-
-  if (length > 0 && line[length - 1] == '\r')
-    length--;
-
-  line[length] = '\0';
-  return READ_MESSAGE;
-}
-
-static bool parseContentLength(const char *text, size_t *length) {
-  while (*text == ' ' || *text == '\t')
-    text++;
-
-  size_t value = 0;
-  const char *digit = text;
-
-  for (; *digit >= '0' && *digit <= '9'; digit++) {
-    value = value * 10 + (size_t)(*digit - '0');
-
-    if (value > MAX_CONTENT_LENGTH)
-      return false;
-  }
-
-  if (digit == text || *digit != '\0')
-    return false;
-
-  *length = value;
-  return true;
-}
-
-/* Reads one message. On READ_MESSAGE the caller frees `*body`, which holds
- * `*length` bytes and a terminating zero. */
-static ReadStatus readMessage(FILE *in, char **body, size_t *length) {
-  static const char name[] = "Content-Length:";
-  char line[MAX_HEADER_LINE];
-  bool atMessageStart = true;
-  bool hasLength = false;
-
-  for (;;) {
-    ReadStatus status = readHeaderLine(in, line, atMessageStart);
-
-    if (status != READ_MESSAGE)
-      return status;
-
-    atMessageStart = false;
-
-    if (line[0] == '\0')
-      break;
-
-    /* Other headers, such as Content-Type, are not needed */
-    if (strncasecmp(line, name, strlen(name)) == 0) {
-      if (!parseContentLength(line + strlen(name), length))
-        return readError("a message header has an invalid Content-Length");
-
-      hasLength = true;
-    }
-  }
-
-  if (!hasLength)
-    return readError("a message header has no Content-Length");
-
-  *body = checkAllocation(malloc(*length + 1));
-
-  if (fread(*body, 1, *length, in) != *length) {
-    free(*body);
-    return readError("the input ended inside a message");
-  }
-
-  (*body)[*length] = '\0';
-  return READ_MESSAGE;
 }
 
 /* Frees `message` after sending it */
@@ -276,6 +179,44 @@ static void checkOpenDocuments(Server *server, const char *uri) {
     if (strcmp(other, uri) != 0)
       checkDocument(server, other);
   }
+}
+
+static void forgetWaitingCheck(Server *server) {
+  free(server->editedUri);
+  server->editedUri = NULL;
+}
+
+/* Checks now, which covers a check that is waiting */
+static void checkAtOnce(Server *server, const char *uri) {
+  forgetWaitingCheck(server);
+  checkOpenDocuments(server, uri);
+}
+
+/* Checks once the editor has been quiet for a while, so that a file is not
+ * checked in the middle of typing */
+static void checkLater(Server *server, const char *uri) {
+  forgetWaitingCheck(server);
+  server->editedUri = checkAllocation(malloc(strlen(uri) + 1));
+  strcpy(server->editedUri, uri);
+  server->checkDue = lspClockMs() + CHECK_DELAY_MS;
+}
+
+static void runWaitingCheck(Server *server) {
+  if (server->editedUri == NULL)
+    return;
+
+  checkOpenDocuments(server, server->editedUri);
+  forgetWaitingCheck(server);
+}
+
+/* How long the server can wait for a message before a check is due */
+static int timeToCheck(const Server *server) {
+  if (server->editedUri == NULL)
+    return -1;
+
+  long long left = server->checkDue - lspClockMs();
+
+  return left > 0 ? (int)left : 0;
 }
 
 static cJSON *initializeResult(void) {
@@ -493,6 +434,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendError(server, id, SERVER_NOT_INITIALIZED,
               "The server has not been initialized");
   } else if (strcmp(method, "shutdown") == 0) {
+    runWaitingCheck(server);
     server->shuttingDown = true;
     sendResult(server, id, cJSON_CreateNull());
   } else if (strcmp(method, "textDocument/hover") == 0) {
@@ -548,19 +490,19 @@ static void handleNotification(Server *server, const char *method,
 
     if (text != NULL) {
       lspDocumentsOpen(&server->documents, uri, versionNumber, text);
-      checkOpenDocuments(server, uri);
+      checkAtOnce(server, uri);
     }
   } else if (strcmp(method, "textDocument/didChange") == 0) {
     const char *text = changedText(params);
 
     if (text != NULL &&
         lspDocumentsChange(&server->documents, uri, versionNumber, text))
-      checkOpenDocuments(server, uri);
+      checkLater(server, uri);
   } else if (strcmp(method, "textDocument/didClose") == 0) {
     if (lspDocumentsClose(&server->documents, uri)) {
       LspCollectedErrors none = {0};
       publishDiagnostics(server, uri, NULL, &none);
-      checkOpenDocuments(server, uri);
+      checkAtOnce(server, uri);
     }
   }
 }
@@ -597,28 +539,11 @@ static bool handleMessage(Server *server, const cJSON *message) {
 
   if (id == NULL) {
     handleNotification(server, method->valuestring, params);
-    return strcmp(method->valuestring, "exit") != 0;
+    return !lspIsExit(message);
   }
 
   handleRequest(server, id, method->valuestring, params);
   return true;
-}
-
-/* Returns false when the client asks the server to exit */
-static bool handleBody(Server *server, const char *body, size_t length) {
-  const char *end = NULL;
-  cJSON *message = cJSON_ParseWithLengthOpts(body, length + 1, &end, true);
-
-  /* A zero byte inside the body would end the parse early */
-  if (message == NULL || end != body + length) {
-    cJSON_Delete(message);
-    sendError(server, NULL, PARSE_ERROR, "Parse error");
-    return true;
-  }
-
-  bool keepGoing = handleMessage(server, message);
-  cJSON_Delete(message);
-  return keepGoing;
 }
 
 /* The protocol gets its own handle to stdout, and anything else printed to
@@ -632,27 +557,55 @@ static FILE *takeStdout(void) {
   return fdopen(descriptor, "w");
 }
 
-int lspServeOn(FILE *in, FILE *out, const FileSource *fileSource) {
+int lspServeInput(LspInput input, FILE *out, const FileSource *fileSource) {
   Server server = {.out = out};
   lspDocumentsInit(&server.documents, fileSource);
 
   bool keepGoing = true;
-  ReadStatus status = READ_MESSAGE;
+  LspInputStatus status = LSP_INPUT_MESSAGE;
 
-  while (keepGoing && status == READ_MESSAGE) {
-    char *body = NULL;
-    size_t length = 0;
-    status = readMessage(in, &body, &length);
+  while (keepGoing) {
+    cJSON *message = NULL;
+    status = input.next(input.data, timeToCheck(&server), &message);
 
-    if (status == READ_MESSAGE) {
-      keepGoing = handleBody(&server, body, length);
-      free(body);
+    switch (status) {
+    case LSP_INPUT_MESSAGE:
+      keepGoing = handleMessage(&server, message);
+      break;
+    case LSP_INPUT_NOT_JSON:
+      sendError(&server, NULL, PARSE_ERROR, "Parse error");
+      break;
+    case LSP_INPUT_TIMEOUT:
+      runWaitingCheck(&server);
+      break;
+    case LSP_INPUT_END:
+    case LSP_INPUT_FAILED:
+      runWaitingCheck(&server);
+      keepGoing = false;
+      break;
     }
+
+    cJSON_Delete(message);
   }
 
+  forgetWaitingCheck(&server);
   lspDocumentsFree(&server.documents);
   free(server.root);
-  return status != READ_FAILED && server.shuttingDown ? 0 : 1;
+  return status != LSP_INPUT_FAILED && server.shuttingDown ? 0 : 1;
+}
+
+int lspServeOn(FILE *in, FILE *out, const FileSource *fileSource) {
+  LspReader *reader = lspReaderStart(in);
+
+  if (reader == NULL) {
+    fprintf(stderr, "krb lsp: could not start reading the input\n");
+    return EXIT_CODE_OS_ERR;
+  }
+
+  int exitCode = lspServeInput(lspReaderInput(reader), out, fileSource);
+
+  lspReaderStop(reader);
+  return exitCode;
 }
 
 int lspServe(void) {
