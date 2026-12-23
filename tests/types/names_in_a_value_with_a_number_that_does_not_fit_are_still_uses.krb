@@ -1,0 +1,5 @@
+// A number that does not fit its type does not hide the names beside it
+fun main(): unit {
+  let is_member = true;
+  let discount: u8 = if (is_member) { 300 } else { 0 };
+}

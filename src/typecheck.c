@@ -2419,12 +2419,15 @@ static Type *typchkInferTuple(TypeEnv *env, AstNode *node) {
 }
 
 // Checks a tuple literal item by item, so each item gets its expected type
+static void typchkRecordSkipped(TypeEnv *env, AstNode *node);
 static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected,
                              Reason reason) {
   if (expected->kind != TYPE_TUPLE) {
     typchkErrorMismatch(node, reason, expected, NULL,
                         "Expected %s, got a tuple.",
                         typchkMismatchName(expected));
+    for (int i = 0; i < node->as.tuple.count; i++)
+      typchkRecordSkipped(env, node->as.tuple.items[i]);
     return false;
   }
 
@@ -2435,6 +2438,8 @@ static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected,
                         "Expected %s, got a tuple with %d %s.",
                         typchkMismatchName(expected), tuple->count,
                         tuple->count == 1 ? "item" : "items");
+    for (int i = 0; i < tuple->count; i++)
+      typchkRecordSkipped(env, tuple->items[i]);
     return false;
   }
 
@@ -2588,8 +2593,10 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
     return ok;
   }
 
-  if (!typchkApplyExpectedNumberTypeBecause(node, expected, reason))
+  if (!typchkApplyExpectedNumberTypeBecause(node, expected, reason)) {
+    typchkRecordSkipped(env, node);
     return false;
+  }
 
   if (node->kind == NODE_FUNCTION && node->as.function.isLambda) {
     int entry = typchkEnterExpr(env, node);
@@ -2603,6 +2610,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
       typchkErrorMismatch(node, reason, expected, NULL,
                           "Expected %s, got an array.",
                           typchkMismatchName(expected));
+      typchkRecordSkipped(env, node);
       return false;
     }
 
@@ -4391,6 +4399,17 @@ static Type *typchkPeek(TypeEnv *env, AstNode *node) {
   return type;
 }
 
+// Records the names in a value that an error kept from being checked. The
+// error is already reported, so this adds no other.
+static void typchkRecordSkipped(TypeEnv *env, AstNode *node) {
+  if (env->_info == NULL || node->kind == NODE_LITERAL)
+    return;
+
+  typchkMuteDepth++;
+  typchkInfer(env, node);
+  typchkMuteDepth--;
+}
+
 // `value.method(args)` where the value's type has the method from several
 // impls of one trait, such as `Source[i64]` and `Source[string]`. The impl is
 // the one whose parameters take the arguments and whose result the call's
@@ -5036,6 +5055,9 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
   if (calleeType->kind != TYPE_FN) {
     typchkErrorAtTokenFmt(&c->paren, "%s isn't callable.",
                           typeToStringUnbound(calleeType));
+    for (int i = 0; i < argCount; i++)
+      if (args[i] != checkedArg)
+        typchkRecordSkipped(env, args[i]);
     return NULL;
   }
   if (argCount != calleeType->as.function.paramCount) {
@@ -5050,6 +5072,10 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
     else
       typchkErrorAtTokenFmt(&c->paren, "Expected %d argument(s), got %d.",
                             expectedCount, argCount + value);
+
+    for (int i = 0; i < argCount; i++)
+      if (args[i] != checkedArg)
+        typchkRecordSkipped(env, args[i]);
 
     return NULL;
   }

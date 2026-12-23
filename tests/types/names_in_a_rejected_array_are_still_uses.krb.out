@@ -1,0 +1,12 @@
+1:4-1:8 'main' def function whole 1:0-4:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-4:1 '{   le...ce]; }' expr : unit
+2:6-2:11 'price' def variable whole 2:2-2:16 : i64
+2:14-2:15 '3' expr : i64
+3:6-3:11 'total' def variable whole 3:2-3:34 : i64
+3:13-3:16 'i64' use builtin
+3:19-3:33 '[price, price]' expr : [i64; 2]
+3:20-3:25 'price' expr : i64
+3:20-3:25 'price' use 2:6-2:11
+3:27-3:32 'price' expr : i64
+3:27-3:32 'price' use 2:6-2:11

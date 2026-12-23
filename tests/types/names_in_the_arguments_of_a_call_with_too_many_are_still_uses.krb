@@ -1,0 +1,10 @@
+// A call with the wrong number of arguments still records the names it passes
+fun half(amount: i64): i64 {
+  amount / 2
+}
+
+fun main(): unit {
+  let price = 3;
+  let shipping = 2;
+  let total = half(price, shipping);
+}

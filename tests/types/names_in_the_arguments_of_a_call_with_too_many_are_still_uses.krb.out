@@ -1,0 +1,22 @@
+1:4-1:8 'half' def function whole 1:0-3:1 : fun (i64) => i64
+1:9-1:15 'amount' def parameter whole 1:9-1:20 : i64
+1:17-1:20 'i64' use builtin
+1:23-1:26 'i64' use builtin
+1:27-3:1 '{   am... / 2 }' expr : i64
+2:2-2:8 'amount' expr : i64
+2:2-2:8 'amount' use 1:9-1:15
+2:2-2:12 'amount / 2' expr : i64
+2:11-2:12 '2' expr : i64
+5:4-5:8 'main' def function whole 5:0-9:1 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-9:1 '{   le...ng); }' expr : unit
+6:6-6:11 'price' def variable whole 6:2-6:16 : i64
+6:14-6:15 '3' expr : i64
+7:6-7:14 'shipping' def variable whole 7:2-7:19 : i64
+7:17-7:18 '2' expr : i64
+8:14-8:18 'half' expr : fun (i64) => i64
+8:14-8:18 'half' use 1:4-1:8
+8:19-8:24 'price' expr : i64
+8:19-8:24 'price' use 6:6-6:11
+8:26-8:34 'shipping' expr : i64
+8:26-8:34 'shipping' use 7:6-7:14

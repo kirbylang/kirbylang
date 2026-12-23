@@ -1,0 +1,1 @@
+[./tests/types/names_in_a_rejected_array_are_still_uses.krb:4:20] Error: Expected i64, got an array.
