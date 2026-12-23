@@ -7176,9 +7176,7 @@ static bool typchkCalleeReturnsNever(TypeEnv *env, AstNode *call) {
   } else if (callee->kind == NODE_GET) {
     Reason member = env->_member;
 
-    typchkMuteDepth++;
-    calleeType = typchkInfer(env, callee);
-    typchkMuteDepth--;
+    calleeType = typchkPeek(env, callee);
 
     env->_member = member;
   }

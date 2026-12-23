@@ -667,6 +667,60 @@ static void test_a_file_outside_the_libraries_is_checked_on_its_own(void) {
   assert(strcmp(reported.message, "Undefined variable 'opening_float'.") == 0);
 }
 
+/* The expression around another one. `of` is the text of the inner one. */
+typedef struct {
+  const char *text;
+  const char *of;
+  char parent[64];
+} Around;
+
+static void probeParent(const TypeInfo *info, int fileId,
+                        const SourceFileSet *files, void *data) {
+  (void)files;
+  Around *around = data;
+  int start = (int)(strstr(around->text, around->of) - around->text);
+  int end = start + (int)strlen(around->of);
+
+  for (int i = 0; i < info->exprCount; i++) {
+    const InfoExpr *expr = &info->exprs[i];
+
+    if (expr->span.fileId != fileId || expr->span.startOffset != start ||
+        expr->span.endOffset != end)
+      continue;
+
+    assert(expr->parent.table == INFO_EXPR && expr->parent.index >= 0);
+    Span parent = info->exprs[expr->parent.index].span;
+    snprintf(around->parent, sizeof around->parent, "%.*s",
+             parent.endOffset - parent.startOffset,
+             around->text + parent.startOffset);
+  }
+}
+
+static Around parentOf(const char *text, const char *of) {
+  FakeFile list[] = {{"main.krb", text}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  ProjectError error;
+  TypeInfo info;
+  Around around = {.text = text, .of = of};
+
+  typeInfoInit(&info);
+  assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
+                              false, &error, &info, probeParent, &around));
+  typeInfoFree(&info);
+  return around;
+}
+
+static void test_a_method_call_in_a_branch_has_the_branch_as_its_parent(void) {
+  Around around = parentOf("fun main(): unit {\n"
+                           "  let name = \"tea\";\n"
+                           "  let size = if (true) { name.len() } else { 0 };\n"
+                           "}\n",
+                           "name.len()");
+
+  assert(strcmp(around.parent, "{ name.len() }") == 0);
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
@@ -711,5 +765,6 @@ int main(void) {
   test_a_file_outside_the_libraries_is_checked_on_its_own();
 
   printf("All check program tests passed\n");
+  test_a_method_call_in_a_branch_has_the_branch_as_its_parent();
   return 0;
 }
