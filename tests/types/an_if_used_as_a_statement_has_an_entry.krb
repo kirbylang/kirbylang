@@ -1,0 +1,13 @@
+// An `if` used as a statement is an expression with the type unit
+fun main(): unit {
+  let is_member = true;
+  let discount = 0;
+
+  if (is_member) {
+    discount = 10;
+  } else {
+    discount = 0;
+  }
+
+  let total = 100 - discount;
+}

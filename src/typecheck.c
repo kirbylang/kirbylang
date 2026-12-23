@@ -9232,12 +9232,14 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
       break;
     }
 
+    int entry = typchkEnterExpr(env, node);
     typchkCheck(env, if_->condition, typeBool());
     typchkCheckStmt(env, if_->thenBranch);
 
     if (if_->elseBranch != NULL)
       typchkCheckStmt(env, if_->elseBranch);
 
+    typchkLeaveExpr(env, entry, typeUnit());
     break;
   }
   case NODE_RETURN: {
