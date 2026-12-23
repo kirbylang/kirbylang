@@ -1,0 +1,19 @@
+// When the arguments fit every impl, the expected result type picks the method the call uses
+trait Reading[T] {
+  fun read(self): T;
+}
+
+struct Meter {}
+
+impl Reading[i64] for Meter {
+  fun read(self): i64 { 42 }
+}
+
+impl Reading[string] for Meter {
+  fun read(self): string { "42 kWh" }
+}
+
+fun main(): unit {
+  let meter = Meter {};
+  let label: string = meter.read();
+}

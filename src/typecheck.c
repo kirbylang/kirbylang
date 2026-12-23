@@ -4379,6 +4379,18 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
   return true;
 }
 
+// The type of `node`, or NULL, worked out without reporting or recording
+// anything, for a node that is checked again afterwards
+static Type *typchkPeek(TypeEnv *env, AstNode *node) {
+  TypeInfo *info = env->_info;
+  env->_info = NULL;
+  typchkMuteDepth++;
+  Type *type = typchkInfer(env, node);
+  typchkMuteDepth--;
+  env->_info = info;
+  return type;
+}
+
 // `value.method(args)` where the value's type has the method from several
 // impls of one trait, such as `Source[i64]` and `Source[string]`. The impl is
 // the one whose parameters take the arguments and whose result the call's
@@ -4393,11 +4405,7 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   if (!env->hasSeveralImpls || get->name.type == TOKEN_NUMBER)
     return false;
 
-  // The same inference runs again for the call itself, so it isn't reported
-  // twice
-  typchkMuteDepth++;
-  Type *objectType = typchkInfer(env, get->object);
-  typchkMuteDepth--;
+  Type *objectType = typchkPeek(env, get->object);
 
   if (!typeIsDeclared(objectType) || typchkMembersUnreliable(objectType) ||
       typeStructFieldLookup(objectType, get->name) != NULL ||
@@ -4425,8 +4433,10 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
       return false;
   }
 
-  // The object is checked for real now
+  // The object is checked for real now, inside the callee
+  int callee = typchkEnterExpr(env, c->callee);
   typchkInfer(env, get->object);
+  typchkLeaveExpr(env, callee, NULL);
 
   bool keep[MAX_IMPLS];
   int remaining = 0;
@@ -4439,14 +4449,11 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
 
   // The arguments' own types, which only rule impls out when some remain
   if (remaining > 1) {
-    typchkMuteDepth++;
     Type **argTypes =
         (Type **)typesAllocRaw((size_t)(c->argCount + 1) * sizeof(Type *));
 
     for (int a = 0; a < c->argCount; a++)
-      argTypes[a] = typchkInfer(env, c->args[a]);
-
-    typchkMuteDepth--;
+      argTypes[a] = typchkPeek(env, c->args[a]);
 
     bool fits[MAX_IMPLS];
     int fitting = 0;
@@ -4521,6 +4528,13 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   }
 
   typchkMarkViaTrait(get, keys[first]);
+
+  callee = typchkEnterExpr(env, c->callee);
+  typchkRecordUseOfDef(
+      env, get->nameSpan,
+      typeDeclaredTraitMethodDefOf(objectType, keys[first], get->name, true));
+  typchkLeaveExpr(env, callee, methods[first]);
+
   env->_member = NO_REASON;
   env->_callExpected = expected;
   *result = typchkCheckCallAgainstFunctionType(env, node, methods[first],
