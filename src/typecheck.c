@@ -4736,6 +4736,7 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
   // Each item of a tuple literal fills its own part of a tuple type
   if (arg->kind == NODE_TUPLE && param->kind == TYPE_TUPLE &&
       arg->as.tuple.count == param->as.tuple.count) {
+    int entry = typchkEnterExpr(env, arg);
     bool ok = true;
 
     for (int i = 0; i < arg->as.tuple.count; i++) {
@@ -4752,6 +4753,12 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
         ok = false;
     }
 
+    typchkLeaveExpr(
+        env, entry,
+        ok ? typeSubstituteGenericParams(
+                 pattern, typchkOpenBindings(bindings, genericCount),
+                 genericCount)
+           : NULL);
     return ok;
   }
 
@@ -4763,6 +4770,7 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
     // A list is expected, so `[]` is a list. Its item type is not known
     // yet, and the generic parameter stays unfilled
     actual = typeList(NULL);
+    typchkLeaveExpr(env, typchkEnterExpr(env, arg), actual);
   } else if (arg->kind == NODE_FUNCTION && arg->as.function.isLambda) {
     int entry = typchkEnterExpr(env, arg);
     actual = typchkCheckOrInferLambda(env, arg, known, reason);
