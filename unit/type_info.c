@@ -1160,7 +1160,7 @@ static int missingIn(const char *source) {
 
 static const char *SHOP =
     "trait Priced { fun price(self): i64; }\n"
-    "struct Tea { grams: i64; }\n"
+    "struct Tea { pub var grams: i64; }\n"
     "impl Priced for Tea { fun price(self): i64 = self.grams * 2; }\n"
     "enum Order { Empty, Cups(i64, string) }\n"
     "fun total[Item](items: [Item], extras: (Item, i64)): i64 {\n"

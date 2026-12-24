@@ -2,6 +2,7 @@
 
 ## Next
 
+- **Breaking:** Using a private field outside its struct's `impl` blocks (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
 - Language Server
   - `krb lsp` CLI command for starting the language server

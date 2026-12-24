@@ -1,4 +1,4 @@
-struct Cell { x: i64; }
+struct Cell { pub x: i64; }
 
 let items: [Cell] = [Cell { x: 1 }];
 

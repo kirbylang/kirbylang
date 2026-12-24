@@ -1,6 +1,6 @@
 struct Struct {
-    value: f64;
-    value: f64;
+    pub value: f64;
+    pub value: f64;
 }
 
 var instance = Struct {};

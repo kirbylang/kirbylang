@@ -1,0 +1,1 @@
+[./tests/run/structs/struct_private_field_init_is_a_compile_error.krb:8:33] Error at 'balance_in_cents': Field 'balance_in_cents' is private to 'BankAccount'.

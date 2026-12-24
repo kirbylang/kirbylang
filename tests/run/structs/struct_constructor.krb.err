@@ -4,7 +4,7 @@
 0004    1 OP_STRUCT           2 'Struct'
 0006    | OP_DEFINE_GLOBAL    2 'Struct'
 0008    | OP_GET_GLOBAL       2 'Struct'
-0010    2 OP_FIELD            3 'value' private mutable
+0010    2 OP_FIELD            3 'value' public mutable
 0014    3 OP_POP
 0015    5 OP_GET_GLOBAL       2 'Struct'
 0017    6 OP_CLOSURE          5 <fn new>

@@ -1,0 +1,25 @@
+// A trait impl for a struct is inside the struct, so it can use private fields
+trait Describe {
+    fun describe(self): string;
+}
+
+struct Recipe {
+    title: string;
+    servings: i64;
+}
+
+impl Recipe {
+    pub fun new(title: string, servings: i64): Self =
+        Self { title: title, servings: servings };
+}
+
+impl Describe for Recipe {
+    fun describe(self): string {
+        let Recipe { title, servings } = self;
+        $"{title} serves {servings}"
+    }
+}
+
+fun main(): unit {
+    @println(Recipe.new("Lentil soup", 4).describe());
+}

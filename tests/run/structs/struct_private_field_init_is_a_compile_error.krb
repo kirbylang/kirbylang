@@ -1,0 +1,12 @@
+// Creating a struct from outside its impl is rejected before the program runs
+struct BankAccount {
+    pub owner: string;
+    balance_in_cents: i64;
+}
+
+fun open_with_bonus(owner: string): BankAccount =
+    BankAccount { owner: owner, balance_in_cents: 5000 };
+
+fun main(): unit {
+    @println("open for business");
+}

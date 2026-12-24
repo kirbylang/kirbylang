@@ -1,0 +1,2 @@
+[./tests/run/structs/generic_struct_private_field_is_a_compile_error.krb:7:32] Error at 'contents': Field 'contents' is private to 'Parcel[string]'.
+[./tests/run/structs/generic_struct_private_field_is_a_compile_error.krb:9:58] Error at 'contents': Field 'contents' is private to 'Parcel[string]'.
