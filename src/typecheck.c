@@ -746,20 +746,15 @@ static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
       typchkAddDef(env, name, type, kind, nameSpan, wholeSpan);
 }
 
-// The declaration that `typchkTypeEnvLookup` finds for `name`: its position in
-// the info's `defs`, or -1 when it has none
+// The declaration `name` refers to: its position in the info's `defs`, or -1
+// when it has none. The nearest one counts, even when its type is not known
 static int typchkTypeEnvLookupDef(TypeEnv *env, Token name) {
   for (int i = env->scopeCount - 1; i >= 0; i--) {
     const TypeEnvScope *scope = &env->scopes[i];
 
     for (int j = scope->count - 1; j >= 0; j--) {
-      if (!internedNameEqualsToken(scope->bindings[j].name, name))
-        continue;
-
-      if (scope->bindings[j].type != NULL)
+      if (internedNameEqualsToken(scope->bindings[j].name, name))
         return scope->bindings[j].def;
-
-      break;
     }
   }
 
@@ -4012,10 +4007,11 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
 
   Type *type = typchkLookupVariableType(env, &node->as.variable.name);
 
+  // A name has a declaration to go to even when its type is not known
+  typchkRecordUse(env, node->span, node->as.variable.name);
+
   if (type == NULL)
     return NULL;
-
-  typchkRecordUse(env, node->span, node->as.variable.name);
 
   // A generic native used as a value, such as `let pop = @list_pop;`, has no
   // single type to give it.
@@ -4030,10 +4026,8 @@ static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
   AssignNode *a = &node->as.assign;
   Type *varType = typchkTypeEnvLookup(env, a->name);
 
-  if (varType != NULL) {
-    // The node starts at the name
-    typchkRecordUse(env, typchkNameSpanAtStart(node->span, a->name), a->name);
-  }
+  // The node starts at the name
+  typchkRecordUse(env, typchkNameSpanAtStart(node->span, a->name), a->name);
 
   if (varType == NULL)
     varType = typchkTypeEnvLookupFunction(env, a->name);
