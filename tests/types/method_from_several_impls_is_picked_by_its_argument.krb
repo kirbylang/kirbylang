@@ -1,0 +1,19 @@
+// A call that several impls of a generic trait could answer is a use of the method in the impl that takes the argument
+trait Accepts[T] {
+  fun accept(self, payment: T): string;
+}
+
+struct Till {}
+
+impl Accepts[i64] for Till {
+  fun accept(self, payment: i64): string { "cash" }
+}
+
+impl Accepts[string] for Till {
+  fun accept(self, payment: string): string { "voucher" }
+}
+
+fun main(): unit {
+  let till = Till {};
+  let kind = till.accept("SPRING");
+}

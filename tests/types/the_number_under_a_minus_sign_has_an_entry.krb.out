@@ -1,0 +1,6 @@
+1:4-1:8 'main' def function whole 1:0-3:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-3:1 '{   le...128; }' expr : unit
+2:6-2:12 'lowest' def variable whole 2:2-2:20 : i64
+2:15-2:19 '-128' expr : i64
+2:16-2:19 '128' expr : i64

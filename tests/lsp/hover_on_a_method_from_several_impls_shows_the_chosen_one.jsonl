@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"trait Accepts[T] {\n  fun accept(self, payment: T): string;\n}\n\nstruct Till {}\n\nimpl Accepts[i64] for Till {\n  fun accept(self, payment: i64): string { \"cash\" }\n}\n\nimpl Accepts[string] for Till {\n  fun accept(self, payment: string): string { \"voucher\" }\n}\n\nfun main(): unit {\n  let till = Till {};\n  @println(till.accept(\"SPRING\"));\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":16,"character":17}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

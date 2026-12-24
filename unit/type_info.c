@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -7,6 +8,7 @@
 #include "../src/parser.h"
 #include "../src/type_info.h"
 #include "../src/typecheck.h"
+#include "stdlib_source.h"
 
 static void assertEmpty(const TypeInfo *info) {
   assert(info->exprCount == 0);
@@ -869,6 +871,324 @@ static void testFindAtSkipsAUseWithoutAType(void) {
   finish(&info);
 }
 
+typedef struct {
+  const TypeInfo *info;
+  int fileId;
+  int missing;
+} Coverage;
+
+static void walk(Coverage *coverage, const AstNode *node);
+
+static bool hasEntry(const Coverage *coverage, const AstNode *node,
+                     bool isPattern) {
+  const TypeInfo *info = coverage->info;
+  int count = isPattern ? info->patCount : info->exprCount;
+
+  for (int i = 0; i < count; i++) {
+    Span span = isPattern ? info->pats[i].span : info->exprs[i].span;
+
+    if (span.fileId == coverage->fileId &&
+        span.startOffset == node->span.startOffset &&
+        span.endOffset == node->span.endOffset)
+      return true;
+  }
+
+  return false;
+}
+
+// True if the node starts with the name of a trait, a struct or an enum, which
+// is a type and not a value
+static bool namesAType(const Coverage *coverage, const AstNode *node) {
+  const TypeInfo *info = coverage->info;
+
+  for (int i = 0; i < info->useCount; i++) {
+    const InfoUse *use = &info->uses[i];
+    DefKind kind = info->defs[use->def].kind;
+
+    if (use->span.fileId == coverage->fileId &&
+        use->span.startOffset == node->span.startOffset &&
+        (kind == DEF_STRUCT || kind == DEF_ENUM || kind == DEF_TRAIT ||
+         kind == DEF_TYPE_ALIAS || kind == DEF_BUILTIN ||
+         kind == DEF_GENERIC_PARAM))
+      return true;
+  }
+
+  return false;
+}
+
+static void requireEntry(Coverage *coverage, const AstNode *node,
+                         bool isPattern) {
+  if (hasEntry(coverage, node, isPattern) ||
+      (node->kind == NODE_VARIABLE && namesAType(coverage, node)))
+    return;
+
+  fprintf(stderr, "no entry for the %s at %d:%d of file %d\n",
+          isPattern ? "pattern" : "expression", node->span.startLine + 1,
+          node->span.startColumn + 1, coverage->fileId);
+  coverage->missing++;
+}
+
+// A call of a variant, of a trait's method as in `Priced.total(item)` or of a
+// built-in such as `@println` names a declaration, not a value
+static void walkCallee(Coverage *coverage, const AstNode *callee) {
+  if (callee->kind == NODE_VARIANT)
+    return;
+
+  if (callee->kind == NODE_VARIABLE && callee->as.variable.name.start[0] == '@')
+    return;
+
+  if (callee->kind == NODE_GET && !hasEntry(coverage, callee, false) &&
+      namesAType(coverage, callee->as.get.object))
+    return;
+
+  walk(coverage, callee);
+}
+
+static void walkBlock(Coverage *coverage, const BlockNode *block) {
+  for (int i = 0; i < block->count; i++)
+    walk(coverage, block->stmts[i]);
+
+  walk(coverage, block->value);
+}
+
+static void walkFunction(Coverage *coverage, const FunctionNode *function) {
+  if (function->isTraitSignature || function->isNative)
+    return;
+
+  if (function->exprBody != NULL)
+    walk(coverage, function->exprBody);
+  else
+    walkBlock(coverage, &function->body);
+}
+
+static void walkAll(Coverage *coverage, AstNode *const *nodes, int count) {
+  for (int i = 0; i < count; i++)
+    walk(coverage, nodes[i]);
+}
+
+static void walk(Coverage *coverage, const AstNode *node) {
+  if (node == NULL)
+    return;
+
+  switch (node->kind) {
+  case NODE_LITERAL:
+  case NODE_VARIABLE:
+  case NODE_SELF:
+  case NODE_VARIANT:
+    requireEntry(coverage, node, false);
+    break;
+  case NODE_UNARY:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.unary.operand);
+    break;
+  case NODE_BINARY:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.binary.left);
+    walk(coverage, node->as.binary.right);
+    break;
+  case NODE_GROUPING:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.grouping.inner);
+    break;
+  case NODE_ASSIGN:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.assign.value);
+    break;
+  case NODE_AND:
+  case NODE_OR:
+  case NODE_OR_ELSE:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.logical.left);
+    walk(coverage, node->as.logical.right);
+    break;
+  case NODE_CALL:
+    requireEntry(coverage, node, false);
+    walkCallee(coverage, node->as.call.callee);
+    walkAll(coverage, node->as.call.args, node->as.call.argCount);
+    break;
+  case NODE_GET:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.get.object);
+    break;
+  case NODE_SET:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.set.object);
+    walk(coverage, node->as.set.value);
+    break;
+  case NODE_INDEX_GET:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.indexGet.object);
+    walk(coverage, node->as.indexGet.index);
+    break;
+  case NODE_INDEX_SET:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.indexSet.object);
+    walk(coverage, node->as.indexSet.index);
+    walk(coverage, node->as.indexSet.value);
+    break;
+  case NODE_EXPR_STMT:
+    walk(coverage, node->as.exprStmt.expr);
+    break;
+  case NODE_VAR_DECL:
+    walk(coverage, node->as.varDecl.initializer);
+    break;
+  case NODE_BLOCK:
+    requireEntry(coverage, node, false);
+    walkBlock(coverage, &node->as.block);
+    break;
+  case NODE_IF:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.if_.condition);
+    walk(coverage, node->as.if_.thenBranch);
+    walk(coverage, node->as.if_.elseBranch);
+    break;
+  case NODE_WHILE:
+    walk(coverage, node->as.while_.condition);
+    walk(coverage, node->as.while_.body);
+    break;
+  case NODE_FOR:
+    walk(coverage, node->as.for_.init);
+    walk(coverage, node->as.for_.condition);
+    walk(coverage, node->as.for_.increment);
+    walk(coverage, node->as.for_.body);
+    break;
+  case NODE_RETURN:
+    walk(coverage, node->as.return_.value);
+    break;
+  case NODE_FUNCTION:
+    if (node->as.function.isLambda)
+      requireEntry(coverage, node, false);
+    walkFunction(coverage, &node->as.function);
+    break;
+  case NODE_STRUCT_INIT:
+    requireEntry(coverage, node, false);
+    for (int i = 0; i < node->as.structInit.fieldCount; i++)
+      walk(coverage, node->as.structInit.fields[i].value);
+    break;
+  case NODE_IMPL:
+    for (int i = 0; i < node->as.impl.methodCount; i++)
+      walkFunction(coverage, node->as.impl.methods[i]);
+    break;
+  case NODE_ARRAY:
+    requireEntry(coverage, node, false);
+    walkAll(coverage, node->as.array.items, node->as.array.count);
+    break;
+  case NODE_TUPLE:
+    requireEntry(coverage, node, false);
+    walkAll(coverage, node->as.tuple.items, node->as.tuple.count);
+    break;
+  case NODE_INTERP_STRING:
+    requireEntry(coverage, node, false);
+    for (int i = 0; i < node->as.interpString.count; i++)
+      walk(coverage, node->as.interpString.parts[i].expr);
+    break;
+  case NODE_CAST:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.cast.expr);
+    break;
+  case NODE_MATCH:
+    requireEntry(coverage, node, false);
+    walk(coverage, node->as.match_.value);
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      walk(coverage, node->as.match_.arms[i].pattern);
+      walk(coverage, node->as.match_.arms[i].body);
+    }
+    break;
+  case NODE_PATTERN_DECL:
+    walk(coverage, node->as.patternDecl.pattern);
+    walk(coverage, node->as.patternDecl.initializer);
+    break;
+  case NODE_PATTERN_NAME:
+  case NODE_PATTERN_WILDCARD:
+  case NODE_PATTERN_LITERAL:
+    requireEntry(coverage, node, true);
+    break;
+  case NODE_PATTERN_VARIANT:
+    requireEntry(coverage, node, true);
+    walkAll(coverage, node->as.patternVariant.items,
+            node->as.patternVariant.itemCount);
+    break;
+  case NODE_PATTERN_STRUCT:
+    requireEntry(coverage, node, true);
+    for (int i = 0; i < node->as.patternStruct.fieldCount; i++)
+      walk(coverage, node->as.patternStruct.fields[i].pattern);
+    break;
+  case NODE_PATTERN_TUPLE:
+    requireEntry(coverage, node, true);
+    walkAll(coverage, node->as.patternTuple.items, node->as.patternTuple.count);
+    break;
+  case NODE_PATTERN_ARRAY:
+    requireEntry(coverage, node, true);
+    walkAll(coverage, node->as.patternArray.items, node->as.patternArray.count);
+    break;
+  default:
+    break;
+  }
+}
+
+// How many expressions and patterns of the stdlib, or of `source`, lack an
+// entry
+static int missingIn(const char *source) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  typchkSessionBegin();
+
+  int count = 0;
+  bool hadError = false;
+  Span end = {0};
+  AstNode **stdlib = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  assert(!hadError);
+  assert(typchkCheckStdlibWithInfo(stdlib, count, &info));
+
+  Coverage coverage = {.info = &info, .fileId = 0};
+  walkAll(&coverage, stdlib, count);
+
+  AstNode **program = parse(source, 1, &count, &hadError, &end);
+  assert(!hadError);
+  assert(typchkCheckProgramWithInfo(program, count, &info));
+
+  coverage.fileId = 1;
+  walkAll(&coverage, program, count);
+
+  free(stdlib);
+  free(program);
+  astFreeAll();
+  typchkSessionEnd();
+  typeInfoFree(&info);
+  return coverage.missing;
+}
+
+static const char *SHOP =
+    "trait Priced { fun price(self): i64; }\n"
+    "struct Tea { grams: i64; }\n"
+    "impl Priced for Tea { fun price(self): i64 = self.grams * 2; }\n"
+    "enum Order { Empty, Cups(i64, string) }\n"
+    "fun total[Item](items: [Item], extras: (Item, i64)): i64 {\n"
+    "  extras.1 + items.len()\n"
+    "}\n"
+    "fun main(): unit {\n"
+    "  let tea = Tea { grams: 50 };\n"
+    "  let cost = Priced.price(tea);\n"
+    "  let owed = -128;\n"
+    "  let nothing = total([], (\"mint\", 2));\n"
+    "  let order = Order::Cups(2, \"Ana\");\n"
+    "  match (order) {\n"
+    "    Order::Cups(count, name) => { let line = $\"{name}: {count}\"; }\n"
+    "    Order::Empty => {}\n"
+    "  }\n"
+    "  if (cost > 10 && !(owed > 0)) { tea.grams = 40; } else { {} }\n"
+    "  let prices = [cost, owed];\n"
+    "  prices[0] = prices[1] as i64;\n"
+    "  let (first, _) = (prices[0], true);\n"
+    "  for (let i = 0; i < 2; i = i + 1) { if (i == 1) break; }\n"
+    "  let double = fun (n: i64): i64 { return n * 2; };\n"
+    "  double(first);\n"
+    "}\n";
+
+static void testEveryExpressionAndPatternHasAnEntry(void) {
+  assert(missingIn(SHOP) == 0);
+}
+
 int main(void) {
   testInitIsEmpty();
   testAddGivesNextPosition();
@@ -920,5 +1240,6 @@ int main(void) {
   testFindAtInAnotherFileGivesNothing();
   testFindAtSkipsADeclarationWithoutAType();
   testFindAtSkipsAUseWithoutAType();
+  testEveryExpressionAndPatternHasAnEntry();
   return 0;
 }

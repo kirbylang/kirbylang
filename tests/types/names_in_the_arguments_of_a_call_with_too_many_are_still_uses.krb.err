@@ -1,0 +1,1 @@
+[./tests/types/names_in_the_arguments_of_a_call_with_too_many_are_still_uses.krb:9:35] Error at ')': 'half' expects 1 argument(s), got 2.

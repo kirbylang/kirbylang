@@ -746,20 +746,15 @@ static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
       typchkAddDef(env, name, type, kind, nameSpan, wholeSpan);
 }
 
-// The declaration that `typchkTypeEnvLookup` finds for `name`: its position in
-// the info's `defs`, or -1 when it has none
+// The declaration `name` refers to: its position in the info's `defs`, or -1
+// when it has none. The nearest one counts, even when its type is not known
 static int typchkTypeEnvLookupDef(TypeEnv *env, Token name) {
   for (int i = env->scopeCount - 1; i >= 0; i--) {
     const TypeEnvScope *scope = &env->scopes[i];
 
     for (int j = scope->count - 1; j >= 0; j--) {
-      if (!internedNameEqualsToken(scope->bindings[j].name, name))
-        continue;
-
-      if (scope->bindings[j].type != NULL)
+      if (internedNameEqualsToken(scope->bindings[j].name, name))
         return scope->bindings[j].def;
-
-      break;
     }
   }
 
@@ -986,6 +981,14 @@ static void typchkBindGenericParam(TypeEnv *env, Token name,
   env->_genericParams[env->_genericParamCount - 1].def =
       typchkAddDef(env, name, type, DEF_GENERIC_PARAM, *nameSpan, *nameSpan);
   env->_infoParent = outer;
+
+  // A function's parameters are declared by its signature, before the function
+  // is, and get their owner when its body declares them again
+  int def = env->_genericParams[env->_genericParamCount - 1].def;
+
+  if (ownerDef >= 0 && def >= 0)
+    env->_info->defs[def].parent =
+        (InfoRef){.table = INFO_DEF, .index = ownerDef};
 }
 
 // Puts a declaration's generic parameters in scope with
@@ -2419,12 +2422,15 @@ static Type *typchkInferTuple(TypeEnv *env, AstNode *node) {
 }
 
 // Checks a tuple literal item by item, so each item gets its expected type
+static void typchkRecordSkipped(TypeEnv *env, AstNode *node);
 static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected,
                              Reason reason) {
   if (expected->kind != TYPE_TUPLE) {
     typchkErrorMismatch(node, reason, expected, NULL,
                         "Expected %s, got a tuple.",
                         typchkMismatchName(expected));
+    for (int i = 0; i < node->as.tuple.count; i++)
+      typchkRecordSkipped(env, node->as.tuple.items[i]);
     return false;
   }
 
@@ -2435,6 +2441,8 @@ static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected,
                         "Expected %s, got a tuple with %d %s.",
                         typchkMismatchName(expected), tuple->count,
                         tuple->count == 1 ? "item" : "items");
+    for (int i = 0; i < tuple->count; i++)
+      typchkRecordSkipped(env, tuple->items[i]);
     return false;
   }
 
@@ -2588,8 +2596,10 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
     return ok;
   }
 
-  if (!typchkApplyExpectedNumberTypeBecause(node, expected, reason))
+  if (!typchkApplyExpectedNumberTypeBecause(node, expected, reason)) {
+    typchkRecordSkipped(env, node);
     return false;
+  }
 
   if (node->kind == NODE_FUNCTION && node->as.function.isLambda) {
     int entry = typchkEnterExpr(env, node);
@@ -2603,6 +2613,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
       typchkErrorMismatch(node, reason, expected, NULL,
                           "Expected %s, got an array.",
                           typchkMismatchName(expected));
+      typchkRecordSkipped(env, node);
       return false;
     }
 
@@ -2886,6 +2897,8 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
     if (literal->as.literal.as.number.literalValue >
         numberKindMax(NUMBER_KIND_I64))
       typchkFoldNegatedPlainInteger(node, NUMBER_KIND_I64);
+    else
+      typchkLeaveExpr(env, typchkEnterExpr(env, literal), i64);
 
     return i64;
   }
@@ -4002,10 +4015,11 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
 
   Type *type = typchkLookupVariableType(env, &node->as.variable.name);
 
+  // A name has a declaration to go to even when its type is not known
+  typchkRecordUse(env, node->span, node->as.variable.name);
+
   if (type == NULL)
     return NULL;
-
-  typchkRecordUse(env, node->span, node->as.variable.name);
 
   // A generic native used as a value, such as `let pop = @list_pop;`, has no
   // single type to give it.
@@ -4020,10 +4034,8 @@ static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
   AssignNode *a = &node->as.assign;
   Type *varType = typchkTypeEnvLookup(env, a->name);
 
-  if (varType != NULL) {
-    // The node starts at the name
-    typchkRecordUse(env, typchkNameSpanAtStart(node->span, a->name), a->name);
-  }
+  // The node starts at the name
+  typchkRecordUse(env, typchkNameSpanAtStart(node->span, a->name), a->name);
 
   if (varType == NULL)
     varType = typchkTypeEnvLookupFunction(env, a->name);
@@ -4379,6 +4391,29 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
   return true;
 }
 
+// The type of `node`, or NULL, worked out without reporting or recording
+// anything, for a node that is checked again afterwards
+static Type *typchkPeek(TypeEnv *env, AstNode *node) {
+  TypeInfo *info = env->_info;
+  env->_info = NULL;
+  typchkMuteDepth++;
+  Type *type = typchkInfer(env, node);
+  typchkMuteDepth--;
+  env->_info = info;
+  return type;
+}
+
+// Records the names in a value that an error kept from being checked. The
+// error is already reported, so this adds no other.
+static void typchkRecordSkipped(TypeEnv *env, AstNode *node) {
+  if (env->_info == NULL || node->kind == NODE_LITERAL)
+    return;
+
+  typchkMuteDepth++;
+  typchkInfer(env, node);
+  typchkMuteDepth--;
+}
+
 // `value.method(args)` where the value's type has the method from several
 // impls of one trait, such as `Source[i64]` and `Source[string]`. The impl is
 // the one whose parameters take the arguments and whose result the call's
@@ -4393,11 +4428,7 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   if (!env->hasSeveralImpls || get->name.type == TOKEN_NUMBER)
     return false;
 
-  // The same inference runs again for the call itself, so it isn't reported
-  // twice
-  typchkMuteDepth++;
-  Type *objectType = typchkInfer(env, get->object);
-  typchkMuteDepth--;
+  Type *objectType = typchkPeek(env, get->object);
 
   if (!typeIsDeclared(objectType) || typchkMembersUnreliable(objectType) ||
       typeStructFieldLookup(objectType, get->name) != NULL ||
@@ -4425,8 +4456,10 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
       return false;
   }
 
-  // The object is checked for real now
+  // The object is checked for real now, inside the callee
+  int callee = typchkEnterExpr(env, c->callee);
   typchkInfer(env, get->object);
+  typchkLeaveExpr(env, callee, NULL);
 
   bool keep[MAX_IMPLS];
   int remaining = 0;
@@ -4439,14 +4472,11 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
 
   // The arguments' own types, which only rule impls out when some remain
   if (remaining > 1) {
-    typchkMuteDepth++;
     Type **argTypes =
         (Type **)typesAllocRaw((size_t)(c->argCount + 1) * sizeof(Type *));
 
     for (int a = 0; a < c->argCount; a++)
-      argTypes[a] = typchkInfer(env, c->args[a]);
-
-    typchkMuteDepth--;
+      argTypes[a] = typchkPeek(env, c->args[a]);
 
     bool fits[MAX_IMPLS];
     int fitting = 0;
@@ -4521,6 +4551,13 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   }
 
   typchkMarkViaTrait(get, keys[first]);
+
+  callee = typchkEnterExpr(env, c->callee);
+  typchkRecordUseOfDef(
+      env, get->nameSpan,
+      typeDeclaredTraitMethodDefOf(objectType, keys[first], get->name, true));
+  typchkLeaveExpr(env, callee, methods[first]);
+
   env->_member = NO_REASON;
   env->_callExpected = expected;
   *result = typchkCheckCallAgainstFunctionType(env, node, methods[first],
@@ -4701,6 +4738,7 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
   // Each item of a tuple literal fills its own part of a tuple type
   if (arg->kind == NODE_TUPLE && param->kind == TYPE_TUPLE &&
       arg->as.tuple.count == param->as.tuple.count) {
+    int entry = typchkEnterExpr(env, arg);
     bool ok = true;
 
     for (int i = 0; i < arg->as.tuple.count; i++) {
@@ -4717,6 +4755,12 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
         ok = false;
     }
 
+    typchkLeaveExpr(
+        env, entry,
+        ok ? typeSubstituteGenericParams(
+                 pattern, typchkOpenBindings(bindings, genericCount),
+                 genericCount)
+           : NULL);
     return ok;
   }
 
@@ -4728,6 +4772,7 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
     // A list is expected, so `[]` is a list. Its item type is not known
     // yet, and the generic parameter stays unfilled
     actual = typeList(NULL);
+    typchkLeaveExpr(env, typchkEnterExpr(env, arg), actual);
   } else if (arg->kind == NODE_FUNCTION && arg->as.function.isLambda) {
     int entry = typchkEnterExpr(env, arg);
     actual = typchkCheckOrInferLambda(env, arg, known, reason);
@@ -5022,6 +5067,9 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
   if (calleeType->kind != TYPE_FN) {
     typchkErrorAtTokenFmt(&c->paren, "%s isn't callable.",
                           typeToStringUnbound(calleeType));
+    for (int i = 0; i < argCount; i++)
+      if (args[i] != checkedArg)
+        typchkRecordSkipped(env, args[i]);
     return NULL;
   }
   if (argCount != calleeType->as.function.paramCount) {
@@ -5036,6 +5084,10 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
     else
       typchkErrorAtTokenFmt(&c->paren, "Expected %d argument(s), got %d.",
                             expectedCount, argCount + value);
+
+    for (int i = 0; i < argCount; i++)
+      if (args[i] != checkedArg)
+        typchkRecordSkipped(env, args[i]);
 
     return NULL;
   }
@@ -7162,9 +7214,7 @@ static bool typchkCalleeReturnsNever(TypeEnv *env, AstNode *call) {
   } else if (callee->kind == NODE_GET) {
     Reason member = env->_member;
 
-    typchkMuteDepth++;
-    calleeType = typchkInfer(env, callee);
-    typchkMuteDepth--;
+    calleeType = typchkPeek(env, callee);
 
     env->_member = member;
   }
@@ -8774,10 +8824,12 @@ static void typchkCheckGenericFunctionBody(TypeEnv *env, FunctionNode *fn,
   for (int i = 0; i < implCount; i++)
     fixed[i] = env->_implGenericTypes[i];
 
-  int previousCount = typchkEnterGenericParams(
-      env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
-      fn->genericBounds, fn->genericIsConst, count, implCount, true,
-      fixed + implCount, true);
+  int ownerDef =
+      env->_infoParent.table == INFO_DEF ? env->_infoParent.index : -1;
+  int previousCount =
+      typchkEnterGenericParams(env, fn->genericParams, fn->genericParamSpans,
+                               ownerDef, fn->genericBounds, fn->genericIsConst,
+                               count, implCount, true, fixed + implCount, true);
 
   Type **paramTypes =
       fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
@@ -9194,12 +9246,14 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
       break;
     }
 
+    int entry = typchkEnterExpr(env, node);
     typchkCheck(env, if_->condition, typeBool());
     typchkCheckStmt(env, if_->thenBranch);
 
     if (if_->elseBranch != NULL)
       typchkCheckStmt(env, if_->elseBranch);
 
+    typchkLeaveExpr(env, entry, typeUnit());
     break;
   }
   case NODE_RETURN: {

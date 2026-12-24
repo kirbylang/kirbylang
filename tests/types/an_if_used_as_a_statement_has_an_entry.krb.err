@@ -1,0 +1,2 @@
+[./tests/types/an_if_used_as_a_statement_has_an_entry.krb:7:5] Error at 'discount': Cannot assign to immutable binding
+[./tests/types/an_if_used_as_a_statement_has_an_entry.krb:9:5] Error at 'discount': Cannot assign to immutable binding

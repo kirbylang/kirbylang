@@ -1,0 +1,4 @@
+// The number in `-128` is an expression of its own
+fun main(): unit {
+  let lowest = -128;
+}

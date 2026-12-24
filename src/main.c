@@ -72,7 +72,7 @@ const char *help_message =
     "                         --runtime says otherwise\n"
     "  lex <path>             Print the tokens of a file\n"
     "  parse <path>           Print the AST of a file\n"
-    "  types <path>           Print the type of each expression of a file\n"
+    "  types <path>           Print the types, declarations and uses in a file\n"
     "  docs                   Open the documentation in a browser\n"
     "  lsp [--stdio]          Run the language server for editors\n"
     "\n"

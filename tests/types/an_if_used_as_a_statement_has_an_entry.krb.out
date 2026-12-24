@@ -1,0 +1,23 @@
+1:4-1:8 'main' def function whole 1:0-12:1 : fun () => unit
+1:12-1:16 'unit' use builtin
+1:17-12:1 '{   le...unt; }' expr : unit
+2:6-2:15 'is_member' def variable whole 2:2-2:23 : bool
+2:18-2:22 'true' expr : bool
+3:6-3:14 'discount' def variable whole 3:2-3:19 : i64
+3:17-3:18 '0' expr : i64
+5:2-9:3 'if (is...0;   }' expr : unit
+5:6-5:15 'is_member' expr : bool
+5:6-5:15 'is_member' use 2:6-2:15
+5:17-7:3 '{     ...0;   }' expr : unit
+6:4-6:12 'discount' use 3:6-3:14
+6:4-6:17 'discount = 10' expr : i64
+6:15-6:17 '10' expr : i64
+7:9-9:3 '{     ...0;   }' expr : unit
+8:4-8:12 'discount' use 3:6-3:14
+8:4-8:16 'discount = 0' expr : i64
+8:15-8:16 '0' expr : i64
+11:6-11:11 'total' def variable whole 11:2-11:29 : i64
+11:14-11:17 '100' expr : i64
+11:14-11:28 '100 - discount' expr : i64
+11:20-11:28 'discount' expr : i64
+11:20-11:28 'discount' use 3:6-3:14

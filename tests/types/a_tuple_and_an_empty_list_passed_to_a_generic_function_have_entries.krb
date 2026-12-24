@@ -1,0 +1,8 @@
+// A tuple or `[]` given to a generic function is an expression like any other
+fun label_count[Label](extras: [Label], entry: (Label, i64)): i64 {
+  entry.1 + extras.len()
+}
+
+fun main(): unit {
+  let total = label_count([], ("tea", 2));
+}

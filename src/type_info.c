@@ -282,7 +282,8 @@ int typeInfoFindUsesAt(const TypeInfo *info, int fileId, int offset, int *uses,
   for (int i = 0; i < info->useCount && count < max; i++) {
     const InfoUse *use = &info->uses[i];
 
-    if (!isKnownDef(&info->defs[use->def]))
+    // A declaration has a place to go to even when its type is not known
+    if (!info->defs[use->def].hasPlace)
       continue;
 
     if (count == 0 && holds(use->span, fileId, offset))

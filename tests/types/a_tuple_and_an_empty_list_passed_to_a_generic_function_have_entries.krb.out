@@ -1,0 +1,29 @@
+1:4-1:15 'label_count' def function whole 1:0-3:1 : fun ([Label], (Label, i64)) => i64
+1:16-1:21 'Label' def generic parameter whole 1:16-1:21 : Label
+1:23-1:29 'extras' def parameter whole 1:23-1:38 : [Label]
+1:32-1:37 'Label' use 1:16-1:21
+1:40-1:45 'entry' def parameter whole 1:40-1:59 : (Label, i64)
+1:48-1:53 'Label' use 1:16-1:21
+1:55-1:58 'i64' use builtin
+1:62-1:65 'i64' use builtin
+1:66-3:1 '{   en...en() }' expr : i64
+2:2-2:7 'entry' expr : (Label, i64)
+2:2-2:7 'entry' use 1:40-1:45
+2:2-2:9 'entry.1' expr : i64
+2:2-2:24 'entry.....len()' expr : i64
+2:12-2:18 'extras' expr : [Label]
+2:12-2:18 'extras' use 1:23-1:29
+2:12-2:22 'extras.len' expr : fun () => i64
+2:12-2:24 'extras.len()' expr : i64
+2:19-2:22 'len' use stdlib:858:12-858:15
+5:4-5:8 'main' def function whole 5:0-7:1 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-7:1 '{   le...2)); }' expr : unit
+6:6-6:11 'total' def variable whole 6:2-6:42 : i64
+6:14-6:25 'label_count' expr : fun ([string], (string, i64)) => i64
+6:14-6:25 'label_count' use 1:4-1:15
+6:14-6:41 'label_...", 2))' expr : i64
+6:26-6:28 '[]' expr : [<unknown>]
+6:30-6:40 '("tea", 2)' expr : (string, i64)
+6:31-6:36 '"tea"' expr : string
+6:38-6:39 '2' expr : i64

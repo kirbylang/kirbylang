@@ -1,0 +1,5 @@
+// A tuple given where a number is expected still records the names inside it
+fun main(): unit {
+  let price = 3;
+  let total: i64 = (price, price);
+}

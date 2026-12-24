@@ -1,0 +1,1 @@
+[./tests/types/names_in_a_value_with_a_number_that_does_not_fit_are_still_uses.krb:4:39] Error: Integer literal 300 doesn't fit in u8, which holds 0 to 255.
