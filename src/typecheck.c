@@ -2894,6 +2894,8 @@ static Type *typchkInferUnary(TypeEnv *env, AstNode *node) {
     if (literal->as.literal.as.number.literalValue >
         numberKindMax(NUMBER_KIND_I64))
       typchkFoldNegatedPlainInteger(node, NUMBER_KIND_I64);
+    else
+      typchkLeaveExpr(env, typchkEnterExpr(env, literal), i64);
 
     return i64;
   }
