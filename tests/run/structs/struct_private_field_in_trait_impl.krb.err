@@ -1,0 +1,53 @@
+== <script> ==
+0000   23 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_STRUCT           2 'Recipe'
+0006    | OP_DEFINE_GLOBAL    2 'Recipe'
+0008    | OP_GET_GLOBAL       2 'Recipe'
+0010    7 OP_FIELD            3 'title' private immutable
+0014    8 OP_FIELD            4 'servings' private immutable
+0018    9 OP_POP
+0019   16 OP_GET_GLOBAL       2 'Recipe'
+0021   17 OP_CLOSURE          6 <fn describe>
+0023    | OP_TRAIT_METHOD     5 'describe'    7 'Describe.describe'
+0026   21 OP_POP
+0027   11 OP_GET_GLOBAL       2 'Recipe'
+0029   12 OP_CLOSURE          9 <fn new>
+0031    | OP_METHOD           8 'new'
+0033   14 OP_POP
+0034   26 OP_UNIT
+0035    | OP_RETURN
+== main ==
+0000   24 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'Recipe'
+0004    | OP_CONSTANT         3 'Lentil soup'
+0006    | OP_CONSTANT         4 '4'
+0008    | OP_INVOKE        (2 args)    2 'new'
+0011    | OP_INVOKE        (0 args)    5 'describe'
+0014    | OP_CALL             1
+0016    | OP_POP
+0017   25 OP_UNIT
+0018    | OP_RETURN
+== describe ==
+0000   18 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_PROPERTY     0 'title'
+0006    | OP_GET_LOCAL        1
+0008    | OP_GET_PROPERTY     1 'servings'
+0010   19 OP_GET_GLOBAL       2 '@str_concat'
+0012    | OP_GET_LOCAL        2
+0014    | OP_CONSTANT         3 ' serves '
+0016    | OP_GET_GLOBAL       4 '@number_to_string'
+0018    | OP_GET_LOCAL        3
+0020    | OP_CALL             1
+0022    | OP_LIST             3
+0024    | OP_CALL             1
+0026   20 OP_RETURN
+== new ==
+0000   13 OP_GET_GLOBAL       0 'Recipe'
+0002    | OP_CONSTANT         1 'title'
+0004    | OP_GET_LOCAL        1
+0006    | OP_CONSTANT         2 'servings'
+0008    | OP_GET_LOCAL        2
+0010    | OP_STRUCT_INIT      2
+0012    | OP_RETURN

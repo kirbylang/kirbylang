@@ -1,5 +1,5 @@
 struct Struct {
-    var value: f64;
+    pub var value: f64;
 }
 
 impl Struct {

@@ -1,5 +1,5 @@
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Counter {\n  var count: i64;\n}\n\nimpl Counter {\n  pub fun value(self): i64 {\n    return self.count;\n  }\n}\n\nfun main(): unit {\n  let counter = Counter { count: 1 };\n  @println(counter.value());\n}\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Counter {\n  pub var count: i64;\n}\n\nimpl Counter {\n  pub fun value(self): i64 {\n    return self.count;\n  }\n}\n\nfun main(): unit {\n  let counter = Counter { count: 1 };\n  @println(counter.value());\n}\n"}}}
 {"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":6,"character":12}}}
 {"jsonrpc":"2.0","id":99,"method":"shutdown"}
 {"jsonrpc":"2.0","method":"exit"}

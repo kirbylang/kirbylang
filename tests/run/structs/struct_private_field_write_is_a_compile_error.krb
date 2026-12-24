@@ -1,0 +1,17 @@
+struct Thermostat {
+    pub room: string;
+    var target_degrees: i64;
+}
+
+impl Thermostat {
+    pub fun install(room: string): Self = Self { room: room, target_degrees: 20 };
+}
+
+fun turn_up(thermostat: Thermostat): unit {
+    thermostat.target_degrees = 30;
+}
+
+fun main(): unit {
+    let hallway = Thermostat.install("hallway");
+    @println(hallway.room);
+}

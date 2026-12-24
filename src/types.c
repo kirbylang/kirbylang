@@ -365,6 +365,7 @@ static TypeMember *internMembers(UninternedTypeMember *pending, int count) {
     members[i].name = internTokenName(pending[i].name);
     members[i].type = pending[i].type;
     members[i].def = -1;
+    members[i].isPublic = false;
   }
 
   return members;
@@ -1640,6 +1641,25 @@ int typeStructDef(Type *type) {
 void typeStructSetFieldDef(Type *type, int index, int def) {
   assert(index >= 0 && index < typeStructData(type)->fieldCount);
   typeStructData(type)->fields[index].def = def;
+}
+
+void typeStructSetFieldPublic(Type *type, int index, bool isPublic) {
+  assert(index >= 0 && index < typeStructData(type)->fieldCount);
+  typeStructData(type)->fields[index].isPublic = isPublic;
+}
+
+bool typeStructFieldIsPublic(Type *type, Token fieldName) {
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return true;
+
+  StructData *declaration = typeStructData(typeStructDeclaration(type));
+
+  for (int i = 0; i < declaration->fieldCount; i++) {
+    if (internedNameEqualsToken(declaration->fields[i].name, fieldName))
+      return declaration->fields[i].isPublic;
+  }
+
+  return true;
 }
 
 int typeStructFieldDef(Type *type, Token fieldName) {

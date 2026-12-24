@@ -1,0 +1,11 @@
+struct Parcel[Contents] {
+    pub recipient: string;
+    contents: Contents;
+}
+
+fun pack_book(): Parcel[string] =
+    Parcel { recipient: "Ana", contents: "atlas" };
+
+fun open_parcel(parcel: Parcel[string]): string = parcel.contents;
+
+fun main(): unit {}

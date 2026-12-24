@@ -47,6 +47,8 @@ typedef struct {
   // The position of the member's declaration in a TypeInfo's `defs`, or -1.
   // See typeStructSetFieldDef.
   int def;
+  // Set for fields. Methods keep this in the arrays beside them.
+  bool isPublic;
 } TypeMember;
 
 // A whole number of any kind, as its sign and size
@@ -586,6 +588,11 @@ int typeStructDef(Type *type);
 // Remembers where the field at position `index` of a struct is declared. The
 // struct's fields have to be set first.
 void typeStructSetFieldDef(Type *type, int index, int def);
+
+void typeStructSetFieldPublic(Type *type, int index, bool isPublic);
+
+// True for a field declared `pub`, and for a name that is not a field
+bool typeStructFieldIsPublic(Type *type, Token fieldName);
 // The position set for the field with this name, found as
 // typeStructFieldLookup() does, or -1 when there is no such field or no
 // position was set.

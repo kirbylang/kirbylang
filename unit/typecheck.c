@@ -481,6 +481,7 @@ static void test_struct_instance_field_and_method_access(void) {
   Type *f64ToF64Params[] = {typeF64()};
   Type *depositType = typeFunction(f64ToF64Params, 1, typeF64());
   Type *account = typeStruct(tokenFromCString("Account"), fields, 1);
+  typeStructSetFieldPublic(account, 0, true);
   typeDeclaredAddInstanceMethod(account, tokenFromCString("deposit"),
                                 depositType,
                                 /*isPublic=*/true);
@@ -555,6 +556,7 @@ static void test_local_variable_shadows_struct_name_for_get(void) {
 
   UninternedTypeMember otherFields[] = {{tokenFromCString("x"), typeF64()}};
   Type *otherType = typeStruct(tokenFromCString("Other"), otherFields, 1);
+  typeStructSetFieldPublic(otherType, 0, true);
   typchkTypeEnvDeclare(env, tokenFromCString("Point"),
                        otherType); // shadows the struct
 
@@ -598,6 +600,8 @@ static void test_struct_init(void) {
   UninternedTypeMember fields[] = {{tokenFromCString("x"), typeF64()},
                                    {tokenFromCString("y"), typeF64()}};
   Type *point = typeStruct(tokenFromCString("Point"), fields, 2);
+  typeStructSetFieldPublic(point, 0, true);
+  typeStructSetFieldPublic(point, 1, true);
   typchkTypeEnvRegisterDeclared(env, tokenFromCString("Point"), point);
 
   int outCount = 0;

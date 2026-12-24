@@ -1916,6 +1916,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node);
 static Type *typchkInferSelf(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node);
+static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field);
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node,
                                     Type *expected);
@@ -6413,6 +6414,10 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   // Look up struct fields first
   Type *fieldType = typeStructFieldLookup(objectType, get->name);
   if (fieldType != NULL) {
+    // A method of the same name is what a call would reach instead
+    if (typeDeclaredInstanceMethodLookup(objectType, get->name) == NULL)
+      typchkCheckFieldAccess(env, objectType, &get->name);
+
     typchkRecordFieldUse(env, get->nameSpan, objectType, get->name);
     typchkRememberStructMember(
         env, objectType,
@@ -6572,6 +6577,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
     return NULL;
   }
 
+  typchkCheckFieldAccess(env, objectType, &s->name);
   typchkRecordFieldUse(env, s->nameSpan, objectType, s->name);
 
   // Type check value being set matches struct field's type
@@ -6807,6 +6813,17 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
   return typeDeclaration(target);
 }
 
+// Reports the use of a private field outside its struct's impls
+static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field) {
+  if (typeStructFieldIsPublic(type, *field) ||
+      typchkTypeEnvGetImplTargetType(env) == typeStructDeclaration(type))
+    return true;
+
+  typchkErrorAtTokenFmt(field, "Field '%.*s' is private to '%s'.",
+                        field->length, field->start, typeToStringUnbound(type));
+  return false;
+}
+
 // Infers the type arguments of a literal from its fields, such as for
 // `Box { value: 5 }`. `pattern` is the generic struct itself, or the instance
 // a generic alias stands for, and `params` are the `count` parameters to fill.
@@ -6838,6 +6855,8 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
         ok = false;
         continue;
       }
+
+      typchkCheckFieldAccess(env, pattern, &field->name);
 
       Reason reason = NO_REASON;
 
@@ -6930,6 +6949,8 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
       ok = false;
       continue;
     }
+
+    typchkCheckFieldAccess(env, expected, &field->name);
 
     Type *declaredField = typeStructFieldLookup(reason.declared, field->name);
     Reason fieldReason = typchkStructFieldReason(
@@ -7064,6 +7085,8 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
       ok = false;
       continue;
     }
+    typchkCheckFieldAccess(env, declaredType, &field->name);
+
     Reason reason = typchkStructFieldReason(NO_REASON, declaredType,
                                             &field->name, fieldType);
 
@@ -9062,6 +9085,7 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
       continue;
     }
 
+    typchkCheckFieldAccess(env, valueType, &field->name);
     typchkRecordUseOfDef(env, field->nameSpan,
                          typeStructFieldDef(valueType, field->name));
     typchkCheckPattern(env, field->pattern, fieldType);
@@ -9587,6 +9611,9 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
 
   if (ok) {
     typeStructSetFields(structType, fields, struct_->fieldCount);
+
+    for (int i = 0; i < struct_->fieldCount; i++)
+      typeStructSetFieldPublic(structType, i, struct_->fields[i].isPublic);
 
     for (int i = 0; fieldDefs != NULL && i < struct_->fieldCount; i++)
       typeStructSetFieldDef(structType, i, fieldDefs[i]);

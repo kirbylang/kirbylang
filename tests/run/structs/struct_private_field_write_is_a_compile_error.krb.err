@@ -1,0 +1,1 @@
+[./tests/run/structs/struct_private_field_write_is_a_compile_error.krb:11:16] Error at 'target_degrees': Field 'target_degrees' is private to 'Thermostat'.
