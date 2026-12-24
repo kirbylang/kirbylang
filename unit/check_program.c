@@ -721,6 +721,64 @@ static void test_a_method_call_in_a_branch_has_the_branch_as_its_parent(void) {
   assert(strcmp(around.parent, "{ name.len() }") == 0);
 }
 
+typedef struct {
+  const char *name;
+  char parent[64];
+} Owner;
+
+static void probeOwner(const TypeInfo *info, int fileId,
+                       const SourceFileSet *files, void *data) {
+  (void)files;
+  Owner *owner = data;
+
+  for (int i = 0; i < info->defCount; i++) {
+    const InfoDef *def = &info->defs[i];
+
+    if (def->nameSpan.fileId != fileId || !def->hasPlace ||
+        !internedNameEqualsToken(def->name, tokenFromCString(owner->name)))
+      continue;
+
+    assert(def->parent.table == INFO_DEF && def->parent.index >= 0);
+    InternedName parent = info->defs[def->parent.index].name;
+    snprintf(owner->parent, sizeof(owner->parent), "%.*s", parent.length,
+             internedNameChars(parent));
+  }
+}
+
+static Owner ownerOf(const char *text, const char *name) {
+  FakeFile list[] = {{"main.krb", text}};
+  FakeFolder folder = {.files = list, .count = 1};
+  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  ProjectError error;
+  TypeInfo info;
+  Owner owner = {.name = name};
+
+  typeInfoInit(&info);
+  assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
+                              false, &error, &info, probeOwner, &owner));
+  typeInfoFree(&info);
+  return owner;
+}
+
+static void test_the_type_parameter_of_a_function_belongs_to_it(void) {
+  Owner owner = ownerOf("fun first[Item](items: [Item]): Item = items[0];\n"
+                        "fun main(): unit {}\n",
+                        "Item");
+
+  assert(strcmp(owner.parent, "first") == 0);
+}
+
+static void test_the_type_parameter_of_a_method_belongs_to_it(void) {
+  Owner owner = ownerOf("struct Shelf { size: i64; }\n"
+                        "impl Shelf {\n"
+                        "  fun keep[Item](self, item: Item): Item = item;\n"
+                        "}\n"
+                        "fun main(): unit {}\n",
+                        "Item");
+
+  assert(strcmp(owner.parent, "keep") == 0);
+}
+
 int main(void) {
   test_a_correct_program_passes();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
@@ -766,5 +824,7 @@ int main(void) {
 
   printf("All check program tests passed\n");
   test_a_method_call_in_a_branch_has_the_branch_as_its_parent();
+  test_the_type_parameter_of_a_function_belongs_to_it();
+  test_the_type_parameter_of_a_method_belongs_to_it();
   return 0;
 }

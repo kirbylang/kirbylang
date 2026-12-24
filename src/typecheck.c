@@ -981,6 +981,14 @@ static void typchkBindGenericParam(TypeEnv *env, Token name,
   env->_genericParams[env->_genericParamCount - 1].def =
       typchkAddDef(env, name, type, DEF_GENERIC_PARAM, *nameSpan, *nameSpan);
   env->_infoParent = outer;
+
+  // A function's parameters are declared by its signature, before the function
+  // is, and get their owner when its body declares them again
+  int def = env->_genericParams[env->_genericParamCount - 1].def;
+
+  if (ownerDef >= 0 && def >= 0)
+    env->_info->defs[def].parent =
+        (InfoRef){.table = INFO_DEF, .index = ownerDef};
 }
 
 // Puts a declaration's generic parameters in scope with
@@ -8816,10 +8824,12 @@ static void typchkCheckGenericFunctionBody(TypeEnv *env, FunctionNode *fn,
   for (int i = 0; i < implCount; i++)
     fixed[i] = env->_implGenericTypes[i];
 
-  int previousCount = typchkEnterGenericParams(
-      env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
-      fn->genericBounds, fn->genericIsConst, count, implCount, true,
-      fixed + implCount, true);
+  int ownerDef =
+      env->_infoParent.table == INFO_DEF ? env->_infoParent.index : -1;
+  int previousCount =
+      typchkEnterGenericParams(env, fn->genericParams, fn->genericParamSpans,
+                               ownerDef, fn->genericBounds, fn->genericIsConst,
+                               count, implCount, true, fixed + implCount, true);
 
   Type **paramTypes =
       fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
