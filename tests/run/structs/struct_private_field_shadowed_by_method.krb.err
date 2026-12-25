@@ -1,1 +1,41 @@
-[./tests/run/structs/struct_private_field_shadowed_by_method.krb:13:18] Error at ')': f64 isn't callable.
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_STRUCT           2 'Counter'
+0006    | OP_DEFINE_GLOBAL    2 'Counter'
+0008    | OP_GET_GLOBAL       2 'Counter'
+0010    3 OP_FIELD            3 'count' private immutable
+0014    4 OP_POP
+0015    6 OP_GET_GLOBAL       2 'Counter'
+0017    7 OP_CLOSURE          5 <fn new>
+0019    | OP_METHOD           4 'new'
+0021    8 OP_CLOSURE          6 <fn count>
+0023    | OP_METHOD           3 'count'
+0025    9 OP_POP
+0026   15 OP_UNIT
+0027    | OP_RETURN
+== main ==
+0000   11 OP_GET_GLOBAL       0 'Counter'
+0002    | OP_INVOKE        (0 args)    1 'new'
+0005   13 OP_GET_GLOBAL       2 '@println'
+0007    | OP_GET_LOCAL        1
+0009    | OP_INVOKE        (0 args)    3 'count'
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   14 OP_GET_GLOBAL       2 '@println'
+0017    | OP_GET_LOCAL        1
+0019    | OP_GET_PROPERTY     3 'count'
+0021    | OP_CALL             1
+0023    | OP_POP
+0024    | OP_UNIT
+0025    | OP_RETURN
+== new ==
+0000    7 OP_GET_GLOBAL       0 'Counter'
+0002    | OP_CONSTANT         1 'count'
+0004    | OP_CONSTANT         2 '5'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== count ==
+0000    8 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'count'
+0004    | OP_RETURN

@@ -2,6 +2,7 @@
 
 ## Next
 
+- Outside a struct, a method is now found when a private field has the same name. Before, the type checker used the field's type, so calling the method was rejected
 - **Breaking:** Using a private field outside its struct's `impl` blocks (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
 - Language Server

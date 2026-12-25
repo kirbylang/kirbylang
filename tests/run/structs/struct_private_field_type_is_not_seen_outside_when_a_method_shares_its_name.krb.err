@@ -1,0 +1,1 @@
+[./tests/run/structs/struct_private_field_type_is_not_seen_outside_when_a_method_shares_its_name.krb:11:22] Error: Expected i64, got fun () => i64.

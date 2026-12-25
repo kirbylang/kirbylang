@@ -1,0 +1,16 @@
+// Outside the struct, a name shared with a private field means the method
+struct Playlist { track_count: i64; }
+
+impl Playlist {
+    pub fun new(): Playlist = Playlist { track_count: 12 };
+    pub fun track_count(self): string = $"{self.track_count} tracks";
+}
+
+fun main(): unit {
+    let road_trip = Playlist.new();
+    let summary: string = road_trip.track_count();
+    @println(summary);
+
+    let count_later = road_trip.track_count;
+    @println(count_later());
+}
