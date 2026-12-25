@@ -1,0 +1,13 @@
+// Reading the name outside the struct gives the method, so it isn't a number
+struct ShoppingCart { item_count: i64; }
+
+impl ShoppingCart {
+    pub fun new(): ShoppingCart = ShoppingCart { item_count: 3 };
+    pub fun item_count(self): i64 = self.item_count;
+}
+
+fun main(): unit {
+    let cart = ShoppingCart.new();
+    let total: i64 = cart.item_count;
+    @println(total + 1);
+}

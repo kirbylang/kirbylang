@@ -1,0 +1,19 @@
+// A method from a trait impl is reached the same way
+trait Titled {
+    fun title(self): string;
+}
+
+struct Recipe { title: string; }
+
+impl Recipe {
+    pub fun new(title: string): Recipe = Recipe { title: title };
+}
+
+impl Titled for Recipe {
+    fun title(self): string = self.title;
+}
+
+fun main(): unit {
+    let soup = Recipe.new("Lentil soup");
+    @println(soup.title());
+}

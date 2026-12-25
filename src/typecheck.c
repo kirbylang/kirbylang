@@ -1917,6 +1917,7 @@ static Type *typchkInferSelf(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node);
 static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field);
+static bool typchkMethodHidesField(TypeEnv *env, Type *type, Token name);
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node,
                                     Type *expected);
@@ -4432,7 +4433,8 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   Type *objectType = typchkPeek(env, get->object);
 
   if (!typeIsDeclared(objectType) || typchkMembersUnreliable(objectType) ||
-      typeStructFieldLookup(objectType, get->name) != NULL ||
+      (typeStructFieldLookup(objectType, get->name) != NULL &&
+       !typchkMethodHidesField(env, objectType, get->name)) ||
       typeDeclaredInstanceMethodLookup(objectType, get->name) != NULL)
     return false;
 
@@ -6413,11 +6415,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
   // Look up struct fields first
   Type *fieldType = typeStructFieldLookup(objectType, get->name);
-  if (fieldType != NULL) {
-    // A method of the same name is what a call would reach instead
-    if (typeDeclaredInstanceMethodLookup(objectType, get->name) == NULL)
-      typchkCheckFieldAccess(env, objectType, &get->name);
-
+  if (fieldType != NULL &&
+      !typchkMethodHidesField(env, objectType, get->name)) {
+    typchkCheckFieldAccess(env, objectType, &get->name);
     typchkRecordFieldUse(env, get->nameSpan, objectType, get->name);
     typchkRememberStructMember(
         env, objectType,
@@ -6811,6 +6811,17 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
 
   si->structName = typchkDeclaredNameToken(expected, si->name.line);
   return typeDeclaration(target);
+}
+
+// Whether `name` means a method here: outside a struct's impls, a method is
+// reached instead of a private field with the same name
+static bool typchkMethodHidesField(TypeEnv *env, Type *type, Token name) {
+  if (typeStructFieldIsPublic(type, name) ||
+      typchkTypeEnvGetImplTargetType(env) == typeStructDeclaration(type))
+    return false;
+
+  return typeDeclaredInstanceMethodLookup(type, name) != NULL ||
+         typeDeclaredTraitInstanceMethodLookup(type, name) != NULL;
 }
 
 // Reports the use of a private field outside its struct's impls
