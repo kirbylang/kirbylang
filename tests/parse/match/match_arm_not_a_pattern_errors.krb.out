@@ -1,1 +1,1 @@
-(match status (arm { <null>) (arm + 0))
+(match status (arm <missing> <null>) (arm <missing> 0))

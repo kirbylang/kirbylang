@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_impl_target_is_marked_in_the_tree.krb:2:6] Error at '{': Expect struct or trait name after 'impl'.

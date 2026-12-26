@@ -1,0 +1,2 @@
+[./tests/parse/recovery/missing_declaration_names_are_marked_in_the_tree.krb:2:8] Error at '{': Expect struct name.
+[./tests/parse/recovery/missing_declaration_names_are_marked_in_the_tree.krb:3:6] Error at '{': Expect enum name.

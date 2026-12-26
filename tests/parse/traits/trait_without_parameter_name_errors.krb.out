@@ -1,1 +1,1 @@
-(trait Source[[] (method next (self) : i64))
+(trait Source[<missing>] (method next (self) : i64))

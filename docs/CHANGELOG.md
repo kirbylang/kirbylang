@@ -3,6 +3,7 @@
 ## Next
 
 - An unfinished line no longer takes the code after it: a `let`, `}` or `)` that can't start an expression is left for the code around it
+- `krb parse` prints `<missing>` for a name or type that is not there, in place of the token next to the gap
 - Outside a struct, a method is now found when a private field has the same name. Before, the type checker used the field's type, so calling the method was rejected
 - **Breaking:** Using a private field outside its struct's `impl` blocks (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support

@@ -90,6 +90,7 @@ static AstNode *declaration(Parser *p);
 static AstNode *parse_precedence(Parser *p, Precedence prec);
 static ParseRule *get_rule(TokenType type);
 static void parse_error_at(Parser *p, Token *token, const char *message);
+static Span token_span(Parser *p, const Token *token);
 static void error_at_current(Parser *p, const char *message);
 static void parse_error(Parser *p, const char *message);
 static AstNode *blockExpr(Parser *p, bool canAssign);
@@ -159,17 +160,32 @@ static bool is_at_end(Parser *parser) {
   return parser->current.type == TOKEN_EOF;
 }
 
-/**
- * Consumes an identifier token that names a new declaration: a variable,
- * function, parameter, generic parameter, struct, field, trait, method, or
- * type alias.
- */
-static void consumeDeclarationIdentifier(Parser *parser, const char *message) {
-  consume(parser, TOKEN_IDENTIFIER, message);
+// The identifier that comes next. Where there is none, an empty token after the
+// last one read
+static Token consumeName(Parser *p, const char *message) {
+  if (match(p, TOKEN_IDENTIFIER))
+    return p->previous;
 
-  if (parser->previous.length > 0 && parser->previous.start[0] == '@') {
-    parse_error(parser, "'@' is a reserved character.");
-  }
+  error_at_current(p, message);
+
+  Span before = token_span(p, &p->previous);
+  Token missing = p->previous;
+  missing.type = TOKEN_IDENTIFIER;
+  missing.start += missing.length;
+  missing.length = 0;
+  missing.line = before.endLine;
+  missing.column = before.endColumn;
+  return missing;
+}
+
+// The name of a new variable, function, parameter, type, field or method
+static Token consumeDeclarationName(Parser *p, const char *message) {
+  Token name = consumeName(p, message);
+
+  if (name.length > 0 && name.start[0] == '@')
+    parse_error(p, "'@' is a reserved character.");
+
+  return name;
 }
 
 // Discards tokens until a statement boundary is found (panic-mode recovery).
@@ -972,8 +988,7 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
     return left;
   }
 
-  consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
-  Token name = p->previous;
+  Token name = consumeName(p, "Expect variant name after '::'.");
 
   AstNode *node = new_node(p, NODE_VARIANT, node_span_or_previous(p, left));
 
@@ -989,13 +1004,17 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
 }
 
 static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
-  if (match(p, TOKEN_NUMBER_SUFFIXED))
-    parse_error(p, "A tuple position can't have a suffix.");
-  // A number is the position of a tuple item
-  else if (!match(p, TOKEN_NUMBER))
-    consume(p, TOKEN_IDENTIFIER, "Expect property name after '.'.");
+  Token name;
 
-  Token name = p->previous;
+  // A number is the position of a tuple item
+  if (match(p, TOKEN_NUMBER_SUFFIXED)) {
+    parse_error(p, "A tuple position can't have a suffix.");
+    name = p->previous;
+  } else if (match(p, TOKEN_NUMBER)) {
+    name = p->previous;
+  } else {
+    name = consumeName(p, "Expect property name after '.'.");
+  }
 
   if (canAssign && match(p, TOKEN_EQUAL)) {
     AstNode *value = expression(p);
@@ -1038,8 +1057,7 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
         error_at_current(p, "Can't have more than 255 fields.");
       }
 
-      consume(p, TOKEN_IDENTIFIER, "Expect field name.");
-      Token fieldName = p->previous;
+      Token fieldName = consumeName(p, "Expect field name.");
 
       for (int i = 0; i < fieldCount; i++) {
         if (fieldBuf[i].name.length == fieldName.length &&
@@ -1501,7 +1519,12 @@ static AstNode *parseType(Parser *p) {
     return node;
   }
 
-  consume(p, TOKEN_IDENTIFIER, "Expect type name.");
+  if (!check(p, TOKEN_IDENTIFIER)) {
+    error_at_current(p, "Expect type name.");
+    return new_node(p, NODE_ERROR, token_span(p, &p->previous));
+  }
+
+  advance(p);
   Token name = p->previous;
 
   AstNode **genericArgs = NULL;
@@ -1550,8 +1573,7 @@ static AstNode *structPattern(Parser *p, Token name) {
         error_at_current(p, "Can't have more than 255 fields.");
       }
 
-      consume(p, TOKEN_IDENTIFIER, "Expect field name.");
-      Token fieldName = p->previous;
+      Token fieldName = consumeName(p, "Expect field name.");
 
       for (int i = 0; i < fieldCount; i++) {
         if (fieldBuf[i].name.length == fieldName.length &&
@@ -1737,8 +1759,7 @@ static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
     AstNode *item;
 
     if (isNamed) {
-      consume(p, TOKEN_IDENTIFIER, "Expect value name.");
-      valueName = p->previous;
+      valueName = consumeName(p, "Expect value name.");
 
       for (int i = 0; i < count; i++) {
         if (tokensEqual(&nameBuf[i], &valueName)) {
@@ -1793,8 +1814,7 @@ static AstNode *variantPattern(Parser *p, Token owner) {
   if (!p->inArmPattern)
     parse_error(p, "A variant pattern can only be an arm of a match.");
 
-  consume(p, TOKEN_IDENTIFIER, "Expect variant name after '::'.");
-  Token name = p->previous;
+  Token name = consumeName(p, "Expect variant name after '::'.");
 
   AstNode *variant = new_node(p, NODE_VARIANT, token_span(p, &owner));
   variant->as.variant.owner = owner;
@@ -1826,8 +1846,7 @@ static AstNode *pattern(Parser *p) {
   if (match(p, TOKEN_LEFT_BRACKET))
     return arrayPattern(p);
 
-  consumeDeclarationIdentifier(p, "Expect a pattern.");
-  Token name = p->previous;
+  Token name = consumeDeclarationName(p, "Expect a pattern.");
 
   if (match(p, TOKEN_COLON_COLON))
     return variantPattern(p, name);
@@ -1956,8 +1975,7 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
   if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACKET))
     return patternDeclaration(p, isMutable, NULL, start);
 
-  consumeDeclarationIdentifier(p, "Expect variable name.");
-  Token name = p->previous;
+  Token name = consumeDeclarationName(p, "Expect variable name.");
   Span nameSpan = token_span(p, &name);
 
   if (match(p, TOKEN_LEFT_BRACE))
@@ -2032,8 +2050,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
       if (check(p, TOKEN_SELF)) {
         error_at_current(p, "'self' must be the first parameter.");
       }
-      consumeDeclarationIdentifier(p, "Expect parameter name.");
-      Token paramName = p->previous;
+      Token paramName = consumeDeclarationName(p, "Expect parameter name.");
       Span paramNameSpan = token_span(p, &paramName);
 
       AstNode *paramType = NULL;
@@ -2155,8 +2172,7 @@ static int parseGenericParamList(Parser *p, Token *paramBuf, Span *spanBuf,
         parse_error(p, "Only functions and list or array impls can declare "
                        "const parameters.");
 
-      consumeDeclarationIdentifier(p, "Expect generic parameter name.");
-      Token name = p->previous;
+      Token name = consumeDeclarationName(p, "Expect generic parameter name.");
       if (tokenTextEquals(&name, "Self"))
         parse_error(p, "'Self' can't be the name of a type parameter.");
       GenericBounds bounds;
@@ -2280,10 +2296,8 @@ static GenericBounds *copyGenericBounds(GenericBounds *buf, int count) {
 }
 
 // Reads a function from its generic parameters on. The name has been read.
-static AstNode *namedFunction(Parser *p, bool isMethod,
+static AstNode *namedFunction(Parser *p, Token name, bool isMethod,
                               FunctionBodyKind bodyKind, Span start) {
-  Token name = p->previous;
-
   Token genericParamBuf[256];
   Span genericSpanBuf[256];
   GenericBounds genericBoundBuf[256];
@@ -2318,11 +2332,9 @@ static AstNode *namedFunction(Parser *p, bool isMethod,
   return node;
 }
 
-static AstNode *functionDeclaration(Parser *p, bool isMethod, Span start) {
-  if (!isMethod)
-    consumeDeclarationIdentifier(p, "Expect function name.");
-
-  return namedFunction(p, isMethod, BODY_REQUIRED, start);
+static AstNode *functionDeclaration(Parser *p, Token name, bool isMethod,
+                                    Span start) {
+  return namedFunction(p, name, isMethod, BODY_REQUIRED, start);
 }
 
 // Only the standard library declares natives. User code is read the same way,
@@ -2336,12 +2348,12 @@ static AstNode *nativeDeclaration(Parser *p) {
     parse_error(p, "'native' declarations can only appear at the top level.");
 
   consume(p, TOKEN_FUN, "Expect 'fun' after 'native'.");
-  consume(p, TOKEN_IDENTIFIER, "Expect native name.");
+  Token name = consumeName(p, "Expect native name.");
 
-  if (p->previous.start[0] != '@')
+  if (name.length == 0 || name.start[0] != '@')
     parse_error(p, "A native's name starts with '@'.");
 
-  return namedFunction(p, /*isMethod=*/false, BODY_NONE_NATIVE, start);
+  return namedFunction(p, name, /*isMethod=*/false, BODY_NONE_NATIVE, start);
 }
 
 static AstNode *lambda(Parser *p, bool canAssign) {
@@ -2354,8 +2366,7 @@ static AstNode *lambda(Parser *p, bool canAssign) {
 
 static AstNode *structDeclaration(Parser *p) {
   Span start = token_span(p, &p->previous);
-  consumeDeclarationIdentifier(p, "Expect struct name.");
-  Token name = p->previous;
+  Token name = consumeDeclarationName(p, "Expect struct name.");
   Span nameSpan = token_span(p, &name);
 
   Token genericParamBuf[256];
@@ -2391,14 +2402,14 @@ static AstNode *structDeclaration(Parser *p) {
       advance(p); // 'fun'
       if (check(p, TOKEN_IDENTIFIER)) {
         advance(p); // the method name
-        functionDeclaration(p, /*isMethod=*/true, token_span(p, &p->previous));
+        functionDeclaration(p, p->previous, /*isMethod=*/true,
+                            token_span(p, &p->previous));
       }
       p->panicMode = false;
     } else {
-      consumeDeclarationIdentifier(
+      Token fieldName = consumeDeclarationName(
           p, hasVarOrLet ? "Expect field name."
                          : "Expect field name, 'let', or 'var'.");
-      Token fieldName = p->previous;
 
       AstNode *fieldType = NULL;
       if (match(p, TOKEN_COLON)) {
@@ -2751,8 +2762,7 @@ static AstNode *implDeclaration(Parser *p) {
     }
 
     if (isStructTarget) {
-      consume(p, TOKEN_IDENTIFIER, "Expect struct name after 'for'.");
-      targetName = p->previous;
+      targetName = consumeName(p, "Expect struct name after 'for'.");
       parseStructImplArguments(p, &targetName, genericParamBuf,
                                genericParamCount, targetParamSpanBuf);
     } else if (match(p, TOKEN_LEFT_PAREN)) {
@@ -2772,8 +2782,7 @@ static AstNode *implDeclaration(Parser *p) {
     if (p->panicMode)
       return skipRejectedImpl(p, targetName, start);
   } else {
-    consume(p, TOKEN_IDENTIFIER, "Expect struct or trait name after 'impl'.");
-    name = p->previous;
+    name = consumeName(p, "Expect struct or trait name after 'impl'.");
     targetName = name;
     traitName = name;
 
@@ -2814,10 +2823,8 @@ static AstNode *implDeclaration(Parser *p) {
         return skipRejectedImpl(p, targetName, start);
       }
 
-      consume(p, TOKEN_IDENTIFIER,
-              "Expect struct or primitive type name after 'for'.");
-
-      targetName = p->previous;
+      targetName =
+          consumeName(p, "Expect struct or primitive type name after 'for'.");
     }
   }
 
@@ -2855,8 +2862,9 @@ static AstNode *implDeclaration(Parser *p) {
       p->panicMode = false;
     } else {
       consume(p, TOKEN_FUN, "Expect 'fun' before method declaration.");
-      consumeDeclarationIdentifier(p, "Expect method name.");
-      AstNode *method = functionDeclaration(p, /*isMethod=*/true, methodStart);
+      Token methodName = consumeDeclarationName(p, "Expect method name.");
+      AstNode *method =
+          functionDeclaration(p, methodName, /*isMethod=*/true, methodStart);
       method->as.function.isPublic = isPublic;
       methodBuf[methodCount++] = &method->as.function;
     }
@@ -2932,8 +2940,7 @@ static AstNode *implDeclaration(Parser *p) {
 
 static AstNode *traitDeclaration(Parser *p) {
   Span start = token_span(p, &p->previous);
-  consumeDeclarationIdentifier(p, "Expect trait name.");
-  Token name = p->previous;
+  Token name = consumeDeclarationName(p, "Expect trait name.");
 
   Token genericParamBuf[256];
   Span genericSpanBuf[256];
@@ -2945,9 +2952,7 @@ static AstNode *traitDeclaration(Parser *p) {
   Token supertrait = name;
 
   if (match(p, TOKEN_COLON)) {
-    consume(p, TOKEN_IDENTIFIER, "Expect supertrait name after ':'.");
-
-    supertrait = p->previous;
+    supertrait = consumeName(p, "Expect supertrait name after ':'.");
     hasSupertrait = true;
   }
 
@@ -2967,8 +2972,7 @@ static AstNode *traitDeclaration(Parser *p) {
 
     Span methodStart = token_span(p, &p->current);
     consume(p, TOKEN_FUN, "Expect method signature in trait body.");
-    consumeDeclarationIdentifier(p, "Expect method name.");
-    Token methodName = p->previous;
+    Token methodName = consumeDeclarationName(p, "Expect method name.");
 
     AstNode *method =
         functionTail(p, methodName, /*isMethod=*/true,
@@ -3013,8 +3017,7 @@ static AstNode *traitDeclaration(Parser *p) {
 
 static AstNode *typeAliasDeclaration(Parser *p) {
   Span start = token_span(p, &p->previous);
-  consumeDeclarationIdentifier(p, "Expect type alias name.");
-  Token name = p->previous;
+  Token name = consumeDeclarationName(p, "Expect type alias name.");
 
   Token paramBuf[256];
   Span spanBuf[256];
@@ -3081,11 +3084,9 @@ static bool enumVariantValuesInner(Parser *p, EnumVariantNode *variant,
     }
 
     if (isNamed) {
-      consumeDeclarationIdentifier(p, "Expect value name.");
+      Token valueName = consumeDeclarationName(p, "Expect value name.");
       if (p->panicMode)
         return false;
-
-      Token valueName = p->previous;
 
       for (int i = 0; i < count; i++) {
         if (tokensEqual(&nameBuf[i], &valueName)) {
@@ -3145,9 +3146,8 @@ static bool enumVariantValues(Parser *p, EnumVariantNode *variant) {
 
 // Parses one variant into `variant`. Returns false after reporting an error.
 static bool enumVariant(Parser *p, EnumVariantNode *variant) {
-  consumeDeclarationIdentifier(p, "Expect variant name.");
-  variant->name = p->previous;
-  variant->span = token_span(p, &p->previous);
+  variant->name = consumeDeclarationName(p, "Expect variant name.");
+  variant->span = token_span(p, &variant->name);
   variant->nameSpan = variant->span;
   variant->value = NULL;
   variant->isNegative = false;
@@ -3189,8 +3189,7 @@ static AstNode *enumDeclaration(Parser *p) {
     consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after enum number type.");
   }
 
-  consumeDeclarationIdentifier(p, "Expect enum name.");
-  Token name = p->previous;
+  Token name = consumeDeclarationName(p, "Expect enum name.");
 
   Token genericParamBuf[256];
   Span genericSpanBuf[256];
@@ -3312,8 +3311,9 @@ static AstNode *declaration(Parser *p) {
   } else if (check(p, TOKEN_FUN) &&
              tsPeek(p->tokens).type != TOKEN_LEFT_PAREN &&
              match(p, TOKEN_FUN)) {
-    node =
-        functionDeclaration(p, /*isMethod=*/false, token_span(p, &p->previous));
+    Span start = token_span(p, &p->previous);
+    Token name = consumeDeclarationName(p, "Expect function name.");
+    node = functionDeclaration(p, name, /*isMethod=*/false, start);
   } else if (match(p, TOKEN_VAR)) {
     node = varDeclaration(p, /*isMutable=*/true);
   } else if (match(p, TOKEN_LET)) {

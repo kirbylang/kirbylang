@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_variable_name_is_marked_in_the_tree.krb:3:7] Error at '=': Expect variable name.

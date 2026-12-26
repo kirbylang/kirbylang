@@ -148,6 +148,12 @@ static void printBlock(StrBuf *sb, BlockNode *block) {
 }
 
 static void sb_append_token(StrBuf *sb, Token t) {
+  // The parser gives a name that is not there an empty token
+  if (t.length == 0 && t.start != NULL) {
+    sb_append(sb, "<missing>");
+    return;
+  }
+
   sb_ensure(sb, (size_t)t.length);
   memcpy(sb->data + sb->len, t.start, (size_t)t.length);
   sb->len += (size_t)t.length;
@@ -183,6 +189,10 @@ static void printNode(StrBuf *sb, AstNode *node) {
   }
 
   switch (node->kind) {
+  case NODE_ERROR:
+    sb_append(sb, "<missing>");
+    break;
+
   case NODE_LITERAL:
     printAstLiteral(sb, &node->as.literal);
     break;

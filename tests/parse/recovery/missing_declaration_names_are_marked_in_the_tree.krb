@@ -1,0 +1,3 @@
+// A declaration with no name leaves a marked gap, not a name taken from nearby
+struct { grams: i64; }
+enum { Small }

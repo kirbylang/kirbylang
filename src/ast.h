@@ -11,6 +11,7 @@
 #include "token.h"
 
 typedef enum {
+  NODE_ERROR, // text is missing here; has no data
   NODE_LITERAL,
   NODE_UNARY,
   NODE_BINARY,
