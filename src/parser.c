@@ -2193,11 +2193,9 @@ static int parseGenericParamList(Parser *p, Token *paramBuf, Span *spanBuf,
         bool anyArgs = false;
 
         do {
-          consume(p, TOKEN_IDENTIFIER,
-                  traitCount == 0 ? "Expect trait name after ':'."
-                                  : "Expect trait name after '+'.");
-
-          Token traitToken = p->previous;
+          Token traitToken =
+              consumeName(p, traitCount == 0 ? "Expect trait name after ':'."
+                                             : "Expect trait name after '+'.");
           AstNode *argBuf[255];
           int argCount = 0;
 

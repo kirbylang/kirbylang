@@ -1,0 +1,2 @@
+(fun first[T:<missing>] (item : T) (block))
+(fun second[T:Display+<missing>] (item : T) (block))
