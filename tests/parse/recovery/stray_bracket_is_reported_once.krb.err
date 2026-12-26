@@ -1,0 +1,1 @@
+[./tests/parse/recovery/stray_bracket_is_reported_once.krb:3:17] Error at ')': Expect expression.

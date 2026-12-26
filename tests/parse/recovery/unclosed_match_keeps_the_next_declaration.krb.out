@@ -1,0 +1,1 @@
+(fun main () : unit (block (match 1 (arm (pattern-literal 1) <null>)) (let after 2)))

@@ -1,0 +1,5 @@
+// A ')' on its own is reported once and the parser moves past it
+fun main(): unit {
+  let cups = 1; )
+  let after = 2;
+}

@@ -1,0 +1,5 @@
+// A list with no items or ']' keeps the declaration on the next line
+fun main(): unit {
+  let cups = [
+  let after = 2;
+}

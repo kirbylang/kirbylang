@@ -1,0 +1,1 @@
+[./tests/parse/recovery/unfinished_list_keeps_the_next_declaration.krb:4:3] Error at 'let': Expect expression.
