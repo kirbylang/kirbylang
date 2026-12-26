@@ -1,0 +1,6 @@
+// A method that ends in 'self.' keeps the method after it
+struct Tea {}
+impl Tea {
+  fun steep(self): unit { self. }
+  fun pour(self): unit {}
+}

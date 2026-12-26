@@ -1,0 +1,5 @@
+// An operator with no right side leaves the '}' to close its function
+fun a(n: i64): unit {
+  let x = n /
+}
+fun b(): unit {}

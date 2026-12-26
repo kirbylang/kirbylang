@@ -202,19 +202,65 @@ static void synchronize(Parser *p) {
   }
 }
 
+// Steps over a token that nothing read, so a loop over items can't stall
+static void skipIfStuck(Parser *p, const char *itemStart) {
+  if (is_at_end(p) || p->current.start != itemStart)
+    return;
+
+  advance(p);
+  synchronize(p);
+}
+
 // Recover from a parser error when it occurs inside a {} delimited block
-static void recoverInBraceBody(Parser *p) {
+static void recoverInBraceBody(Parser *p, const char *itemStart) {
   if (!p->panicMode)
     return;
 
-  Token rejected = p->current;
-
   synchronize(p);
 
-  if (!is_at_end(p) && !check(p, TOKEN_RIGHT_BRACE) &&
-      p->current.start == rejected.start) {
-    advance(p);
-    synchronize(p);
+  if (!check(p, TOKEN_RIGHT_BRACE))
+    skipIfStuck(p, itemStart);
+}
+
+// Whether the current token starts a statement that no expression or pattern
+// can
+static bool startsStatement(Parser *p) {
+  switch (p->current.type) {
+  case TOKEN_STRUCT:
+  case TOKEN_ENUM:
+  case TOKEN_IMPL:
+  case TOKEN_TRAIT:
+  case TOKEN_TYPE:
+  case TOKEN_VAR:
+  case TOKEN_LET:
+  case TOKEN_PUB:
+  case TOKEN_FOR:
+  case TOKEN_WHILE:
+  case TOKEN_RETURN:
+  case TOKEN_BREAK:
+  case TOKEN_CONTINUE:
+    return true;
+  case TOKEN_FUN:
+    // `fun (` is a lambda
+    return tsPeek(p->tokens).type != TOKEN_LEFT_PAREN;
+  default:
+    return false;
+  }
+}
+
+// Whether the current token belongs to the code around a missing expression
+static bool endsExpression(Parser *p) {
+  switch (p->current.type) {
+  case TOKEN_RIGHT_PAREN:
+  case TOKEN_RIGHT_BRACKET:
+  case TOKEN_RIGHT_BRACE:
+  case TOKEN_COMMA:
+  case TOKEN_SEMICOLON:
+  case TOKEN_ELSE:
+  case TOKEN_EOF:
+    return true;
+  default:
+    return startsStatement(p);
   }
 }
 
@@ -277,6 +323,11 @@ static AstNode *new_node(Parser *p, NodeKind kind, Span start) {
 
 static AstNode *parse_precedence(Parser *parser, Precedence precedence) {
   TRACELN("parser.parse_precedence(%d)", precedence);
+
+  if (endsExpression(parser)) {
+    error_at_current(parser, "Expect expression.");
+    return NULL;
+  }
 
   advance(parser);
 
@@ -1162,6 +1213,7 @@ static BlockNode parseBlock(Parser *p) {
 
   while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
     AstNode *node;
+    const char *itemStart = p->current.start;
 
     if (isExpressionStart(p)) {
       Span start = token_span(p, &p->current);
@@ -1186,6 +1238,8 @@ static BlockNode parseBlock(Parser *p) {
 
     if (p->panicMode)
       synchronize(p);
+
+    skipIfStuck(p, itemStart);
   }
 
   consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after block.");
@@ -1821,7 +1875,8 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
   if (check(p, TOKEN_RIGHT_BRACE))
     error_at_current(p, "A match needs at least one arm.");
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+  while (!check(p, TOKEN_RIGHT_BRACE) && !startsStatement(p) && !is_at_end(p)) {
+    const char *armStart = p->current.start;
     AstNode *armPattern = matchArmPattern(p);
     consume(p, TOKEN_FAT_ARROW, "Expect '=>' after match pattern.");
     AstNode *body = ifBranch(p);
@@ -1844,6 +1899,10 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
 
     if (!match(p, TOKEN_COMMA) && !endsItself && !check(p, TOKEN_RIGHT_BRACE))
       error_at_current(p, "Expect ',' after match arm.");
+
+    // Nothing of the arm was read
+    if (p->current.start == armStart && !startsStatement(p) && !is_at_end(p))
+      advance(p);
   }
 
   consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after match arms.");
@@ -2314,6 +2373,7 @@ static AstNode *structDeclaration(Parser *p) {
   VarDeclNode *fieldBuf = (VarDeclNode *)malloc(fieldCap * sizeof(VarDeclNode));
 
   while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+    const char *itemStart = p->current.start;
     if (fieldCount >= fieldCap) {
       fieldCap *= 2;
       fieldBuf =
@@ -2361,7 +2421,7 @@ static AstNode *structDeclaration(Parser *p) {
       fieldCount++;
     }
 
-    recoverInBraceBody(p);
+    recoverInBraceBody(p, itemStart);
   }
   consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after struct body.");
 
@@ -2768,6 +2828,7 @@ static AstNode *implDeclaration(Parser *p) {
       (FunctionNode **)malloc(methodCap * sizeof(FunctionNode *));
 
   while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+    const char *itemStart = p->current.start;
     if (methodCount >= methodCap) {
       methodCap *= 2;
       methodBuf = (FunctionNode **)realloc(methodBuf,
@@ -2800,7 +2861,7 @@ static AstNode *implDeclaration(Parser *p) {
       methodBuf[methodCount++] = &method->as.function;
     }
 
-    recoverInBraceBody(p);
+    recoverInBraceBody(p, itemStart);
   }
   consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after impl body.");
 
@@ -2897,6 +2958,7 @@ static AstNode *traitDeclaration(Parser *p) {
       (FunctionNode **)malloc(methodCap * sizeof(FunctionNode *));
 
   while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+    const char *itemStart = p->current.start;
     if (methodCount >= methodCap) {
       methodCap *= 2;
       methodBuf = (FunctionNode **)realloc(methodBuf,
@@ -2913,7 +2975,7 @@ static AstNode *traitDeclaration(Parser *p) {
                      /*isLambda=*/false, BODY_NONE_TRAIT_METHOD, methodStart);
     methodBuf[methodCount++] = &method->as.function;
 
-    recoverInBraceBody(p);
+    recoverInBraceBody(p, itemStart);
   }
 
   consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after trait body.");
@@ -3297,7 +3359,9 @@ static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
       capacity *= 2;
       ast = (AstNode **)realloc(ast, capacity * sizeof(AstNode *));
     }
+    const char *itemStart = parser.current.start;
     ast[count++] = declaration(&parser);
+    skipIfStuck(&parser, itemStart);
   }
 
   *outEnd = token_span(&parser, &parser.current); // the EOF token itself

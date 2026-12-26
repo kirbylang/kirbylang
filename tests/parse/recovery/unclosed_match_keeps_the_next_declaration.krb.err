@@ -1,0 +1,1 @@
+[./tests/parse/recovery/unclosed_match_keeps_the_next_declaration.krb:4:3] Error at 'let': Expect expression.

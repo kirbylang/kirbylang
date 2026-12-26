@@ -1,0 +1,1 @@
+[./tests/parse/recovery/unfinished_field_read_keeps_the_next_method.krb:4:33] Error at '}': Expect property name after '.'.

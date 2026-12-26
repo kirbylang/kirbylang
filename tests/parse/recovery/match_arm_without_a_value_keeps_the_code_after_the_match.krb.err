@@ -1,0 +1,1 @@
+[./tests/parse/recovery/match_arm_without_a_value_keeps_the_code_after_the_match.krb:3:20] Error at '}': Expect expression.

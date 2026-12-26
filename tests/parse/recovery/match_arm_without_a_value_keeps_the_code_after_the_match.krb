@@ -1,0 +1,5 @@
+// A match arm with no value leaves the match's '}' to close the match
+fun main(): unit {
+  match (1) { 1 => }
+  let after = 2;
+}

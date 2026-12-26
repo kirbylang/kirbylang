@@ -1,0 +1,5 @@
+// A call that stops after a ',' keeps the declaration on the next line
+fun main(): unit {
+  brew(1,
+  let after = 2;
+}

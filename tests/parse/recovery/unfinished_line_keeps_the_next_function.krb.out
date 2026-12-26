@@ -1,0 +1,2 @@
+(fun a (n : i64) : unit (block (let x (/ n <null>))))
+(fun b () : unit (block))

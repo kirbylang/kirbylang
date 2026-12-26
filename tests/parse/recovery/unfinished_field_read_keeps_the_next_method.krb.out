@@ -1,0 +1,2 @@
+(struct Tea)
+(impl Tea (method steep) (method pour))

@@ -1,0 +1,1 @@
+[./tests/parse/recovery/stray_closing_brace_is_reported_once.krb:2:1] Error at '}': Expect expression.

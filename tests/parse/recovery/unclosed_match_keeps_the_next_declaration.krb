@@ -1,0 +1,5 @@
+// A match with no '}' ends before the next declaration
+fun main(): unit {
+  match (1) { 1 =>
+  let after = 2;
+}
