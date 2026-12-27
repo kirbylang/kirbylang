@@ -189,7 +189,6 @@ static Token consumeName(Parser *p, const char *message) {
   return missing;
 }
 
-// The name of a new variable, function, parameter, type, field or method
 static Token consumeDeclarationName(Parser *p, const char *message) {
   Token name = consumeName(p, message);
 
@@ -1965,7 +1964,7 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
     if (!match(p, TOKEN_COMMA) && !endsItself && !check(p, TOKEN_RIGHT_BRACE))
       error_at_current(p, "Expect ',' after match arm.");
 
-    // Nothing of the arm was read
+    // So the loop can't stall
     if (p->current.start == armStart && !startsStatement(p) && !is_at_end(p))
       advance(p);
   }

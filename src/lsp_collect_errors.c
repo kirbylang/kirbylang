@@ -103,7 +103,7 @@ void lspCollectedErrorsFree(LspCollectedErrors *errors) {
   *errors = (LspCollectedErrors){0};
 }
 
-// Reports the document's own parse errors, without looking up any name
+// Parses only. Names from a library that did not load would look undefined
 static void parseDocument(const FileSource *fileSource, const char *path) {
   char *source = fileSourceRead(fileSource, path);
 
@@ -130,7 +130,6 @@ void lspCollectErrors(const FileSource *fileSource, const char *root,
   sourceErrorSetSink(receive, &collector);
   checkProgram(fileSource, root, path, SOURCE_LIBRARY_FILE, false, &problem);
 
-  // A problem with the project means the document was never read
   if (problem.message[0] != '\0')
     parseDocument(fileSource, path);
 

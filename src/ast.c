@@ -148,7 +148,7 @@ static void printBlock(StrBuf *sb, BlockNode *block) {
 }
 
 static void sb_append_token(StrBuf *sb, Token t) {
-  // The parser gives a name that is not there an empty token
+  // An empty token is a missing name
   if (t.length == 0 && t.start != NULL) {
     sb_append(sb, "<missing>");
     return;
