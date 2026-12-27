@@ -143,6 +143,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_documents.c
     src/lsp_file_uri.c
     src/lsp_hover.c
+    src/lsp_reader.c
     src/lsp_stdlib_cache.c
     src/lsp_text_range.c
     lib/cjson/cJSON.c
@@ -154,6 +155,14 @@ set(KIRBY_CLI_SOURCES
     ${KIRBY_FRONTEND_SOURCES}
     ${KIRBY_LSP_SOURCES}
 )
+
+# -----------------------------------------------------------------------------
+# Threads
+# -----------------------------------------------------------------------------
+
+# The language server reads its input on a thread of its own
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
 
 # -----------------------------------------------------------------------------
 # readline
@@ -379,6 +388,7 @@ add_executable(krb
 target_link_libraries(krb
     PRIVATE
         kirby_core
+        Threads::Threads
 )
 
 configure_kirby_target(krb)
@@ -400,6 +410,7 @@ add_executable(kirby-test
 target_link_libraries(kirby-test
     PRIVATE
         kirby_core_debug
+        Threads::Threads
 )
 
 configure_kirby_target(kirby-test)
@@ -969,6 +980,7 @@ if(BUILD_TESTS)
     target_link_libraries(kirby-lsp-unit-test
         PRIVATE
             kirby_core_debug
+            Threads::Threads
     )
 
     configure_kirby_target(kirby-lsp-unit-test)
@@ -977,6 +989,25 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-lsp-unit-test
         COMMAND kirby-lsp-unit-test
+    )
+
+    add_executable(kirby-lsp-reader-unit-test
+        unit/lsp_reader.c
+        src/lsp_reader.c
+        lib/cjson/cJSON.c
+    )
+
+    target_link_libraries(kirby-lsp-reader-unit-test
+        PRIVATE
+            Threads::Threads
+    )
+
+    configure_kirby_target(kirby-lsp-reader-unit-test)
+    enable_coverage(kirby-lsp-reader-unit-test)
+
+    add_test(
+        NAME kirby-lsp-reader-unit-test
+        COMMAND kirby-lsp-reader-unit-test
     )
 
     add_executable(kirby-lsp-collect-errors-unit-test

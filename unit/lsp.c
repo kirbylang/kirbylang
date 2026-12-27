@@ -56,11 +56,17 @@ static bool fakeExists(void *data, const char *path) {
   return findFile(data, path) != NULL;
 }
 
+static const FakeFolder SHOP_WITHOUT_LIBS = {NULL, 0};
+
 /* What the editor sends, built message by message */
 
 typedef struct {
   char *text;
   size_t length;
+  int count;
+  // The editor goes quiet for long enough after this many messages
+  int pauses[4];
+  int pauseCount;
 } Input;
 
 static void send(Input *input, cJSON *message) {
@@ -72,6 +78,7 @@ static void send(Input *input, cJSON *message) {
   input->length +=
       (size_t)snprintf(input->text + input->length, size,
                        "Content-Length: %zu\r\n\r\n%s", strlen(body), body);
+  input->count++;
   cJSON_free(body);
   cJSON_Delete(message);
 }
@@ -153,6 +160,11 @@ static void sendDefinition(Input *input, const char *uri, int line,
   send(input, message);
 }
 
+static void sendPause(Input *input) {
+  assert(input->pauseCount < 4);
+  input->pauses[input->pauseCount++] = input->count;
+}
+
 static void sendEnd(Input *input) {
   cJSON *shutdown = newMessage("shutdown");
 
@@ -204,6 +216,61 @@ static Output runSession(Input *input, const FakeFolder *folder) {
   fclose(out);
 
   parseOutput(written, &output);
+  free(written);
+  free(input->text);
+  *input = (Input){0};
+  return output;
+}
+
+/* An editor that pauses, without waiting for real time to pass */
+typedef struct {
+  Output messages;
+  Input input;
+  int position;
+  int pause;
+  // How long the server was willing to wait, each time it asked
+  int waits[32];
+  int waitCount;
+} PausingEditor;
+
+static LspInputStatus nextFromEditor(void *data, int timeoutMs,
+                                     cJSON **message) {
+  PausingEditor *editor = data;
+
+  assert(editor->waitCount < 32);
+  editor->waits[editor->waitCount++] = timeoutMs;
+
+  if (editor->pause < editor->input.pauseCount &&
+      editor->input.pauses[editor->pause] == editor->position) {
+    assert(timeoutMs >= 0);
+    editor->pause++;
+    return LSP_INPUT_TIMEOUT;
+  }
+
+  if (editor->position == editor->messages.count)
+    return LSP_INPUT_END;
+
+  *message = cJSON_Duplicate(editor->messages.items[editor->position++], true);
+  return LSP_INPUT_MESSAGE;
+}
+
+/* Like runSession(), and keeps in `editor` how long the server waited */
+static Output runPausingSession(Input *input, PausingEditor *editor) {
+  FileSource disk = {fakeRead, fakeExists, (void *)&SHOP_WITHOUT_LIBS};
+  Output output = {0};
+  char *written = NULL;
+  size_t writtenSize = 0;
+  FILE *out = open_memstream(&written, &writtenSize);
+
+  assert(out != NULL);
+  editor->input = *input;
+  parseOutput(input->text, &editor->messages);
+  output.exitCode =
+      lspServeInput((LspInput){nextFromEditor, editor}, out, &disk);
+  fclose(out);
+
+  parseOutput(written, &output);
+  freeOutput(&editor->messages);
   free(written);
   free(input->text);
   *input = (Input){0};
@@ -535,7 +602,152 @@ static void test_definition_of_a_stdlib_enum_is_nothing_without_a_cache(void) {
   unsetenv("KRB_LSP_CACHE_DIR");
 }
 
+#define NOTES_URI "file:///work/notes.krb"
+
+static const char *const GOOD = "fun main(): unit {}\n";
+static const char *const BAD = "fun main(): unit { let sum: i64 = \"no\"; }\n";
+
+// What the server wrote, in order: the version of each diagnostics of `uri`,
+// and `r` followed by the id of each answer
+static void expectAnswers(const Output *output, const char *uri,
+                          const char *expected) {
+  char seen[128] = "";
+
+  for (int i = 0; i < output->count; i++) {
+    const cJSON *id = cJSON_GetObjectItemCaseSensitive(output->items[i], "id");
+    const cJSON *params =
+        cJSON_GetObjectItemCaseSensitive(output->items[i], "params");
+    const cJSON *named = cJSON_GetObjectItemCaseSensitive(params, "uri");
+    size_t used = strlen(seen);
+
+    if (cJSON_IsNumber(id))
+      snprintf(seen + used, sizeof seen - used, "r%d ", id->valueint);
+    else if (cJSON_IsString(named) && strcmp(named->valuestring, uri) == 0)
+      snprintf(seen + used, sizeof seen - used, "v%d ",
+               cJSON_GetObjectItemCaseSensitive(params, "version")->valueint);
+  }
+
+  if (strcmp(seen, expected) != 0) {
+    fprintf(stderr, "expected: %s\n     got: %s\n", expected, seen);
+    assert(false);
+  }
+}
+
+static void test_an_edit_is_checked_when_the_editor_pauses(void) {
+  Input input = {0};
+  PausingEditor editor = {0};
+
+  sendInitialize(&input, NULL);
+  sendOpen(&input, PROGRAM_URI, 1, GOOD);
+  sendChange(&input, PROGRAM_URI, 2, BAD);
+  sendDefinition(&input, PROGRAM_URI, 0, 4);
+  sendPause(&input);
+  sendDefinition(&input, PROGRAM_URI, 0, 4);
+  sendEnd(&input);
+
+  Output output = runPausingSession(&input, &editor);
+
+  expectAnswers(&output, PROGRAM_URI, "r1 v1 r2 v2 r2 r9 ");
+  // Nothing to wait for before the edit, 250 ms at most after it, and the
+  // request does not start the time again
+  assert(editor.waits[2] == -1);
+  assert(editor.waits[3] > 0 && editor.waits[3] <= 250);
+  assert(editor.waits[4] >= 0 && editor.waits[4] <= editor.waits[3]);
+  assert(editor.waits[5] == -1);
+  freeOutput(&output);
+}
+
+static void test_edits_in_a_row_are_checked_once(void) {
+  Input input = {0};
+  PausingEditor editor = {0};
+
+  sendInitialize(&input, NULL);
+  sendOpen(&input, PROGRAM_URI, 1, GOOD);
+  sendChange(&input, PROGRAM_URI, 2, BAD);
+  sendChange(&input, PROGRAM_URI, 3, GOOD);
+  sendPause(&input);
+  sendEnd(&input);
+
+  Output output = runPausingSession(&input, &editor);
+
+  expectAnswers(&output, PROGRAM_URI, "r1 v1 v3 r9 ");
+  freeOutput(&output);
+}
+
+static void test_opening_a_file_checks_a_waiting_edit_at_once(void) {
+  Input input = {0};
+  PausingEditor editor = {0};
+
+  sendInitialize(&input, NULL);
+  sendOpen(&input, PROGRAM_URI, 1, GOOD);
+  sendChange(&input, PROGRAM_URI, 2, BAD);
+  sendOpen(&input, NOTES_URI, 1, GOOD);
+  sendDefinition(&input, PROGRAM_URI, 0, 4);
+  sendEnd(&input);
+
+  Output output = runPausingSession(&input, &editor);
+
+  expectAnswers(&output, PROGRAM_URI, "r1 v1 v2 r2 r9 ");
+  assert(editor.waits[4] == -1);
+  freeOutput(&output);
+}
+
+static void test_closing_a_file_checks_a_waiting_edit_at_once(void) {
+  Input input = {0};
+  PausingEditor editor = {0};
+
+  sendInitialize(&input, NULL);
+  sendOpen(&input, NOTES_URI, 1, GOOD);
+  sendOpen(&input, PROGRAM_URI, 1, GOOD);
+  sendChange(&input, PROGRAM_URI, 2, BAD);
+  sendClose(&input, NOTES_URI);
+  sendDefinition(&input, PROGRAM_URI, 0, 4);
+  sendEnd(&input);
+
+  Output output = runPausingSession(&input, &editor);
+
+  expectAnswers(&output, PROGRAM_URI, "r1 v1 v2 r2 r9 ");
+  assert(editor.waits[5] == -1);
+  freeOutput(&output);
+}
+
+static void test_a_waiting_edit_is_checked_before_shutdown_is_answered(void) {
+  Input input = {0};
+  PausingEditor editor = {0};
+
+  sendInitialize(&input, NULL);
+  sendOpen(&input, PROGRAM_URI, 1, GOOD);
+  sendChange(&input, PROGRAM_URI, 2, BAD);
+  sendEnd(&input);
+
+  Output output = runPausingSession(&input, &editor);
+
+  expectAnswers(&output, PROGRAM_URI, "r1 v1 v2 r9 ");
+  freeOutput(&output);
+}
+
+static void test_a_waiting_edit_is_checked_when_the_input_ends(void) {
+  Input input = {0};
+  PausingEditor editor = {0};
+
+  sendInitialize(&input, NULL);
+  sendOpen(&input, PROGRAM_URI, 1, GOOD);
+  sendChange(&input, PROGRAM_URI, 2, BAD);
+
+  Output output = runPausingSession(&input, &editor);
+
+  expectAnswers(&output, PROGRAM_URI, "r1 v1 v2 ");
+  assert(output.exitCode == 1);
+  freeOutput(&output);
+}
+
 int main(void) {
+  test_an_edit_is_checked_when_the_editor_pauses();
+  test_edits_in_a_row_are_checked_once();
+  test_opening_a_file_checks_a_waiting_edit_at_once();
+  test_closing_a_file_checks_a_waiting_edit_at_once();
+  test_a_waiting_edit_is_checked_before_shutdown_is_answered();
+  test_a_waiting_edit_is_checked_when_the_input_ends();
   test_definition_of_a_library_function_is_in_the_library_file();
   test_definition_in_a_library_uses_the_text_the_editor_holds();
   test_the_uri_of_a_library_file_encodes_its_path();
