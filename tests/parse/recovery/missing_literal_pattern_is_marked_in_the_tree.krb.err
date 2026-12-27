@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_literal_pattern_is_marked_in_the_tree.krb:2:17] Error at '=>': Expect expression.

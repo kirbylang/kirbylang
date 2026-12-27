@@ -32,6 +32,7 @@ static bool isDeclaration(const AstNode *node) {
  * the shape of the tree. Nothing is evaluated. */
 static bool isComptime(const AstNode *node, ComptimeNames *names) {
   switch (node->kind) {
+  case NODE_ERROR: // already reported
   case NODE_LITERAL:
   case NODE_VARIANT:
     return true;

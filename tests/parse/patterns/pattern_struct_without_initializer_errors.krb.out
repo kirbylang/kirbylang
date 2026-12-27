@@ -1,1 +1,1 @@
-(let (pattern-struct Box (field value value)))
+(let (pattern-struct Box (field value value)) <missing>)

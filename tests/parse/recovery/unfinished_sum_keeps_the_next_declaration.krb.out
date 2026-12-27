@@ -1,1 +1,1 @@
-(fun main () : unit (block (let total (+ 1 <null>)) (let after 2) (call @println after)))
+(fun main () : unit (block (let total (+ 1 <missing>)) (let after 2) (call @println after)))

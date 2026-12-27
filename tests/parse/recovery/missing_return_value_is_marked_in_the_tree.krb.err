@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_return_value_is_marked_in_the_tree.krb:3:1] Error at '}': Expect expression.

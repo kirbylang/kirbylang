@@ -1,1 +1,1 @@
-(fun main () : unit (block (let cups (array <null>)) (let after 2)))
+(fun main () : unit (block (let cups (array <missing>)) (let after 2)))

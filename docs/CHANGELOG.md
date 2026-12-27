@@ -2,6 +2,7 @@
 
 ## Next
 
+- A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
 - The language server shows a file's own parse errors when a library it needs does not load
 - Outside a struct, a method is now found when a private field has the same name. Before, the type checker used the field's type, so calling the method was rejected

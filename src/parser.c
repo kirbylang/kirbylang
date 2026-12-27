@@ -381,12 +381,18 @@ static AstNode *new_node(Parser *p, NodeKind kind, Span start) {
   return astAlloc(kind, span_to_previous(p, start));
 }
 
+// A node for a part that the source leaves out, placed after the last token
+// read
+static AstNode *missingNode(Parser *p) {
+  return new_node(p, NODE_ERROR, token_span(p, &p->previous));
+}
+
 static AstNode *parse_precedence(Parser *parser, Precedence precedence) {
   TRACELN("parser.parse_precedence(%d)", precedence);
 
   if (endsExpression(parser)) {
     error_at_current(parser, "Expect expression.");
-    return NULL;
+    return missingNode(parser);
   }
 
   advance(parser);
@@ -395,7 +401,7 @@ static AstNode *parse_precedence(Parser *parser, Precedence precedence) {
 
   if (prefixRule == NULL) {
     parse_error(parser, "Expect expression.");
-    return NULL;
+    return missingNode(parser);
   }
 
   bool canAssign = precedence <= PREC_ASSIGNMENT;
@@ -656,6 +662,7 @@ static AstNode *interpolation(Parser *parser, bool canAssign) {
   for (;;) {
     if (check(parser, TOKEN_INTERP_MIDDLE) || check(parser, TOKEN_INTERP_END)) {
       error_at_current(parser, "Expect expression inside '{}'.");
+      arrayNodeDataWrite(&parts, missingNode(parser));
     } else {
       arrayNodeDataWrite(&parts, expression(parser));
     }
@@ -1566,7 +1573,7 @@ static AstNode *parseType(Parser *p) {
 
   if (!check(p, TOKEN_IDENTIFIER)) {
     error_at_current(p, "Expect type name.");
-    return new_node(p, NODE_ERROR, token_span(p, &p->previous));
+    return missingNode(p);
   }
 
   advance(p);
@@ -1760,16 +1767,14 @@ static AstNode *literalPattern(Parser *p) {
   AstNode *value = parse_precedence(p, PREC_UNARY);
 
   bool isLiteral =
-      value != NULL &&
       (value->kind == NODE_LITERAL ||
        (value->kind == NODE_UNARY && value->as.unary.op.type == TOKEN_MINUS &&
-        value->as.unary.operand != NULL &&
         value->as.unary.operand->kind == NODE_LITERAL &&
         value->as.unary.operand->as.literal.kind == LITERAL_NUMBER));
 
   if (!isLiteral) {
     parse_error(p, "Expect a number, string or bool literal in a pattern.");
-    return NULL;
+    return missingNode(p);
   }
 
   AstNode *node = new_node(p, NODE_PATTERN_LITERAL, start);
@@ -1999,10 +2004,12 @@ static AstNode *patternDeclaration(Parser *p, bool isMutable, AstNode *pattern_,
   }
 
   AstNode *initializer = NULL;
-  if (match(p, TOKEN_EQUAL))
+  if (match(p, TOKEN_EQUAL)) {
     initializer = expression(p);
-  else
+  } else {
     parse_error(p, "A pattern needs an initializer.");
+    initializer = missingNode(p);
+  }
 
   consume(p, TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
 
@@ -2035,11 +2042,12 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
   }
 
   AstNode *initializer = NULL;
-  if (match(p, TOKEN_EQUAL))
+  if (match(p, TOKEN_EQUAL)) {
     initializer = expression(p);
-
-  if (!isMutable && initializer == NULL)
+  } else if (!isMutable) {
     parse_error(p, "'let' binding requires an initializer.");
+    initializer = missingNode(p);
+  }
 
   consume(p, TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
 

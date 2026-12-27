@@ -1,0 +1,2 @@
+[./tests/parse/recovery/let_without_a_value_is_marked_in_the_tree.krb:2:7] Error at 'total': 'let' binding requires an initializer.
+[./tests/parse/recovery/let_without_a_value_is_marked_in_the_tree.krb:3:20] Error at ')': A pattern needs an initializer.

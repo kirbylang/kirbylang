@@ -1,0 +1,1 @@
+(fun price () : i64 (block (return <missing>)))
