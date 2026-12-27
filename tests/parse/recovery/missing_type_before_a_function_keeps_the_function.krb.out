@@ -1,0 +1,2 @@
+(struct Tea (field cups : <missing>))
+(fun main () : unit (block (call @println "tea")))

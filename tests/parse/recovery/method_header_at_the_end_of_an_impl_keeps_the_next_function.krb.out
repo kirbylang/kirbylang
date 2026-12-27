@@ -1,0 +1,3 @@
+(struct Tea (field grams : i64))
+(impl Tea (method weigh))
+(fun main () : unit (block (let tea (struct-init Tea (field grams 1)))))

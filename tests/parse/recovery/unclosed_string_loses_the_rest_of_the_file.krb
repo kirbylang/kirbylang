@@ -1,0 +1,6 @@
+// A string with no closing quote takes the code after it
+fun main(): unit {
+  let label = "tea;
+}
+
+fun brew(): unit {}

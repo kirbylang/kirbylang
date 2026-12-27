@@ -1,0 +1,9 @@
+// A method header with no '{' at the end of an impl leaves the next function outside
+struct Tea { grams: i64; }
+
+impl Tea {
+  fun weigh(self): i64
+
+fun main(): unit {
+  let tea = Tea { grams: 1 };
+}

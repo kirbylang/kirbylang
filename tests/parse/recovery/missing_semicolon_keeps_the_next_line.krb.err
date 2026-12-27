@@ -1,0 +1,2 @@
+[./tests/parse/recovery/missing_semicolon_keeps_the_next_line.krb:4:3] Error at 'total': Expect ';' after variable declaration.
+[./tests/parse/recovery/missing_semicolon_keeps_the_next_line.krb:5:17] Error at ')': Expect ';' after expression.

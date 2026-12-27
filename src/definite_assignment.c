@@ -520,6 +520,9 @@ static void visit(DefiniteAssignmentPass *daa, AstNode *node) {
     if (varDecl->initializer != NULL) {
       visit(daa, varDecl->initializer);
       createAssignedSlot(daa, &varDecl->name);
+    } else if (node->broken) {
+      // Its value can be what did not parse
+      createAssignedSlot(daa, &varDecl->name);
     } else {
       createSlot(daa, &varDecl->name);
     }
@@ -684,7 +687,7 @@ void daaBeginProgram(DefiniteAssignmentPass *daa, AstNode **program,
 
   for (int i = 0; i < count; i++) {
     if (program[i]->kind == NODE_VAR_DECL &&
-        program[i]->as.varDecl.initializer == NULL)
+        program[i]->as.varDecl.initializer == NULL && !program[i]->broken)
       createSlot(daa, &program[i]->as.varDecl.name);
   }
 }

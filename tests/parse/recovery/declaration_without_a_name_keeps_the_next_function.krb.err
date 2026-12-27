@@ -1,0 +1,2 @@
+[./tests/parse/recovery/declaration_without_a_name_keeps_the_next_function.krb:4:1] Error at 'type': Expect enum name.
+[./tests/parse/recovery/declaration_without_a_name_keeps_the_next_function.krb:6:1] Error at 'fun': Expect type alias name.

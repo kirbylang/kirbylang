@@ -1,0 +1,1 @@
+(fun main () : unit (block (value (match cups (arm (pattern-literal 1) <missing>) (arm _ (call @println "tea"))))))

@@ -1,0 +1,6 @@
+// A struct name with no '{' has no fields
+struct Tea
+
+fun main(): unit {
+  @println("tea");
+}

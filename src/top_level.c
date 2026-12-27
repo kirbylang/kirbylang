@@ -255,6 +255,12 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
   }
 
   for (int i = 0; i < count; i++) {
+    // Whether it is at the top level, and what it holds, is not known
+    if (ast[i]->broken &&
+        (!isDeclaration(ast[i]) || ast[i]->kind == NODE_VAR_DECL ||
+         ast[i]->kind == NODE_PATTERN_DECL))
+      continue;
+
     if (!isDeclaration(ast[i])) {
       // Statement nodes have a line but no token, so there is no `at 'x'`.
       errorAtSpan(ast[i]->span,

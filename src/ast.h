@@ -716,7 +716,6 @@ typedef struct {
   FunctionNode **methods;
   int methodCount;
   // Set by the type checker when it leaves out a method that has no name
-  bool hasNamelessMethods;
   /**
    * Set by the type checker when the block adds methods to a primitive type,
    * such as "string" or "u8", or implements a trait for one. NULL for every

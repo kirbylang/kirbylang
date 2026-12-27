@@ -1,0 +1,5 @@
+// A struct literal left open leaves the next 'let' alone
+fun main(): unit {
+  let tea = Tea { grams:
+  let after = 2;
+}

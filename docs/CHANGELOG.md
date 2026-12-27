@@ -2,6 +2,9 @@
 
 ## Next
 
+- A `struct` or `enum` with no body yet no longer swallows the declaration after it
+- A parse error after a string with a missing closing quote now says which line the string started on
+- The values in a struct literal of an unknown struct are now type checked, so mistakes inside them are reported
 - A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
 - The language server shows a file's own parse errors when a library it needs does not load

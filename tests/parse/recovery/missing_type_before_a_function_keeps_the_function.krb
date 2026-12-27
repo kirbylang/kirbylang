@@ -1,0 +1,7 @@
+// A type that is missing doesn't take the next line's 'fun'
+struct Tea {
+  cups:
+
+fun main(): unit {
+  @println("tea");
+}

@@ -36,14 +36,22 @@ typedef struct {
   Token current;
   bool hadError;
   bool panicMode;
-  // Where the last error was reported from
+  // The indent of the statement being read in the innermost block
+  int statementIndent;
+  // Where the last error that damages what is around it was found
   int errorOffset;
+  // Set while reading a name after '.' or '::'
+  bool isMemberName;
   // How many more '{' than '}' the file has
   int unclosedBraces;
   // The column where the line of the current token, and of the previous one,
   // starts
   int lineColumn;
   int previousLineColumn;
+  // The last string that spans lines: where it starts and ends. An end of 0
+  // means there is none
+  int stringStartLine;
+  int stringEndLine;
   /**
    * How many `{ }` bodies we are inside. `struct` and `impl` are declarations
    * and are only legal where this is 0.
@@ -113,6 +121,22 @@ static AstNode *varDeclaration(Parser *p, bool isMutable);
 static AstNode *parseType(Parser *p);
 static int parseTraitArguments(Parser *p, AstNode **buf);
 
+// Remembers a string that opens on `startLine` and closes with `last`, if the
+// two are on different lines
+static void noteString(Parser *p, int startLine, const Token *last) {
+  int endLine = last->line;
+
+  for (int i = 0; i < last->length; i++) {
+    if (last->start[i] == '\n')
+      endLine++;
+  }
+
+  if (endLine != startLine) {
+    p->stringStartLine = startLine;
+    p->stringEndLine = endLine;
+  }
+}
+
 static void advance(Parser *parser) {
   parser->previous = parser->current;
 
@@ -124,6 +148,10 @@ static void advance(Parser *parser) {
 
     error_at_current(parser, parser->current.start);
   }
+
+  if (parser->current.type == TOKEN_STRING ||
+      parser->current.type == TOKEN_INTERP_STRING)
+    noteString(parser, parser->current.line, &parser->current);
 
   parser->previousLineColumn = parser->lineColumn;
 
@@ -173,10 +201,32 @@ static bool is_at_end(Parser *parser) {
   return parser->current.type == TOKEN_EOF;
 }
 
+// Whether the current token is the first one on its line
+static bool startsLine(Parser *p) {
+  return p->current.line != p->previous.line;
+}
+
+// `@println` at the start of a line is a call, not the name or type that the
+// line before leaves out
+static bool isNextCall(Parser *p) {
+  return p->current.type == TOKEN_IDENTIFIER && startsLine(p) &&
+         p->current.start[0] == '@';
+}
+
+// A name at the start of a line that is assigned to, read from or called is
+// not a type
+static bool startsStatementLine(Parser *p) {
+  if (p->current.type != TOKEN_IDENTIFIER || !startsLine(p))
+    return false;
+
+  TokenType next = tsPeek(p->tokens).type;
+  return next == TOKEN_EQUAL || next == TOKEN_DOT || next == TOKEN_LEFT_PAREN;
+}
+
 // The identifier that comes next. Where there is none, an empty token after the
 // last one read
 static Token consumeName(Parser *p, const char *message) {
-  if (match(p, TOKEN_IDENTIFIER))
+  if (!isNextCall(p) && match(p, TOKEN_IDENTIFIER))
     return p->previous;
 
   error_at_current(p, message);
@@ -200,7 +250,17 @@ static Token consumeDeclarationName(Parser *p, const char *message) {
   return name;
 }
 
+// Like consumeName, for a name after '.' or '::'. One left out doesn't damage
+// what is around it
+static Token consumeMemberName(Parser *p, const char *message) {
+  p->isMemberName = true;
+  Token name = consumeName(p, message);
+  p->isMemberName = false;
+  return name;
+}
+
 // Discards tokens until a statement boundary is found (panic-mode recovery).
+// A name on a new line that is indented no further than the broken line is one.
 static void synchronize(Parser *p) {
   p->panicMode = false;
 
@@ -223,6 +283,12 @@ static void synchronize(Parser *p) {
     case TOKEN_RETURN:
     case TOKEN_RIGHT_BRACE:
       return;
+    case TOKEN_IDENTIFIER:
+    case TOKEN_SELF:
+      if (p->blockDepth > 0 && startsLine(p) &&
+          p->current.column <= p->statementIndent)
+        return;
+      break;
     default:;
     }
 
@@ -252,6 +318,26 @@ static bool endsUnclosedBody(Parser *p, int indent) {
   }
 }
 
+// Whether a body of members, fields or arms ends here without its '}'. None of
+// them is on a line indented no further than the line with the '{', so in a
+// file with a brace left open such a line belongs to the code around
+static bool endsUnclosedList(Parser *p, int indent) {
+  return p->unclosedBraces > 0 && startsLine(p) &&
+         p->current.column <= indent && !check(p, TOKEN_RIGHT_BRACE);
+}
+
+// Reads the '{' of a body. False when there is none and what follows is not
+// indented like a body, so it must not be read as one
+static bool openBody(Parser *p, const char *message) {
+  if (match(p, TOKEN_LEFT_BRACE))
+    return true;
+
+  int headerIndent = p->previousLineColumn;
+  error_at_current(p, message);
+
+  return !is_at_end(p) && !(startsLine(p) && p->current.column <= headerIndent);
+}
+
 static bool atBodyEnd(Parser *p, int indent) {
   return check(p, TOKEN_RIGHT_BRACE) || is_at_end(p) ||
          endsUnclosedBody(p, indent);
@@ -259,6 +345,13 @@ static bool atBodyEnd(Parser *p, int indent) {
 
 static void closeBody(Parser *p, int indent, const char *message) {
   if (endsUnclosedBody(p, indent))
+    p->unclosedBraces--;
+
+  consume(p, TOKEN_RIGHT_BRACE, message);
+}
+
+static void closeList(Parser *p, int indent, const char *message) {
+  if (endsUnclosedList(p, indent))
     p->unclosedBraces--;
 
   consume(p, TOKEN_RIGHT_BRACE, message);
@@ -656,6 +749,7 @@ static AstNode *interpolation(Parser *parser, bool canAssign) {
   (void)canAssign;
 
   Span start = token_span(parser, &parser->previous);
+  int startLine = parser->previous.line;
 
   ArrayNodeData parts;
   arrayNodeDataInit(&parts);
@@ -679,6 +773,7 @@ static AstNode *interpolation(Parser *parser, bool canAssign) {
 
     // `}text"`
     if (match(parser, TOKEN_INTERP_END)) {
+      noteString(parser, startLine, &parser->previous);
       interpText(parser, &parts, 1);
     } else {
       error_at_current(parser, "Expect '}' after placeholder expression.");
@@ -850,7 +945,12 @@ static AstNode *ifExpr(Parser *p, bool canAssign) {
 
   AstNode *cond = expression(p);
 
+  bool closed = check(p, TOKEN_RIGHT_PAREN);
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after condition.");
+
+  // With no ')' the condition can be half written
+  if (!closed)
+    cond->broken = true;
 
   AstNode *thenBranch = ifBranch(p);
   AstNode *elseBranch = NULL;
@@ -1043,7 +1143,7 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
     return left;
   }
 
-  Token name = consumeName(p, "Expect variant name after '::'.");
+  Token name = consumeMemberName(p, "Expect variant name after '::'.");
 
   AstNode *node = new_node(p, NODE_VARIANT, node_span_or_previous(p, left));
 
@@ -1068,7 +1168,7 @@ static AstNode *dot(Parser *p, AstNode *left, bool canAssign) {
   } else if (match(p, TOKEN_NUMBER)) {
     name = p->previous;
   } else {
-    name = consumeName(p, "Expect property name after '.'.");
+    name = consumeMemberName(p, "Expect property name after '.'.");
   }
 
   if (canAssign && match(p, TOKEN_EQUAL)) {
@@ -1285,9 +1385,12 @@ static BlockNode parseBlock(Parser *p) {
   AstNode **buf = (AstNode **)malloc(capacity * sizeof(AstNode *));
   AstNode *tailNode = NULL;
 
+  int outerIndent = p->statementIndent;
+
   while (!atBodyEnd(p, indent)) {
     AstNode *node;
     const char *itemStart = p->current.start;
+    p->statementIndent = p->lineColumn;
 
     if (isExpressionStart(p)) {
       Span start = token_span(p, &p->current);
@@ -1316,6 +1419,7 @@ static BlockNode parseBlock(Parser *p) {
     skipIfStuck(p, itemStart);
   }
 
+  p->statementIndent = outerIndent;
   closeBody(p, indent, "Expect '}' after block.");
 
   AstNode **stmts = NULL;
@@ -1516,7 +1620,9 @@ static AstNode *parseType(Parser *p) {
   if (match(p, TOKEN_LEFT_PAREN))
     return parseTupleType(p);
 
-  if (match(p, TOKEN_FUN)) {
+  // `fun name` declares a function, so it is not read as a function type
+  if (check(p, TOKEN_FUN) && tsPeek(p->tokens).type != TOKEN_IDENTIFIER &&
+      match(p, TOKEN_FUN)) {
     Span start = token_span(p, &p->previous);
     consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'fun' in function type.");
 
@@ -1575,7 +1681,7 @@ static AstNode *parseType(Parser *p) {
     return node;
   }
 
-  if (!check(p, TOKEN_IDENTIFIER)) {
+  if (!check(p, TOKEN_IDENTIFIER) || isNextCall(p) || startsStatementLine(p)) {
     error_at_current(p, "Expect type name.");
     return missingNode(p);
   }
@@ -1868,7 +1974,7 @@ static AstNode *variantPattern(Parser *p, Token owner) {
   if (!p->inArmPattern)
     parse_error(p, "A variant pattern can only be an arm of a match.");
 
-  Token name = consumeName(p, "Expect variant name after '::'.");
+  Token name = consumeMemberName(p, "Expect variant name after '::'.");
 
   AstNode *variant = new_node(p, NODE_VARIANT, token_span(p, &owner));
   variant->as.variant.owner = owner;
@@ -1929,6 +2035,39 @@ static AstNode *matchArmPattern(Parser *p) {
   return result;
 }
 
+// Whether a `pattern =>` starts at the current token
+static bool startsArm(Parser *p) {
+  int depth = 0;
+
+  // The current token was taken from the stream already
+  for (int i = p->tokens->current - 1; i < p->tokens->count; i++) {
+    switch (p->tokens->tokens[i].type) {
+    case TOKEN_LEFT_PAREN:
+    case TOKEN_LEFT_BRACE:
+    case TOKEN_LEFT_BRACKET:
+      depth++;
+      break;
+    case TOKEN_RIGHT_PAREN:
+    case TOKEN_RIGHT_BRACE:
+    case TOKEN_RIGHT_BRACKET:
+      if (--depth < 0)
+        return false;
+      break;
+    case TOKEN_FAT_ARROW:
+      return depth == 0;
+    case TOKEN_COMMA:
+    case TOKEN_SEMICOLON:
+      if (depth == 0)
+        return false;
+      break;
+    default:
+      break;
+    }
+  }
+
+  return false;
+}
+
 // `match (value) { pattern => body, ... }`. An arm ends with a comma. The comma
 // may be left out after the last arm, after a body that ends with a `}`, such
 // as a block, and after a `return`, `break`, `continue`, `while` or `for`.
@@ -1937,22 +2076,54 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
 
   Token keyword = p->previous;
 
+  int keywordIndent = p->lineColumn;
+  bool hasParen = check(p, TOKEN_LEFT_PAREN);
   consume(p, TOKEN_LEFT_PAREN, "Expect '(' after 'match'.");
+
+  // With no '(' and a line that isn't indented past the 'match', the value is
+  // missing and the line is left alone
+  if (!hasParen && startsLine(p) && p->current.column <= keywordIndent) {
+    AstNode *node = new_node(p, NODE_MATCH, token_span(p, &keyword));
+    node->as.match_.keyword = keyword;
+    node->as.match_.value = missingNode(p);
+    return node;
+  }
+
   AstNode *value = expression(p);
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after match value.");
-  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before match arms.");
+
+  // A ';' here means the value was a statement of its own, so there are no arms
+  if (check(p, TOKEN_SEMICOLON)) {
+    AstNode *node = new_node(p, NODE_MATCH, token_span(p, &keyword));
+    node->as.match_.keyword = keyword;
+    node->as.match_.value = value;
+    return node;
+  }
+  bool hasBody = openBody(p, "Expect '{' before match arms.");
+  int indent = p->previousLineColumn;
 
   int capacity = 4, count = 0;
   MatchArmNode *arms = (MatchArmNode *)malloc(capacity * sizeof(MatchArmNode));
 
-  if (check(p, TOKEN_RIGHT_BRACE))
+  if (hasBody && check(p, TOKEN_RIGHT_BRACE))
     error_at_current(p, "A match needs at least one arm.");
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !startsStatement(p) && !is_at_end(p)) {
+  while (hasBody && !check(p, TOKEN_RIGHT_BRACE) && !startsStatement(p) &&
+         !endsUnclosedList(p, indent) && !is_at_end(p)) {
     const char *armStart = p->current.start;
     AstNode *armPattern = matchArmPattern(p);
+    bool hasArrow = check(p, TOKEN_FAT_ARROW);
     consume(p, TOKEN_FAT_ARROW, "Expect '=>' after match pattern.");
-    AstNode *body = ifBranch(p);
+    AstNode *body;
+
+    // An arm with nothing after its '=>' leaves the next arm alone
+    if (hasArrow && startsLine(p) && startsArm(p)) {
+      error_at_current(p, "Expect expression.");
+      p->panicMode = false;
+      body = missingNode(p);
+    } else {
+      body = ifBranch(p);
+    }
 
     if (count == capacity) {
       capacity *= 2;
@@ -1970,7 +2141,8 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
                         (body->kind == NODE_BLOCK || body->kind == NODE_IF ||
                          body->kind == NODE_MATCH)));
 
-    if (!match(p, TOKEN_COMMA) && !endsItself && !check(p, TOKEN_RIGHT_BRACE))
+    if (!match(p, TOKEN_COMMA) && !endsItself && body->kind != NODE_ERROR &&
+        !check(p, TOKEN_RIGHT_BRACE))
       error_at_current(p, "Expect ',' after match arm.");
 
     // So the loop can't stall
@@ -1978,7 +2150,8 @@ static AstNode *matchExpr(Parser *p, bool canAssign) {
       advance(p);
   }
 
-  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after match arms.");
+  if (hasBody)
+    closeList(p, indent, "Expect '}' after match arms.");
 
   AstNode *node = new_node(p, NODE_MATCH, token_span(p, &keyword));
   node->as.match_.keyword = keyword;
@@ -2074,6 +2247,18 @@ typedef enum {
 
 // Parses the "(params) { body }" or "(params) = expr;" tail shared by
 // functions, methods, and lambdas.
+// Whether a line that starts `name:` follows a parameter with no ','. Reports
+// the missing text, so the list carries on
+static bool startsParamLine(Parser *p) {
+  if (!check(p, TOKEN_IDENTIFIER) || !startsLine(p) ||
+      tsPeek(p->tokens).type != TOKEN_COLON)
+    return false;
+
+  error_at_current(p, "Expect ')' after parameters.");
+  p->panicMode = false;
+  return true;
+}
+
 static AstNode *functionTail(Parser *p, Token name, bool isMethod,
                              bool isLambda, FunctionBodyKind bodyKind,
                              Span start) {
@@ -2122,7 +2307,7 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
         typeBuf[arity] = paramType;
         arity++;
       }
-    } while (match_next_item(p, TOKEN_RIGHT_PAREN));
+    } while (match_next_item(p, TOKEN_RIGHT_PAREN) || startsParamLine(p));
   }
   consume(p, TOKEN_RIGHT_PAREN, "Expect ')' after parameters.");
 
@@ -2190,8 +2375,8 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
     node->as.function.exprBody = expression(p);
     consume(p, TOKEN_SEMICOLON, "Expect ';' after function body expression.");
   } else {
-    consume(p, TOKEN_LEFT_BRACE, "Expect '{' before function body.");
-    node->as.function.body = parseBlock(p);
+    if (openBody(p, "Expect '{' before function body."))
+      node->as.function.body = parseBlock(p);
   }
 
   node->span = span_to_previous(p, node->span);
@@ -2435,7 +2620,7 @@ static AstNode *structDeclaration(Parser *p) {
       parseGenericParamList(p, genericParamBuf, genericSpanBuf, genericBoundBuf,
                             /*noBoundsMessage=*/NULL, /*constBuf=*/NULL);
 
-  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before struct body.");
+  bool hasBody = openBody(p, "Expect '{' before struct body.");
   int indent = p->previousLineColumn;
 
   int fieldCap = 8;
@@ -2443,7 +2628,7 @@ static AstNode *structDeclaration(Parser *p) {
 
   VarDeclNode *fieldBuf = (VarDeclNode *)malloc(fieldCap * sizeof(VarDeclNode));
 
-  while (!atBodyEnd(p, indent)) {
+  while (hasBody && !atBodyEnd(p, indent) && !endsUnclosedList(p, indent)) {
     const char *itemStart = p->current.start;
     if (fieldCount >= fieldCap) {
       fieldCap *= 2;
@@ -2494,7 +2679,8 @@ static AstNode *structDeclaration(Parser *p) {
 
     recoverInBraceBody(p, itemStart);
   }
-  closeBody(p, indent, "Expect '}' after struct body.");
+  if (hasBody)
+    closeList(p, indent, "Expect '}' after struct body.");
 
   VarDeclNode *fields = NULL;
   if (fieldCount > 0) {
@@ -2888,14 +3074,14 @@ static AstNode *implDeclaration(Parser *p) {
     }
   }
 
-  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before impl body.");
+  bool hasBody = openBody(p, "Expect '{' before impl body.");
   int indent = p->previousLineColumn;
 
   int methodCap = 8, methodCount = 0;
   FunctionNode **methodBuf =
       (FunctionNode **)malloc(methodCap * sizeof(FunctionNode *));
 
-  while (!atBodyEnd(p, indent)) {
+  while (hasBody && !atBodyEnd(p, indent) && !endsUnclosedList(p, indent)) {
     const char *itemStart = p->current.start;
     if (methodCount >= methodCap) {
       methodCap *= 2;
@@ -2932,7 +3118,8 @@ static AstNode *implDeclaration(Parser *p) {
 
     recoverInBraceBody(p, itemStart);
   }
-  closeBody(p, indent, "Expect '}' after impl body.");
+  if (hasBody)
+    closeList(p, indent, "Expect '}' after impl body.");
 
   FunctionNode **methods = NULL;
   if (methodCount > 0) {
@@ -3017,14 +3204,14 @@ static AstNode *traitDeclaration(Parser *p) {
     hasSupertrait = true;
   }
 
-  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before trait body.");
+  bool hasBody = openBody(p, "Expect '{' before trait body.");
   int indent = p->previousLineColumn;
 
   int methodCap = 8, methodCount = 0;
   FunctionNode **methodBuf =
       (FunctionNode **)malloc(methodCap * sizeof(FunctionNode *));
 
-  while (!atBodyEnd(p, indent)) {
+  while (hasBody && !atBodyEnd(p, indent) && !endsUnclosedList(p, indent)) {
     const char *itemStart = p->current.start;
     if (methodCount >= methodCap) {
       methodCap *= 2;
@@ -3044,7 +3231,8 @@ static AstNode *traitDeclaration(Parser *p) {
     recoverInBraceBody(p, itemStart);
   }
 
-  closeBody(p, indent, "Expect '}' after trait body.");
+  if (hasBody)
+    closeList(p, indent, "Expect '}' after trait body.");
 
   FunctionNode **methods = NULL;
 
@@ -3115,6 +3303,11 @@ static void skipVariantValues(Parser *p, TokenType close) {
   int depth = 0;
 
   while (!is_at_end(p) && (depth > 0 || !check(p, close))) {
+    // The values were left open, and this is the enum's '}' or what follows it
+    if ((depth == 0 && check(p, TOKEN_RIGHT_BRACE)) ||
+        (startsLine(p) && startsStatement(p)))
+      return;
+
     if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACE))
       depth++;
     else if (check(p, TOKEN_RIGHT_PAREN) || check(p, TOKEN_RIGHT_BRACE))
@@ -3261,7 +3454,7 @@ static AstNode *enumDeclaration(Parser *p) {
                             /*noBoundsMessage=*/NULL,
                             /*constBuf=*/NULL);
 
-  consume(p, TOKEN_LEFT_BRACE, "Expect '{' before enum body.");
+  bool hasBody = openBody(p, "Expect '{' before enum body.");
   int indent = p->previousLineColumn;
 
   if (check(p, TOKEN_RIGHT_BRACE))
@@ -3273,7 +3466,7 @@ static AstNode *enumDeclaration(Parser *p) {
   EnumVariantNode *variantBuf =
       (EnumVariantNode *)malloc(variantCap * sizeof(EnumVariantNode));
 
-  while (!atBodyEnd(p, indent)) {
+  while (hasBody && !atBodyEnd(p, indent) && !endsUnclosedList(p, indent)) {
     if (variantCount >= variantCap) {
       variantCap *= 2;
       variantBuf = (EnumVariantNode *)realloc(
@@ -3298,7 +3491,7 @@ static AstNode *enumDeclaration(Parser *p) {
   // After an error, skip the rest of the body so it isn't read as code
   int depth = 0;
 
-  while (!is_at_end(p) && !endsUnclosedBody(p, indent) &&
+  while (hasBody && !is_at_end(p) && !endsUnclosedBody(p, indent) &&
          (depth > 0 || !check(p, TOKEN_RIGHT_BRACE))) {
     if (check(p, TOKEN_LEFT_BRACE))
       depth++;
@@ -3308,7 +3501,8 @@ static AstNode *enumDeclaration(Parser *p) {
     advance(p);
   }
 
-  closeBody(p, indent, "Expect '}' after enum body.");
+  if (hasBody)
+    closeList(p, indent, "Expect '}' after enum body.");
 
   EnumVariantNode *variants = NULL;
   if (variantCount > 0) {
@@ -3399,7 +3593,11 @@ static void initParser(Parser *parser, const char *source, int fileId,
   parser->fileId = fileId;
   parser->hadError = false;
   parser->errorOffset = 0;
+  parser->isMemberName = false;
   parser->panicMode = false;
+  parser->statementIndent = 0;
+  parser->stringStartLine = 0;
+  parser->stringEndLine = 0;
   parser->blockDepth = 0;
   parser->unclosedBraces = 0;
   for (int i = 0; i < tokens->count; i++) {
@@ -3418,6 +3616,27 @@ static void initParser(Parser *parser, const char *source, int fileId,
   advance(parser);
 }
 
+static bool mayBeInsideABody(const AstNode *node) {
+  switch (node->kind) {
+  case NODE_FUNCTION:
+  case NODE_STRUCT:
+  case NODE_IMPL:
+  case NODE_TRAIT:
+  case NODE_TYPE_ALIAS:
+  case NODE_ENUM:
+    return false;
+  default:
+    return true;
+  }
+}
+
+static void markBroken(AstNode *node) {
+  node->broken = true;
+
+  if (node->kind == NODE_FUNCTION)
+    node->as.function.broken = true;
+}
+
 static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
                               int *outCount, bool *hadError, Span *outEnd) {
   TokenStream tokens = lex(source);
@@ -3429,6 +3648,7 @@ static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
   int capacity = 8;
   int count = 0;
   AstNode **ast = (AstNode **)malloc(capacity * sizeof(AstNode *));
+  bool unbalanced = parser.unclosedBraces != 0;
 
   while (!is_at_end(&parser)) {
     if (count >= capacity) {
@@ -3436,11 +3656,25 @@ static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
       ast = (AstNode **)realloc(ast, capacity * sizeof(AstNode *));
     }
     const char *itemStart = parser.current.start;
+
+    // An extra '}' can have closed the declaration before it too early
+    if (unbalanced && count > 0 && check(&parser, TOKEN_RIGHT_BRACE))
+      markBroken(ast[count - 1]);
+
     ast[count++] = declaration(&parser);
     skipIfStuck(&parser, itemStart);
   }
 
   *outEnd = token_span(&parser, &parser.current); // the EOF token itself
+
+  // With a brace missing or extra, a statement or variable found at the top
+  // level may belong inside a body
+  if (parser.hadError && unbalanced) {
+    for (int i = 0; i < count; i++) {
+      if (mayBeInsideABody(ast[i]))
+        ast[i]->broken = true;
+    }
+  }
 
   tsFree(&tokens);
 
@@ -3478,12 +3712,27 @@ AstNode *parseTypeText(const char *source, bool *hadError) {
 }
 
 static void parse_error_at(Parser *p, Token *token, const char *message) {
+  // Kept for errors that aren't reported too, as they also leave out text
+  if (!p->isMemberName)
+    p->errorOffset = token_span(p, &p->previous).startOffset;
+
   if (p->panicMode)
     return;
 
   p->panicMode = true;
   p->hadError = true;
-  p->errorOffset = token_span(p, &p->previous).startOffset;
+
+  // A string with no closing quote runs into the next one, so the error is
+  // found lines after the mistake
+  if (p->stringEndLine != 0 && token->type != TOKEN_ERROR &&
+      token->line == p->stringEndLine) {
+    char text[256];
+    snprintf(text, sizeof(text), "%s A string starting on line %d ends here.",
+             message, p->stringStartLine + 1);
+    p->stringEndLine = 0;
+    sourceErrorAtToken(token, text);
+    return;
+  }
 
   sourceErrorAtToken(token, message);
 }

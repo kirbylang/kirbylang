@@ -1,0 +1,5 @@
+// A type that is missing doesn't take the next line's name
+fun main(): unit {
+  var cups: fun (i64
+  cups = brew;
+}

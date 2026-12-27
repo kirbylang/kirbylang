@@ -1,0 +1,4 @@
+fun main(): unit {
+  let label = "tea;
+  @println("ok");
+}

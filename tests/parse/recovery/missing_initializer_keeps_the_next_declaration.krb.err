@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_initializer_keeps_the_next_declaration.krb:4:3] Error at 'let': Expect expression.

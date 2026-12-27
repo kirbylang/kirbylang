@@ -1,0 +1,2 @@
+(struct Tea)
+(fun main () : unit (block (call @println "tea")))

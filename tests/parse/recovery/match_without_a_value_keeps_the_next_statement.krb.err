@@ -1,0 +1,2 @@
+[./tests/parse/recovery/match_without_a_value_keeps_the_next_statement.krb:4:3] Error at 'total': Expect '(' after 'match'.
+[./tests/parse/recovery/match_without_a_value_keeps_the_next_statement.krb:6:12] Error at ';': Expect ')' after match value.

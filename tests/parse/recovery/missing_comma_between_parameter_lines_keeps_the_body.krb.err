@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_comma_between_parameter_lines_keeps_the_body.krb:4:3] Error at 'cups': Expect ')' after parameters.

@@ -1,0 +1,2 @@
+[./tests/parse/recovery/let_without_a_name_keeps_the_next_call.krb:4:3] Error at '@println': Expect variable name.
+[./tests/parse/recovery/let_without_a_name_keeps_the_next_call.krb:6:3] Error at '@println': Expect type name.

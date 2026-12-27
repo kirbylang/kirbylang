@@ -1,0 +1,5 @@
+fun main(): unit {
+  let cups = 2;
+  let label = $"{cups} cups;
+  @println("ok");
+}

@@ -1,0 +1,9 @@
+// Values left open end at the enum's '}'
+enum Cup {
+  Small,
+  Large(
+}
+
+fun main(): unit {
+  @println("tea");
+}

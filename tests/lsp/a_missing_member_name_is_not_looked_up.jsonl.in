@@ -1,0 +1,9 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 351
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Tea {\n  pub var cups: i64;\n}\n\nfun price(cups: i64): i64 {\n  return cups;\n}\n\nfun main(): unit {\n  let tea = Tea { cups: 2 };\n  let total: string = price(tea.);\n  Tea.\n}\n"}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

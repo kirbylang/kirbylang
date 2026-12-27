@@ -1,0 +1,5 @@
+// A call left open leaves the next 'let' alone
+fun main(): unit {
+  brew(
+  let after = 2;
+}

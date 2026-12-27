@@ -1,0 +1,7 @@
+// An arm that stops at '=>' doesn't take the next arm for its body
+fun main(): unit {
+  match (cups) {
+    1 =>
+    _ => @println("tea"),
+  }
+}
