@@ -16,6 +16,9 @@ and started as a heavily modified version of `clox` from _Crafting Interpreters_
 - Follow the patterns already in the file you are editing.
 - Code comments are short technical documentation. Never mention the
   conversation, the task, or "the user" in a comment.
+- A comment gives a reason, or something a caller must know, that the code does
+  not show. Do not restate the line below it, or tell what happened while the
+  program ran. If nothing is lost by deleting a comment, delete it.
 - The `.krb` files in `tests/` are the syntax reference. Read them before you
   write Kirby code. Do not guess syntax from other languages.
 
