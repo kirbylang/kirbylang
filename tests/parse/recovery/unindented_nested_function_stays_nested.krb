@@ -1,0 +1,5 @@
+// A file whose braces all close is read the same however it is indented
+fun main(): unit {
+fun brew(): unit {}
+brew();
+}

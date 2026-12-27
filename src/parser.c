@@ -36,6 +36,12 @@ typedef struct {
   Token current;
   bool hadError;
   bool panicMode;
+  // How many more '{' than '}' the file has
+  int unclosedBraces;
+  // The column where the line of the current token, and of the previous one,
+  // starts
+  int lineColumn;
+  int previousLineColumn;
   /**
    * How many `{ }` bodies we are inside. `struct` and `impl` are declarations
    * and are only legal where this is 0.
@@ -116,6 +122,11 @@ static void advance(Parser *parser) {
 
     error_at_current(parser, parser->current.start);
   }
+
+  parser->previousLineColumn = parser->lineColumn;
+
+  if (parser->current.line != parser->previous.line)
+    parser->lineColumn = parser->current.column;
 }
 
 static bool check(Parser *parser, TokenType type) {
@@ -216,6 +227,40 @@ static void synchronize(Parser *p) {
 
     advance(p);
   }
+}
+
+// Whether a braced body whose '{' is on a line starting at `indent` ends here,
+// without its '}'. Only a file with a brace left open is guessed about
+static bool endsUnclosedBody(Parser *p, int indent) {
+  if (p->unclosedBraces <= 0 || p->current.column != p->lineColumn ||
+      p->current.column > indent)
+    return false;
+
+  switch (p->current.type) {
+  case TOKEN_STRUCT:
+  case TOKEN_ENUM:
+  case TOKEN_IMPL:
+  case TOKEN_TRAIT:
+  case TOKEN_TYPE:
+  case TOKEN_PUB:
+    return true;
+  case TOKEN_FUN:
+    return tsPeek(p->tokens).type != TOKEN_LEFT_PAREN;
+  default:
+    return false;
+  }
+}
+
+static bool atBodyEnd(Parser *p, int indent) {
+  return check(p, TOKEN_RIGHT_BRACE) || is_at_end(p) ||
+         endsUnclosedBody(p, indent);
+}
+
+static void closeBody(Parser *p, int indent, const char *message) {
+  if (endsUnclosedBody(p, indent))
+    p->unclosedBraces--;
+
+  consume(p, TOKEN_RIGHT_BRACE, message);
 }
 
 // Steps over a token that nothing read, so a loop over items can't stall
@@ -1223,13 +1268,14 @@ static AstNode *statementExpression(Parser *p) {
 // '}' is the block's value.
 static BlockNode parseBlock(Parser *p) {
   Span open = token_span(p, &p->previous);
+  int indent = p->previousLineColumn;
 
   p->blockDepth++;
   int capacity = 8, count = 0;
   AstNode **buf = (AstNode **)malloc(capacity * sizeof(AstNode *));
   AstNode *tailNode = NULL;
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+  while (!atBodyEnd(p, indent)) {
     AstNode *node;
     const char *itemStart = p->current.start;
 
@@ -1260,7 +1306,7 @@ static BlockNode parseBlock(Parser *p) {
     skipIfStuck(p, itemStart);
   }
 
-  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after block.");
+  closeBody(p, indent, "Expect '}' after block.");
 
   AstNode **stmts = NULL;
 
@@ -2375,13 +2421,14 @@ static AstNode *structDeclaration(Parser *p) {
                             /*noBoundsMessage=*/NULL, /*constBuf=*/NULL);
 
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before struct body.");
+  int indent = p->previousLineColumn;
 
   int fieldCap = 8;
   int fieldCount = 0;
 
   VarDeclNode *fieldBuf = (VarDeclNode *)malloc(fieldCap * sizeof(VarDeclNode));
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+  while (!atBodyEnd(p, indent)) {
     const char *itemStart = p->current.start;
     if (fieldCount >= fieldCap) {
       fieldCap *= 2;
@@ -2432,7 +2479,7 @@ static AstNode *structDeclaration(Parser *p) {
 
     recoverInBraceBody(p, itemStart);
   }
-  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after struct body.");
+  closeBody(p, indent, "Expect '}' after struct body.");
 
   VarDeclNode *fields = NULL;
   if (fieldCount > 0) {
@@ -2827,12 +2874,13 @@ static AstNode *implDeclaration(Parser *p) {
   }
 
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before impl body.");
+  int indent = p->previousLineColumn;
 
   int methodCap = 8, methodCount = 0;
   FunctionNode **methodBuf =
       (FunctionNode **)malloc(methodCap * sizeof(FunctionNode *));
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+  while (!atBodyEnd(p, indent)) {
     const char *itemStart = p->current.start;
     if (methodCount >= methodCap) {
       methodCap *= 2;
@@ -2869,7 +2917,7 @@ static AstNode *implDeclaration(Parser *p) {
 
     recoverInBraceBody(p, itemStart);
   }
-  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after impl body.");
+  closeBody(p, indent, "Expect '}' after impl body.");
 
   FunctionNode **methods = NULL;
   if (methodCount > 0) {
@@ -2955,12 +3003,13 @@ static AstNode *traitDeclaration(Parser *p) {
   }
 
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before trait body.");
+  int indent = p->previousLineColumn;
 
   int methodCap = 8, methodCount = 0;
   FunctionNode **methodBuf =
       (FunctionNode **)malloc(methodCap * sizeof(FunctionNode *));
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+  while (!atBodyEnd(p, indent)) {
     const char *itemStart = p->current.start;
     if (methodCount >= methodCap) {
       methodCap *= 2;
@@ -2980,7 +3029,7 @@ static AstNode *traitDeclaration(Parser *p) {
     recoverInBraceBody(p, itemStart);
   }
 
-  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after trait body.");
+  closeBody(p, indent, "Expect '}' after trait body.");
 
   FunctionNode **methods = NULL;
 
@@ -3198,6 +3247,7 @@ static AstNode *enumDeclaration(Parser *p) {
                             /*constBuf=*/NULL);
 
   consume(p, TOKEN_LEFT_BRACE, "Expect '{' before enum body.");
+  int indent = p->previousLineColumn;
 
   if (check(p, TOKEN_RIGHT_BRACE))
     error_at_current(p, "An enum needs at least one variant.");
@@ -3208,7 +3258,7 @@ static AstNode *enumDeclaration(Parser *p) {
   EnumVariantNode *variantBuf =
       (EnumVariantNode *)malloc(variantCap * sizeof(EnumVariantNode));
 
-  while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+  while (!atBodyEnd(p, indent)) {
     if (variantCount >= variantCap) {
       variantCap *= 2;
       variantBuf = (EnumVariantNode *)realloc(
@@ -3233,7 +3283,8 @@ static AstNode *enumDeclaration(Parser *p) {
   // After an error, skip the rest of the body so it isn't read as code
   int depth = 0;
 
-  while (!is_at_end(p) && (depth > 0 || !check(p, TOKEN_RIGHT_BRACE))) {
+  while (!is_at_end(p) && !endsUnclosedBody(p, indent) &&
+         (depth > 0 || !check(p, TOKEN_RIGHT_BRACE))) {
     if (check(p, TOKEN_LEFT_BRACE))
       depth++;
     else if (check(p, TOKEN_RIGHT_BRACE))
@@ -3242,7 +3293,7 @@ static AstNode *enumDeclaration(Parser *p) {
     advance(p);
   }
 
-  consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after enum body.");
+  closeBody(p, indent, "Expect '}' after enum body.");
 
   EnumVariantNode *variants = NULL;
   if (variantCount > 0) {
@@ -3334,6 +3385,17 @@ static void initParser(Parser *parser, const char *source, int fileId,
   parser->hadError = false;
   parser->panicMode = false;
   parser->blockDepth = 0;
+  parser->unclosedBraces = 0;
+  for (int i = 0; i < tokens->count; i++) {
+    if (tokens->tokens[i].type == TOKEN_LEFT_BRACE)
+      parser->unclosedBraces++;
+    else if (tokens->tokens[i].type == TOKEN_RIGHT_BRACE)
+      parser->unclosedBraces--;
+  }
+  parser->previous = (Token){0};
+  parser->current = (Token){0};
+  parser->lineColumn = 0;
+  parser->previousLineColumn = 0;
   parser->isStdlib = false;
   parser->inImplParams = false;
   parser->inArmPattern = false;

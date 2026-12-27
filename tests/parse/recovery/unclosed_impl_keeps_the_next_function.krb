@@ -1,0 +1,6 @@
+// An impl with no '}' ends before a function written outside it
+struct Tea {}
+impl Tea {
+  fun steep(self): unit {}
+
+fun brew(): unit {}

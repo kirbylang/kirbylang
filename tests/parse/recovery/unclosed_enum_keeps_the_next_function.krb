@@ -1,0 +1,6 @@
+// An enum with no '}' ends before the function that follows it
+enum Size {
+  Small,
+  Large,
+
+fun brew(): unit {}

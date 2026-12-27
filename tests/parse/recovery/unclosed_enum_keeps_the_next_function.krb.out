@@ -1,0 +1,2 @@
+(enum Size (variant Small) (variant Large))
+(fun brew () : unit (block))

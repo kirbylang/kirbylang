@@ -1,0 +1,1 @@
+[./tests/parse/recovery/unclosed_enum_keeps_the_next_function.krb:6:1] Error at 'fun': Expect '}' after enum body.

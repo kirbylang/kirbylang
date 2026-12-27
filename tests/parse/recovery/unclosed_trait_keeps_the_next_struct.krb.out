@@ -1,0 +1,2 @@
+(trait Steep (method steep (self) : unit))
+(struct Tea)

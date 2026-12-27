@@ -1,0 +1,7 @@
+// A function that follows an 'if' block with no '}' stays at the top level
+fun brew(): unit {
+  if (true) {
+}
+fun serve(): unit {
+  brew();
+}

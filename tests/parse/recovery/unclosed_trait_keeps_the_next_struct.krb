@@ -1,0 +1,5 @@
+// A trait with no '}' ends before the struct that follows it
+trait Steep {
+  fun steep(self): unit;
+
+struct Tea {}

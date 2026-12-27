@@ -1,0 +1,1 @@
+[./tests/parse/recovery/unclosed_trait_keeps_the_next_struct.krb:5:1] Error at 'struct': Expect '}' after trait body.

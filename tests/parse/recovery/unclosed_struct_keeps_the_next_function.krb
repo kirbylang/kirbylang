@@ -1,0 +1,5 @@
+// A struct with no '}' ends before the function that follows it
+struct Tea {
+  grams: i64;
+
+fun brew(): unit {}
