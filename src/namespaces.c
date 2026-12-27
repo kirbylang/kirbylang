@@ -491,6 +491,7 @@ static void walk(Walker *w, AstNode *node) {
 
   // No default, so the compiler warns when a new kind of node is missing
   switch (node->kind) {
+  case NODE_ERROR:
   case NODE_LITERAL:
   case NODE_SELF:
   case NODE_BREAK:

@@ -1,1 +1,1 @@
-(fun first[S:Source] (]) (block <null>))
+(fun first[S:Source] (<missing>) (block <null>))

@@ -1,0 +1,3 @@
+// A ':' or '+' with no trait after it leaves a marked gap, not a trait named ':'
+fun first[T: ](item: T) {}
+fun second[T: Display + ](item: T) {}

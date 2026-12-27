@@ -1,0 +1,4 @@
+// A ':' with no type after it leaves a marked gap, not a type named ':'
+fun brew(cups: ): unit {
+  let total: = 1;
+}

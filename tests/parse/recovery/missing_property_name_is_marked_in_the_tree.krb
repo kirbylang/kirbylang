@@ -1,0 +1,4 @@
+// A '.' with no name after it leaves a marked gap, not a property named '.'
+fun main(): unit {
+  tea.
+}

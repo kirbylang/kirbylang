@@ -1,0 +1,4 @@
+// An 'impl' with no target name leaves a marked gap, not a type named 'impl'
+impl {
+  fun steep(self): unit {}
+}

@@ -585,6 +585,8 @@ static void visit(DefiniteAssignmentPass *daa, AstNode *node) {
     endScope(daa, mark);
     break;
   }
+  case NODE_ERROR:
+    break;
   case NODE_BREAK:
     if (daa->loop != NULL)
       join(&daa->loop->breakState, &daa->state);

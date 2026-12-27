@@ -1,0 +1,4 @@
+// A 'let' with no name leaves a marked gap, not a variable named 'let'
+fun main(): unit {
+  let = 5;
+}

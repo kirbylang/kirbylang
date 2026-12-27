@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_property_name_is_marked_in_the_tree.krb:4:1] Error at '}': Expect property name after '.'.

@@ -1,0 +1,4 @@
+// A '::' with no name after it leaves a marked gap, not a variant named '::'
+fun main(): unit {
+  let size = Size::
+}

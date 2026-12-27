@@ -1,0 +1,2 @@
+[./tests/parse/recovery/missing_bound_name_is_marked_in_the_tree.krb:2:14] Error at ']': Expect trait name after ':'.
+[./tests/parse/recovery/missing_bound_name_is_marked_in_the_tree.krb:3:25] Error at ']': Expect trait name after '+'.
