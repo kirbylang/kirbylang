@@ -299,8 +299,8 @@ static void synchronize(Parser *p) {
 // Whether a braced body whose '{' is on a line starting at `indent` ends here,
 // without its '}'. Only a file with a brace left open is guessed about
 static bool endsUnclosedBody(Parser *p, int indent) {
-  if (p->unclosedBraces <= 0 || p->current.column != p->lineColumn ||
-      p->current.column > indent)
+  if ((p->unclosedBraces <= 0 && !p->hadError) ||
+      p->current.column != p->lineColumn || p->current.column > indent)
     return false;
 
   switch (p->current.type) {
@@ -2724,13 +2724,35 @@ static bool isPrimitiveImplTarget(const Token *token) {
 
 // Skips what is left of an impl that was rejected, up to its closing brace, so
 // the user sees no other error about it. Its node has no methods.
+static bool startsOuterDeclaration(Parser *p, int indent) {
+  if (!startsLine(p) || p->current.column > indent)
+    return false;
+
+  switch (p->current.type) {
+  case TOKEN_STRUCT:
+  case TOKEN_ENUM:
+  case TOKEN_IMPL:
+  case TOKEN_TRAIT:
+  case TOKEN_TYPE:
+  case TOKEN_FUN:
+    return true;
+  default:
+    return false;
+  }
+}
+
 static AstNode *skipRejectedImpl(Parser *p, Token target, Span start) {
-  while (!check(p, TOKEN_LEFT_BRACE) && !is_at_end(p))
+  // The header's line is the last place its body can be told apart from what
+  // follows, by indentation
+  int indent = p->lineColumn;
+
+  while (!check(p, TOKEN_LEFT_BRACE) && !is_at_end(p) &&
+         !startsOuterDeclaration(p, indent))
     advance(p);
 
   int depth = 0;
 
-  while (!is_at_end(p)) {
+  while (!is_at_end(p) && !startsOuterDeclaration(p, indent)) {
     if (check(p, TOKEN_LEFT_BRACE))
       depth++;
     else if (check(p, TOKEN_RIGHT_BRACE))
@@ -3402,6 +3424,10 @@ static bool enumVariantValues(Parser *p, EnumVariantNode *variant) {
 // Parses one variant into `variant`. Returns false after reporting an error.
 static bool enumVariant(Parser *p, EnumVariantNode *variant) {
   variant->name = consumeDeclarationName(p, "Expect variant name.");
+
+  if (variant->name.length == 0 &&
+      (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACE)))
+    p->panicMode = false;
   variant->span = token_span(p, &variant->name);
   variant->nameSpan = variant->span;
   variant->value = NULL;
@@ -3445,6 +3471,11 @@ static AstNode *enumDeclaration(Parser *p) {
   }
 
   Token name = consumeDeclarationName(p, "Expect enum name.");
+
+  // A name left out alone doesn't damage the body
+  if (name.length == 0 &&
+      (check(p, TOKEN_LEFT_BRACE) || check(p, TOKEN_LEFT_BRACKET)))
+    p->panicMode = false;
 
   Token genericParamBuf[256];
   Span genericSpanBuf[256];
@@ -3667,12 +3698,23 @@ static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
 
   *outEnd = token_span(&parser, &parser.current); // the EOF token itself
 
-  // With a brace missing or extra, a statement or variable found at the top
-  // level may belong inside a body
-  if (parser.hadError && unbalanced) {
+  // After an error, a statement at the top level may belong inside a body.
+  // With a brace missing or extra, so may a variable
+  if (parser.hadError) {
     for (int i = 0; i < count; i++) {
-      if (mayBeInsideABody(ast[i]))
+      bool isVariable =
+          ast[i]->kind == NODE_VAR_DECL || ast[i]->kind == NODE_PATTERN_DECL;
+
+      if (!mayBeInsideABody(ast[i]))
+        continue;
+
+      if (!isVariable)
+        ast[i]->misplaced = true;
+
+      if (unbalanced && !ast[i]->broken) {
         ast[i]->broken = true;
+        ast[i]->misplaced = true;
+      }
     }
   }
 

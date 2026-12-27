@@ -261,6 +261,9 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
          ast[i]->kind == NODE_PATTERN_DECL))
       continue;
 
+    if (ast[i]->misplaced && !isDeclaration(ast[i]))
+      continue;
+
     if (!isDeclaration(ast[i])) {
       // Statement nodes have a line but no token, so there is no `at 'x'`.
       errorAtSpan(ast[i]->span,

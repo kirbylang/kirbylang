@@ -1,0 +1,9 @@
+0:7-0:10 'Tea' def struct whole 0:0-2:1 : Tea
+4:4-4:8 'main' def function whole 4:0-6:1 : fun () => unit
+4:12-4:16 'unit' use builtin
+4:17-6:1 '{   le...1 }; }' expr : unit
+5:6-5:11 'label' def variable whole 5:2-5:38 : string
+5:13-5:19 'string' use builtin
+5:22-5:25 'Tea' use 0:7-0:10
+5:22-5:37 'Tea { cups: 1 }' expr : Tea
+5:34-5:35 '1' expr : i64

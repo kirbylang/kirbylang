@@ -36,6 +36,9 @@ typedef struct {
   // The variables and parameters in scope
   Tokens valueLocals;
   NamesResult result;
+  // Inside an unfinished or misplaced statement, where names may be missing
+  // because of the parse error
+  int unnamed;
 } Walker;
 
 static void *checkAllocated(void *allocated) {
@@ -298,6 +301,9 @@ static bool isTypeNameVariable(const AstNode *node) {
 }
 
 static void reportUndefined(Walker *w, const Token *name) {
+  if (w->unnamed > 0)
+    return;
+
   typchkErrorAtTokenFmt((Token *)name, "Undefined variable '%.*s'.",
                         name->length, name->start);
 
@@ -482,7 +488,17 @@ static void walkGetObject(Walker *w, AstNode *object) {
     walk(w, object);
 }
 
+static void walkNode(Walker *w, AstNode *node);
+
 static void walk(Walker *w, AstNode *node) {
+  bool unnamed =
+      node != NULL && (astIsUnfinishedStatement(node) || node->misplaced);
+  w->unnamed += unnamed;
+  walkNode(w, node);
+  w->unnamed -= unnamed;
+}
+
+static void walkNode(Walker *w, AstNode *node) {
   if (node == NULL)
     return;
 
@@ -556,12 +572,24 @@ static void walk(Walker *w, AstNode *node) {
   case NODE_VAR_DECL:
     // A local, which stays in scope for the rest of the block
     walk(w, node->as.varDecl.declaredType);
+
+    // An unfinished value can be a later line, which uses the name
+    if (node->broken)
+      declareValueLocal(w, &node->as.varDecl.name);
+
     walk(w, node->as.varDecl.initializer);
-    declareValueLocal(w, &node->as.varDecl.name);
+
+    if (!node->broken)
+      declareValueLocal(w, &node->as.varDecl.name);
     return;
   case NODE_PATTERN_DECL:
+    if (node->broken)
+      walkPattern(w, node->as.patternDecl.pattern, /*isTopLevel=*/false);
+
     walk(w, node->as.patternDecl.initializer);
-    walkPattern(w, node->as.patternDecl.pattern, /*isTopLevel=*/false);
+
+    if (!node->broken)
+      walkPattern(w, node->as.patternDecl.pattern, /*isTopLevel=*/false);
     return;
   case NODE_BLOCK:
     walkAll(w, node->as.block.stmts, node->as.block.count);

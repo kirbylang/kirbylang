@@ -4,7 +4,8 @@
 
 - A `struct` or `enum` with no body yet no longer swallows the declaration after it
 - A parse error after a string with a missing closing quote now says which line the string started on
-- The values in a struct literal of an unknown struct are now type checked, so mistakes inside them are reported
+- A half written method or `impl` header no longer takes the function or type after it
+- The values given to an unknown struct or an unknown field are now type checked, so mistakes inside them are reported
 - A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
 - The language server shows a file's own parse errors when a library it needs does not load

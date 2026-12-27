@@ -1,0 +1,7 @@
+struct Tea {
+  pub var cups: Unknown;
+}
+
+fun main(): unit {
+  let label: string = Tea { cups: 1 };
+}

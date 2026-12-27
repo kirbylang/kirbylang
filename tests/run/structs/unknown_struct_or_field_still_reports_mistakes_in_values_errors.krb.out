@@ -1,0 +1,22 @@
+1:7-1:12 'Order' def struct whole 1:0-3:1 : Order
+2:10-2:14 'cups' def field whole 2:2-2:20 : i64
+2:16-2:19 'i64' use builtin
+5:4-5:8 'main' def function whole 5:0-10:1 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-10:1 '{   le...ur"; }' expr : unit
+6:33-6:34 '1' expr : i64
+6:37-6:42 '"two"' expr : string
+7:14-7:19 'Order' use 1:7-1:12
+7:22-7:26 'cups' use 2:10-2:14
+7:28-7:29 '1' expr : i64
+7:39-7:40 '2' expr : i64
+7:43-7:50 '"three"' expr : string
+8:6-8:11 'order' def variable whole 8:2-8:32 : Order
+8:14-8:19 'Order' use 1:7-1:12
+8:14-8:31 'Order ...s: 1 }' expr : Order
+8:22-8:26 'cups' use 2:10-2:14
+8:28-8:29 '1' expr : i64
+9:2-9:7 'order' expr : Order
+9:2-9:7 'order' use 8:6-8:11
+9:15-9:16 '3' expr : i64
+9:19-9:25 '"four"' expr : string

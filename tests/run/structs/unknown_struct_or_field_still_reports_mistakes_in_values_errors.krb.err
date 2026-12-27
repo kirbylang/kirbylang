@@ -1,0 +1,6 @@
+[./tests/run/structs/unknown_struct_or_field_still_reports_mistakes_in_values_errors.krb:7:17] Error at 'Contact': Unknown struct 'Contact'.
+[./tests/run/structs/unknown_struct_or_field_still_reports_mistakes_in_values_errors.krb:7:36] Error at '+': '+' needs two numbers of the same type or two strings, got i64 and string.
+[./tests/run/structs/unknown_struct_or_field_still_reports_mistakes_in_values_errors.krb:8:32] Error at 'extras': Order has no field 'extras'.
+[./tests/run/structs/unknown_struct_or_field_still_reports_mistakes_in_values_errors.krb:8:42] Error at '+': '+' needs two numbers of the same type or two strings, got i64 and string.
+[./tests/run/structs/unknown_struct_or_field_still_reports_mistakes_in_values_errors.krb:10:9] Error at 'note': Order has no field 'note'.
+[./tests/run/structs/unknown_struct_or_field_still_reports_mistakes_in_values_errors.krb:10:18] Error at '+': '+' needs two numbers of the same type or two strings, got i64 and string.

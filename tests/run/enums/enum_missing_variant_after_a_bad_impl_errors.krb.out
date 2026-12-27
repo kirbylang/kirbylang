@@ -1,0 +1,6 @@
+0:5-0:10 'Color' def enum whole 0:0-0:25 : Color
+0:13-0:16 'Red' def variant whole 0:13-0:16 : Color
+0:18-0:23 'Green' def variant whole 0:18-0:23 : Color
+6:4-6:8 'main' def function whole 6:0-8:1 : fun () => unit
+6:12-6:16 'unit' use builtin
+6:17-8:1 '{   le...lue; }' expr : unit

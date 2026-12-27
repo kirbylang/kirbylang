@@ -12,17 +12,21 @@
 #include "object.h"
 #include "resolved_impl_targets.h"
 #include "source_error.h"
+#include "stringset.h"
 #include "type_info.h"
 #include "typecheck.h"
 
 // Set when a declaration of the program did not parse in full
 static bool typchkHasBrokenTraitMethod = false;
 static bool typchkHasBrokenTypeDecl = false;
+static bool typchkHasParseError = false;
 static bool hadError = false;
 
 // While above zero, errors are neither printed nor counted. It lets the checker
 // type an expression only to look at its type.
 static int typchkMuteDepth = 0;
+// Above zero in a value given to an unknown struct or field
+static int typchkNoTypeDepth = 0;
 
 // How many errors have been reported, so a caller can tell whether a check
 // found any
@@ -66,10 +70,44 @@ static int explanationCount = 0;
 int typchkExplanationCount(void) { return explanationCount; }
 #endif
 
+// Types whose declaration did not parse in full, by name
+static StringSet typchkBrokenTypeNames;
+
+// Whether `message` says a type is unknown that is declared by source that
+// did not parse in full
+static bool typchkNamesBrokenType(const char *message) {
+  static const char *prefixes[] = {"Unknown type '", "Unknown struct '",
+                                   "Unknown enum '", "Unknown trait '"};
+
+  for (int i = 0; i < 4; i++) {
+    size_t length = strlen(prefixes[i]);
+
+    if (strncmp(message, prefixes[i], length) == 0) {
+      const char *name = message + length;
+      const char *end = strchr(name, '\'');
+
+      return end != NULL &&
+             stringSetContains(&typchkBrokenTypeNames, name, (int)(end - name));
+    }
+  }
+
+  return false;
+}
+
 // True for a message that names something the source leaves out, so the parse
 // error already covers it
 static bool typchkNamesMissingText(const char *message) {
-  return strstr(message, UNKNOWN_TYPE_NAME) != NULL;
+  return strstr(message, UNKNOWN_TYPE_NAME) != NULL ||
+         typchkNamesBrokenType(message);
+}
+
+// True for an error that only asks for a type, in a value that would have got
+// one from the unknown struct or field
+static bool typchkAsksForMissingType(const char *message) {
+  return typchkNoTypeDepth > 0 &&
+         (strncmp(message, "Can't tell", 10) == 0 ||
+          strncmp(message, "Can't infer", 11) == 0 ||
+          strncmp(message, "Integer literal is too large for i64", 36) == 0);
 }
 
 void typchkErrorAtToken(Token *token, const char *message) {
@@ -83,7 +121,7 @@ void typchkErrorAtToken(Token *token, const char *message) {
   if (token->length == 0 && token->type != TOKEN_EOF)
     return;
 
-  if (!typchkNamesMissingText(message))
+  if (!typchkNamesMissingText(message) && !typchkAsksForMissingType(message))
     sourceErrorAtToken(token, message);
 }
 
@@ -115,7 +153,8 @@ static void typchkErrorAtNode(AstNode *node, const char *message) {
   typchkErrorCount++;
 
   // An error about a node that did not parse is about what is missing from it
-  if (!node->broken && !typchkNamesMissingText(message))
+  if (!node->broken && !typchkNamesMissingText(message) &&
+      !typchkAsksForMissingType(message))
     sourceErrorAtSpan(node->span, NULL, 0, message);
 }
 
@@ -640,6 +679,9 @@ struct TypeEnv {
   // Set while the value of a variable whose written type already failed is
   // checked, so a type argument it can't tell isn't reported a second time
   bool _annotationFailed;
+  // The signature of the function being checked did not parse in full, so its
+  // return type can't be what gives a returned value its type
+  bool _signatureBroken;
   // An argument of that call which is already typed, and its type, so it isn't
   // checked twice. The argument is read once and cleared.
   AstNode *_checkedArg;
@@ -772,8 +814,21 @@ static void typchkAssumeInstanceMethod(FunctionNode *method) {
 }
 
 static void typchkNameNameless(AstNode *node) {
+  if (node->broken)
+    typchkHasParseError = true;
+
   if (node->broken && (node->kind == NODE_STRUCT || node->kind == NODE_ENUM))
     typchkHasBrokenTypeDecl = true;
+
+  const Token *typeName = node->kind == NODE_STRUCT  ? &node->as.struct_.name
+                          : node->kind == NODE_ENUM  ? &node->as.enum_.name
+                          : node->kind == NODE_TRAIT ? &node->as.trait_.name
+                          : node->kind == NODE_TYPE_ALIAS
+                              ? &node->as.typeAlias.name
+                              : NULL;
+
+  if (node->broken && typeName != NULL && typeName->length > 0)
+    stringSetAdd(&typchkBrokenTypeNames, typeName->start, typeName->length);
 
   switch (node->kind) {
   case NODE_FUNCTION:
@@ -784,6 +839,8 @@ static void typchkNameNameless(AstNode *node) {
     break;
   case NODE_ENUM:
     typchkNameIfMissing(&node->as.enum_.name);
+    for (int i = 0; i < node->as.enum_.variantCount; i++)
+      typchkNameIfMissing(&node->as.enum_.variants[i].name);
     break;
   case NODE_TYPE_ALIAS:
     typchkNameIfMissing(&node->as.typeAlias.name);
@@ -2043,6 +2100,8 @@ static InfoRef typchkEnterPattern(TypeEnv *env, const AstNode *pattern,
                                   int *entry);
 static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node);
 static bool typchkMembersUnreliable(Type *type);
+static void typchkRecordSkipped(TypeEnv *env, AstNode *node);
+static void typchkInferWithoutType(TypeEnv *env, AstNode *node);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
 static Type *typchkPrimitiveTypeNamed(const Token *name);
 static bool typchkIsGenericNonNative(Type *type);
@@ -3549,7 +3608,9 @@ static Type *typchkInferInterpString(TypeEnv *env, AstNode *node) {
     hadError = hadErrorBefore || partHadError;
 
     if (type == NULL) {
-      if (!partHadError) {
+      // In a file that didn't parse, an unknown value comes from an error
+      // reported elsewhere
+      if (!partHadError && !typchkHasParseError) {
         typchkErrorAtNode(part->expr,
                           "Can't tell the type of this placeholder. Declare it "
                           "before this line, or give it a type, e.g. 'let n: "
@@ -4515,6 +4576,13 @@ static void typchkRecordSkipped(TypeEnv *env, AstNode *node) {
   typchkMuteDepth++;
   typchkInfer(env, node);
   typchkMuteDepth--;
+}
+
+// Checks a value that has no type to be checked against
+static void typchkInferWithoutType(TypeEnv *env, AstNode *node) {
+  typchkNoTypeDepth++;
+  typchkInfer(env, node);
+  typchkNoTypeDepth--;
 }
 
 // `value.method(args)` where the value's type has the method from several
@@ -5860,7 +5928,8 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
 
   variant->index = typeEnumVariantIndex(type, variant->name);
 
-  if (variant->index < 0 && typeDeclaredHasUnresolvedMembers(type))
+  if (variant->index < 0 && typchkHasBrokenTypeDecl &&
+      typeDeclaredHasUnresolvedMembers(type))
     return NULL;
 
   if (variant->index < 0) {
@@ -6734,7 +6803,7 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
     typchkErrorAtTokenFmt(&s->name, "%s has no field '%.*s'.",
                           typeToStringUnbound(objectType), s->name.length,
                           s->name.start);
-    typchkInfer(env, s->value);
+    typchkInferWithoutType(env, s->value);
     return NULL;
   }
 
@@ -7018,13 +7087,19 @@ static Type *typchkInferGenericStructInit(TypeEnv *env, AstNode *node,
       if (typchkIsBareVariant(field->value) != (pass == 1))
         continue;
 
+      if (field->name.length == 0) {
+        typchkInfer(env, field->value);
+        ok = false;
+        continue;
+      }
+
       Type *fieldType = typeStructFieldLookup(pattern, field->name);
 
       if (fieldType == NULL) {
         typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
                               typeToStringUnbound(pattern), field->name.length,
                               field->name.start);
-        typchkInfer(env, field->value);
+        typchkInferWithoutType(env, field->value);
         ok = false;
         continue;
       }
@@ -7113,13 +7188,19 @@ static bool typchkCheckGenericStructInit(TypeEnv *env, AstNode *node,
 
   for (int i = 0; i < si->fieldCount; i++) {
     StructInitFieldNode *field = &si->fields[i];
+    if (field->name.length == 0) {
+      typchkInfer(env, field->value);
+      ok = false;
+      continue;
+    }
+
     Type *fieldType = typeStructFieldLookup(expected, field->name);
 
     if (fieldType == NULL) {
       typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
                             typeToStringUnbound(expected), field->name.length,
                             field->name.start);
-      typchkInfer(env, field->value);
+      typchkInferWithoutType(env, field->value);
       ok = false;
       continue;
     }
@@ -7210,7 +7291,7 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
     typchkErrorAtTokenFmt(&si->name, "Unknown struct '%.*s'.", si->name.length,
                           si->name.start);
     for (int i = 0; i < si->fieldCount; i++)
-      typchkInfer(env, si->fields[i].value);
+      typchkInferWithoutType(env, si->fields[i].value);
     return NULL;
   }
 
@@ -7228,7 +7309,8 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
     for (int i = 0; i < si->fieldCount; i++) {
       typchkInfer(env, si->fields[i].value); // still walk for internal errors
     }
-    return typeUnknown(); // already reported once
+    // A declaration that did not parse in full can't give the literal a type
+    return typchkHasBrokenTypeDecl ? typeUnknown() : declaredType;
   }
 
   if (aliased != NULL) {
@@ -7253,12 +7335,17 @@ static Type *typchkInferStructInit(TypeEnv *env, AstNode *node) {
   bool ok = true;
   for (int i = 0; i < si->fieldCount; i++) {
     StructInitFieldNode *field = &si->fields[i];
+    if (field->name.length == 0) {
+      typchkInfer(env, field->value);
+      ok = false;
+      continue;
+    }
     Type *fieldType = typeStructFieldLookup(declaredType, field->name);
     if (fieldType == NULL) {
       typchkErrorAtTokenFmt(&field->name, "%s has no field '%.*s'.",
                             typeToStringUnbound(declaredType),
                             field->name.length, field->name.start);
-      typchkInfer(env, field->value);
+      typchkInferWithoutType(env, field->value);
       ok = false;
       continue;
     }
@@ -8970,15 +9057,20 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
 
   env->_returnReason = returns;
 
+  bool previousSignatureBroken = env->_signatureBroken;
+  env->_signatureBroken = fn->broken;
+
   // A function that returns never has no value to check. Its body has to stop
   // the program on every path instead.
   bool returnsNever = returnType != NULL && returnType->kind == TYPE_NEVER;
 
   if (fn->exprBody != NULL) {
+    env->_annotationFailed = fn->broken;
     if (returnType != NULL && !returnsNever)
       typchkCheckInto(env, fn->exprBody, returnType, NULL, returns);
     else
       typchkInfer(env, fn->exprBody);
+    env->_annotationFailed = false;
   } else {
     int entry = typchkEnterSpan(env, fn->body.span);
     Type *bodyType = typchkCheckBlockContents(
@@ -9003,6 +9095,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
 
   typchkTypeEnvSetCurrentReturnType(env, previousReturnType);
   env->_returnReason = previousReturnReason;
+  env->_signatureBroken = previousSignatureBroken;
   typchkTypeEnvSetSelfType(env, previousSelfType);
   env->_selfDef = previousSelfDef;
   typchkTypeEnvEndScope(env);
@@ -9258,6 +9351,12 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
 
   for (int i = 0; i < ps->fieldCount; i++) {
     PatternFieldNode *field = &ps->fields[i];
+
+    if (field->name.length == 0) {
+      typchkDeclarePatternUnknown(env, field->pattern);
+      continue;
+    }
+
     Type *fieldType = typeStructFieldLookup(valueType, field->name);
 
     if (fieldType == NULL) {
@@ -9408,7 +9507,16 @@ static void typchkCheckPatternDecl(TypeEnv *env, AstNode *node) {
   typchkCheckPattern(env, decl->pattern, valueType);
 }
 
+static void typchkCheckStmtInner(TypeEnv *env, AstNode *node);
+
 void typchkCheckStmt(TypeEnv *env, AstNode *node) {
+  bool mute = astIsUnfinishedStatement(node);
+  typchkMuteDepth += mute;
+  typchkCheckStmtInner(env, node);
+  typchkMuteDepth -= mute;
+}
+
+static void typchkCheckStmtInner(TypeEnv *env, AstNode *node) {
   switch (node->kind) {
   case NODE_EXPR_STMT:
     typchkInfer(env, node->as.exprStmt.expr);
@@ -9475,11 +9583,13 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
       if (r->value != NULL)
         typchkInfer(env, r->value);
     } else if (r->value != NULL) {
+      env->_annotationFailed = env->_signatureBroken;
       if (expectedReturn != NULL)
         typchkCheckInto(env, r->value, expectedReturn, NULL,
                         env->_returnReason);
       else
         typchkInfer(env, r->value);
+      env->_annotationFailed = false;
     } else if (expectedReturn != NULL &&
                !typesEqual(expectedReturn, typeUnit())) {
       typchkErrorAtNodeFmt(node, "Expected a return value of type %s.",
@@ -11058,7 +11168,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
 
     if (primitive != NULL) {
       typchkRegisterPrimitiveImplMethods(env, node, primitive);
-    } else {
+    } else if (!node->broken) {
       typchkErrorAtTokenFmt(&impl->targetName, "Unknown type '%.*s'.",
                             impl->targetName.length, impl->targetName.start);
     }
@@ -11220,8 +11330,38 @@ static void checkPrimitiveImplMethodBodies(TypeEnv *env, AstNode *node,
   env->_currentPrimitiveOwner = NULL;
 }
 
+// An impl with no target has no type to hold its methods, so each is checked
+// on its own, with `self` unknown
+static void typchkCheckNamelessImpl(TypeEnv *env, ImplNode *impl) {
+  int previousCount = env->_genericParamCount;
+  Type **params = (Type **)typesAllocRaw((size_t)(impl->genericParamCount + 1) *
+                                         sizeof(Type *));
+  typchkEnterGenericParams(env, impl->genericParams, impl->genericParamSpans,
+                           /*ownerDef=*/-1, impl->genericBounds,
+                           /*isLength=*/NULL, impl->genericParamCount, 0, true,
+                           params, false);
+  env->_currentImplSelfType = typeUnknown();
+
+  for (int i = 0; i < impl->methodCount; i++) {
+    FunctionNode *method = impl->methods[i];
+    Type *methodType = typchkResolveFunctionSignature(env, method);
+
+    if (methodType != NULL)
+      typchkCheckGenericFunctionBody(env, method, methodType,
+                                     method->hasSelf ? typeUnknown() : NULL);
+  }
+
+  env->_currentImplSelfType = NULL;
+  env->_genericParamCount = previousCount;
+}
+
 static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   ImplNode *impl = &node->as.impl;
+
+  if (impl->targetKind == IMPL_TARGET_NAME && impl->targetName.length == 0) {
+    typchkCheckNamelessImpl(env, impl);
+    return;
+  }
 
   if (impl->targetKind != IMPL_TARGET_NAME) {
     if (impl->primitiveOwner == NULL)
@@ -11887,6 +12027,9 @@ bool typchkCheckProgram(AstNode **program, int count) {
 bool typchkCheckProgramWithInfo(AstNode **program, int count, TypeInfo *info) {
   typchkHasBrokenTraitMethod = false;
   typchkHasBrokenTypeDecl = false;
+  typchkHasParseError = false;
+
+  stringSetFree(&typchkBrokenTypeNames);
 
   for (int i = 0; i < count; i++)
     typchkNameNameless(program[i]);

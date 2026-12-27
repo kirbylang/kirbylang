@@ -1,0 +1,21 @@
+struct Order {
+  pub var cups: i64;
+}
+
+struct Box[T] {
+  pub var item: T;
+}
+
+fun main(): unit {
+  let contact = Contact {
+    home: Option::None,
+    lines: [],
+    greet: fun (name) { name },
+    status: Result::Ok(1),
+    boxed: Box { item: Option::None },
+    pair: (Option::None, []),
+    choices: [Option::None],
+    total: 18446744073709551615,
+  };
+  let order = Order { cups: 1, extras: [] };
+}
