@@ -2,8 +2,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ast.h"
 #include "common.h"
+#include "error_position.h"
 #include "lsp_collect_errors.h"
+#include "parser.h"
 #include "source_error.h"
 #include "token.h"
 
@@ -100,6 +103,25 @@ void lspCollectedErrorsFree(LspCollectedErrors *errors) {
   *errors = (LspCollectedErrors){0};
 }
 
+// Reports the document's own parse errors, without looking up any name
+static void parseDocument(const FileSource *fileSource, const char *path) {
+  char *source = fileSourceRead(fileSource, path);
+
+  if (source == NULL)
+    return;
+
+  errorSetSourceName(path);
+
+  int count = 0;
+  bool hadError = false;
+  Span end = {0};
+  AstNode **ast = parse(source, 0, &count, &hadError, &end);
+
+  astFreeAll();
+  free(ast);
+  free(source);
+}
+
 void lspCollectErrors(const FileSource *fileSource, const char *root,
                       const char *path, LspCollectedErrors *errors) {
   Collector collector = {errors, path};
@@ -107,6 +129,11 @@ void lspCollectErrors(const FileSource *fileSource, const char *root,
 
   sourceErrorSetSink(receive, &collector);
   checkProgram(fileSource, root, path, SOURCE_LIBRARY_FILE, false, &problem);
+
+  // A problem with the project means the document was never read
+  if (problem.message[0] != '\0')
+    parseDocument(fileSource, path);
+
   sourceErrorSetSink(NULL, NULL);
 
   if (problem.message[0] != '\0') {
