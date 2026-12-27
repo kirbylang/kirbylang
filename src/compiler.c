@@ -1465,6 +1465,9 @@ static void compileExpr(AstNode *node) {
 
 static void compileExprNode(AstNode *node) {
   switch (node->kind) {
+  case NODE_ERROR:
+    assert(false); // a file with a parse error is not compiled
+    break;
   case NODE_LITERAL: {
     LiteralNode *literal = &node->as.literal;
 

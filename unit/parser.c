@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -367,6 +368,71 @@ static void test_user_code_can_impl_structs(void) {
   freeResult(&result);
 }
 
+// Every `for` has all its clauses and every `return` has a value, so a printed
+// `<null>` can only be a gap left by cutting the program
+static const char *SHOP_PROGRAM =
+    "type Cups = i64;\n"
+    "struct Tea { pub let grams: Cups; var label: string; }\n"
+    "enum Order { Small, Large(i64), Mixed { tea: i64, milk: i64 } }\n"
+    "trait Priced { fun price(self): i64; }\n"
+    "impl Priced for Tea {\n"
+    "  fun price(self): i64 { return self.grams * 2; }\n"
+    "}\n"
+    "fun total[T: Priced](items: [T], sizes: [i64; 3]): i64 {\n"
+    "  var sum: i64 = 0;\n"
+    "  for (var i = 0; i < 3; i = i + 1) { sum = sum + sizes[i]; }\n"
+    "  while (sum > 100 && !(sum == 101 || sum < 0)) { sum = -sum; }\n"
+    "  return sum as i64;\n"
+    "}\n"
+    "fun main(): unit {\n"
+    "  let tea = Tea { grams: 3, label: \"green\" };\n"
+    "  var labels = [tea.label, $\"{tea.grams} grams\"];\n"
+    "  labels[0] = if (tea.grams > 2) { \"big\" } else { \"small\" };\n"
+    "  let (cups, spoons) = (1, 2);\n"
+    "  let Tea { grams: weight, label } = tea;\n"
+    "  let double = fun (amount: i64): i64 { amount * 2 };\n"
+    "  let size = match (Order::Large(cups)) {\n"
+    "    Order::Small => 1,\n"
+    "    Order::Large(-1) => 2,\n"
+    "    Order::Large(count) => count,\n"
+    "    Order::Mixed { tea: leaves, milk } => leaves + milk,\n"
+    "  };\n"
+    "  @println(double(size) ?? 0);\n"
+    "}\n";
+
+static void expectNoGap(const char *source) {
+  ParseResult result = parseText(source, false);
+
+  if (strstr(result.ast, "<null>") != NULL)
+    fprintf(stderr, "A gap in the tree of:\n%s\n%s\n", source, result.ast);
+
+  assert(strstr(result.ast, "<null>") == NULL);
+  freeResult(&result);
+}
+
+// Cuts the program at every character, both dropping the rest of the file and
+// dropping only the rest of the line
+static void damagedProgramsHaveNoGaps(void) {
+  ParseResult whole = parseText(SHOP_PROGRAM, false);
+  assert(!whole.hadError);
+  freeResult(&whole);
+
+  size_t length = strlen(SHOP_PROGRAM);
+  char *damaged = (char *)malloc(length + 1);
+
+  for (size_t cut = 0; cut < length; cut++) {
+    memcpy(damaged, SHOP_PROGRAM, cut);
+    damaged[cut] = '\0';
+    expectNoGap(damaged);
+
+    const char *lineEnd = strchr(SHOP_PROGRAM + cut, '\n');
+    strcpy(damaged + cut, lineEnd);
+    expectNoGap(damaged);
+  }
+
+  free(damaged);
+}
+
 int main(void) {
   test_the_stdlib_can_declare_natives();
   test_a_native_declaration_has_to_be_well_formed();
@@ -576,6 +642,8 @@ int main(void) {
   assert_ast("../tests/run/types/trait_static_method.krb",
              "(trait Constructible (static-method make () : Self))\n"
              "(fun main () : unit (block))\n");
+
+  damagedProgramsHaveNoGaps();
 
   return 0;
 }

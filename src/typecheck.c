@@ -2526,6 +2526,8 @@ Type *typchkInfer(TypeEnv *env, AstNode *node) {
 
 static Type *typchkInferInner(TypeEnv *env, AstNode *node) {
   switch (node->kind) {
+  case NODE_ERROR:
+    return NULL;
   case NODE_LITERAL:
     return typchkInferLiteral(node);
   case NODE_UNARY:

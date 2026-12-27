@@ -1,0 +1,1 @@
+(fun main () : unit (block (value (match 1 (arm <missing> 1)))))
