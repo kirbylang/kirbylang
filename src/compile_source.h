@@ -34,10 +34,13 @@ CompiledUnit *compileSource(const char *source, SourceFileSet *files,
  * Like compileSource(). The checker also records what it finds about the
  * program in `info`, which the caller owns. NULL records nothing. The
  * standard library is never recorded.
+ *
+ * With `checkBroken`, source that does not parse is still type checked, so
+ * that there is info to read. The result is NULL either way.
  */
 CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
                                     const char *prefix, bool typecheck,
-                                    TypeInfo *info);
+                                    TypeInfo *info, bool checkBroken);
 
 #endif

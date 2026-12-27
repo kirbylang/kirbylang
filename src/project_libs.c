@@ -190,7 +190,7 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
   for (int i = 0; ok && i < loadCount; i++) {
     CompiledUnit *unit = compileSourceWithInfo(
         sources[i], files, SOURCE_LIBRARY_FILE, entries[i].path,
-        entries[i].prefix, /*typecheck=*/true, info);
+        entries[i].prefix, /*typecheck=*/true, info, /*checkBroken=*/false);
 
     if (unit == NULL) {
       failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",

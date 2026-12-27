@@ -52,6 +52,7 @@ void *typesAllocRaw(size_t size) {
 
 static Type *unitSingleton = NULL;
 static Type *neverSingleton = NULL;
+static Type *unknownSingleton = NULL;
 static Type *boolSingleton = NULL;
 static Type *stringSingleton = NULL;
 static Type *numberSingletons[NUMBER_KIND_COUNT + 1];
@@ -70,6 +71,7 @@ void typesFreeAll(void) {
 
   unitSingleton = NULL;
   neverSingleton = NULL;
+  unknownSingleton = NULL;
   boolSingleton = NULL;
   stringSingleton = NULL;
   memset(numberSingletons, 0, sizeof(numberSingletons));
@@ -129,6 +131,12 @@ Type *typeNever(void) {
   if (neverSingleton == NULL)
     neverSingleton = allocType(TYPE_NEVER);
   return neverSingleton;
+}
+
+Type *typeUnknown(void) {
+  if (unknownSingleton == NULL)
+    unknownSingleton = allocType(TYPE_UNKNOWN);
+  return unknownSingleton;
 }
 
 Type *typeBool(void) {
@@ -198,6 +206,9 @@ static bool itemTypeAccepts(const Type *expected, const Type *actual) {
 
 bool typeAccepts(const Type *expected, const Type *actual) {
   if (expected == NULL || actual == NULL)
+    return true;
+
+  if (expected->kind == TYPE_UNKNOWN || actual->kind == TYPE_UNKNOWN)
     return true;
 
   // Nothing is produced, so it fits wherever a type is expected
@@ -336,6 +347,12 @@ bool typeContainsNever(const Type *type) {
 // returns never fits the other.
 Type *typeJoin(Type *a, Type *b) {
   if (typesEqual(a, b))
+    return a;
+
+  if (a != NULL && a->kind == TYPE_UNKNOWN)
+    return b;
+
+  if (b != NULL && b->kind == TYPE_UNKNOWN)
     return a;
 
   if (typeMethodFitsTrait(a, b))
@@ -1536,6 +1553,7 @@ bool typesEqual(const Type *a, const Type *b) {
   switch (a->kind) {
   case TYPE_UNIT:
   case TYPE_NEVER:
+  case TYPE_UNKNOWN:
   case TYPE_BOOL:
   case TYPE_STRING:
   case TYPE_SELF:
@@ -1957,6 +1975,9 @@ static void appendTypeName(StrBuf *sb, Type *type) {
     break;
   case TYPE_NEVER:
     sb_append(sb, "never");
+    break;
+  case TYPE_UNKNOWN:
+    sb_append(sb, UNKNOWN_TYPE_NAME);
     break;
   case TYPE_BOOL:
     sb_append(sb, "bool");

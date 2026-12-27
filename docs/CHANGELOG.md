@@ -19,6 +19,9 @@
 - Fix a crash on a `match` pattern that is a `-` with no number after it
 - **Breaking:** An undefined name is now a compile error, in place of a runtime error. So a REPL function can't use a name from a later line, and a project library can't use a name that only the program declares
 - Report every error found in the source through one error record with its start and end position, for tooling support
+- The language server shows type errors, hover and go to definition in a file that does not parse
+- Fix a crash when a generic function is passed where a type parameter is expected
+- Fix a crash on a `match` over a tuple that holds an undefined name
 
 ## 0.5.1
 

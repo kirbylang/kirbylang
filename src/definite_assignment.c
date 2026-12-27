@@ -690,6 +690,10 @@ void daaBeginProgram(DefiniteAssignmentPass *daa, AstNode **program,
 }
 
 void daaCheckTopLevel(DefiniteAssignmentPass *daa, AstNode *node) {
+  // A missing part can be where a variable was given its value
+  if (node->broken)
+    return;
+
   // Declared by daaBeginProgram
   if (node->kind == NODE_VAR_DECL && node->as.varDecl.initializer == NULL)
     return;

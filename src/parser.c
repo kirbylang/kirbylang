@@ -36,6 +36,8 @@ typedef struct {
   Token current;
   bool hadError;
   bool panicMode;
+  // Where the last error was reported from
+  int errorOffset;
   // How many more '{' than '}' the file has
   int unclosedBraces;
   // The column where the line of the current token, and of the previous one,
@@ -378,7 +380,9 @@ static Span span_to_previous(Parser *p, Span start) {
 
 // A node from `start` to the last consumed token
 static AstNode *new_node(Parser *p, NodeKind kind, Span start) {
-  return astAlloc(kind, span_to_previous(p, start));
+  AstNode *node = astAlloc(kind, span_to_previous(p, start));
+  node->broken = p->hadError && p->errorOffset >= start.startOffset;
+  return node;
 }
 
 // A node for a part that the source leaves out, placed after the last token
@@ -2176,6 +2180,8 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
                 ? "Expect ';' after native declaration."
                 : "Expect ';' after trait method signature.");
     node->span = span_to_previous(p, node->span);
+    node->broken = p->hadError && p->errorOffset >= start.startOffset;
+    node->as.function.broken = node->broken;
     return node;
   }
 
@@ -2189,6 +2195,8 @@ static AstNode *functionTail(Parser *p, Token name, bool isMethod,
   }
 
   node->span = span_to_previous(p, node->span);
+  node->broken = p->hadError && p->errorOffset >= start.startOffset;
+  node->as.function.broken = node->broken;
 
   return node;
 }
@@ -3390,6 +3398,7 @@ static void initParser(Parser *parser, const char *source, int fileId,
   parser->source = source;
   parser->fileId = fileId;
   parser->hadError = false;
+  parser->errorOffset = 0;
   parser->panicMode = false;
   parser->blockDepth = 0;
   parser->unclosedBraces = 0;
@@ -3474,6 +3483,7 @@ static void parse_error_at(Parser *p, Token *token, const char *message) {
 
   p->panicMode = true;
   p->hadError = true;
+  p->errorOffset = token_span(p, &p->previous).startOffset;
 
   sourceErrorAtToken(token, message);
 }

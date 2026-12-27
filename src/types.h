@@ -13,6 +13,9 @@
 typedef enum {
   TYPE_UNIT,
   TYPE_NEVER, // The type of an expression that never finishes
+  // Stands for text that did not parse. It fits every other type and no
+  // program can write it
+  TYPE_UNKNOWN,
   TYPE_BOOL,
   TYPE_STRING,
   TYPE_NUMBER,
@@ -321,6 +324,9 @@ bool internedNameEqualsToken(InternedName name, Token token);
 // Returns pointer to the `unit` type
 Type *typeUnit(void);
 Type *typeNever(void);
+Type *typeUnknown(void);
+// How typeToString() writes the unknown type
+#define UNKNOWN_TYPE_NAME "{unknown}"
 
 // Returns pointer to the `bool` type
 Type *typeBool(void);

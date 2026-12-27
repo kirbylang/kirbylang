@@ -11,13 +11,14 @@ CompiledUnit *compileSource(const char *source, SourceFileSet *files,
                             SourceKind kind, const char *sourceName,
                             const char *prefix, bool typecheck) {
   return compileSourceWithInfo(source, files, kind, sourceName, prefix,
-                               typecheck, NULL);
+                               typecheck, NULL,
+                               /*checkBroken=*/false);
 }
 
 CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
                                     const char *prefix, bool typecheck,
-                                    TypeInfo *info) {
+                                    TypeInfo *info, bool checkBroken) {
   errorSetSourceName(sourceName);
   int fileId = fileSetAdd(files, sourceName);
 
@@ -34,7 +35,7 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                       : parse(source, fileId, &count, &hadError, &end);
 
   NamesResult names = NAMES_OK;
-  if (!hadError && kind != SOURCE_STDLIB) {
+  if ((!hadError || checkBroken) && kind != SOURCE_STDLIB) {
     names = namespacesApply(ast, count, prefix);
   }
 
@@ -42,14 +43,17 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
     hadError = true;
   }
 
+  // A tree with holes can be checked, but never compiled
+  bool check = !hadError || (checkBroken && names != NAMES_INVALID);
+
   // Only files are held to declarations. The type checker still runs after
   // a top-level error, so one run shows both kinds.
   bool topLevelOk = true;
-  if (!hadError && kind != SOURCE_SNIPPET) {
+  if (check && kind != SOURCE_SNIPPET) {
     topLevelOk = topLevelCheck(ast, count, kind == SOURCE_ENTRY_FILE);
   }
 
-  if (!hadError && typecheck) {
+  if (check && typecheck) {
     bool checked = kind == SOURCE_STDLIB
                        ? typchkCheckStdlibWithInfo(ast, count, info)
                        : typchkCheckProgramWithInfo(ast, count, info);

@@ -43,11 +43,12 @@ typedef void (*CheckedInfoReader)(const TypeInfo *info, int fileId,
  * Checks as checkProgram() does, and records what the checker finds about the
  * file in `info`, which the caller initialized and frees. `reader` is called
  * once with it if the file could be read, whether or not it has errors. Without
- * an `info` or a `reader`, nothing is read.
+ * an `info` or a `reader`, nothing is read. With `checkBroken`, the file is
+ * type checked even when it does not parse.
  */
 bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
                           const char *path, SourceKind kind, bool withLibs,
-                          ProjectError *error, TypeInfo *info,
+                          ProjectError *error, bool checkBroken, TypeInfo *info,
                           CheckedInfoReader reader, void *context);
 
 #endif

@@ -6,6 +6,7 @@
 
 #include "../src/ast.h"
 #include "../src/parser.h"
+#include "../src/source_error.h"
 #include "../src/type_info.h"
 #include "../src/typecheck.h"
 #include "stdlib_source.h"
@@ -967,7 +968,7 @@ static void walkAll(Coverage *coverage, AstNode *const *nodes, int count) {
 }
 
 static void walk(Coverage *coverage, const AstNode *node) {
-  if (node == NULL)
+  if (node == NULL || node->kind == NODE_ERROR)
     return;
 
   switch (node->kind) {
@@ -1126,9 +1127,14 @@ static void walk(Coverage *coverage, const AstNode *node) {
   }
 }
 
+static void ignoreError(const SourceError *error, void *data) {
+  (void)error;
+  (void)data;
+}
+
 // How many expressions and patterns of the stdlib, or of `source`, lack an
-// entry
-static int missingIn(const char *source) {
+// entry. A source that doesn't parse is checked like one that does
+static int missingIn(const char *source, bool parses) {
   TypeInfo info;
   typeInfoInit(&info);
   typchkSessionBegin();
@@ -1144,8 +1150,11 @@ static int missingIn(const char *source) {
   walkAll(&coverage, stdlib, count);
 
   AstNode **program = parse(source, 1, &count, &hadError, &end);
-  assert(!hadError);
-  assert(typchkCheckProgramWithInfo(program, count, &info));
+  assert(hadError != parses);
+  sourceErrorSetSink(ignoreError, NULL);
+  bool checked = typchkCheckProgramWithInfo(program, count, &info);
+  sourceErrorSetSink(NULL, NULL);
+  assert(checked || !parses);
 
   coverage.fileId = 1;
   walkAll(&coverage, program, count);
@@ -1186,7 +1195,21 @@ static const char *SHOP =
     "}\n";
 
 static void testEveryExpressionAndPatternHasAnEntry(void) {
-  assert(missingIn(SHOP) == 0);
+  assert(missingIn(SHOP, true) == 0);
+}
+
+static void testEveryExpressionOfABrokenProgramHasAnEntry(void) {
+  assert(missingIn("struct Tea { pub var grams: i64; }\n"
+                   "fun brew(cups: ): i64 = cups;\n"
+                   "fun main(): unit {\n"
+                   "  let tea = Tea { grams: 50 };\n"
+                   "  let total = tea.grams +\n"
+                   "  let owed = brew(tea.grams,);\n"
+                   "  let cup = Te { grams: tea.grams };\n"
+                   "  tea.size = owed + 1;\n"
+                   "  tea.\n"
+                   "}\n",
+                   false) == 0);
 }
 
 int main(void) {
@@ -1241,5 +1264,6 @@ int main(void) {
   testFindAtSkipsADeclarationWithoutAType();
   testFindAtSkipsAUseWithoutAType();
   testEveryExpressionAndPatternHasAnEntry();
+  testEveryExpressionOfABrokenProgramHasAnEntry();
   return 0;
 }

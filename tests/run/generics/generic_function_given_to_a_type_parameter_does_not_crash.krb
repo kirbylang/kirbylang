@@ -1,0 +1,7 @@
+fun keep[T](value: T): T = value;
+fun hold[U](item: U): U = item;
+
+fun main(): unit {
+  let held = hold(keep);
+  @println("held");
+}
