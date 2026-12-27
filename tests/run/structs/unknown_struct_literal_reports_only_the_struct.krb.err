@@ -1,0 +1,2 @@
+[./tests/run/structs/unknown_struct_literal_reports_only_the_struct.krb:10:17] Error at 'Contact': Unknown struct 'Contact'.
+[./tests/run/structs/unknown_struct_literal_reports_only_the_struct.krb:20:32] Error at 'extras': Order has no field 'extras'.

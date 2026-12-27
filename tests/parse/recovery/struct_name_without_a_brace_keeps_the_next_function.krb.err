@@ -1,0 +1,1 @@
+[./tests/parse/recovery/struct_name_without_a_brace_keeps_the_next_function.krb:4:1] Error at 'fun': Expect '{' before struct body.

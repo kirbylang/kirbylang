@@ -1,0 +1,2 @@
+(fun main () : unit (block (let cups 2) (let label (interp cups " cups;
+  @println("))))

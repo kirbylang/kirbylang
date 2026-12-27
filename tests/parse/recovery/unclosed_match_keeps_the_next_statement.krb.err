@@ -1,0 +1,1 @@
+[./tests/parse/recovery/unclosed_match_keeps_the_next_statement.krb:5:3] Error at '@println': Expect '}' after match arms.

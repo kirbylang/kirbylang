@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Id[T] {\n  value: T;\n}\n\nimpl Id[T] {\n  pub fun new(value: T): Self[T] = Self { value: value };\n\n  pub fun map[U](self, map: fun (T) => U): Self[U] =\n    Self.new(map\n\n  pub fun get(self): T = self.value;\n}\n\nfun main(): unit {\n  let cups = Id.new(100);\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":14,"character":7}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

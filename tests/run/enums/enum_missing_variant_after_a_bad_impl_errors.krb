@@ -1,0 +1,9 @@
+enum Color { Red, Green }
+
+impl Color[T] {
+  fun first(self): i64 = 1;
+}
+
+fun main(): unit {
+  let favorite = Color::Blue;
+}

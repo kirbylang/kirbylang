@@ -1,0 +1,2 @@
+[./tests/parse/recovery/unclosed_string_loses_the_rest_of_the_file.krb:3:15] Error: Unterminated string.
+[./tests/parse/recovery/unclosed_string_loses_the_rest_of_the_file.krb:7:1] Error at end: Expect '}' after block.

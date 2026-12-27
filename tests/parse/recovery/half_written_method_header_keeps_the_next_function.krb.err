@@ -1,0 +1,2 @@
+[./tests/parse/recovery/half_written_method_header_keeps_the_next_function.krb:5:5] Error at 'match': Expect ')' after parameters.
+[./tests/parse/recovery/half_written_method_header_keeps_the_next_function.krb:10:1] Error at 'fun': Expect '}' after impl body.

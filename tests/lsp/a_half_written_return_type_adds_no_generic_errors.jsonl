@@ -1,0 +1,4 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Box[T] {\n  pub var value: T;\n}\n\nfun wrap[T](value: T)\n\n\n\nfun unwrap[T](box: Box[T]): T = box.value;\n\nfun main(): unit {\n  @println(unwrap(wrap(41)) + 1);\n}\n"}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

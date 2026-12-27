@@ -1,0 +1,2 @@
+[./tests/parse/recovery/missing_type_before_a_function_keeps_the_function.krb:5:1] Error at 'fun': Expect type name.
+[./tests/parse/recovery/missing_type_before_a_function_keeps_the_function.krb:5:1] Error at 'fun': Expect '}' after struct body.

@@ -1,0 +1,8 @@
+// A 'match' with no value or arms leaves the next line alone
+fun main(): unit {
+  match
+  total = 2;
+  match (
+  total = 3;
+  @println("tea");
+}

@@ -1,0 +1,3 @@
+(enum <missing>)
+(type <missing> <missing>)
+(fun main () : unit (block (call @println "tea")))

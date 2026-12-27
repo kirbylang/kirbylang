@@ -1,0 +1,8 @@
+enum Shape {
+  Rect { width: f64 },
+}
+
+fun main(): unit {
+  let name = "tile";
+  Shape::Rect { width: 1.0, depth: name.0 };
+}

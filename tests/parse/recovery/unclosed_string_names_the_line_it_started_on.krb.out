@@ -1,0 +1,2 @@
+(fun main () : unit (block (let label "tea;
+  @println(")))

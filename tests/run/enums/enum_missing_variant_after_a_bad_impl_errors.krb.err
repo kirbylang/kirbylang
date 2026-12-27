@@ -1,0 +1,2 @@
+[./tests/run/enums/enum_missing_variant_after_a_bad_impl_errors.krb:3:6] Error at 'Color': 'Color' takes 0 type parameter(s), but this impl declares 1.
+[./tests/run/enums/enum_missing_variant_after_a_bad_impl_errors.krb:8:25] Error at 'Blue': Color has no variant 'Blue'.

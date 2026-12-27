@@ -1,0 +1,7 @@
+// A name on a new line starts the next statement
+fun main(): unit {
+  let total = 1
+  total = 2;
+  @println(total)
+  @println(total);
+}

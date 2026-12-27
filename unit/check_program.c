@@ -282,7 +282,7 @@ static bool checkWithInfo(FakeFolder *folder, const char *path,
   *seen = (Seen){0};
   sourceErrorSetSink(receive, &(Reported){0});
   bool ok = checkProgramWithInfo(&fileSource, NULL, path, SOURCE_ENTRY_FILE,
-                                 false, error, info, read, seen);
+                                 false, error, false, info, read, seen);
   sourceErrorSetSink(NULL, NULL);
   return ok;
 }
@@ -441,7 +441,7 @@ static Probe probeCall(const char *statement, const char *word) {
   typeInfoInit(&info);
   sourceErrorSetSink(receive, &(Reported){0});
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, &info, probe, &found));
+                              false, &error, false, &info, probe, &found));
   sourceErrorSetSink(NULL, NULL);
   typeInfoFree(&info);
   return found;
@@ -465,7 +465,7 @@ static Probe probeStdlib(const char *before) {
   typeInfoInit(&info);
   sourceErrorSetSink(receive, &(Reported){0});
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, &info, probe, &found));
+                              false, &error, false, &info, probe, &found));
   sourceErrorSetSink(NULL, NULL);
   typeInfoFree(&info);
   return found;
@@ -706,7 +706,8 @@ static Around parentOf(const char *text, const char *of) {
 
   typeInfoInit(&info);
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, &info, probeParent, &around));
+                              false, &error, false, &info, probeParent,
+                              &around));
   typeInfoFree(&info);
   return around;
 }
@@ -755,7 +756,7 @@ static Owner ownerOf(const char *text, const char *name) {
 
   typeInfoInit(&info);
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, &info, probeOwner, &owner));
+                              false, &error, false, &info, probeOwner, &owner));
   typeInfoFree(&info);
   return owner;
 }
@@ -779,8 +780,71 @@ static void test_the_type_parameter_of_a_method_belongs_to_it(void) {
   assert(strcmp(owner.parent, "keep") == 0);
 }
 
+static const char *SHOP_PROGRAM =
+    "trait Priced { fun price(self): i64; }\n"
+    "struct Tea { pub var grams: i64; }\n"
+    "impl Priced for Tea { fun price(self): i64 = self.grams * 2; }\n"
+    "struct Id[T] { value: T; }\n"
+    "impl Id[T] {\n"
+    "  pub fun new(value: T): Self[T] = Self { value: value };\n"
+    "  pub fun map[U](self, map: fun (T) => U): Self[U] =\n"
+    "    Self.new(map(self.value));\n"
+    "}\n"
+    "enum Cup[T] { Empty, Full(T), Named { name: string, size: T } }\n"
+    "type Total = i64;\n"
+    "fun sum[Item](items: [Item], extras: (Item, i64)): Total {\n"
+    "  extras.1 + items.len()\n"
+    "}\n"
+    "fun main(): unit {\n"
+    "  let tea = Tea { grams: 50 };\n"
+    "  let cost = Priced.price(tea);\n"
+    "  let order = Cup::Full(cost);\n"
+    "  match ((order, cost > 1)) {\n"
+    "    (Cup::Full(n), true) => { @println($\"{n}\"); },\n"
+    "    (Cup::Named { name, size }, _) => {},\n"
+    "    _ => {}\n"
+    "  }\n"
+    "  let ids = Id.new(1).map(fun (n: i64): i64 { return n * 2; });\n"
+    "  var prices: [i64] = [cost, 2];\n"
+    "  prices[0] = prices[1] as i64;\n"
+    "  let (first, _) = (prices[0], true);\n"
+    "  let Tea { grams } = tea;\n"
+    "  for (var i = 0; i < 2; i = i + 1) { if (i == 1) break; }\n"
+    "}\n";
+
+static void test_a_program_cut_short_anywhere_can_be_type_checked(void) {
+  size_t length = strlen(SHOP_PROGRAM);
+  char *text = malloc(length + 1);
+  assert(text != NULL);
+
+  for (size_t cut = 0; cut <= length; cut++) {
+    memcpy(text, SHOP_PROGRAM, cut);
+    text[cut] = '\0';
+
+    FakeFile list[] = {{"main.krb", text}};
+    FakeFolder folder = {.files = list, .count = 1};
+    FileSource fileSource = {fakeRead, fakeExists, &folder};
+    ProjectError error = {0};
+    TypeInfo info;
+    Seen seen = {0};
+
+    typeInfoInit(&info);
+    sourceErrorSetSink(receive, &(Reported){0});
+    bool ok = checkProgramWithInfo(&fileSource, NULL, "main.krb",
+                                   SOURCE_LIBRARY_FILE, false, &error,
+                                   /*checkBroken=*/true, &info, read, &seen);
+    sourceErrorSetSink(NULL, NULL);
+    typeInfoFree(&info);
+
+    assert(ok || cut < length);
+  }
+
+  free(text);
+}
+
 int main(void) {
   test_a_correct_program_passes();
+  test_a_program_cut_short_anywhere_can_be_type_checked();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
   test_an_undefined_name_is_an_error();
   test_a_missing_program_file_is_reported();

@@ -1,0 +1,2 @@
+(enum Cup (variant Small))
+(fun main () : unit (block (call @println "tea")))

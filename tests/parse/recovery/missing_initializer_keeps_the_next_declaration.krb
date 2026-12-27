@@ -1,0 +1,5 @@
+// A 'let' with nothing after '=' leaves the next 'let' alone
+fun main(): unit {
+  let total =
+  let after = 2;
+}

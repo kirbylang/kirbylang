@@ -1,0 +1,2 @@
+(fun brew (cups : i64) : unit (block))
+(fun main () : unit (block (call brew 1)))

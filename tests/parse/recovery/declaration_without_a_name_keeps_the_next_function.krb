@@ -1,0 +1,8 @@
+// An enum or type alias with no name leaves the next line alone
+enum
+
+type
+
+fun main(): unit {
+  @println("tea");
+}

@@ -1,0 +1,8 @@
+fun pick(fragile: bool): i64 {
+  match ((missing, fragile)) {
+    (_, true) => 1,
+    (_, false) => 2,
+  }
+}
+
+fun main(): unit {}

@@ -1,0 +1,6 @@
+// A function header with no '{' has no body, so the next function isn't read as one
+fun brew(cups: i64): unit
+
+fun main(): unit {
+  brew(1);
+}

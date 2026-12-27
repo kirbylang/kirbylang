@@ -147,6 +147,18 @@ static bool spanIsWord(const Span *span, const Token *word) {
          span->endColumn == word->column + word->length;
 }
 
+// Shows each type that was never worked out as `_`
+static void hideUnknownTypes(StrBuf *out) {
+  size_t length = strlen(UNKNOWN_TYPE_NAME);
+  char *found;
+
+  while ((found = strstr(out->data, UNKNOWN_TYPE_NAME)) != NULL) {
+    *found = '_';
+    memmove(found + 1, found + length, strlen(found + length) + 1);
+    out->len -= length - 1;
+  }
+}
+
 // Writes what is at the offset. The types are only valid while the check's
 // session is open, so the text is made here. A word that has a description
 // adds it to what the word shows, or shows it alone when the checker found
@@ -160,6 +172,15 @@ static void describe(const TypeInfo *info, int fileId,
   const char *description = NULL;
   bool hasDescription =
       findDescribedWord(lookup->text, lookup->offset, &word, &description);
+
+  // An expression with no type at all has nothing to say
+  if (hit.index >= 0 && (hit.table == INFO_EXPR || hit.table == INFO_PAT)) {
+    Type *type = hit.table == INFO_EXPR ? info->exprs[hit.index].type
+                                        : info->pats[hit.index].type;
+
+    if (type != NULL && type->kind == TYPE_UNKNOWN)
+      hit.index = -1;
+  }
 
   if (hit.index < 0 && !hasDescription)
     return;
@@ -194,6 +215,7 @@ static void describe(const TypeInfo *info, int fileId,
     }
 
     sb_append(&out, "\n```");
+    hideUnknownTypes(&out);
   }
 
   if (hasDescription && hit.index >= 0 && spanIsWord(&span, &word)) {

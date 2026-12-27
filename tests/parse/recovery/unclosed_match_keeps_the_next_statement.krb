@@ -1,0 +1,6 @@
+// A match left open ends at a line that isn't indented like an arm
+fun main(): unit {
+  match (1) {
+    1 => 2,
+  @println("tea");
+}

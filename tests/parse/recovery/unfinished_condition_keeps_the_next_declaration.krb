@@ -1,0 +1,5 @@
+// A condition left open leaves the next 'let' alone
+fun main(): unit {
+  if (tea.
+  let after = 2;
+}

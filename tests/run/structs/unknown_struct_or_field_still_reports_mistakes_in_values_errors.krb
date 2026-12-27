@@ -1,0 +1,11 @@
+// A wrong struct or field name doesn't hide the mistakes in the values
+struct Order {
+  pub var cups: i64;
+}
+
+fun main(): unit {
+  let contact = Contact { lines: 1 + "two" };
+  let extra = Order { cups: 1, extras: 2 + "three" };
+  var order = Order { cups: 1 };
+  order.note = 3 + "four";
+}

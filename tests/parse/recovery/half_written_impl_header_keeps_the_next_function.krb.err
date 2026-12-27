@@ -1,0 +1,1 @@
+[./tests/parse/recovery/half_written_impl_header_keeps_the_next_function.krb:6:3] Error at 'pub': Expect trait name after ':'.

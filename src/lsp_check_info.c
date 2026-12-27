@@ -16,7 +16,7 @@ void lspCheckWithInfo(const FileSource *fileSource, const char *root,
   typeInfoInit(&info);
   sourceErrorSetSink(ignoreError, NULL);
   checkProgramWithInfo(fileSource, root, path, SOURCE_LIBRARY_FILE, false,
-                       &problem, &info, reader, context);
+                       &problem, /*checkBroken=*/true, &info, reader, context);
   sourceErrorSetSink(NULL, NULL);
   typeInfoFree(&info);
 }

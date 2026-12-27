@@ -1,0 +1,1 @@
+[./tests/parse/recovery/missing_type_keeps_the_next_assignment.krb:4:3] Error at 'cups': Expect ')' after function type parameters.

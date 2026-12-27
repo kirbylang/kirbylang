@@ -1,0 +1,3 @@
+(struct Tea)
+(impl Display for Tea (pub-method to_string))
+(fun main () : unit (block))

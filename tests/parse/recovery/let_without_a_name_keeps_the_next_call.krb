@@ -1,0 +1,7 @@
+// A 'let' alone on its line doesn't take the next call for its name
+fun main(): unit {
+  let
+  @println("tea");
+  var cups:
+  @println("tea");
+}

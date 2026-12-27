@@ -1,0 +1,3 @@
+[./tests/parse/recovery/unclosed_interpolated_string_names_the_line_it_started_on.krb:4:13] Error at 'ok': Expect ';' after variable declaration. A string starting on line 3 ends here.
+[./tests/parse/recovery/unclosed_interpolated_string_names_the_line_it_started_on.krb:4:15] Error: Unterminated string.
+[./tests/parse/recovery/unclosed_interpolated_string_names_the_line_it_started_on.krb:6:1] Error at end: Expect '}' after block.

@@ -17,7 +17,7 @@ static void freeUnit(CompiledUnit *unit) {
 /* Compiles the program after the libraries are in place. */
 static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
                       const char *path, const char *prefix, SourceKind kind,
-                      ProjectError *error, TypeInfo *info,
+                      ProjectError *error, bool checkBroken, TypeInfo *info,
                       CheckedInfoReader reader, void *context) {
   char *source = fileSourceRead(fileSource, path);
 
@@ -29,8 +29,9 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
   }
 
   int fileId = files->count;
-  CompiledUnit *unit = compileSourceWithInfo(source, files, kind, path, prefix,
-                                             /*typecheck=*/true, info);
+  CompiledUnit *unit =
+      compileSourceWithInfo(source, files, kind, path, prefix,
+                            /*typecheck=*/true, info, checkBroken);
   free(source);
 
   if (reader != NULL && info != NULL)
@@ -48,7 +49,7 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
 
 bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
                           const char *path, SourceKind kind, bool withLibs,
-                          ProjectError *error, TypeInfo *info,
+                          ProjectError *error, bool checkBroken, TypeInfo *info,
                           CheckedInfoReader reader, void *context) {
   bool ok = false;
 
@@ -59,7 +60,7 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
 
   CompiledUnit *stdlib = compileSourceWithInfo(
       KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
-      /*typecheck=*/true, info);
+      /*typecheck=*/true, info, /*checkBroken=*/false);
 
   if (stdlib == NULL) {
     error->exitCode = EXIT_CODE_COMPILER_ERR;
@@ -77,7 +78,7 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
         freeUnit(libs.units[i]);
 
       ok = checkFile(fileSource, &files, path, libs.pathPrefix, kind, error,
-                     info, reader, context);
+                     checkBroken, info, reader, context);
       projectLibsFree(&libs);
     }
   }
@@ -92,5 +93,5 @@ bool checkProgram(const FileSource *fileSource, const char *root,
                   const char *path, SourceKind kind, bool withLibs,
                   ProjectError *error) {
   return checkProgramWithInfo(fileSource, root, path, kind, withLibs, error,
-                              NULL, NULL, NULL);
+                              /*checkBroken=*/false, NULL, NULL, NULL);
 }

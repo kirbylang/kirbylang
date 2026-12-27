@@ -1,0 +1,2 @@
+[./tests/parse/recovery/method_header_at_the_end_of_an_impl_keeps_the_next_function.krb:7:1] Error at 'fun': Expect '{' before function body.
+[./tests/parse/recovery/method_header_at_the_end_of_an_impl_keeps_the_next_function.krb:7:1] Error at 'fun': Expect '}' after impl body.

@@ -603,7 +603,7 @@ static int cmdTypes(int argc, char *argv[]) {
 
   CompiledUnit *stdlib = compileSourceWithInfo(
       KIRBY_STDLIB, &files, SOURCE_STDLIB, STDLIB_SOURCE_NAME, NULL,
-      /*typecheck=*/true, &info);
+      /*typecheck=*/true, &info, /*checkBroken=*/false);
 
   if (stdlib == NULL)
     exit(EXIT_CODE_COMPILER_ERR);
@@ -615,7 +615,8 @@ static int cmdTypes(int argc, char *argv[]) {
 
   int programId = files.count;
   CompiledUnit *program = compileSourceWithInfo(
-      source, &files, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true, &info);
+      source, &files, SOURCE_ENTRY_FILE, path, NULL, /*typecheck=*/true, &info,
+      /*checkBroken=*/false);
   int exitCode = program == NULL ? EXIT_CODE_COMPILER_ERR : 0;
 
   StrBuf output;

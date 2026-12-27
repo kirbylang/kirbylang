@@ -468,6 +468,8 @@ typedef struct {
 } ForNode;
 
 typedef struct {
+  // As AstNode.broken, for code that only has the function
+  bool broken;
   Token name;
   // The name alone. For a lambda, which has no name, the `fun` keyword.
   Span nameSpan;
@@ -713,6 +715,7 @@ typedef struct {
   int traitArgCount;
   FunctionNode **methods;
   int methodCount;
+  // Set by the type checker when it leaves out a method that has no name
   /**
    * Set by the type checker when the block adds methods to a primitive type,
    * such as "string" or "u8", or implements a trait for one. NULL for every
@@ -921,6 +924,11 @@ void arrayNodeDataFree(ArrayNodeData *and);
 struct AstNode {
   NodeKind kind;
   Span span;
+  // A parse error was reported somewhere in the text of this node
+  bool broken;
+  // Found at the top level of a file with a parse error, where it may not
+  // belong
+  bool misplaced;
   union {
     LiteralNode literal;
     UnaryNode unary;
@@ -982,6 +990,10 @@ Span astFunctionSpan(const FunctionNode *function);
 
 AstNode *astAlloc(NodeKind kind, Span span);
 void *astAllocRaw(size_t size);
+// True for a statement that did not parse in full and is short enough to be
+// the unfinished line and the one it took
+bool astIsUnfinishedStatement(const AstNode *node);
+
 void astFreeAll(void);
 
 #endif

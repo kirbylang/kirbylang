@@ -1,0 +1,10 @@
+struct Tea {}
+
+impl Display for Tea {
+  fun to_string(self
+    match (1) {
+      _ => "tea",
+    };
+}
+
+fun main(): unit {}

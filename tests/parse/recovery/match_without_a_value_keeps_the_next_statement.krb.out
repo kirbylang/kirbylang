@@ -1,0 +1,1 @@
+(fun main () : unit (block (match <missing>) (assign total 2) (match (assign total 3)) (call @println "tea")))

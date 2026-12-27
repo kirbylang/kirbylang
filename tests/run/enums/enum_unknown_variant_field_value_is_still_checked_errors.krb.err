@@ -1,0 +1,2 @@
+[./tests/run/enums/enum_unknown_variant_field_value_is_still_checked_errors.krb:7:29] Error at 'depth': Variant 'Rect' has no value 'depth'.
+[./tests/run/enums/enum_unknown_variant_field_value_is_still_checked_errors.krb:7:41] Error at '0': Can't access '.0' on a string.

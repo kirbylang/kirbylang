@@ -1,0 +1,1 @@
+[./tests/parse/recovery/match_arm_without_a_body_keeps_the_next_arm.krb:5:5] Error at '_': Expect expression.
