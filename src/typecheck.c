@@ -943,14 +943,6 @@ Type *typchkTypeEnvLookupStruct(TypeEnv *env, Token name) {
   return type != NULL && type->kind == TYPE_STRUCT ? type : NULL;
 }
 
-// The span of `name` where it is the first thing in the node that has `span`
-static Span typchkNameSpanAtStart(Span span, Token name) {
-  span.endOffset = span.startOffset + name.length;
-  span.endLine = span.startLine;
-  span.endColumn = span.startColumn + name.length;
-  return span;
-}
-
 // The declaration of the type alias `name`: its position in the info's `defs`,
 // or -1 when there is none
 static int typchkTypeEnvLookupAliasDef(TypeEnv *env, Token name) {
@@ -1005,24 +997,21 @@ static void typchkRecordSelfUse(TypeEnv *env, Span span) {
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
-// Records that the type written in `typeNode`, which starts with `name`, names
-// a generic parameter, a struct, an enum or a type alias whose declaration was
-// recorded
-static void typchkRecordTypeUse(TypeEnv *env, const AstNode *typeNode,
-                                Token name) {
+// Records that `span` names a generic parameter, a struct, an enum or a type
+// alias whose declaration was recorded
+static void typchkRecordTypeUse(TypeEnv *env, Span span, Token name) {
   if (env->_info == NULL)
     return;
 
   if (tokenTextEquals(&name, "Self")) {
-    typchkRecordSelfUse(env, typchkNameSpanAtStart(typeNode->span, name));
+    typchkRecordSelfUse(env, span);
     return;
   }
 
   int def = typchkTypeNameDef(env, name);
 
   if (def >= 0)
-    typeInfoAddUse(env->_info, typchkNameSpanAtStart(typeNode->span, name), def,
-                   env->_infoParent);
+    typeInfoAddUse(env->_info, span, def, env->_infoParent);
 }
 
 // Records that `span` names the built-in type `type`, and gives `type` back
@@ -1949,7 +1938,7 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
   Type *genericParam =
       bindingArrayLookup(env->_genericParams, env->_genericParamCount, t->name);
   if (genericParam != NULL) {
-    typchkRecordTypeUse(env, typeAnnotation, t->name);
+    typchkRecordTypeUse(env, t->nameSpan, t->name);
 
     if (genericParam->as.genericParam.isLength) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' is a length, not a type.",
@@ -1971,11 +1960,11 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
   }
 
   if (t->genericArgCount > 0) {
-    typchkRecordTypeUse(env, typeAnnotation, t->name);
+    typchkRecordTypeUse(env, t->nameSpan, t->name);
     return typchkResolveGenericInstance(env, t);
   }
 
-  Span nameSpan = typchkNameSpanAtStart(typeAnnotation->span, t->name);
+  Span nameSpan = t->nameSpan;
 
   if (tokenTextEquals(&t->name, "unit"))
     return typchkRecordBuiltinUse(env, nameSpan, t->name, typeUnit());
@@ -1998,7 +1987,7 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
     return typchkRecordBuiltinUse(env, nameSpan, t->name,
                                   typeNumber(numberKind));
   if (tokenTextEquals(&t->name, "Self")) {
-    typchkRecordTypeUse(env, typeAnnotation, t->name);
+    typchkRecordTypeUse(env, t->nameSpan, t->name);
 
     if (env->_currentImplSelfType != NULL)
       return env->_currentImplSelfType;
@@ -2009,7 +1998,7 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
 
   Type *declaredType = typchkTypeEnvLookupDeclared(env, t->name);
   if (declaredType != NULL) {
-    typchkRecordTypeUse(env, typeAnnotation, t->name);
+    typchkRecordTypeUse(env, t->nameSpan, t->name);
 
     if (typeDeclaredIsGeneric(declaredType)) {
       typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
@@ -2022,13 +2011,13 @@ static Type *typchkResolveTypeIn(TypeEnv *env, AstNode *typeAnnotation,
 
   Type *aliasType = typchkTypeEnvLookupAlias(env, t->name);
   if (aliasType != NULL) {
-    typchkRecordTypeUse(env, typeAnnotation, t->name);
+    typchkRecordTypeUse(env, t->nameSpan, t->name);
     return aliasType;
   }
 
   GenericAlias *genericAlias = genericAliasLookup(env, t->name);
   if (genericAlias != NULL) {
-    typchkRecordTypeUse(env, typeAnnotation, t->name);
+    typchkRecordTypeUse(env, t->nameSpan, t->name);
     typchkErrorAtTokenFmt(&t->name, "'%.*s' needs %d type argument(s).",
                           t->name.length, t->name.start,
                           genericAlias->paramCount);
@@ -4218,7 +4207,7 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   Type *type = typchkLookupVariableType(env, &node->as.variable.name);
 
   // A name has a declaration to go to even when its type is not known
-  typchkRecordUse(env, node->span, node->as.variable.name);
+  typchkRecordUse(env, node->as.variable.nameSpan, node->as.variable.name);
 
   if (type == NULL) {
     typchkRequireGlobalType(env, node->as.variable.name);
@@ -4238,8 +4227,7 @@ static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
   AssignNode *a = &node->as.assign;
   Type *varType = typchkTypeEnvLookup(env, a->name);
 
-  // The node starts at the name
-  typchkRecordUse(env, typchkNameSpanAtStart(node->span, a->name), a->name);
+  typchkRecordUse(env, a->nameSpan, a->name);
 
   if (varType == NULL)
     varType = typchkTypeEnvLookupFunction(env, a->name);
@@ -4786,7 +4774,8 @@ static Type *typchkInferBeforeNoName(TypeEnv *env, AstNode *object) {
 
     if (typchkTypeEnvLookup(env, name) == NULL &&
         typchkTypeEnvLookupFunction(env, name) == NULL) {
-      typchkRecordUseOfDef(env, object->span, typchkTypeNameDef(env, name));
+      typchkRecordUseOfDef(env, object->as.variable.nameSpan,
+                           typchkTypeNameDef(env, name));
       return typeUnknown();
     }
   }
@@ -4837,7 +4826,7 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
       calleeType = typchkTypeEnvLookupFunction(env, *name);
 
     if (calleeType != NULL)
-      typchkRecordUse(env, c->callee->span, *name);
+      typchkRecordUse(env, c->callee->as.variable.nameSpan, *name);
 
     if (calleeType == NULL) {
       typchkRequireGlobalType(env, *name);
@@ -5775,7 +5764,8 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
   InternedName traitName = trait->as.trait_.name;
   Type *declared = typeTraitInstanceMethodLookup(trait, get->name);
 
-  typchkRecordUseOfDef(env, get->object->span, typeTraitDef(trait));
+  typchkRecordUseOfDef(env, get->object->as.variable.nameSpan,
+                       typeTraitDef(trait));
   typchkRecordUseOfDef(env, get->nameSpan,
                        typeTraitInstanceMethodDef(trait, get->name));
 
@@ -6416,7 +6406,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       bool isSelf = tokenTextEquals(objIdentifier, "Self");
 
       if (isSelf)
-        typchkRecordSelfUse(env, get->object->span);
+        typchkRecordSelfUse(env, get->object->as.variable.nameSpan);
 
       Type *declaredType =
           isSelf ? typchkTypeEnvGetImplTargetType(env)
@@ -6429,8 +6419,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
           primitive = typchkPrimitiveTypeNamed(objIdentifier);
 
           if (primitive != NULL)
-            typchkRecordBuiltinUse(env, get->object->span, *objIdentifier,
-                                   primitive);
+            typchkRecordBuiltinUse(env, get->object->as.variable.nameSpan,
+                                   *objIdentifier, primitive);
         } else if (env->_currentPrimitiveOwner != NULL) {
           primitive = env->_currentImplSelfType;
         }
@@ -6447,7 +6437,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
 
         if (target != NULL)
           typchkRecordUseOfDef(
-              env, get->object->span,
+              env, get->object->as.variable.nameSpan,
               typchkTypeEnvLookupAliasDef(env, *objIdentifier));
 
         if (target != NULL && !typeIsDeclared(target)) {
@@ -6539,7 +6529,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
                 : typeDeclaredTraitStaticMethodDef(declaredType, get->name));
 
         if (!isSelf)
-          typchkRecordUseOfDef(env, get->object->span,
+          typchkRecordUseOfDef(env, get->object->as.variable.nameSpan,
                                typeDeclaredDef(typchkTypeEnvLookupDeclared(
                                    env, *objIdentifier)));
 
@@ -7201,10 +7191,9 @@ static void typchkRecordStructInitUses(TypeEnv *env, AstNode *node,
   StructInitNode *si = &node->as.structInit;
 
   if (tokenTextEquals(&si->name, "Self"))
-    typchkRecordSelfUse(env, typchkNameSpanAtStart(node->span, si->name));
+    typchkRecordSelfUse(env, si->nameSpan);
   else
-    typchkRecordUseOfDef(env, typchkNameSpanAtStart(node->span, si->name),
-                         typchkTypeNameDef(env, si->name));
+    typchkRecordUseOfDef(env, si->nameSpan, typchkTypeNameDef(env, si->name));
 
   for (int i = 0; i < si->fieldCount; i++) {
     const StructInitFieldNode *field = &si->fields[i];
@@ -9381,7 +9370,7 @@ static void typchkCheckStructPattern(TypeEnv *env, AstNode *node,
   Type *declaration = typchkPatternStructDeclaration(env, ps);
 
   if (declaration != NULL)
-    typchkRecordTypeUse(env, node, ps->name);
+    typchkRecordTypeUse(env, ps->nameSpan, ps->name);
 
   // A NULL value type means the value's own error was reported already
   if (declaration == NULL || valueType == NULL) {

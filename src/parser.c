@@ -894,6 +894,7 @@ static AstNode *variable(Parser *p, bool canAssign) {
     AstNode *value = expression(p);
     AstNode *node = new_node(p, NODE_ASSIGN, token_span(p, &name));
     node->as.assign.name = name;
+    node->as.assign.nameSpan = token_span(p, &name);
     node->as.assign.value = value;
 
     return node;
@@ -901,6 +902,7 @@ static AstNode *variable(Parser *p, bool canAssign) {
 
   AstNode *node = new_node(p, NODE_VARIABLE, token_span(p, &name));
   node->as.variable.name = name;
+  node->as.variable.nameSpan = token_span(p, &name);
 
   return node;
 }
@@ -1229,6 +1231,7 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
         // `Point { x }` is `Point { x: x }`
         value = new_node(p, NODE_VARIABLE, token_span(p, &fieldName));
         value->as.variable.name = fieldName;
+        value->as.variable.nameSpan = token_span(p, &fieldName);
       } else {
         consume(p, TOKEN_COLON, "Expect ':' after field name.");
         value = expression(p);
@@ -1261,6 +1264,8 @@ static AstNode *struct_(Parser *p, AstNode *name, bool canAssign) {
 
   AstNode *node = new_node(p, NODE_STRUCT_INIT, node_span_or_previous(p, name));
   node->as.structInit.name = name_token;
+  node->as.structInit.nameSpan =
+      isVariant ? name->as.variant.ownerSpan : name->as.variable.nameSpan;
   node->as.structInit.variant = isVariant ? name : NULL;
   node->as.structInit.fields = fields;
   node->as.structInit.fieldCount = fieldCount;
@@ -1713,6 +1718,7 @@ static AstNode *parseType(Parser *p) {
 
   AstNode *node = new_node(p, NODE_TYPE, token_span(p, &name));
   node->as.type_.name = name;
+  node->as.type_.nameSpan = token_span(p, &name);
   node->as.type_.genericArgs = genericArgs;
   node->as.type_.genericArgCount = genericArgCount;
   return node;
@@ -1777,6 +1783,7 @@ static AstNode *structPattern(Parser *p, Token name) {
 
   AstNode *node = new_node(p, NODE_PATTERN_STRUCT, token_span(p, &name));
   node->as.patternStruct.name = name;
+  node->as.patternStruct.nameSpan = token_span(p, &name);
   node->as.patternStruct.fields = fields;
   node->as.patternStruct.fieldCount = fieldCount;
 

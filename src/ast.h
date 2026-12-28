@@ -195,6 +195,9 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name as written, which in a library with a prefix is shorter than
+  // `name`
+  Span nameSpan;
   /**
    * Set by the type checker when the name is a type alias of a struct, as in
    * `Alias.method()`: the struct to read instead. Its length is 0 otherwise.
@@ -210,6 +213,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name as written, as for VariableNode
+  Span nameSpan;
   AstNode *value;
 } AssignNode;
 
@@ -349,6 +354,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name as written, as for VariableNode
+  Span nameSpan;
   /**
    * NODE_TYPE nodes
    */
@@ -636,6 +643,8 @@ typedef struct {
 
 typedef struct {
   Token name;
+  // The name as written, as for VariableNode. For a variant, the enum's.
+  Span nameSpan;
   // The `Shape::Rect` of `Shape::Rect { width: 1.0 }`. NULL for a struct, whose
   // `name` is the struct's name. For a variant, `name` is the enum's name.
   AstNode *variant;
@@ -846,6 +855,8 @@ typedef struct {
 // `Name { field, field: pattern }`. A shorthand field holds a name pattern.
 typedef struct {
   Token name;
+  // The name as written, as for VariableNode
+  Span nameSpan;
   PatternFieldNode *fields;
   int fieldCount;
 } PatternStructNode;

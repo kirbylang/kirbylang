@@ -21,6 +21,7 @@
   - Hover and go to declaration support, including on `self` and `Self`
   - Hover shows nothing on a blank line, a comment or punctuation between statements. Before, it showed the type of the block around it
   - Outline of a file, also while the file or a library of its project has errors
+  - Fix hover and go to definition in a library with a prefix, where a name was treated as longer than it is written and covered the code after it
 - `krb` looks for `kirby.project.toml` in the folders above the file it's given, then in the current folder and the folders above that, so commands work from inside a project
 - `krb compile` and the language server check a project's library with the libraries listed before it
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
