@@ -1,0 +1,9 @@
+Content-Length: 206
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 421
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":5,"character":0},"end":{"line":5,"character":3}},"severity":1,"source":"kirby","message":"Expect expression."},{"range":{"start":{"line":5,"character":0},"end":{"line":5,"character":3}},"severity":1,"source":"kirby","message":"Expect '}' after block."}]}}Content-Length: 599
+
+{"jsonrpc":"2.0","id":2,"result":[{"name":"MAX_ITEMS","kind":14,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":19}},"selectionRange":{"start":{"line":0,"character":4},"end":{"line":0,"character":13}}},{"name":"discount","kind":12,"range":{"start":{"line":2,"character":0},"end":{"line":3,"character":20}},"selectionRange":{"start":{"line":2,"character":4},"end":{"line":2,"character":12}}},{"name":"total","kind":12,"range":{"start":{"line":5,"character":0},"end":{"line":5,"character":35}},"selectionRange":{"start":{"line":5,"character":4},"end":{"line":5,"character":9}}}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

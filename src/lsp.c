@@ -15,6 +15,7 @@
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
 #include "lsp_hover.h"
+#include "lsp_outline.h"
 #include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
@@ -35,6 +36,8 @@ typedef struct {
   LspDocuments documents;
   /* The workspace folder as a path, or NULL when the client has none */
   char *root;
+  /* The client can show an outline entry under another */
+  bool showsNestedSymbols;
 } Server;
 
 typedef enum {
@@ -292,6 +295,8 @@ static cJSON *initializeResult(void) {
   checkAllocation(cJSON_AddBoolToObject(capabilities, "hoverProvider", true));
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
+  checkAllocation(
+      cJSON_AddBoolToObject(capabilities, "documentSymbolProvider", true));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
@@ -327,6 +332,18 @@ static char *workspaceRoot(const cJSON *params) {
     path[--length] = '\0';
 
   return path;
+}
+
+static bool showsNestedSymbols(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *documentSymbol =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "documentSymbol");
+
+  return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(
+      documentSymbol, "hierarchicalDocumentSymbolSupport"));
 }
 
 static const char *stringField(const cJSON *object, const char *name);
@@ -476,6 +493,98 @@ static cJSON *definitionResult(Server *server, const cJSON *params) {
   return only;
 }
 
+/* An entry as a DocumentSymbol, without the entries listed under it */
+static cJSON *nestedSymbolJson(const LspOutlineEntry *entry) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(json, "name", entry->name));
+  checkAllocation(cJSON_AddNumberToObject(json, "kind", entry->kind));
+  cJSON_AddItemToObject(json, "range", rangeJson(entry->range));
+  cJSON_AddItemToObject(json, "selectionRange", rangeJson(entry->nameRange));
+  return json;
+}
+
+/* An entry as a SymbolInformation, which names the entry it is under */
+static cJSON *flatSymbolJson(const LspOutline *outline, int index,
+                             const char *uri) {
+  const LspOutlineEntry *entry = &outline->items[index];
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(json, "name", entry->name));
+  checkAllocation(cJSON_AddNumberToObject(json, "kind", entry->kind));
+
+  cJSON *location = checkAllocation(cJSON_AddObjectToObject(json, "location"));
+
+  checkAllocation(cJSON_AddStringToObject(location, "uri", uri));
+  cJSON_AddItemToObject(location, "range", rangeJson(entry->range));
+
+  if (entry->parent >= 0)
+    checkAllocation(cJSON_AddStringToObject(
+        json, "containerName", outline->items[entry->parent].name));
+
+  return json;
+}
+
+static cJSON *nestedSymbolsJson(const LspOutline *outline) {
+  cJSON *symbols = checkAllocation(cJSON_CreateArray());
+  cJSON **added =
+      checkAllocation(calloc((size_t)outline->count + 1, sizeof(cJSON *)));
+
+  for (int i = 0; i < outline->count; i++) {
+    int parent = outline->items[i].parent;
+    cJSON *siblings = symbols;
+
+    added[i] = nestedSymbolJson(&outline->items[i]);
+
+    if (parent >= 0) {
+      siblings = cJSON_GetObjectItemCaseSensitive(added[parent], "children");
+
+      if (siblings == NULL)
+        siblings =
+            checkAllocation(cJSON_AddArrayToObject(added[parent], "children"));
+    }
+
+    cJSON_AddItemToArray(siblings, added[i]);
+  }
+
+  free(added);
+  return symbols;
+}
+
+/* The answer to textDocument/documentSymbol: what the document declares, or
+ * null when it is not open. A client that can't show one entry under another
+ * gets them all in one list. */
+static cJSON *outlineResult(Server *server, const cJSON *params) {
+  const cJSON *identifier =
+      cJSON_GetObjectItemCaseSensitive(params, "textDocument");
+  const char *uri = stringField(identifier, "uri");
+  const LspDocument *open =
+      uri == NULL ? NULL : lspDocumentsFindUri(&server->documents, uri);
+
+  if (open == NULL)
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspOutline outline =
+      lspOutline(&source, root != NULL ? root : server->root, open->text);
+  cJSON *result;
+
+  free(root);
+
+  if (server->showsNestedSymbols) {
+    result = nestedSymbolsJson(&outline);
+  } else {
+    result = checkAllocation(cJSON_CreateArray());
+
+    for (int i = 0; i < outline.count; i++)
+      cJSON_AddItemToArray(result, flatSymbolJson(&outline, i, open->uri));
+  }
+
+  lspOutlineFree(&outline);
+  return result;
+}
+
 static void handleRequest(Server *server, const cJSON *id, const char *method,
                           const cJSON *params) {
   if (server->shuttingDown) {
@@ -487,6 +596,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     } else {
       server->initialized = true;
       server->root = workspaceRoot(params);
+      server->showsNestedSymbols = showsNestedSymbols(params);
       sendResult(server, id, initializeResult());
     }
   } else if (!server->initialized) {
@@ -499,6 +609,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendResult(server, id, hoverResult(server, params));
   } else if (strcmp(method, "textDocument/definition") == 0) {
     sendResult(server, id, definitionResult(server, params));
+  } else if (strcmp(method, "textDocument/documentSymbol") == 0) {
+    sendResult(server, id, outlineResult(server, params));
   } else {
     sendError(server, id, METHOD_NOT_FOUND, "Method not found");
   }

@@ -1,0 +1,9 @@
+Content-Length: 206
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 828
+
+{"jsonrpc":"2.0","id":2,"result":[{"name":"Crate","kind":23,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":32}},"selectionRange":{"start":{"line":0,"character":7},"end":{"line":0,"character":12}},"children":[{"name":"item","kind":8,"range":{"start":{"line":0,"character":18},"end":{"line":0,"character":30}},"selectionRange":{"start":{"line":0,"character":22},"end":{"line":0,"character":26}}}]},{"name":"impl Display for Crate[T]","kind":19,"range":{"start":{"line":2,"character":0},"end":{"line":4,"character":1}},"selectionRange":{"start":{"line":2,"character":17},"end":{"line":2,"character":37}},"children":[{"name":"to_string","kind":6,"range":{"start":{"line":3,"character":2},"end":{"line":3,"character":54}},"selectionRange":{"start":{"line":3,"character":6},"end":{"line":3,"character":15}}}]}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

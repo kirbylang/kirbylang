@@ -141,6 +141,29 @@ void projectLibsFree(ProjectLibs *libs) {
   *libs = (ProjectLibs){0};
 }
 
+static void addPrefixes(const ProjectLib *entries, int count) {
+  for (int i = 0; i < count; i++) {
+    if (entries[i].prefix != NULL)
+      namespacesAdd(entries[i].prefix);
+  }
+}
+
+void projectPrefixesBegin(const FileSource *fileSource, const char *root,
+                          ProjectPrefixes *prefixes) {
+  ProjectError ignored = {0};
+
+  *prefixes = (ProjectPrefixes){0};
+
+  if (projectLoad(fileSource, root, &prefixes->project, &ignored) &&
+      projectCheckLibs(&prefixes->project, &ignored))
+    addPrefixes(prefixes->project.libs, prefixes->project.libCount);
+}
+
+void projectPrefixesEnd(ProjectPrefixes *prefixes) {
+  namespacesEnd();
+  projectFree(&prefixes->project);
+}
+
 /* Reads the libraries in `entries` and compiles the first `loadCount`. The
  * rest only say which names they declare, so one that can't be parsed is
  * skipped. Returns false on a problem, with the units and sources freed. */
@@ -283,10 +306,7 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
   }
 
   // All of them first, so any file can name any prefix
-  for (int i = 0; i < count; i++) {
-    if (entries[i].prefix != NULL)
-      namespacesAdd(entries[i].prefix);
-  }
+  addPrefixes(entries, count);
 
   libs->project = project;
 

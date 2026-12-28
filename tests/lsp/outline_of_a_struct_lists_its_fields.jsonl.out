@@ -1,0 +1,9 @@
+Content-Length: 206
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 601
+
+{"jsonrpc":"2.0","id":2,"result":[{"name":"Tea","kind":23,"range":{"start":{"line":0,"character":0},"end":{"line":3,"character":1}},"selectionRange":{"start":{"line":0,"character":7},"end":{"line":0,"character":10}},"children":[{"name":"name","kind":8,"range":{"start":{"line":1,"character":2},"end":{"line":1,"character":23}},"selectionRange":{"start":{"line":1,"character":10},"end":{"line":1,"character":14}}},{"name":"grams","kind":8,"range":{"start":{"line":2,"character":2},"end":{"line":2,"character":17}},"selectionRange":{"start":{"line":2,"character":6},"end":{"line":2,"character":11}}}]}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}
