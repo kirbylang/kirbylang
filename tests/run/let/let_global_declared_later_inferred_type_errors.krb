@@ -1,0 +1,26 @@
+// A function sees the type of a global declared below it, written or not
+struct Printer {
+    pub let name: string;
+}
+
+impl Printer {
+    pub fun print_line(self, text: string): unit {
+        @println(text);
+    }
+}
+
+fun report(): unit {
+    OFFICE_PRINTER.staple();
+    OFFICE_PRINTER.print_line(PAGE_LIMIT);
+    let columns: string = PAGE_WIDTH;
+}
+
+let OFFICE_PRINTER = Printer { name: "hall" };
+
+let PAGE_LIMIT = 50;
+
+let (PAGE_WIDTH, PAGE_HEIGHT) = (210, 297);
+
+fun main(): unit {
+    report();
+}

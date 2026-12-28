@@ -1,0 +1,8 @@
+// A wrong written type on a global is reported once, however early it is used
+fun first_score(): i64 = HIGH_SCORE;
+
+let HIGH_SCORE: Scoer = 90;
+
+fun main(): unit {
+    @println(first_score());
+}

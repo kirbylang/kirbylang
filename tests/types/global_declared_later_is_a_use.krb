@@ -1,0 +1,5 @@
+fun remaining(): i64 = SEATS - 1;
+
+let SEATS = 40;
+
+fun main(): unit {}

@@ -1,0 +1,14 @@
+// A function sees the written type of a global declared below it
+fun price_label(): string = TICKET_PRICE;
+
+fun seats_left(): i64 {
+    return VENUE_NAME;
+}
+
+let TICKET_PRICE: i64 = 25;
+
+let VENUE_NAME: string = "Town Hall";
+
+fun main(): unit {
+    @println(price_label());
+}

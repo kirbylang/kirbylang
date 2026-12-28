@@ -2,6 +2,8 @@
 
 ## Next
 
+- Fix a function or lambda not type checking a top-level `let` or `var` declared below it
+  - **Breaking**: a global lambda can no longer use a lambda declared below it that has neither a written type nor a written return type
 - Fix a top-level `let` or `fun` being reassigned from code compiled before it
 - A `struct` or `enum` with no body yet no longer swallows the declaration after it
 - A parse error after a string with a missing closing quote now says which line the string started on
