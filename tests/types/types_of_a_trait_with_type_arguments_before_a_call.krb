@@ -1,0 +1,22 @@
+// The use of a trait written with type arguments covers only the trait's name
+trait Source[T] {
+  fun next(self): T;
+}
+
+struct TicketMachine {
+  pub var issued: i64;
+}
+
+impl Source[i64] for TicketMachine {
+  fun next(self): i64 {
+    self.issued = self.issued + 1;
+    return self.issued;
+  }
+}
+
+fun main(): unit {
+  let machine = TicketMachine { issued: 0 };
+  let ticket = Source::[i64].next(machine);
+
+  @println(ticket);
+}
