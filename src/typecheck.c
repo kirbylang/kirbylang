@@ -2631,17 +2631,18 @@ static bool typchkCheckTuple(TypeEnv *env, AstNode *node, Type *expected,
 
 // Starts the entry for an expression and makes it the parent of the
 // expressions inside it. Returns its position, or -1 when nothing is recorded.
-static int typchkEnterSpan(TypeEnv *env, Span span) {
+static int typchkEnterSpan(TypeEnv *env, Span span, bool isBlock) {
   if (env->_info == NULL)
     return -1;
 
   int entry = typeInfoAddExpr(env->_info, span, env->_infoParent);
+  env->_info->exprs[entry].isBlock = isBlock;
   env->_infoParent = (InfoRef){.table = INFO_EXPR, .index = entry};
   return entry;
 }
 
 static int typchkEnterExpr(TypeEnv *env, AstNode *node) {
-  return typchkEnterSpan(env, node->span);
+  return typchkEnterSpan(env, node->span, node->kind == NODE_BLOCK);
 }
 
 // Makes the declaration at position `def` the parent of what is recorded next,
@@ -8989,7 +8990,7 @@ static Type *typchkCheckOrInferLambda(
                                 : NULL)
                          : typchkInfer(env, fn->exprBody);
   } else {
-    int entry = typchkEnterSpan(env, fn->body.span);
+    int entry = typchkEnterSpan(env, fn->body.span, /*isBlock=*/true);
     bodyResultType =
         typchkCheckBlockContents(env, &fn->body, targetReturnType, bodyReason,
                                  /*valueHint=*/NULL);
@@ -9124,7 +9125,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
       typchkInfer(env, fn->exprBody);
     env->_annotationFailed = false;
   } else {
-    int entry = typchkEnterSpan(env, fn->body.span);
+    int entry = typchkEnterSpan(env, fn->body.span, /*isBlock=*/true);
     Type *bodyType = typchkCheckBlockContents(
         env, &fn->body, returnsNever ? NULL : returnType, returns,
         /*valueHint=*/NULL);

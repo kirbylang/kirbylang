@@ -51,6 +51,9 @@ typedef struct {
   Type *type;
   // The enclosing expression, or none
   InfoRef parent;
+  // A block or the body of a function, from its opening brace to its closing
+  // one
+  bool isBlock;
 } InfoExpr;
 
 // A pattern and the type it matches
@@ -173,8 +176,9 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 //   - a declaration whose name holds the offset,
 //   - a use that holds it,
 //   - the smallest expression or pattern that holds it.
-// An entry whose type the checker did not find is skipped, as is a declaration
-// that has no place in a file. A use of such a declaration is found, though.
+// An entry whose type the checker did not find is skipped, unless it is a
+// block. A declaration that has no place in a file is skipped too, but a use of
+// one is found.
 // The result has index -1 when nothing is there.
 // A span holds the offsets from its start up to, but not including, its end.
 InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset);
