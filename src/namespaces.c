@@ -36,8 +36,7 @@ typedef struct {
   // The variables and parameters in scope
   Tokens valueLocals;
   NamesResult result;
-  // Inside an unfinished or misplaced statement, where names may be missing
-  // because of the parse error
+  // Inside a misplaced statement, whose names may be locals of a body
   int unnamed;
 } Walker;
 
@@ -491,8 +490,7 @@ static void walkGetObject(Walker *w, AstNode *object) {
 static void walkNode(Walker *w, AstNode *node);
 
 static void walk(Walker *w, AstNode *node) {
-  bool unnamed =
-      node != NULL && (astIsUnfinishedStatement(node) || node->misplaced);
+  bool unnamed = node != NULL && node->misplaced;
   w->unnamed += unnamed;
   walkNode(w, node);
   w->unnamed -= unnamed;

@@ -2672,6 +2672,11 @@ static void typchkRecordCallee(TypeEnv *env, AstNode *callee, Type *type) {
   env->_filledCallee = NULL;
 }
 
+// A list or tuple that did not parse in full has no known number of items
+static Type *typchkUnlessUnclosed(const AstNode *node, Type *type) {
+  return node->broken ? typeUnknown() : type;
+}
+
 static Type *typchkInferInner(TypeEnv *env, AstNode *node);
 
 // Infer the type of an expression
@@ -2722,9 +2727,9 @@ static Type *typchkInferInner(TypeEnv *env, AstNode *node) {
   case NODE_STRUCT_INIT:
     return typchkInferStructInit(env, node);
   case NODE_ARRAY:
-    return typchkInferArray(env, node);
+    return typchkUnlessUnclosed(node, typchkInferArray(env, node));
   case NODE_TUPLE:
-    return typchkInferTuple(env, node);
+    return typchkUnlessUnclosed(node, typchkInferTuple(env, node));
   case NODE_INTERP_STRING:
     return typchkInferInterpString(env, node);
   case NODE_IF:
@@ -9507,16 +9512,7 @@ static void typchkCheckPatternDecl(TypeEnv *env, AstNode *node) {
   typchkCheckPattern(env, decl->pattern, valueType);
 }
 
-static void typchkCheckStmtInner(TypeEnv *env, AstNode *node);
-
 void typchkCheckStmt(TypeEnv *env, AstNode *node) {
-  bool mute = astIsUnfinishedStatement(node);
-  typchkMuteDepth += mute;
-  typchkCheckStmtInner(env, node);
-  typchkMuteDepth -= mute;
-}
-
-static void typchkCheckStmtInner(TypeEnv *env, AstNode *node) {
   switch (node->kind) {
   case NODE_EXPR_STMT:
     typchkInfer(env, node->as.exprStmt.expr);

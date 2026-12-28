@@ -977,14 +977,3 @@ void astPatternForEachName(const AstNode *pattern,
     break;
   }
 }
-
-bool astIsUnfinishedStatement(const AstNode *node) {
-  // A call can be the last expression of a block
-  bool isStatement = node->kind == NODE_VAR_DECL ||
-                     node->kind == NODE_PATTERN_DECL ||
-                     node->kind == NODE_RETURN ||
-                     node->kind == NODE_EXPR_STMT || node->kind == NODE_CALL;
-
-  return isStatement && node->broken && !node->misplaced &&
-         node->span.endLine - node->span.startLine <= 1;
-}

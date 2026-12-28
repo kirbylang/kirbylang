@@ -990,9 +990,6 @@ Span astFunctionSpan(const FunctionNode *function);
 
 AstNode *astAlloc(NodeKind kind, Span span);
 void *astAllocRaw(size_t size);
-// True for a statement that did not parse in full and is short enough to be
-// the unfinished line and the one it took
-bool astIsUnfinishedStatement(const AstNode *node);
 
 void astFreeAll(void);
 
