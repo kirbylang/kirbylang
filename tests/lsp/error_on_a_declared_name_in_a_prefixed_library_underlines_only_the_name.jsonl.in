@@ -1,0 +1,11 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 237
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/kirby.project.toml","languageId":"toml","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [[\"pricing\", \"src/pricing.krb\"]]\n"}}}Content-Length: 274
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb","languageId":"kirby","version":1,"text":"trait Priced {\n  fun price(self): i64;\n}\n\nstruct Tea {\n  let grams: i64;\n}\n\nimpl Priced for Tea {}\n"}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

@@ -85,8 +85,8 @@ void sourceErrorAtToken(const Token *token, const char *message) {
   } else if (token->type != TOKEN_ERROR) {
     sourceError.lexeme = token->start;
     sourceError.lexemeLength = token->length;
-    endOfLexeme(token->start, token->length, token->line, token->column,
-                &sourceError.endLine, &sourceError.endColumn);
+    endOfLexeme(token->start, token->length - token->addedLength, token->line,
+                token->column, &sourceError.endLine, &sourceError.endColumn);
   }
 
   report(&sourceError);

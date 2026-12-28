@@ -156,7 +156,7 @@ bool tokenTextEquals(const Token *token, const char *text) {
 //
 // The token has no line or column.
 Token tokenFromCString(const char *text) {
-  Token token;
+  Token token = {0};
 
   token.type = TOKEN_IDENTIFIER;
   token.start = text;
