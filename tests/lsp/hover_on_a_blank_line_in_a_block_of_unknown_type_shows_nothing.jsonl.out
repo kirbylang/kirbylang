@@ -1,0 +1,9 @@
+Content-Length: 176
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 294
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":6,"character":6},"end":{"line":6,"character":16}},"severity":1,"source":"kirby","message":"Undefined variable 'heavy_rate'."}]}}Content-Length: 38
+
+{"jsonrpc":"2.0","id":2,"result":null}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

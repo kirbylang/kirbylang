@@ -182,6 +182,11 @@ static void describe(const TypeInfo *info, int fileId,
       hit.index = -1;
   }
 
+  // The smallest thing at a blank spot between statements is their block
+  if (hit.index >= 0 && hit.table == INFO_EXPR &&
+      info->exprs[hit.index].isBlock)
+    hit.index = -1;
+
   if (hit.index < 0 && !hasDescription)
     return;
 

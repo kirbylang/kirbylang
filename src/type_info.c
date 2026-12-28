@@ -253,7 +253,8 @@ InfoRef typeInfoFindAt(const TypeInfo *info, int fileId, int offset) {
     const InfoExpr *expr = &info->exprs[i];
     int length = expr->span.endOffset - expr->span.startOffset;
 
-    if (expr->type != NULL && holds(expr->span, fileId, offset) &&
+    if ((expr->type != NULL || expr->isBlock) &&
+        holds(expr->span, fileId, offset) &&
         (smallest.index == -1 || length < smallestLength)) {
       smallest = (InfoRef){.table = INFO_EXPR, .index = i};
       smallestLength = length;
