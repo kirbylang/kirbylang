@@ -1,0 +1,15 @@
+// A struct or enum name used as a value is a use of its declaration
+
+struct Ticket {
+  pub let price: i64;
+}
+
+enum Seat {
+  Floor,
+  Balcony,
+}
+
+fun main(): unit {
+  @println(@typeof(Ticket));
+  @println(@typeof(Seat));
+}

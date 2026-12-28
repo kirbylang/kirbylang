@@ -2097,7 +2097,10 @@ static bool typchkMembersUnreliable(Type *type);
 static void typchkRecordSkipped(TypeEnv *env, AstNode *node);
 static void typchkInferWithoutType(TypeEnv *env, AstNode *node);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
+static void typchkRecordUse(TypeEnv *env, Span span, Token name);
+static bool typchkIsBound(TypeEnv *env, Token name);
 static Type *typchkPrimitiveTypeNamed(const Token *name);
+static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl);
 static bool typchkIsGenericNonNative(Type *type);
 static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
                                             Type *genericType, Type *expected,
@@ -2835,6 +2838,7 @@ static bool typchkCheckInto(TypeEnv *env, AstNode *node, Type *expected,
     if (named != NULL && named->kind == TYPE_FN &&
         typchkIsGenericNonNative(named)) {
       int entry = typchkEnterExpr(env, node);
+      typchkRecordUse(env, node->as.variable.nameSpan, node->as.variable.name);
       bool ok =
           typchkCheckGenericFunctionValue(env, node, named, expected, reason);
       typchkLeaveExpr(env, entry, ok ? expected : NULL);
@@ -4125,8 +4129,20 @@ static void typchkRecordUse(TypeEnv *env, Span span, Token name) {
   if (def < 0)
     def = typchkTypeEnvLookupFunctionDef(env, name);
 
+  // A struct or an enum can be a value too, as in `@typeof(Point)`
+  if (def < 0 && !typchkIsBound(env, name))
+    def = typeDeclaredDef(typchkTypeEnvLookupDeclared(env, name));
+
   if (def >= 0)
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
+}
+
+// Records a member of a value whose type is not known, which may refer to any
+// declaration of that name
+static void typchkRecordUnknownMember(TypeEnv *env, Span span, Token name) {
+  if (env->_info != NULL)
+    typeInfoAddMember(env->_info, span, internTokenName(name),
+                      env->_infoParent);
 }
 
 // Records that `span` names the field `name` of the struct `type`, when the
@@ -4161,9 +4177,18 @@ static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def) {
 // The struct, enum or type alias name an impl is written for, as in
 // `impl Point`
 static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl) {
-  if (impl->targetKind == IMPL_TARGET_NAME)
-    typchkRecordUseOfDef(env, impl->targetNameSpan,
-                         typchkTypeNameDef(env, impl->targetName));
+  if (impl->targetKind != IMPL_TARGET_NAME)
+    return;
+
+  int def = typchkTypeNameDef(env, impl->targetName);
+  Type *primitive =
+      def < 0 ? typchkPrimitiveTypeNamed(&impl->targetName) : NULL;
+
+  if (primitive != NULL)
+    typchkRecordBuiltinUse(env, impl->targetNameSpan, impl->targetName,
+                           primitive);
+  else
+    typchkRecordUseOfDef(env, impl->targetNameSpan, def);
 }
 
 // Infer the type of an variable/identifier expression
@@ -4825,11 +4850,14 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
     if (calleeType == NULL)
       calleeType = typchkTypeEnvLookupFunction(env, *name);
 
-    if (calleeType != NULL)
-      typchkRecordUse(env, c->callee->as.variable.nameSpan, *name);
+    typchkRecordUse(env, c->callee->as.variable.nameSpan, *name);
 
     if (calleeType == NULL) {
       typchkRequireGlobalType(env, *name);
+
+      // A native with no declaration has no entry
+      if (typchkIsBound(env, *name))
+        typchkRecordCallee(env, c->callee, NULL);
 
       // Unable to resolve called function (possible a native function)
       // Run typchkInfer over args to report any type errors they might contain
@@ -6546,6 +6574,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   env->_member = NO_REASON; // only this member counts, not one in `object`
 
   // No type found, bail
+  if (objectType == NULL || objectType->kind == TYPE_UNKNOWN)
+    typchkRecordUnknownMember(env, get->nameSpan, get->name);
+
   if (objectType == NULL)
     return NULL;
 
@@ -6742,6 +6773,8 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
       !typeDeclaredImplementsTrait(objectType, eq)) {
     Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(eq));
     typchkMarkViaTrait(get, eq);
+    typchkRecordUseOfDef(env, get->nameSpan,
+                         typeTraitInstanceMethodDef(trait, get->name));
     return typeSubstituteSelf(typeTraitInstanceMethodLookup(trait, get->name),
                               objectType);
   }
@@ -6808,6 +6841,9 @@ static Type *typchkInferSet(TypeEnv *env, AstNode *node) {
   }
 
   Type *objectType = typchkInfer(env, s->object);
+
+  if (objectType == NULL || objectType->kind == TYPE_UNKNOWN)
+    typchkRecordUnknownMember(env, s->nameSpan, s->name);
 
   if (objectType == NULL) {
     typchkInfer(env, s->value); // still walk for internal errors
@@ -10087,6 +10123,23 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
   typeEnumSetVariantValues(type, values);
 }
 
+// Records the parameters of a signature that has no body to declare them
+static void typchkAddSignatureParamDefs(TypeEnv *env,
+                                        const FunctionNode *method,
+                                        Type *methodType, int methodDef) {
+  if (!method->isTraitSignature)
+    return;
+
+  InfoRef outer = typchkEnterDef(env, methodDef);
+
+  for (int i = 0; i < method->arity; i++)
+    typchkAddDef(env, method->params[i], methodType->as.function.paramTypes[i],
+                 DEF_PARAMETER, method->paramNameSpans[i],
+                 method->paramSpans[i]);
+
+  env->_infoParent = outer;
+}
+
 static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
   TraitNode *trait_ = &node->as.trait_;
 
@@ -10181,6 +10234,7 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
 
     int def = typchkAddDef(env, method->name, methodType, DEF_METHOD,
                            method->nameSpan, astFunctionSpan(method));
+    typchkAddSignatureParamDefs(env, method, methodType, def);
 
     if (method->hasSelf) {
       instanceMethods[instanceIndex].name = method->name;
@@ -10494,6 +10548,8 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
   }
 
   impl->primitiveOwner = owner;
+
+  typchkRecordImplTargetUse(env, impl);
 
   bool ok = true;
   int methodCountBefore = env->primitiveMethodCount;
@@ -10865,6 +10921,8 @@ static void typchkRegisterPrimitiveImplMethods(TypeEnv *env, AstNode *node,
   assert(owner != NULL);
 
   impl->primitiveOwner = owner;
+
+  typchkRecordImplTargetUse(env, impl);
 
   env->_currentPrimitiveOwner = owner;
   env->_currentImplSelfType = primitive;

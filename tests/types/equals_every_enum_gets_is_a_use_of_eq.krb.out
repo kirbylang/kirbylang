@@ -1,0 +1,18 @@
+2:5-2:9 'Seat' def enum whole 2:0-5:1 : Seat
+3:2-3:7 'Floor' def variant whole 3:2-3:7 : Seat
+4:2-4:9 'Balcony' def variant whole 4:2-4:9 : Seat
+7:4-7:8 'main' def function whole 7:0-10:1 : fun () => unit
+7:12-7:16 'unit' use builtin
+7:17-10:1 '{   le...y)); }' expr : unit
+8:6-8:12 'chosen' def variable whole 8:2-8:27 : Seat
+8:15-8:19 'Seat' use 2:5-2:9
+8:15-8:26 'Seat::Floor' expr : Seat
+8:21-8:26 'Floor' use 3:2-3:7
+9:11-9:17 'chosen' expr : Seat
+9:11-9:17 'chosen' use 8:6-8:12
+9:11-9:24 'chosen.equals' expr : fun (Seat) => bool
+9:11-9:39 'chosen...lcony)' expr : bool
+9:18-9:24 'equals' use stdlib:5:8-5:14
+9:25-9:29 'Seat' use 2:5-2:9
+9:25-9:38 'Seat::Balcony' expr : Seat
+9:31-9:38 'Balcony' use 4:2-4:9

@@ -1,0 +1,19 @@
+2:4-2:14 'keep_price' def function whole 2:0-2:56 : fun (Amount) => Amount
+2:15-2:21 'Amount' def generic parameter whole 2:15-2:21 : Amount
+2:23-2:29 'amount' def parameter whole 2:23-2:37 : Amount
+2:31-2:37 'Amount' use 2:15-2:21
+2:40-2:46 'Amount' use 2:15-2:21
+2:49-2:55 'amount' expr : Amount
+2:49-2:55 'amount' use 2:23-2:29
+4:4-4:8 'main' def function whole 4:0-7:1 : fun () => unit
+4:12-4:16 'unit' use builtin
+4:17-7:1 '{   le...0)); }' expr : unit
+5:6-5:16 'price_rule' def variable whole 5:2-5:48 : fun (i64) => i64
+5:23-5:26 'i64' use builtin
+5:31-5:34 'i64' use builtin
+5:37-5:47 'keep_price' expr : fun (i64) => i64
+5:37-5:47 'keep_price' use 2:4-2:14
+6:11-6:21 'price_rule' expr : fun (i64) => i64
+6:11-6:21 'price_rule' use 5:6-5:16
+6:11-6:26 'price_rule(250)' expr : i64
+6:22-6:25 '250' expr : i64

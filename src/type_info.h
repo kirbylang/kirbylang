@@ -92,6 +92,15 @@ typedef struct {
   InfoRef parent;
 } InfoUse;
 
+// A field or method read or assigned on a value whose type is not known, so it
+// has no declaration to refer to
+typedef struct {
+  Span span;
+  InternedName name;
+  // The expression the name is used in
+  InfoRef parent;
+} InfoMember;
+
 // Finds the entry of a table that has a given span and key. `spans` and `keys`
 // hold the span and the key of each entry by position. The key tells apart
 // entries that have one span, and is 0 where a table has no such entries. A
@@ -107,7 +116,7 @@ typedef struct {
 } SpanIndex;
 
 /**
- * The four tables. A `Type *` points into the checker's memory and stays valid
+ * The tables. A `Type *` points into the checker's memory and stays valid
  * until typchkSessionEnd().
  */
 // The built-in types a TypeInfo can declare: unit, never, bool, string and each
@@ -135,6 +144,11 @@ typedef struct {
   int useCount;
   int useCapacity;
   SpanIndex useIndex;
+
+  InfoMember *members;
+  int memberCount;
+  int memberCapacity;
+  SpanIndex memberIndex;
 
   // The position plus one in `defs` of each built-in type's declaration, and 0
   // for one that is not declared yet
@@ -170,6 +184,12 @@ int typeInfoBuiltinDef(TypeInfo *info, Type *type, InternedName name);
 // replaces the entry it already has. A name that refers to two declarations,
 // such as the `x` of `Point { x }`, has two uses with one span.
 int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
+
+// Adds a member of a value with an unknown type and returns its position. A
+// member with the same span is only added once: the call replaces the entry it
+// already has.
+int typeInfoAddMember(TypeInfo *info, Span span, InternedName name,
+                      InfoRef parent);
 
 // What is at byte `offset` of the file `fileId`, for a tool that points at the
 // source. It gives, in this order:

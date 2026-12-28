@@ -1,0 +1,7 @@
+// The parameters of a trait's method signature are declarations, typed as written
+
+trait Greeter {
+  fun greet(self, guest_name: string, party_size: i64): string;
+}
+
+fun main(): unit {}

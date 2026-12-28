@@ -1,5 +1,6 @@
 1:6-1:12 'Joined' def trait whole 1:0-3:1 : Joined
 2:6-2:10 'join' def method whole 2:2-2:36 : fun (Self) => Self
+2:17-2:22 'other' def parameter whole 2:17-2:28 : Self
 5:7-5:13 'Basket' def struct whole 5:0-7:1 : Basket
 6:6-6:11 'items' def field whole 6:2-6:17 : i64
 6:13-6:16 'i64' use builtin

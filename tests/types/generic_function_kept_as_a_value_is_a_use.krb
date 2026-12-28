@@ -1,0 +1,8 @@
+// A generic function kept as a value of a given function type is a use of the function
+
+fun keep_price[Amount](amount: Amount): Amount = amount;
+
+fun main(): unit {
+  let price_rule: fun (i64) => i64 = keep_price;
+  @println(price_rule(250));
+}

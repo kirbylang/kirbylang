@@ -1,0 +1,13 @@
+// The built-in type a trait is implemented for is a use of that type
+
+trait Priced {
+  fun price_label(self): string;
+}
+
+impl Priced for i64 {
+  fun price_label(self): string = $"{self} cents";
+}
+
+fun main(): unit {
+  @println(250.price_label());
+}
