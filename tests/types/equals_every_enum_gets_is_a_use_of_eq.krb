@@ -1,0 +1,11 @@
+// The `equals` every enum gets is a use of the `equals` that `Eq` declares
+
+enum Seat {
+  Floor,
+  Balcony,
+}
+
+fun main(): unit {
+  let chosen = Seat::Floor;
+  @println(chosen.equals(Seat::Balcony));
+}

@@ -6,6 +6,7 @@
 
 #include "../src/ast.h"
 #include "../src/parser.h"
+#include "../src/scanner.h"
 #include "../src/source_error.h"
 #include "../src/type_info.h"
 #include "../src/typecheck.h"
@@ -872,6 +873,56 @@ static void testFindAtSkipsAUseWithoutAType(void) {
   finish(&info);
 }
 
+static const char *const COPIED_TICKETS =
+    "struct Ticket { pub var price: i64; }\n"
+    "fun main(): unit {\n"
+    "  let copy_list = @list_copy;\n"
+    "  let sold = [Ticket { price: 25 }];\n"
+    "  @println(copy_list(sold)[0].price);\n"
+    "  copy_list(sold)[0].price = 30;\n"
+    "}\n";
+
+static void assertMember(const TypeInfo *info, int position, const char *source,
+                         const char *text, int shift) {
+  const InfoMember *member = &info->members[position];
+  int start = offsetOf(source, text, shift);
+
+  assert(member->name.length == (int)strlen("price"));
+  assert(memcmp(internedNameChars(member->name), "price", strlen("price")) ==
+         0);
+  assert(member->span.startOffset == start);
+  assert(member->span.endOffset == start + (int)strlen("price"));
+}
+
+static void testMembersOfAValueWithAnUnknownTypeAreListed(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  assert(check(COPIED_TICKETS, &info));
+
+  assert(info.memberCount == 2);
+  assertMember(&info, 0, COPIED_TICKETS, ".price);", 1);
+  assertMember(&info, 1, COPIED_TICKETS, "price = 30", 0);
+
+  finish(&info);
+}
+
+static void testAMemberOfAValueWithAKnownTypeIsNotListed(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  assert(check("struct Ticket { pub var price: i64; }\n"
+               "fun main(): unit {\n"
+               "  let ticket = Ticket { price: 25 };\n"
+               "  ticket.price = ticket.price + 5;\n"
+               "}\n",
+               &info));
+
+  assert(info.memberCount == 0);
+
+  finish(&info);
+}
+
 typedef struct {
   const TypeInfo *info;
   int fileId;
@@ -1212,6 +1263,98 @@ static void testEveryExpressionOfABrokenProgramHasAnEntry(void) {
                    false) == 0);
 }
 
+static bool covers(Span span, int fileId, int offset) {
+  return span.fileId == fileId && span.startOffset <= offset &&
+         offset < span.endOffset;
+}
+
+// True if the name at `offset` is a declaration, a use of one, or a member of a
+// value with an unknown type
+static bool isRecordedName(const TypeInfo *info, int fileId, int offset) {
+  for (int i = 0; i < info->defCount; i++) {
+    if (info->defs[i].hasPlace &&
+        covers(info->defs[i].nameSpan, fileId, offset))
+      return true;
+  }
+
+  for (int i = 0; i < info->useCount; i++) {
+    if (covers(info->uses[i].span, fileId, offset))
+      return true;
+  }
+
+  for (int i = 0; i < info->memberCount; i++) {
+    if (covers(info->members[i].span, fileId, offset))
+      return true;
+  }
+
+  return false;
+}
+
+// How many names of `source` are not recorded. `_` names nothing, and `Self`
+// has no declaration in a trait or a built-in type's impl
+static int unrecordedNames(const char *source) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  typchkSessionBegin();
+
+  int count = 0;
+  bool hadError = false;
+  Span end = {0};
+  AstNode **stdlib = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  assert(!hadError);
+  assert(typchkCheckStdlibWithInfo(stdlib, count, &info));
+
+  AstNode **program = parse(source, 1, &count, &hadError, &end);
+  assert(!hadError);
+  assert(typchkCheckProgramWithInfo(program, count, &info));
+
+  Scanner scanner;
+  initScanner(&scanner, source);
+  int missing = 0;
+
+  for (Token token = scanToken(&scanner); token.type != TOKEN_EOF;
+       token = scanToken(&scanner)) {
+    if (token.type != TOKEN_IDENTIFIER || token.start[0] == '@' ||
+        (token.length == 1 && token.start[0] == '_') ||
+        (token.length == 4 && memcmp(token.start, "Self", 4) == 0) ||
+        isRecordedName(&info, 1, (int)(token.start - source)))
+      continue;
+
+    fprintf(stderr, "no record of the name '%.*s' on line %d\n", token.length,
+            token.start, token.line + 1);
+    missing++;
+  }
+
+  free(stdlib);
+  free(program);
+  astFreeAll();
+  finish(&info);
+  return missing;
+}
+
+static const char *const BOX_OFFICE =
+    "trait Priced { fun price_for(self, seats: i64): i64; }\n"
+    "impl Priced for i64 { fun price_for(self, seats: i64): i64 = seats; }\n"
+    "enum Zone { Floor, Balcony }\n"
+    "struct Booking { pub var zone: Zone; }\n"
+    "fun keep[Value](value: Value): Value = value;\n"
+    "fun main(): unit {\n"
+    "  let price_rule: fun (i64) => i64 = keep;\n"
+    "  let booking = Booking { zone: Zone::Floor };\n"
+    "  let matches = booking.zone.equals(Zone::Balcony);\n"
+    "  @println(@typeof(Booking) + @typeof(Zone));\n"
+    "  let copy_list = @list_copy;\n"
+    "  let copied = copy_list([booking]);\n"
+    "  copied[0].zone = Zone::Balcony;\n"
+    "  @println(copied[0].zone.label);\n"
+    "  @println(price_rule(25.price_for(2)));\n"
+    "}\n";
+
+static void testEveryNameIsRecorded(void) {
+  assert(unrecordedNames(SHOP) == 0);
+  assert(unrecordedNames(BOX_OFFICE) == 0);
+}
+
 int main(void) {
   testInitIsEmpty();
   testAddGivesNextPosition();
@@ -1265,5 +1408,8 @@ int main(void) {
   testFindAtSkipsAUseWithoutAType();
   testEveryExpressionAndPatternHasAnEntry();
   testEveryExpressionOfABrokenProgramHasAnEntry();
+  testMembersOfAValueWithAnUnknownTypeAreListed();
+  testAMemberOfAValueWithAKnownTypeIsNotListed();
+  testEveryNameIsRecorded();
   return 0;
 }

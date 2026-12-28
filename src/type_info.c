@@ -224,6 +224,26 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent) {
   return info->useCount - 1;
 }
 
+int typeInfoAddMember(TypeInfo *info, Span span, InternedName name,
+                      InfoRef parent) {
+  InfoMember member = {.span = span, .name = name, .parent = parent};
+  int found = indexFind(&info->memberIndex, span, 0);
+
+  if (found >= 0) {
+    info->members[found] = member;
+    return found;
+  }
+
+  info->members =
+      (InfoMember *)growTable(info->members, info->memberCount,
+                              &info->memberCapacity, sizeof(InfoMember));
+  info->members[info->memberCount] = member;
+  indexAdd(&info->memberIndex, span, 0);
+  info->memberCount++;
+
+  return info->memberCount - 1;
+}
+
 static bool holds(Span span, int fileId, int offset) {
   return span.fileId == fileId && span.startOffset <= offset &&
          offset < span.endOffset;
@@ -307,5 +327,7 @@ void typeInfoFree(TypeInfo *info) {
   indexFree(&info->defIndex);
   free(info->uses);
   indexFree(&info->useIndex);
+  free(info->members);
+  indexFree(&info->memberIndex);
   *info = (TypeInfo){0};
 }

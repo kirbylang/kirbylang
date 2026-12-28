@@ -1,0 +1,10 @@
+2:6-2:13 'Greeter' def trait whole 2:0-4:1 : Greeter
+3:6-3:11 'greet' def method whole 3:2-3:63 : fun (string, i64) => string
+3:18-3:28 'guest_name' def parameter whole 3:18-3:36 : string
+3:30-3:36 'string' use builtin
+3:38-3:48 'party_size' def parameter whole 3:38-3:53 : i64
+3:50-3:53 'i64' use builtin
+3:56-3:62 'string' use builtin
+6:4-6:8 'main' def function whole 6:0-6:19 : fun () => unit
+6:12-6:16 'unit' use builtin
+6:17-6:19 '{}' expr : unit

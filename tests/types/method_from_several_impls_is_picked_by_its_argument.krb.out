@@ -1,6 +1,7 @@
 1:6-1:13 'Accepts' def trait whole 1:0-3:1 : Accepts
 1:14-1:15 'T' def generic parameter whole 1:14-1:15 : T
 2:6-2:12 'accept' def method whole 2:2-2:39 : fun (T) => string
+2:19-2:26 'payment' def parameter whole 2:19-2:29 : T
 2:28-2:29 'T' use 1:14-1:15
 2:32-2:38 'string' use builtin
 5:7-5:11 'Till' def struct whole 5:0-5:14 : Till

@@ -1,0 +1,11 @@
+2:7-2:13 'Ticket' def struct whole 2:0-4:1 : Ticket
+3:10-3:15 'price' def field whole 3:2-3:21 : i64
+3:17-3:20 'i64' use builtin
+6:5-6:9 'Seat' def enum whole 6:0-9:1 : Seat
+7:2-7:7 'Floor' def variant whole 7:2-7:7 : Seat
+8:2-8:9 'Balcony' def variant whole 8:2-8:9 : Seat
+11:4-11:8 'main' def function whole 11:0-14:1 : fun () => unit
+11:12-11:16 'unit' use builtin
+11:17-14:1 '{   @p...t)); }' expr : unit
+12:19-12:25 'Ticket' use 2:7-2:13
+13:19-13:23 'Seat' use 6:5-6:9
