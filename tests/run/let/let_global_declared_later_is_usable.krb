@@ -1,0 +1,15 @@
+// Functions and lambdas can use globals that are declared below them
+fun first_guest(): string = GUESTS[0];
+
+let announce = fun (): string { return $"{HOST} invites {first_guest()}"; };
+
+let welcome = announce;
+
+fun main(): unit {
+    @println(welcome());
+    @println(GUESTS.len());
+}
+
+let GUESTS: [string; 2] = ["Ana", "Bo"];
+
+let HOST = "Kim";

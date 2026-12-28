@@ -1,0 +1,11 @@
+0:4-0:13 'remaining' def function whole 0:0-0:33 : fun () => i64
+0:17-0:20 'i64' use builtin
+0:23-0:28 'SEATS' expr : i64
+0:23-0:28 'SEATS' use 2:4-2:9
+0:23-0:32 'SEATS - 1' expr : i64
+0:31-0:32 '1' expr : i64
+2:4-2:9 'SEATS' def variable whole 2:0-2:15 : i64
+2:12-2:14 '40' expr : i64
+4:4-4:8 'main' def function whole 4:0-4:19 : fun () => unit
+4:12-4:16 'unit' use builtin
+4:17-4:19 '{}' expr : unit

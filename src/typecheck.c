@@ -639,6 +639,9 @@ struct TypeEnv {
   // declared type in `declared`, and the value's type in `owner`
   Reason _member;
 
+  // While the globals that hold a lambda are checked, their names
+  StringSet *_lambdaGlobals;
+
   Type *_currentReturnType; // NULL when not checking a function/method body, or
                             // its return type didn't resolve.
   Type *_currentImplTargetType; // NULL when not checking an impl block
@@ -2094,6 +2097,8 @@ static Type *typchkInferHinted(TypeEnv *env, AstNode *node, Type *hint);
 static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
                                       Type *expected, Reason reason);
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
+static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
+                                       Type *declaredType);
 static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type);
 static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern);
 static InfoRef typchkEnterPattern(TypeEnv *env, const AstNode *pattern,
@@ -4172,6 +4177,33 @@ static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl) {
 }
 
 // Infer the type of an variable/identifier expression
+static bool typchkIsBound(TypeEnv *env, Token name) {
+  for (int i = env->scopeCount - 1; i >= 0; i--) {
+    const TypeEnvScope *scope = &env->scopes[i];
+
+    for (int j = scope->count - 1; j >= 0; j--) {
+      if (internedNameEqualsToken(scope->bindings[j].name, name))
+        return true;
+    }
+  }
+
+  return typchkTypeEnvLookupFunction(env, name) != NULL;
+}
+
+// A global lambda's body can use a lambda global that hasn't been checked yet.
+// Its type is only known if it was written, so anything else is an error.
+static void typchkRequireGlobalType(TypeEnv *env, Token name) {
+  if (env->_lambdaGlobals == NULL ||
+      !stringSetContains(env->_lambdaGlobals, name.start, name.length) ||
+      typchkIsBound(env, name))
+    return;
+
+  typchkErrorAtTokenFmt(&name,
+                        "Can't tell the type of '%.*s' here. Declare it before "
+                        "this line, or give it a type.",
+                        name.length, name.start);
+}
+
 static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   if (node->as.variable.typeArgCount > 0) {
     typchkErrorAtTokenFmt(&node->as.variable.name,
@@ -4187,8 +4219,10 @@ static Type *typchkInferVariable(TypeEnv *env, AstNode *node) {
   // A name has a declaration to go to even when its type is not known
   typchkRecordUse(env, node->span, node->as.variable.name);
 
-  if (type == NULL)
+  if (type == NULL) {
+    typchkRequireGlobalType(env, node->as.variable.name);
     return NULL;
+  }
 
   // A generic native used as a value, such as `let pop = @list_pop;`, has no
   // single type to give it.
@@ -4210,6 +4244,7 @@ static Type *typchkInferAssign(TypeEnv *env, AstNode *node) {
     varType = typchkTypeEnvLookupFunction(env, a->name);
 
   if (varType == NULL) {
+    typchkRequireGlobalType(env, a->name);
     typchkInfer(env, a->value);
     return NULL;
   }
@@ -4804,6 +4839,8 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
       typchkRecordUse(env, c->callee->span, *name);
 
     if (calleeType == NULL) {
+      typchkRequireGlobalType(env, *name);
+
       // Unable to resolve called function (possible a native function)
       // Run typchkInfer over args to report any type errors they might contain
       for (int i = 0; i < c->argCount; i++) {
@@ -8980,9 +9017,19 @@ static Type *typchkCheckOrInferLambda(
 
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node) {
   VarDeclNode *varDecl = &node->as.varDecl;
+  Type *declaredType = varDecl->declaredType != NULL
+                           ? typchkResolveType(env, varDecl->declaredType)
+                           : NULL;
+
+  typchkCheckVarDeclWithType(env, node, declaredType);
+}
+
+// Checks a declaration whose annotation was already resolved, or is missing.
+// `declaredType` is NULL when there is no annotation or it didn't resolve.
+static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
+                                       Type *declaredType) {
+  VarDeclNode *varDecl = &node->as.varDecl;
   bool hasExpectedType = varDecl->declaredType != NULL;
-  Type *declaredType =
-      hasExpectedType ? typchkResolveType(env, varDecl->declaredType) : NULL;
 
   if (hasExpectedType && varDecl->declaredType->kind == NODE_TYPE) {
     Token declaredTypeIdentifier = varDecl->declaredType->as.type_.name;
@@ -11722,6 +11769,203 @@ static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
     typeEnumData(type)->numbers = numbers;
 }
 
+static void typchkAddLambdaGlobal(const Token *name, void *context) {
+  stringSetAdd((StringSet *)context, name->start, name->length);
+}
+
+// Whether a global's initializer may hold a lambda, directly or through one of
+// `lambdaGlobals`. Shapes not listed here count as holding one.
+static bool typchkMayHoldLambda(const AstNode *node, StringSet *lambdaGlobals) {
+  if (node == NULL)
+    return false;
+
+  switch (node->kind) {
+  case NODE_LITERAL:
+  case NODE_VARIANT:
+  case NODE_ERROR:
+    return false;
+  case NODE_VARIABLE:
+    return stringSetContains(lambdaGlobals, node->as.variable.name.start,
+                             node->as.variable.name.length);
+  case NODE_UNARY:
+    return typchkMayHoldLambda(node->as.unary.operand, lambdaGlobals);
+  case NODE_BINARY:
+    return typchkMayHoldLambda(node->as.binary.left, lambdaGlobals) ||
+           typchkMayHoldLambda(node->as.binary.right, lambdaGlobals);
+  case NODE_GROUPING:
+    return typchkMayHoldLambda(node->as.grouping.inner, lambdaGlobals);
+  case NODE_AND:
+  case NODE_OR:
+  case NODE_OR_ELSE:
+    return typchkMayHoldLambda(node->as.logical.left, lambdaGlobals) ||
+           typchkMayHoldLambda(node->as.logical.right, lambdaGlobals);
+  case NODE_TUPLE:
+    for (int i = 0; i < node->as.tuple.count; i++) {
+      if (typchkMayHoldLambda(node->as.tuple.items[i], lambdaGlobals))
+        return true;
+    }
+    return false;
+  case NODE_ARRAY:
+    for (int i = 0; i < node->as.array.count; i++) {
+      if (typchkMayHoldLambda(node->as.array.items[i], lambdaGlobals))
+        return true;
+    }
+    return false;
+  case NODE_CALL:
+    if (typchkMayHoldLambda(node->as.call.callee, lambdaGlobals))
+      return true;
+    for (int i = 0; i < node->as.call.argCount; i++) {
+      if (typchkMayHoldLambda(node->as.call.args[i], lambdaGlobals))
+        return true;
+    }
+    return false;
+  case NODE_STRUCT_INIT:
+    for (int i = 0; i < node->as.structInit.fieldCount; i++) {
+      if (typchkMayHoldLambda(node->as.structInit.fields[i].value,
+                              lambdaGlobals))
+        return true;
+    }
+    return false;
+  default:
+    return true;
+  }
+}
+
+// The type of a lambda whose parameter and return types are all written, or
+// NULL when one is missing. Reports and records nothing, as the lambda is
+// checked again afterwards.
+static Type *typchkWrittenLambdaType(TypeEnv *env, const AstNode *node) {
+  if (node == NULL || node->kind != NODE_FUNCTION)
+    return NULL;
+
+  const FunctionNode *fn = &node->as.function;
+
+  if (!fn->isLambda || fn->returnType == NULL || fn->genericParamCount > 0)
+    return NULL;
+
+  for (int i = 0; i < fn->arity; i++) {
+    if (fn->paramTypes == NULL || fn->paramTypes[i] == NULL)
+      return NULL;
+  }
+
+  Type **paramTypes =
+      fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
+
+  for (int i = 0; i < fn->arity; i++) {
+    paramTypes[i] = typchkResolveType(env, fn->paramTypes[i]);
+
+    if (paramTypes[i] == NULL)
+      return NULL;
+  }
+
+  Type *returnType = typchkResolveTypeIn(env, fn->returnType, true);
+
+  if (returnType == NULL)
+    return NULL;
+
+  return typeFunction(paramTypes, fn->arity, returnType);
+}
+
+// Checks every global before any function body, so a body sees the type of a
+// global declared below it. Globals that hold a lambda go last, because a
+// lambda's body can use any other global. Their written types are declared
+// first, so they can use each other.
+static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
+  if (count == 0)
+    return;
+
+  StringSet lambdaGlobals;
+  stringSetInit(&lambdaGlobals);
+
+  bool *holdsLambda = (bool *)calloc((size_t)count, sizeof(bool));
+  bool *declared = (bool *)calloc((size_t)count, sizeof(bool));
+  Type **written = (Type **)calloc((size_t)count, sizeof(Type *));
+
+  for (int i = 0; i < count; i++) {
+    AstNode *node = program[i];
+
+    if (node->kind == NODE_VAR_DECL) {
+      VarDeclNode *varDecl = &node->as.varDecl;
+
+      holdsLambda[i] =
+          typchkMayHoldLambda(varDecl->initializer, &lambdaGlobals);
+      if (holdsLambda[i])
+        typchkAddLambdaGlobal(&varDecl->name, &lambdaGlobals);
+    } else if (node->kind == NODE_PATTERN_DECL) {
+      holdsLambda[i] =
+          typchkMayHoldLambda(node->as.patternDecl.initializer, &lambdaGlobals);
+      if (holdsLambda[i])
+        astPatternForEachName(node->as.patternDecl.pattern,
+                              typchkAddLambdaGlobal, &lambdaGlobals);
+    }
+  }
+
+  for (int i = 0; i < count; i++) {
+    if (program[i]->kind != NODE_VAR_DECL)
+      continue;
+
+    VarDeclNode *varDecl = &program[i]->as.varDecl;
+    Type *type = NULL;
+
+    if (varDecl->declaredType != NULL) {
+      // `Self` means nothing here, and checking the declaration says so
+      if (varDecl->declaredType->kind == NODE_TYPE &&
+          tokenTextEquals(&varDecl->declaredType->as.type_.name, "Self"))
+        continue;
+
+      written[i] = typchkResolveType(env, varDecl->declaredType);
+      type = written[i];
+    } else if (holdsLambda[i]) {
+      TypeInfo *info = env->_info;
+      env->_info = NULL;
+      typchkMuteDepth++;
+      type = typchkWrittenLambdaType(env, varDecl->initializer);
+      typchkMuteDepth--;
+      env->_info = info;
+    }
+
+    if (type != NULL) {
+      typchkDeclareLocal(env, varDecl->name, type, DEF_VARIABLE,
+                         varDecl->nameSpan, program[i]->span);
+      declared[i] = true;
+    }
+  }
+
+  for (int phase = 0; phase < 2; phase++) {
+    env->_lambdaGlobals = phase == 1 ? &lambdaGlobals : NULL;
+
+    for (int i = 0; i < count; i++) {
+      AstNode *node = program[i];
+
+      if ((node->kind != NODE_VAR_DECL && node->kind != NODE_PATTERN_DECL) ||
+          holdsLambda[i] != (phase == 1))
+        continue;
+
+      if (node->kind == NODE_PATTERN_DECL) {
+        typchkCheckStmt(env, node);
+        continue;
+      }
+
+      VarDeclNode *varDecl = &node->as.varDecl;
+
+      if (declared[i] && varDecl->initializer != NULL)
+        typchkCheck(env, varDecl->initializer,
+                    typchkTypeEnvLookup(env, varDecl->name));
+      else if (!declared[i] && varDecl->declaredType != NULL)
+        typchkCheckVarDeclWithType(env, node, written[i]);
+      else if (!declared[i])
+        typchkCheckStmt(env, node);
+    }
+  }
+
+  env->_lambdaGlobals = NULL;
+
+  free(holdsLambda);
+  free(declared);
+  free(written);
+  stringSetFree(&lambdaGlobals);
+}
+
 // Checks one unit. The traits the standard library declares are builtin, so a
 // later unit can't declare one with the same name.
 static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
@@ -11981,6 +12225,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
   // Definite Assignment Analysis
 
   daaBeginProgram(env->_daa, program, count);
+  typchkCheckGlobals(env, program, count);
 
   for (int i = 0; i < count; i++) {
     AstNode *node = program[i];
@@ -11992,6 +12237,10 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
 
     case NODE_IMPL:
       checkImplMethodBodies(env, node);
+      break;
+
+    case NODE_VAR_DECL:
+    case NODE_PATTERN_DECL:
       break;
 
     default:

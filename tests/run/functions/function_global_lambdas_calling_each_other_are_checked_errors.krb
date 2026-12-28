@@ -1,0 +1,14 @@
+// Global lambdas with written types can be checked against each other in any order
+let ping = fun (rounds: i64): unit {
+    if (rounds > 0) {
+        pong("one less");
+    }
+};
+
+let pong = fun (rounds: i64): unit {
+    ping(rounds - 1);
+};
+
+fun main(): unit {
+    ping(2);
+}

@@ -1,0 +1,2 @@
+[./tests/run/let/let_global_declared_later_wrong_type_errors.krb:2:29] Error: Expected string, got i64. 'price_label' returns string.
+[./tests/run/let/let_global_declared_later_wrong_type_errors.krb:5:12] Error: Expected i64, got string. 'seats_left' returns i64.

@@ -1,0 +1,4 @@
+let double = fun (amount: i64): i64 { return amount * 2; };
+var total = double(21);
+let picked = if (total > 40) { double } else { double };
+@println(picked(total));

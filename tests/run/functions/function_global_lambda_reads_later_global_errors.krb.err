@@ -1,0 +1,2 @@
+[./tests/run/functions/function_global_lambda_reads_later_global_errors.krb:2:40] Error: Expected string, got i64.
+[./tests/run/functions/function_global_lambda_reads_later_global_errors.krb:4:40] Error: Expected string, got i64.

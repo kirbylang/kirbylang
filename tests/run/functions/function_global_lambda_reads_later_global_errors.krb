@@ -1,0 +1,12 @@
+// A lambda held by a global sees the type of a global declared below it
+let greeting = fun (): string { return VISITOR_COUNT; };
+
+let farewell = fun (): string { return OPENING_HOUR; };
+
+let VISITOR_COUNT = 12;
+
+let OPENING_HOUR: i64 = 9;
+
+fun main(): unit {
+    @println(greeting());
+}

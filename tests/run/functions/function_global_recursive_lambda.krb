@@ -1,0 +1,11 @@
+// A global lambda with a written return type can call itself
+let countdown = fun (left: i64): unit {
+    if (left > 0) {
+        @println(left);
+        countdown(left - 1);
+    }
+};
+
+fun main(): unit {
+    countdown(2);
+}

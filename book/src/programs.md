@@ -16,6 +16,10 @@ struct literals of comptime values, lambdas, the name of a top-level `fun`, and
 the name of an earlier comptime `let`. A call, field access, indexing, or the name
 of a `var` is not a comptime value.
 
+A function can use a top-level `let` or `var` declared below it. A lambda held by
+a top-level variable can too, but to use another lambda declared below it, that
+one needs a written type, or a written return type.
+
 ```krb
 let seconds_per_day = 24 * 60 * 60;
 var count = 0;

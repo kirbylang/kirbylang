@@ -1,0 +1,45 @@
+== <script> ==
+0000    2 OP_CLOSURE          1 <fn first_guest>
+0002    | OP_DEFINE_GLOBAL    0 'first_guest'
+0004    8 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    4 OP_CLOSURE          5 <fn lambda0x1>
+0010    | OP_DEFINE_GLOBAL    4 'announce'
+0012    6 OP_GET_GLOBAL       4 'announce'
+0014    | OP_DEFINE_GLOBAL    6 'welcome'
+0016   13 OP_CONSTANT         8 'Ana'
+0018    | OP_CONSTANT         9 'Bo'
+0020    | OP_ARRAY            2
+0022    | OP_DEFINE_GLOBAL    7 'GUESTS'
+0024   15 OP_CONSTANT        11 'Kim'
+0026    | OP_DEFINE_GLOBAL   10 'HOST'
+0028   16 OP_UNIT
+0029    | OP_RETURN
+== first_guest ==
+0000    2 OP_GET_GLOBAL       0 'GUESTS'
+0002    | OP_CONSTANT         1 '0'
+0004    | OP_GET_INDEX
+0005    | OP_RETURN
+== main ==
+0000    9 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'welcome'
+0004    | OP_CALL             0
+0006    | OP_CALL             1
+0008    | OP_POP
+0009   10 OP_GET_GLOBAL       0 '@println'
+0011    | OP_GET_GLOBAL       2 'array.len'
+0013    | OP_GET_GLOBAL       3 'GUESTS'
+0015    | OP_CALL             1
+0017    | OP_CALL             1
+0019    | OP_POP
+0020   11 OP_UNIT
+0021    | OP_RETURN
+== lambda0x1 ==
+0000    4 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_GET_GLOBAL       1 'HOST'
+0004    | OP_CONSTANT         2 ' invites '
+0006    | OP_GET_GLOBAL       3 'first_guest'
+0008    | OP_CALL             0
+0010    | OP_LIST             3
+0012    | OP_CALL             1
+0014    | OP_RETURN

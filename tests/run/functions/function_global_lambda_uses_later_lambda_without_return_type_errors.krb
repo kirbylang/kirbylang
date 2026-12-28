@@ -1,0 +1,8 @@
+// A global lambda can't use a later lambda whose return type isn't written
+let total_cost = fun (): i64 { return ticket_cost(); };
+
+let ticket_cost = fun () { 25 };
+
+fun main(): unit {
+    @println(total_cost());
+}
