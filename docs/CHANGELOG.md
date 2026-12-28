@@ -2,6 +2,7 @@
 
 ## Next
 
+- Fix a top-level `let` or `fun` being reassigned from code compiled before it
 - A `struct` or `enum` with no body yet no longer swallows the declaration after it
 - A parse error after a string with a missing closing quote now says which line the string started on
 - A half written method or `impl` header no longer takes the function or type after it

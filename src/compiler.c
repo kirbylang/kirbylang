@@ -338,9 +338,18 @@ static void declareVariable(Token *name, bool isMutable) {
 static StringSet immutableBindings;
 
 /**
+ * Top-level names that can't be assigned. They are known before any body is
+ * compiled, because a body can name one that is declared below it.
+ */
+static StringSet readOnlyGlobals;
+
+/**
  * End a compiler session, freeing everything tracked during it.
  */
-void compilerSessionEnd(void) { stringSetFree(&immutableBindings); }
+void compilerSessionEnd(void) {
+  stringSetFree(&immutableBindings);
+  stringSetFree(&readOnlyGlobals);
+}
 
 static void addImmutableBinding(Token *name) {
   stringSetAdd(&immutableBindings, name->start, name->length);
@@ -353,6 +362,26 @@ static bool isMutuableBinding(Token *name) {
 static void checkImmutableRedeclaration(Token *name) {
   if (isMutuableBinding(name)) {
     compilerErrorAtToken(name, "Already declared in this scope.");
+  }
+}
+
+static void addReadOnlyGlobal(const Token *name, void *context) {
+  (void)context;
+  stringSetAdd(&readOnlyGlobals, name->start, name->length);
+}
+
+static void collectReadOnlyGlobals(AstNode **ast, int count) {
+  for (int i = 0; i < count; i++) {
+    AstNode *node = ast[i];
+
+    // A native's `@` name is already refused wherever it is assigned
+    if (node->kind == NODE_FUNCTION && !node->as.function.isNative)
+      addReadOnlyGlobal(&node->as.function.name, NULL);
+    else if (node->kind == NODE_VAR_DECL && !node->as.varDecl.isMutable)
+      addReadOnlyGlobal(&node->as.varDecl.name, NULL);
+    else if (node->kind == NODE_PATTERN_DECL && !node->as.patternDecl.isMutable)
+      astPatternForEachName(node->as.patternDecl.pattern, addReadOnlyGlobal,
+                            NULL);
   }
 }
 
@@ -382,7 +411,9 @@ static VarRef resolveVariable(Token *name) {
     ref.arg = identifierConstant(name);
     ref.getOp = OP_GET_GLOBAL;
     ref.setOp = OP_SET_GLOBAL;
-    ref.isMutable = !isMutuableBinding(name);
+    ref.isMutable =
+        !isMutuableBinding(name) &&
+        !stringSetContains(&readOnlyGlobals, name->start, name->length);
   }
 
   return ref;
@@ -3041,6 +3072,8 @@ CompiledUnit *compile(AstNode **ast, int count, Span end,
 
   FnCompiler compiler;
   initCompiler(&compiler, TYPE_SCRIPT, NULL);
+
+  collectReadOnlyGlobals(ast, count);
 
   // Hoist top-level function declarations.
   for (int i = 0; i < count; i++) {

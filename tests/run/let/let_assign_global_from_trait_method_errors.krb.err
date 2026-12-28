@@ -1,0 +1,1 @@
+[./tests/run/let/let_assign_global_from_trait_method_errors.krb:12:9] Error at 'MAX_VOLUME': Cannot assign to immutable binding

@@ -1,0 +1,2 @@
+[./tests/run/let/let_assign_global_from_function_errors.krb:5:5] Error at 'SEAT_LIMIT': Cannot assign to immutable binding
+[./tests/run/let/let_assign_global_from_function_errors.krb:6:5] Error at 'CLOSING_HOUR': Cannot assign to immutable binding

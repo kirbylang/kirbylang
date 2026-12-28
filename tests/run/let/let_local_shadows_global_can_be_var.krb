@@ -1,0 +1,14 @@
+// A local `var` with the name of a top-level `let` can still be changed
+let discount = 5;
+
+fun checkout_discount(): i64 {
+    var discount = 10;
+    discount = discount + 1;
+
+    return discount;
+}
+
+fun main(): unit {
+    @println(checkout_discount());
+    @println(discount);
+}

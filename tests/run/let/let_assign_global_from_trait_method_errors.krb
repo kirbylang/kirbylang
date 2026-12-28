@@ -1,0 +1,18 @@
+// A trait method can't change a top-level `let`
+let MAX_VOLUME = 10;
+
+trait Loud {
+    fun turn_up(self): unit;
+}
+
+struct Amplifier {}
+
+impl Loud for Amplifier {
+    fun turn_up(self): unit {
+        MAX_VOLUME = 11;
+    }
+}
+
+fun main(): unit {
+    Amplifier {}.turn_up();
+}
