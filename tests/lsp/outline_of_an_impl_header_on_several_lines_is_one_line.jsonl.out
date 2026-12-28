@@ -1,0 +1,9 @@
+Content-Length: 206
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 1203
+
+{"jsonrpc":"2.0","id":2,"result":[{"name":"Priced","kind":11,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":38}},"selectionRange":{"start":{"line":0,"character":6},"end":{"line":0,"character":12}},"children":[{"name":"price","kind":6,"range":{"start":{"line":0,"character":15},"end":{"line":0,"character":36}},"selectionRange":{"start":{"line":0,"character":19},"end":{"line":0,"character":24}}}]},{"name":"Tea","kind":23,"range":{"start":{"line":2,"character":0},"end":{"line":2,"character":30}},"selectionRange":{"start":{"line":2,"character":7},"end":{"line":2,"character":10}},"children":[{"name":"grams","kind":8,"range":{"start":{"line":2,"character":13},"end":{"line":2,"character":28}},"selectionRange":{"start":{"line":2,"character":17},"end":{"line":2,"character":22}}}]},{"name":"impl Priced for Tea","kind":19,"range":{"start":{"line":4,"character":0},"end":{"line":8,"character":1}},"selectionRange":{"start":{"line":4,"character":5},"end":{"line":5,"character":11}},"children":[{"name":"price","kind":6,"range":{"start":{"line":7,"character":2},"end":{"line":7,"character":40}},"selectionRange":{"start":{"line":7,"character":6},"end":{"line":7,"character":11}}}]}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

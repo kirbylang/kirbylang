@@ -56,4 +56,21 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
  */
 void projectLibsFree(ProjectLibs *libs);
 
+// The registered prefixes of a project whose libraries are not compiled
+typedef struct {
+  KirbyProject project; // the registered prefixes point into it
+} ProjectPrefixes;
+
+/**
+ * Registers the prefixes of the project in `root`, or in the current directory
+ * when it is NULL, so that a file which names them can be parsed. Reads only
+ * the project file. Registers none when there is no project or its file has a
+ * mistake. Call projectPrefixesEnd() after parsing.
+ */
+void projectPrefixesBegin(const FileSource *fileSource, const char *root,
+                          ProjectPrefixes *prefixes);
+
+// Forgets the registered prefixes
+void projectPrefixesEnd(ProjectPrefixes *prefixes);
+
 #endif

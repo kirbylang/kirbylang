@@ -143,6 +143,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_documents.c
     src/lsp_file_uri.c
     src/lsp_hover.c
+    src/lsp_outline.c
     src/lsp_stdlib_cache.c
     src/lsp_text_range.c
     lib/cjson/cJSON.c
@@ -999,6 +1000,28 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-lsp-collect-errors-unit-test
         COMMAND kirby-lsp-collect-errors-unit-test
+    )
+
+    add_executable(kirby-lsp-outline-unit-test
+        unit/lsp_outline.c
+        src/lsp_outline.c
+        src/lsp_text_range.c
+        src/project.c
+        src/project_libs.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-lsp-outline-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-outline-unit-test)
+    enable_coverage(kirby-lsp-outline-unit-test)
+
+    add_test(
+        NAME kirby-lsp-outline-unit-test
+        COMMAND kirby-lsp-outline-unit-test
     )
 
     add_executable(kirby-lsp-text-range-unit-test

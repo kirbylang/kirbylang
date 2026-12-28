@@ -1,0 +1,19 @@
+Content-Length: 206
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 296
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 283
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/prices.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":36},"end":{"line":0,"character":37}},"severity":1,"source":"kirby","message":"Expect expression."}]}}Content-Length: 296
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 453
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"severity":1,"source":"kirby","message":"src/prices.krb:1:37: Expect expression."},{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"severity":1,"source":"kirby","message":"Could not load \"src/prices.krb\"."}]}}Content-Length: 296
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 283
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/src/prices.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":36},"end":{"line":0,"character":37}},"severity":1,"source":"kirby","message":"Expect expression."}]}}Content-Length: 218
+
+{"jsonrpc":"2.0","id":2,"result":[{"name":"main","kind":12,"range":{"start":{"line":0,"character":0},"end":{"line":2,"character":1}},"selectionRange":{"start":{"line":0,"character":4},"end":{"line":0,"character":8}}}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

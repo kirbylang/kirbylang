@@ -1,0 +1,9 @@
+Content-Length: 206
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 429
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":10,"character":0},"end":{"line":10,"character":1}},"severity":1,"source":"kirby","message":"Expect expression."},{"range":{"start":{"line":8,"character":28},"end":{"line":8,"character":33}},"severity":1,"source":"kirby","message":"Undefined variable 'count'."}]}}Content-Length: 607
+
+{"jsonrpc":"2.0","id":2,"result":[{"name":"MAX_ITEMS","kind":14,"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":19}},"selectionRange":{"start":{"line":0,"character":4},"end":{"line":0,"character":13}}},{"name":"restock","kind":12,"range":{"start":{"line":2,"character":0},"end":{"line":6,"character":3}},"selectionRange":{"start":{"line":2,"character":4},"end":{"line":2,"character":11}}},{"name":"items_sold","kind":13,"range":{"start":{"line":12,"character":0},"end":{"line":12,"character":19}},"selectionRange":{"start":{"line":12,"character":4},"end":{"line":12,"character":14}}}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}
