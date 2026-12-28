@@ -1,0 +1,8 @@
+// A lambda can't change a top-level `let`
+let RETRY_LIMIT = 3;
+
+fun main(): unit {
+    let retry_forever = fun (): unit { RETRY_LIMIT = 100; };
+
+    retry_forever();
+}

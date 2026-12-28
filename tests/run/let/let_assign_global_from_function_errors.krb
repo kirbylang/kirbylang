@@ -1,0 +1,13 @@
+// A function can't change a top-level `let`, wherever the two are written
+let SEAT_LIMIT = 40;
+
+fun expand_venue(): unit {
+    SEAT_LIMIT = 80;
+    CLOSING_HOUR = 23;
+}
+
+let CLOSING_HOUR = 22;
+
+fun main(): unit {
+    expand_venue();
+}

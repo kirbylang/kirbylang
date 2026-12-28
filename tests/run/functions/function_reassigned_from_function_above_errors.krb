@@ -1,0 +1,12 @@
+// A function can't be replaced by a function written above it
+fun apply_holiday_rate(): unit {
+    standard_rate = holiday_rate;
+}
+
+fun standard_rate(): i64 = 20;
+
+fun holiday_rate(): i64 = 30;
+
+fun main(): unit {
+    apply_holiday_rate();
+}

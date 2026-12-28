@@ -1,0 +1,10 @@
+// A name a top-level `let` pattern declares can't be changed
+let (WIDTH, HEIGHT) = (80, 24);
+
+fun widen(): unit {
+    WIDTH = 120;
+}
+
+fun main(): unit {
+    widen();
+}

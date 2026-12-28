@@ -1,0 +1,1 @@
+[./tests/run/let/let_assign_global_pattern_name_errors.krb:5:5] Error at 'WIDTH': Cannot assign to immutable binding

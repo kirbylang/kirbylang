@@ -1,0 +1,1 @@
+[./tests/run/functions/function_reassigned_from_function_above_errors.krb:3:5] Error at 'standard_rate': Cannot assign to immutable binding
