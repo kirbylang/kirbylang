@@ -187,8 +187,11 @@ static char *fullName(const char *prefix, const Token *name) {
 
 static void renameTo(Token *name, char *full) {
   addString(&fullNames, full);
+  int written = name->length - name->addedLength;
+
   name->start = full;
   name->length = (int)strlen(full);
+  name->addedLength = name->length - written;
 }
 
 // Points `name` at the prefix's name, if the prefix declares it in `set`

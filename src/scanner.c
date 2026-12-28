@@ -221,7 +221,7 @@ static Token makeToken(Scanner *scanner, TokenType type) {
   }
 #endif // DEBUG_TRACE_EXECUTION
 
-  Token token;
+  Token token = {0};
   token.type = type;
   token.start = start;
   token.length = length;
@@ -232,7 +232,7 @@ static Token makeToken(Scanner *scanner, TokenType type) {
 
 static Token errorToken(Scanner *scanner, const char *message) {
   TRACELN("errorToken() -> %s", message);
-  Token token;
+  Token token = {0};
   token.type = TOKEN_ERROR;
   token.start = message;
   token.length = (int)strlen(message);

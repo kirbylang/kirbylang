@@ -82,7 +82,9 @@ typedef enum {
 
 typedef struct {
   const char *start;
-  TokenType type;
+  TokenType type : 16;
+  // How many bytes of `length` a library prefix added to what is written
+  unsigned addedLength : 16;
   int length;
   int line;   // line where the token starts, starts at 0
   int column; // bytes from the start of that line, starts at 0
