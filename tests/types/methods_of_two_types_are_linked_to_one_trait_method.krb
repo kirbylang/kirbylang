@@ -1,0 +1,17 @@
+// The methods of two types are linked to the same trait method
+
+trait Priced {
+  fun price(self): i64;
+}
+
+impl Priced for i64 {
+  fun price(self): i64 = self;
+}
+
+impl Priced for bool {
+  fun price(self): i64 = 0;
+}
+
+fun main(): unit {
+  @println(250.price() + true.price());
+}

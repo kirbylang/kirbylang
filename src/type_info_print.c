@@ -150,6 +150,17 @@ static void appendOtherFile(StrBuf *out, const SourceFileSet *files,
   appendRange(out, span);
 }
 
+// Where the declaration a line refers to is, or its kind when it has no place
+static void appendTarget(StrBuf *out, const InfoDef *def, int fileId,
+                         const SourceFileSet *files) {
+  if (!def->hasPlace)
+    sb_append(out, defKindName(def->kind));
+  else if (def->nameSpan.fileId == fileId)
+    appendRange(out, def->nameSpan);
+  else
+    appendOtherFile(out, files, def->nameSpan);
+}
+
 void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
                    const char *source, const SourceFileSet *files) {
   size_t room = (size_t)(info->exprCount + info->patCount + info->defCount +
@@ -213,6 +224,12 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
       appendText(out, source, def->nameSpan);
       sb_appendf(out, "' def %s whole ", defKindName(def->kind));
       appendRange(out, def->wholeSpan);
+
+      if (def->implements > 0) {
+        sb_append(out, " implements ");
+        appendTarget(out, &info->defs[def->implements - 1], fileId, files);
+      }
+
       sb_appendf(out, " : %s\n", typeToString(def->type));
       break;
     }
@@ -223,16 +240,7 @@ void typeInfoPrint(StrBuf *out, const TypeInfo *info, int fileId,
       sb_append(out, " '");
       appendText(out, source, use->span);
       sb_append(out, "' use ");
-
-      const InfoDef *def = &info->defs[use->def];
-
-      if (!def->hasPlace)
-        sb_append(out, defKindName(def->kind));
-      else if (def->nameSpan.fileId == fileId)
-        appendRange(out, def->nameSpan);
-      else
-        appendOtherFile(out, files, def->nameSpan);
-
+      appendTarget(out, &info->defs[use->def], fileId, files);
       sb_append(out, "\n");
       break;
     }

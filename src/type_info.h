@@ -81,6 +81,9 @@ typedef struct {
   // it is written, such as `[T]`. NULL for any other declaration. Valid as long
   // as a `Type *` is.
   const char *owner;
+  // For a method of a trait's impl: one more than the position in `defs` of
+  // the trait's method it implements. 0 for any other declaration
+  int implements;
 } InfoDef;
 
 // A name where it is used, and the declaration it refers to

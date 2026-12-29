@@ -1,0 +1,20 @@
+2:6-2:14 'Featured' def trait whole 2:0-4:1 : Featured
+3:6-3:14 'featured' def method whole 3:2-3:23 : fun () => Self
+6:5-6:10 'Blend' def enum whole 6:0-9:1 : Blend
+7:2-7:6 'Mint' def variant whole 7:2-7:6 : Blend
+8:2-8:8 'Ginger' def variant whole 8:2-8:8 : Blend
+11:5-11:13 'Featured' use 2:6-2:14
+11:18-11:23 'Blend' use 6:5-6:10
+12:6-12:14 'featured' def method whole 12:2-12:38 implements 3:6-3:14 : fun () => Blend
+12:18-12:23 'Blend' use 6:5-6:10
+12:26-12:31 'Blend' use 6:5-6:10
+12:26-12:37 'Blend::Mint' expr : Blend
+12:33-12:37 'Mint' use 7:2-7:6
+15:4-15:8 'main' def function whole 15:0-17:1 : fun () => unit
+15:12-15:16 'unit' use builtin
+15:17-17:1 '{   le...d(); }' expr : unit
+16:6-16:18 'todays_blend' def variable whole 16:2-16:38 : Blend
+16:21-16:26 'Blend' use 6:5-6:10
+16:21-16:35 'Blend.featured' expr : fun () => Blend
+16:21-16:37 'Blend....ured()' expr : Blend
+16:27-16:35 'featured' use 12:6-12:14

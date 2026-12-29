@@ -1,0 +1,21 @@
+// A list, array or tuple method is linked to the trait method it implements
+
+trait Counted {
+  fun count(self): i64;
+}
+
+impl[Item] Counted for [Item] {
+  fun count(self): i64 = self.len();
+}
+
+impl[Item, const N] Counted for [Item; N] {
+  fun count(self): i64 = self.len();
+}
+
+impl[First, Second] Counted for (First, Second) {
+  fun count(self): i64 = 2;
+}
+
+fun main(): unit {
+  @println(("mint", 25).count());
+}

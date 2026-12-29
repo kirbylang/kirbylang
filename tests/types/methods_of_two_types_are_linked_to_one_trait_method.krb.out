@@ -1,0 +1,28 @@
+2:6-2:12 'Priced' def trait whole 2:0-4:1 : Priced
+3:6-3:11 'price' def method whole 3:2-3:23 : fun () => i64
+3:19-3:22 'i64' use builtin
+6:5-6:11 'Priced' use 2:6-2:12
+6:16-6:19 'i64' use builtin
+7:6-7:11 'price' def method whole 7:2-7:30 implements 3:6-3:11 : fun () => i64
+7:12-7:16 'self' def parameter whole 7:12-7:16 : i64
+7:19-7:22 'i64' use builtin
+7:25-7:29 'self' expr : i64
+7:25-7:29 'self' use 7:12-7:16
+10:5-10:11 'Priced' use 2:6-2:12
+10:16-10:20 'bool' use builtin
+11:6-11:11 'price' def method whole 11:2-11:27 implements 3:6-3:11 : fun () => i64
+11:12-11:16 'self' def parameter whole 11:12-11:16 : bool
+11:19-11:22 'i64' use builtin
+11:25-11:26 '0' expr : i64
+14:4-14:8 'main' def function whole 14:0-16:1 : fun () => unit
+14:12-14:16 'unit' use builtin
+14:17-16:1 '{   @p...()); }' expr : unit
+15:11-15:14 '250' expr : i64
+15:11-15:20 '250.price' expr : fun () => i64
+15:11-15:22 '250.price()' expr : i64
+15:11-15:37 '250.pr...rice()' expr : i64
+15:15-15:20 'price' use 7:6-7:11
+15:25-15:29 'true' expr : bool
+15:25-15:35 'true.price' expr : fun () => i64
+15:25-15:37 'true.price()' expr : i64
+15:30-15:35 'price' use 11:6-11:11

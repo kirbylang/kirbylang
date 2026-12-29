@@ -8,7 +8,7 @@
 7:5-7:12 'Accepts' use 1:6-1:13
 7:13-7:17 'Self' use 5:7-5:11
 7:23-7:27 'Coin' use 5:7-5:11
-8:6-8:12 'accept' def method whole 8:2-8:44 : fun (Coin) => bool
+8:6-8:12 'accept' def method whole 8:2-8:44 implements 2:6-2:12 : fun (Coin) => bool
 8:13-8:17 'self' def parameter whole 8:13-8:17 : Coin
 8:19-8:23 'item' def parameter whole 8:19-8:29 : Coin
 8:25-8:29 'Coin' use 5:7-5:11

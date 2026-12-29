@@ -8,7 +8,7 @@
 9:5-9:11 'Source' use 1:6-1:12
 9:12-9:15 'i64' use builtin
 9:21-9:28 'Counter' use 5:7-5:14
-10:6-10:10 'next' def method whole 10:2-10:35 : fun () => i64
+10:6-10:10 'next' def method whole 10:2-10:35 implements 2:6-2:10 : fun () => i64
 10:11-10:15 'self' def parameter whole 10:11-10:15 : Counter
 10:18-10:21 'i64' use builtin
 10:24-10:28 'self' expr : Counter

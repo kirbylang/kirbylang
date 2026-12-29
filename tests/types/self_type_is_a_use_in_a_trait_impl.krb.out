@@ -6,7 +6,7 @@
 6:13-6:16 'i64' use builtin
 9:5-9:11 'Joined' use 1:6-1:12
 9:16-9:22 'Basket' use 5:7-5:13
-10:6-10:10 'join' def method whole 10:2-10:79 : fun (Basket) => Basket
+10:6-10:10 'join' def method whole 10:2-10:79 implements 2:6-2:10 : fun (Basket) => Basket
 10:11-10:15 'self' def parameter whole 10:11-10:15 : Basket
 10:17-10:22 'other' def parameter whole 10:17-10:28 : Basket
 10:24-10:28 'Self' use 5:7-5:13

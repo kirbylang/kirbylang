@@ -131,6 +131,14 @@ LspTextPosition lspTextPositionFromBytes(const char *text, int line,
                            unitsBefore(found, byteColumn)};
 }
 
+LspTextPosition lspTextPositionInLine(const char *at, int line,
+                                      int byteColumn) {
+  LspTextPosition inLine =
+      lspTextPositionFromBytes(at - byteColumn, 0, byteColumn);
+
+  return (LspTextPosition){line, inLine.character};
+}
+
 LspTextRange lspTextRangeFromBytes(const char *text, int startLine,
                                    int startColumn, int endLine,
                                    int endColumn) {
