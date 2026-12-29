@@ -244,6 +244,49 @@ int typeInfoAddMember(TypeInfo *info, Span span, InternedName name,
   return info->memberCount - 1;
 }
 
+// Adds a scope that has no entry with `span` and `key` yet
+static int addScope(TypeInfo *info, InfoScope scope, int key) {
+  info->scopes = (InfoScope *)growTable(
+      info->scopes, info->scopeCount, &info->scopeCapacity, sizeof(InfoScope));
+  info->scopes[info->scopeCount] = scope;
+  indexAdd(&info->scopeIndex, scope.span, key);
+  info->scopeCount++;
+
+  return info->scopeCount - 1;
+}
+
+int typeInfoTopLevelScope(TypeInfo *info) {
+  // Its span is empty, so its key tells it apart from a scope with that span
+  int found = indexFind(&info->scopeIndex, (Span){0}, -1);
+
+  return found >= 0 ? found
+                    : addScope(info, (InfoScope){.isTopLevel = true}, -1);
+}
+
+int typeInfoAddScope(TypeInfo *info, Span span) {
+  int found = indexFind(&info->scopeIndex, span, 0);
+
+  return found >= 0 ? found : addScope(info, (InfoScope){.span = span}, 0);
+}
+
+void typeInfoAddScopeName(TypeInfo *info, int scope, int def, int visibleFrom) {
+  InfoScopeName name = {.scope = scope, .def = def, .visibleFrom = visibleFrom};
+  Span span = info->defs[def].nameSpan;
+  int found = indexFind(&info->scopeNameIndex, span, scope);
+
+  if (found >= 0) {
+    info->scopeNames[found] = name;
+    return;
+  }
+
+  info->scopeNames = (InfoScopeName *)growTable(
+      info->scopeNames, info->scopeNameCount, &info->scopeNameCapacity,
+      sizeof(InfoScopeName));
+  info->scopeNames[info->scopeNameCount] = name;
+  indexAdd(&info->scopeNameIndex, span, scope);
+  info->scopeNameCount++;
+}
+
 static bool holds(Span span, int fileId, int offset) {
   return span.fileId == fileId && span.startOffset <= offset &&
          offset < span.endOffset;
@@ -318,6 +361,54 @@ int typeInfoFindUsesAt(const TypeInfo *info, int fileId, int offset, int *uses,
   return count;
 }
 
+// The smallest scope that holds the offset and is longer than `length`, or -1.
+// The top level is not one of them.
+static int nextScope(const TypeInfo *info, int fileId, int offset, int length) {
+  int next = -1;
+  int nextLength = 0;
+
+  for (int i = 0; i < info->scopeCount; i++) {
+    const InfoScope *scope = &info->scopes[i];
+    int scopeLength = scope->span.endOffset - scope->span.startOffset;
+
+    if (!scope->isTopLevel && holds(scope->span, fileId, offset) &&
+        scopeLength > length && (next < 0 || scopeLength < nextLength)) {
+      next = i;
+      nextLength = scopeLength;
+    }
+  }
+
+  return next;
+}
+
+static void visitScope(const TypeInfo *info, int scope, int offset,
+                       InfoNameVisitor visit, void *context) {
+  for (int i = info->scopeNameCount - 1; i >= 0; i--) {
+    const InfoScopeName *name = &info->scopeNames[i];
+
+    if (name->scope == scope &&
+        (info->scopes[scope].isTopLevel || name->visibleFrom <= offset))
+      visit(info, name->def, context);
+  }
+}
+
+void typeInfoForEachVisibleName(const TypeInfo *info, int fileId, int offset,
+                                InfoNameVisitor visit, void *context) {
+  int scope = nextScope(info, fileId, offset, 0);
+
+  while (scope >= 0) {
+    Span span = info->scopes[scope].span;
+
+    visitScope(info, scope, offset, visit, context);
+    scope = nextScope(info, fileId, offset, span.endOffset - span.startOffset);
+  }
+
+  int topLevel = indexFind(&info->scopeIndex, (Span){0}, -1);
+
+  if (topLevel >= 0)
+    visitScope(info, topLevel, offset, visit, context);
+}
+
 void typeInfoFree(TypeInfo *info) {
   free(info->exprs);
   indexFree(&info->exprIndex);
@@ -329,5 +420,9 @@ void typeInfoFree(TypeInfo *info) {
   indexFree(&info->useIndex);
   free(info->members);
   indexFree(&info->memberIndex);
+  free(info->scopes);
+  indexFree(&info->scopeIndex);
+  free(info->scopeNames);
+  indexFree(&info->scopeNameIndex);
   *info = (TypeInfo){0};
 }

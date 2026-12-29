@@ -549,6 +549,8 @@ typedef struct {
   TypeEnvBinding *bindings;
   int count;
   int capacity;
+  // Position in the info's `scopes`, or -1 when nothing is recorded
+  int infoScope;
 } TypeEnvScope;
 
 // A method declared with `impl string { ... }` in the standard library.
@@ -651,6 +653,9 @@ struct TypeEnv {
   TypeInfo *_info;
   // The expression being checked
   InfoRef _infoParent;
+  // The byte offset from which the names of the pattern being checked can be
+  // used
+  int _patternVisibleFrom;
   // The signature a generic call filled in, kept for the callee's entry
   Type *_filledCallee;
   // Owner of the primitive impl block being checked, NULL outside one
@@ -762,7 +767,20 @@ void typchkTypeEnvBeginScope(TypeEnv *env) {
   env->scopes[env->scopeCount].bindings = NULL;
   env->scopes[env->scopeCount].count = 0;
   env->scopes[env->scopeCount].capacity = 0;
+  env->scopes[env->scopeCount].infoScope = -1;
   env->scopeCount++;
+}
+
+// Records that names can be declared for the text at `span`, and returns the
+// position in the info's `scopes`, or -1 when `env` records nothing
+static int typchkAddInfoScope(TypeEnv *env, Span span) {
+  return env->_info != NULL ? typeInfoAddScope(env->_info, span) : -1;
+}
+
+// Begins a scope that covers the text at `span`
+static void typchkBeginScopeAt(TypeEnv *env, Span span) {
+  typchkTypeEnvBeginScope(env);
+  env->scopes[env->scopeCount - 1].infoScope = typchkAddInfoScope(env, span);
 }
 
 void typchkTypeEnvEndScope(TypeEnv *env) {
@@ -882,15 +900,47 @@ static int typchkAddDef(TypeEnv *env, Token name, Type *type, DefKind kind,
   return typeInfoAddDef(env->_info, def);
 }
 
-// Declares a local name, and records its declaration when `env` records
+// Records that the declaration `def` can be used in the scope at position
+// `scope` from the byte `visibleFrom` on. Does nothing when either is -1, or
+// when the source leaves out the name
+static void typchkAddScopeName(TypeEnv *env, int scope, int def,
+                               int visibleFrom) {
+  if (env->_info != NULL && scope >= 0 && def >= 0 &&
+      env->_info->defs[def].name.length > 0)
+    typeInfoAddScopeName(env->_info, scope, def, visibleFrom);
+}
+
+// Records a declaration that every file can use, and returns its position, or
+// -1 when `env` records nothing
+static int typchkAddTopLevelDef(TypeEnv *env, Token name, Type *type,
+                                DefKind kind, Span nameSpan, Span wholeSpan) {
+  int def = typchkAddDef(env, name, type, kind, nameSpan, wholeSpan);
+
+  if (def >= 0)
+    typchkAddScopeName(env, typeInfoTopLevelScope(env->_info), def, 0);
+
+  return def;
+}
+
+// The byte offset from which a function's parameters can be used
+static int typchkBodyStart(const FunctionNode *fn) {
+  return fn->exprBody != NULL ? fn->exprBody->span.startOffset
+                              : fn->body.span.startOffset;
+}
+
+// Declares a local name, and records its declaration when `env` records.
+// `visibleFrom` is the byte offset from which the name can be used
 static void typchkDeclareLocal(TypeEnv *env, Token name, Type *type,
-                               DefKind kind, Span nameSpan, Span wholeSpan) {
+                               DefKind kind, Span nameSpan, Span wholeSpan,
+                               int visibleFrom) {
   typchkTypeEnvDeclare(env, name, type);
 
   TypeEnvScope *scope = &env->scopes[env->scopeCount - 1];
 
-  scope->bindings[scope->count - 1].def =
-      typchkAddDef(env, name, type, kind, nameSpan, wholeSpan);
+  int def = typchkAddDef(env, name, type, kind, nameSpan, wholeSpan);
+
+  scope->bindings[scope->count - 1].def = def;
+  typchkAddScopeName(env, scope->infoScope, def, visibleFrom);
 }
 
 // The declaration `name` refers to: its position in the info's `defs`, or -1
@@ -1099,11 +1149,12 @@ static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def);
 
 // Puts the generic parameter `name` in scope, and records its declaration at
 // `nameSpan`. The declaration is inside the one at position `ownerDef`, or has
-// no parent when that is -1. Declaring the same parameter again gives the same
-// declaration.
+// no parent when that is -1. `ownerSpan` is all of the declaration that has the
+// parameter, where the name can be used. Declaring the same parameter again
+// gives the same declaration.
 static void typchkBindGenericParam(TypeEnv *env, Token name,
                                    const Span *nameSpan, Type *type,
-                                   int ownerDef) {
+                                   int ownerDef, Span ownerSpan) {
   bindingArrayWrite(&env->_genericParams, &env->_genericParamCount,
                     &env->_genericParamCapacity, name, type);
 
@@ -1122,6 +1173,9 @@ static void typchkBindGenericParam(TypeEnv *env, Token name,
   // is, and get their owner when its body declares them again
   int def = env->_genericParams[env->_genericParamCount - 1].def;
 
+  typchkAddScopeName(env, typchkAddInfoScope(env, ownerSpan), def,
+                     ownerSpan.startOffset);
+
   if (ownerDef >= 0 && def >= 0)
     env->_info->defs[def].parent =
         (InfoRef){.table = INFO_DEF, .index = ownerDef};
@@ -1129,12 +1183,14 @@ static void typchkBindGenericParam(TypeEnv *env, Token name,
 
 // Puts a declaration's generic parameters in scope with
 // typchkBindGenericParam. `spans` holds where each name is written, and
-// `ownerDef` is the declaration the parameters belong to, or -1.
+// `ownerDef` is the declaration the parameters belong to, or -1. `ownerSpan` is
+// all of that declaration.
 static int typchkEnterGenericParams(TypeEnv *env, Token *names,
                                     const Span *spans, int ownerDef,
-                                    GenericBounds *bounds, const bool *isLength,
-                                    int count, int firstIndex, bool isOpaque,
-                                    Type **types, bool allowBoundArgs) {
+                                    Span ownerSpan, GenericBounds *bounds,
+                                    const bool *isLength, int count,
+                                    int firstIndex, bool isOpaque, Type **types,
+                                    bool allowBoundArgs) {
   int previousCount = env->_genericParamCount;
 
   for (int i = 0; i < count; i++) {
@@ -1154,7 +1210,7 @@ static int typchkEnterGenericParams(TypeEnv *env, Token *names,
     types[i]->as.genericParam.isLength = isLength != NULL && isLength[i];
 
     typchkBindGenericParam(env, names[i], spans != NULL ? &spans[i] : NULL,
-                           types[i], ownerDef);
+                           types[i], ownerDef, ownerSpan);
   }
 
   // Bounds come second, so an argument can name any parameter of the list
@@ -8662,7 +8718,13 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
 
       bool hadErrorBefore = hadError;
 
-      typchkTypeEnvBeginScope(env);
+      Span armSpan = m->arms[i].pattern->span;
+      env->_patternVisibleFrom = armSpan.endOffset;
+      armSpan.endOffset = body->span.endOffset;
+      armSpan.endLine = body->span.endLine;
+      armSpan.endColumn = body->span.endColumn;
+
+      typchkBeginScopeAt(env, armSpan);
       hadError = false;
       typchkCheckPattern(env, m->arms[i].pattern, valueType);
       patternOk[i] = !hadError;
@@ -8736,7 +8798,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
 static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
                                       Type *expectedValueType, Reason reason,
                                       Type *valueHint) {
-  typchkTypeEnvBeginScope(env);
+  typchkBeginScopeAt(env, block->span);
 
   for (int i = 0; i < block->count; i++) {
     typchkCheckStmt(env, block->stmts[i]);
@@ -9008,11 +9070,12 @@ static Type *typchkCheckOrInferLambda(
     bodyReason = typchkReasonPart(reason, declaredResult, targetReturnType);
   }
 
-  typchkTypeEnvBeginScope(env);
+  typchkBeginScopeAt(env, node->span);
 
   for (int i = 0; i < fn->arity; i++) {
     typchkDeclareLocal(env, fn->params[i], paramTypes[i], DEF_PARAMETER,
-                       fn->paramNameSpans[i], fn->paramSpans[i]);
+                       fn->paramNameSpans[i], fn->paramSpans[i],
+                       typchkBodyStart(fn));
   }
 
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
@@ -9087,19 +9150,19 @@ static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
     if (declaredType != NULL) {
       typchkCheck(env, varDecl->initializer, declaredType);
       typchkDeclareLocal(env, varDecl->name, declaredType, DEF_VARIABLE,
-                         varDecl->nameSpan, node->span);
+                         varDecl->nameSpan, node->span, node->span.endOffset);
     } else if (hasExpectedType && varDecl->initializer->kind == NODE_ARRAY &&
                varDecl->initializer->as.array.count == 0) {
       // The declared type was already reported as wrong. An empty literal
       // would only add a second error, about a type that was never given.
       typchkDeclareLocal(env, varDecl->name, NULL, DEF_VARIABLE,
-                         varDecl->nameSpan, node->span);
+                         varDecl->nameSpan, node->span, node->span.endOffset);
     } else {
       env->_annotationFailed = hasExpectedType;
       Type *inferred = typchkInfer(env, varDecl->initializer);
       env->_annotationFailed = false;
       typchkDeclareLocal(env, varDecl->name, inferred, DEF_VARIABLE,
-                         varDecl->nameSpan, node->span);
+                         varDecl->nameSpan, node->span, node->span.endOffset);
     }
   } else {
     if (declaredType == NULL && !node->broken) {
@@ -9110,7 +9173,7 @@ static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
     }
 
     typchkDeclareLocal(env, varDecl->name, declaredType, DEF_VARIABLE,
-                       varDecl->nameSpan, node->span);
+                       varDecl->nameSpan, node->span, node->span.endOffset);
   }
 }
 
@@ -9120,10 +9183,11 @@ static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
 static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
                                     Type **paramTypes, Type *returnType,
                                     Type *selfType) {
-  typchkTypeEnvBeginScope(env);
+  typchkBeginScopeAt(env, astFunctionSpan(fn));
   for (int i = 0; i < fn->arity; i++) {
     typchkDeclareLocal(env, fn->params[i], paramTypes[i], DEF_PARAMETER,
-                       fn->paramNameSpans[i], fn->paramSpans[i]);
+                       fn->paramNameSpans[i], fn->paramSpans[i],
+                       typchkBodyStart(fn));
   }
 
   Type *previousSelfType = typchkTypeEnvGetSelfType(env);
@@ -9137,6 +9201,10 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
             ? typchkAddDef(env, tokenFromCString("self"), selfType,
                            DEF_PARAMETER, fn->selfSpan, fn->selfSpan)
             : -1;
+
+  if (fn->hasSelf)
+    typchkAddScopeName(env, env->scopes[env->scopeCount - 1].infoScope,
+                       env->_selfDef, typchkBodyStart(fn));
 
   Type *previousReturnType = typchkTypeEnvGetCurrentReturnType(env);
   typchkTypeEnvSetCurrentReturnType(env, returnType);
@@ -9216,10 +9284,10 @@ static void typchkCheckGenericFunctionBody(TypeEnv *env, FunctionNode *fn,
 
   int ownerDef =
       env->_infoParent.table == INFO_DEF ? env->_infoParent.index : -1;
-  int previousCount =
-      typchkEnterGenericParams(env, fn->genericParams, fn->genericParamSpans,
-                               ownerDef, fn->genericBounds, fn->genericIsConst,
-                               count, implCount, true, fixed + implCount, true);
+  int previousCount = typchkEnterGenericParams(
+      env, fn->genericParams, fn->genericParamSpans, ownerDef,
+      astFunctionSpan(fn), fn->genericBounds, fn->genericIsConst, count,
+      implCount, true, fixed + implCount, true);
 
   Type **paramTypes =
       fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
@@ -9249,7 +9317,7 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
           : NULL;
   int previousCount = typchkEnterGenericParams(
       env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
-      fn->genericBounds, fn->genericIsConst, genericCount,
+      astFunctionSpan(fn), fn->genericBounds, fn->genericIsConst, genericCount,
       env->_implGenericCount, false, placeholders, true);
 
   for (int i = 0; i < fn->arity; i++) {
@@ -9267,7 +9335,7 @@ static void typchkCheckFunctionDecl(TypeEnv *env, AstNode *node) {
 
   Type *fnType = typeFunction(paramTypes, fn->arity, returnType);
   typchkDeclareLocal(env, fn->name, fnType, DEF_FUNCTION, fn->nameSpan,
-                     node->span);
+                     node->span, node->span.startOffset);
 
   Type *selfType = typchkTypeEnvGetSelfType(env);
 
@@ -9286,7 +9354,7 @@ static void typchkDeclarePatternUnknown(TypeEnv *env, AstNode *pattern) {
   switch (pattern->kind) {
   case NODE_PATTERN_NAME:
     typchkDeclareLocal(env, pattern->as.patternName.name, NULL, DEF_VARIABLE,
-                       pattern->span, pattern->span);
+                       pattern->span, pattern->span, env->_patternVisibleFrom);
     break;
   case NODE_PATTERN_STRUCT:
     for (int i = 0; i < pattern->as.patternStruct.fieldCount; i++)
@@ -9565,7 +9633,7 @@ static void typchkCheckPattern(TypeEnv *env, AstNode *pattern, Type *type) {
   switch (pattern->kind) {
   case NODE_PATTERN_NAME:
     typchkDeclareLocal(env, pattern->as.patternName.name, type, DEF_VARIABLE,
-                       pattern->span, pattern->span);
+                       pattern->span, pattern->span, env->_patternVisibleFrom);
     break;
   case NODE_PATTERN_STRUCT:
     typchkCheckStructPattern(env, pattern, type);
@@ -9596,6 +9664,7 @@ static void typchkCheckPatternDecl(TypeEnv *env, AstNode *node) {
   PatternDeclNode *decl = &node->as.patternDecl;
   Type *valueType = typchkInfer(env, decl->initializer);
 
+  env->_patternVisibleFrom = node->span.endOffset;
   typchkCheckPattern(env, decl->pattern, valueType);
 }
 
@@ -9618,7 +9687,7 @@ void typchkCheckStmt(TypeEnv *env, AstNode *node) {
   }
   case NODE_FOR: {
     ForNode *f = &node->as.for_;
-    typchkTypeEnvBeginScope(env);
+    typchkBeginScopeAt(env, node->span);
 
     if (f->init != NULL)
       typchkCheckStmt(env, f->init);
@@ -9734,8 +9803,8 @@ static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
 
   int previousCount = typchkEnterGenericParams(
       env, fn->genericParams, fn->genericParamSpans, /*ownerDef=*/-1,
-      fn->genericBounds, fn->genericIsConst, fn->genericParamCount,
-      env->_implGenericCount, false, placeholders, true);
+      astFunctionSpan(fn), fn->genericBounds, fn->genericIsConst,
+      fn->genericParamCount, env->_implGenericCount, false, placeholders, true);
 
   for (int i = 0; i < fn->arity; i++) {
     if (fn->paramTypes == NULL || fn->paramTypes[i] == NULL) {
@@ -9885,8 +9954,8 @@ static void typchkResolvePendingAlias(TypeEnv *env,
 
   // The declaration is recorded before its target, so the names in the target
   // are inside it. It gets the target as its type afterwards.
-  int def = typchkAddDef(env, decl->name, NULL, DEF_TYPE_ALIAS, decl->nameSpan,
-                         alias->node->span);
+  int def = typchkAddTopLevelDef(env, decl->name, NULL, DEF_TYPE_ALIAS,
+                                 decl->nameSpan, alias->node->span);
   InfoRef outer = typchkEnterDef(env, def);
 
   if (decl->genericParamCount > 0) {
@@ -9894,8 +9963,8 @@ static void typchkResolvePendingAlias(TypeEnv *env,
         (size_t)decl->genericParamCount * sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
         env, decl->genericParams, decl->genericParamSpans, def,
-        decl->genericBounds, /*isLength=*/NULL, decl->genericParamCount, 0,
-        false, placeholders, false);
+        alias->node->span, decl->genericBounds, /*isLength=*/NULL,
+        decl->genericParamCount, 0, false, placeholders, false);
     Type *target = typchkResolveType(env, decl->target);
     typchkLeaveGenericParams(env, previousCount);
 
@@ -9935,16 +10004,16 @@ static void typchkResolveStructFields(TypeEnv *env, AstNode *node) {
     if (params == NULL) {
       params = (Type **)typesAllocRaw((size_t)struct_->genericParamCount *
                                       sizeof(Type *));
-      typchkEnterGenericParams(env, struct_->genericParams,
-                               struct_->genericParamSpans,
-                               typeStructDef(structType), /*bounds=*/NULL,
-                               /*isLength=*/NULL, struct_->genericParamCount, 0,
-                               false, params, false);
+      typchkEnterGenericParams(
+          env, struct_->genericParams, struct_->genericParamSpans,
+          typeStructDef(structType), node->span, /*bounds=*/NULL,
+          /*isLength=*/NULL, struct_->genericParamCount, 0, false, params,
+          false);
     } else {
       for (int i = 0; i < struct_->genericParamCount; i++) {
         typchkBindGenericParam(env, struct_->genericParams[i],
                                &struct_->genericParamSpans[i], params[i],
-                               typeStructDef(structType));
+                               typeStructDef(structType), node->span);
       }
     }
   }
@@ -10064,7 +10133,8 @@ static void typchkPlanEnumEquals(TypeEnv *env, EnumNode *enum_) {
   }
 }
 
-static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
+static void typchkResolveEnumValues(TypeEnv *env, AstNode *node) {
+  EnumNode *enum_ = &node->as.enum_;
   Type *type = typchkTypeEnvLookupDeclared(env, enum_->name);
 
   // A repeated variant or a taken name was already reported
@@ -10086,7 +10156,7 @@ static void typchkResolveEnumValues(TypeEnv *env, EnumNode *enum_) {
   for (int i = 0; params != NULL && i < enum_->genericParamCount; i++) {
     typchkBindGenericParam(env, enum_->genericParams[i],
                            &enum_->genericParamSpans[i], params[i],
-                           typeEnumDef(type));
+                           typeEnumDef(type), node->span);
   }
 
   VariantValues *values = (VariantValues *)typesAllocRaw(
@@ -10221,7 +10291,7 @@ static void typchkResolveTraitMethods(TypeEnv *env, AstNode *node) {
           : NULL;
   int previousParamCount = typchkEnterGenericParams(
       env, trait_->genericParams, trait_->genericParamSpans,
-      typeTraitDef(traitType), /*bounds=*/NULL,
+      typeTraitDef(traitType), node->span, /*bounds=*/NULL,
       /*isLength=*/NULL, paramCount, 0, false, params, false);
   Type **previousImplTypes = env->_implGenericTypes;
   int previousImplCount = env->_implGenericCount;
@@ -10710,8 +10780,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
           : NULL;
   int previousGenericCount = typchkEnterGenericParams(
       env, impl->genericParams, impl->genericParamSpans, /*ownerDef=*/-1,
-      impl->genericBounds, /*isLength=*/NULL, declaredCount, 0, false,
-      implParams, false);
+      node->span, impl->genericBounds, /*isLength=*/NULL, declaredCount, 0,
+      false, implParams, false);
   typchkInheritStructBounds(targetType, implParams, declaredCount);
 
   // The parameters written again after the struct's name
@@ -11156,8 +11226,9 @@ static bool typchkCheckListOrArrayImplNames(ImplNode *impl) {
 // Puts the parameters of a list or array impl, such as `impl[T] [T]` or
 // `impl[T, const N] [T; N]`, in scope and returns the receiver type, or NULL
 // after an error. A length written `_` is a parameter with no name in scope.
-static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
+static Type *typchkEnterListOrArrayImpl(TypeEnv *env, AstNode *node,
                                         bool isOpaque, int *previousCount) {
+  ImplNode *impl = &node->as.impl;
   *previousCount = env->_genericParamCount;
 
   if (!isOpaque && !typchkCheckListOrArrayImplNames(impl))
@@ -11170,7 +11241,7 @@ static Type *typchkEnterListOrArrayImpl(TypeEnv *env, ImplNode *impl,
 
   Type **params = (Type **)typesAllocRaw((size_t)count * sizeof(Type *));
   typchkEnterGenericParams(env, impl->genericParams, impl->genericParamSpans,
-                           /*ownerDef=*/-1, impl->genericBounds,
+                           /*ownerDef=*/-1, node->span, impl->genericBounds,
                            impl->genericIsConst, declared, 0, isOpaque, params,
                            false);
 
@@ -11238,10 +11309,8 @@ static void typchkLeaveListOrArrayImpl(TypeEnv *env, int previousCount) {
 // trait when `traitType` isn't NULL.
 static void typchkRegisterListOrArrayImpl(TypeEnv *env, AstNode *node,
                                           Type *traitType) {
-  ImplNode *impl = &node->as.impl;
-
   int previousCount;
-  Type *receiver = typchkEnterListOrArrayImpl(env, impl, false, &previousCount);
+  Type *receiver = typchkEnterListOrArrayImpl(env, node, false, &previousCount);
 
   if (receiver == NULL)
     return;
@@ -11303,8 +11372,8 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
           : NULL;
   int previousGenericCount = typchkEnterGenericParams(
       env, impl->genericParams, impl->genericParamSpans, /*ownerDef=*/-1,
-      /*bounds=*/NULL, /*isLength=*/NULL, declaredCount, 0, false, implParams,
-      false);
+      node->span, /*bounds=*/NULL, /*isLength=*/NULL, declaredCount, 0, false,
+      implParams, false);
   typchkInheritStructBounds(declaredType, implParams, declaredCount);
 
   typchkRecordImplTargetUse(env, impl);
@@ -11373,8 +11442,8 @@ static void typchkRegisterTopLevelFunctionSignature(TypeEnv *env,
   Type *fnType = typchkResolveFunctionSignature(env, fn);
   env->_resolvingNative = false;
 
-  int def = typchkAddDef(env, fn->name, fnType, DEF_FUNCTION, fn->nameSpan,
-                         node->span);
+  int def = typchkAddTopLevelDef(env, fn->name, fnType, DEF_FUNCTION,
+                                 fn->nameSpan, node->span);
 
   if (fnType != NULL) {
     fnType->as.function.isNative = fn->isNative;
@@ -11438,12 +11507,13 @@ static void checkPrimitiveImplMethodBodies(TypeEnv *env, AstNode *node,
 
 // An impl with no target has no type to hold its methods, so each is checked
 // on its own, with `self` unknown
-static void typchkCheckNamelessImpl(TypeEnv *env, ImplNode *impl) {
+static void typchkCheckNamelessImpl(TypeEnv *env, AstNode *node) {
+  ImplNode *impl = &node->as.impl;
   int previousCount = env->_genericParamCount;
   Type **params = (Type **)typesAllocRaw((size_t)(impl->genericParamCount + 1) *
                                          sizeof(Type *));
   typchkEnterGenericParams(env, impl->genericParams, impl->genericParamSpans,
-                           /*ownerDef=*/-1, impl->genericBounds,
+                           /*ownerDef=*/-1, node->span, impl->genericBounds,
                            /*isLength=*/NULL, impl->genericParamCount, 0, true,
                            params, false);
   env->_currentImplSelfType = typeUnknown();
@@ -11465,7 +11535,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   ImplNode *impl = &node->as.impl;
 
   if (impl->targetKind == IMPL_TARGET_NAME && impl->targetName.length == 0) {
-    typchkCheckNamelessImpl(env, impl);
+    typchkCheckNamelessImpl(env, node);
     return;
   }
 
@@ -11474,7 +11544,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
       return; // failed to register; already reported
 
     int previousCount;
-    Type *receiver = typchkEnterListOrArrayImpl(env, impl, /*isOpaque=*/true,
+    Type *receiver = typchkEnterListOrArrayImpl(env, node, /*isOpaque=*/true,
                                                 &previousCount);
     checkPrimitiveImplMethodBodies(env, node, receiver);
     typchkLeaveListOrArrayImpl(env, previousCount);
@@ -11505,7 +11575,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
     fixedParams =
         (Type **)typesAllocRaw((size_t)declaredCount * sizeof(Type *));
     typchkEnterGenericParams(env, impl->genericParams, impl->genericParamSpans,
-                             /*ownerDef=*/-1, impl->genericBounds,
+                             /*ownerDef=*/-1, node->span, impl->genericBounds,
                              /*isLength=*/NULL, declaredCount, 0, true,
                              fixedParams, false);
     typchkInheritStructBounds(declaredType, fixedParams, declaredCount);
@@ -11610,8 +11680,8 @@ static void typchkRegisterEnum(TypeEnv *env, AstNode *node) {
 
   Type *type = typeEnum(enum_->name, names, count);
   typeDeclaredSetGenericParamCount(type, enum_->genericParamCount);
-  typeEnumSetDef(type, typchkAddDef(env, enum_->name, type, DEF_ENUM,
-                                    enum_->nameSpan, node->span));
+  typeEnumSetDef(type, typchkAddTopLevelDef(env, enum_->name, type, DEF_ENUM,
+                                            enum_->nameSpan, node->span));
 
   InfoRef outer = typchkEnterDef(env, typeEnumDef(type));
 
@@ -11989,7 +12059,7 @@ static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
 
     if (type != NULL) {
       typchkDeclareLocal(env, varDecl->name, type, DEF_VARIABLE,
-                         varDecl->nameSpan, program[i]->span);
+                         varDecl->nameSpan, program[i]->span, 0);
       declared[i] = true;
     }
   }
@@ -12047,6 +12117,8 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
   if (ownsEnv)
     typchkTypeEnvBeginScope(env);
 
+  env->scopes[0].infoScope = info != NULL ? typeInfoTopLevelScope(info) : -1;
+
   // Structs
 
   for (int i = 0; i < count; i++) {
@@ -12059,9 +12131,9 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
       Type *placeholder = typeStruct(sn->name, NULL, 0);
 
       typeDeclaredSetGenericParamCount(placeholder, sn->genericParamCount);
-      typeStructSetDef(placeholder,
-                       typchkAddDef(env, sn->name, placeholder, DEF_STRUCT,
-                                    sn->nameSpan, program[i]->span));
+      typeStructSetDef(placeholder, typchkAddTopLevelDef(
+                                        env, sn->name, placeholder, DEF_STRUCT,
+                                        sn->nameSpan, program[i]->span));
 
       typchkTypeEnvRegisterDeclared(env, sn->name, placeholder);
     } else if (program[i]->kind == NODE_ENUM) {
@@ -12107,8 +12179,9 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
       Type *placeholder = typeTrait(trait_->name, NULL, 0, NULL, 0);
       typeTraitSetGenericParamCount(placeholder, trait_->genericParamCount);
       typeTraitSetDef(placeholder,
-                      typchkAddDef(env, trait_->name, placeholder, DEF_TRAIT,
-                                   trait_->nameSpan, program[i]->span));
+                      typchkAddTopLevelDef(env, trait_->name, placeholder,
+                                           DEF_TRAIT, trait_->nameSpan,
+                                           program[i]->span));
 
       if (isStdlib)
         typeMarkTraitAsBuiltin(placeholder);
@@ -12157,8 +12230,8 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
         (Type **)typesAllocRaw((size_t)genericParamCount * sizeof(Type *));
     int previousCount = typchkEnterGenericParams(
         env, genericParams, genericParamSpans, typeDeclaredDef(declared),
-        genericBounds, /*isLength=*/NULL, genericParamCount, 0, false, params,
-        false);
+        program[i]->span, genericBounds, /*isLength=*/NULL, genericParamCount,
+        0, false, params, false);
     typchkLeaveGenericParams(env, previousCount);
     typeDeclaredSetGenericParams(declared, params);
   }
@@ -12242,7 +12315,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
     if (program[i]->kind == NODE_STRUCT) {
       typchkResolveStructFields(env, program[i]);
     } else if (program[i]->kind == NODE_ENUM) {
-      typchkResolveEnumValues(env, &program[i]->as.enum_);
+      typchkResolveEnumValues(env, program[i]);
 
       // Variants can be lost with the text that did not parse
       Type *type = typchkTypeEnvLookupDeclared(env, program[i]->as.enum_.name);

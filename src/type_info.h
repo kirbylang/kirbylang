@@ -104,6 +104,24 @@ typedef struct {
   InfoRef parent;
 } InfoMember;
 
+// A part of a file where names can be used
+typedef struct {
+  Span span;
+  // The scope of the names declared outside any function or block. It holds
+  // every place of every file, and `span` is empty
+  bool isTopLevel;
+} InfoScope;
+
+// A name that can be used in a scope
+typedef struct {
+  // Position in `scopes`
+  int scope;
+  // Position in `defs`
+  int def;
+  // The byte offset from which the name can be used
+  int visibleFrom;
+} InfoScopeName;
+
 // Finds the entry of a table that has a given span and key. `spans` and `keys`
 // hold the span and the key of each entry by position. The key tells apart
 // entries that have one span, and is 0 where a table has no such entries. A
@@ -153,6 +171,18 @@ typedef struct {
   int memberCapacity;
   SpanIndex memberIndex;
 
+  InfoScope *scopes;
+  int scopeCount;
+  int scopeCapacity;
+  SpanIndex scopeIndex;
+
+  // In each scope, in the order they were declared
+  InfoScopeName *scopeNames;
+  int scopeNameCount;
+  int scopeNameCapacity;
+  // Keyed by the scope, with the span of the declaration's name
+  SpanIndex scopeNameIndex;
+
   // The position plus one in `defs` of each built-in type's declaration, and 0
   // for one that is not declared yet
   int builtinDefs[BUILTIN_TYPE_COUNT];
@@ -193,6 +223,29 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 // already has.
 int typeInfoAddMember(TypeInfo *info, Span span, InternedName name,
                       InfoRef parent);
+
+// Gives the position of the top level scope, which is added the first time
+int typeInfoTopLevelScope(TypeInfo *info);
+
+// Adds a scope and returns its position. A scope with the same span is only
+// added once: the call returns the position it already has.
+int typeInfoAddScope(TypeInfo *info, Span span);
+
+// Adds the declaration at position `def` to the scope at position `scope`. It
+// can be used from byte `visibleFrom` to the end of the scope. A declaration is
+// only added to a scope once: the call replaces the entry it already has.
+void typeInfoAddScopeName(TypeInfo *info, int scope, int def, int visibleFrom);
+
+// Is given the position in `defs` of a declaration
+typedef void (*InfoNameVisitor)(const TypeInfo *info, int def, void *context);
+
+// Gives `visit` each name that can be used at byte `offset` of the file
+// `fileId`. It goes from the innermost scope to the top level, and from the
+// last declared name of a scope to the first. A name that is hidden by another
+// is given too, after the one that hides it, so the first of each name is the
+// one the language uses.
+void typeInfoForEachVisibleName(const TypeInfo *info, int fileId, int offset,
+                                InfoNameVisitor visit, void *context);
 
 // What is at byte `offset` of the file `fileId`, for a tool that points at the
 // source. It gives, in this order:
