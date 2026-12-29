@@ -339,10 +339,11 @@ static int movedOffset(const Change *changes, int count, const Use *use) {
     if (strcmp(change->path, use->path) != 0)
       continue;
 
-    if (change->start < use->offset)
+    if (change->end <= use->offset)
       offset += change->grows;
-    else if (change->start == use->offset)
-      offset += use->field ? change->fieldAt : change->valueAt;
+    else if (change->start <= use->offset)
+      offset += change->start - use->offset +
+                (use->field ? change->fieldAt : change->valueAt);
   }
 
   return offset;
@@ -444,12 +445,83 @@ static char *changedText(const char *text, const Change *changes,
   return result;
 }
 
+static int skipBlanks(const char *text, int at) {
+  while (text[at] == ' ' || text[at] == '\t')
+    at++;
+
+  return at;
+}
+
+// True if a field of a struct literal or pattern can end at `at`
+static bool endsField(const char *text, int at) {
+  while (text[at] != '\0' && strchr(" \t\r\n", text[at]) != NULL)
+    at++;
+
+  return text[at] == ',' || text[at] == '}';
+}
+
+static bool isFieldUse(const Uses *uses, const char *path, int offset) {
+  for (int i = 0; i < uses->count; i++) {
+    const Use *use = &uses->items[i];
+
+    if (use->field && use->offset == offset && strcmp(use->path, path) == 0)
+      return true;
+  }
+
+  return false;
+}
+
+// Where `word` ends, when the field named at `field` is given just that name,
+// as in `field: word`. Otherwise -1
+static int valueEnd(const char *text, const Uses *uses, const char *path,
+                    int field, int fieldEnd, const char *word) {
+  int colon = skipBlanks(text, fieldEnd);
+
+  if (!isFieldUse(uses, path, field) || text[colon] != ':')
+    return -1;
+
+  int value = skipBlanks(text, colon + 1);
+  int end = value + (int)strlen(word);
+
+  if (strncmp(text + value, word, strlen(word)) != 0 || !endsField(text, end))
+    return -1;
+
+  return end;
+}
+
+// Where the field name starts, when the name from `value` to `end` is all the
+// field `word` is given, as in `word: value`. Otherwise -1
+static int fieldStart(const char *text, const Uses *uses, const char *path,
+                      int value, int end, const char *word) {
+  int at = value;
+
+  while (at > 0 && (text[at - 1] == ' ' || text[at - 1] == '\t'))
+    at--;
+
+  if (at == 0 || text[at - 1] != ':' || !endsField(text, end))
+    return -1;
+
+  at--;
+
+  while (at > 0 && (text[at - 1] == ' ' || text[at - 1] == '\t'))
+    at--;
+
+  int start = at - (int)strlen(word);
+
+  if (start < 0 || strncmp(text + start, word, strlen(word)) != 0 ||
+      !isFieldUse(uses, path, start))
+    return -1;
+
+  return start;
+}
+
 // Fills in the changes for every place, and the changed text of every file.
 // False if a file can't be read
 static bool planChanges(const FileSource *fileSource,
-                        const LspReferences *references, const char *oldName,
-                        const char *newName, LspRenameEdits *edits,
-                        Change *changes, Changed *changed) {
+                        const LspReferences *references, const Uses *uses,
+                        const char *oldName, const char *newName,
+                        LspRenameEdits *edits, Change *changes,
+                        Changed *changed) {
   int oldLength = (int)strlen(oldName);
   int newLength = (int)strlen(newName);
   int first = 0;
@@ -484,6 +556,20 @@ static bool planChanges(const FileSource *fileSource,
         change.valueAt = oldLength + 2;
       } else {
         written = format("%s", newName);
+
+        // `name: name` is written as the shorthand
+        int end = valueEnd(text, uses, place->path, from, place->end, newName);
+        int field = from == place->start ? fieldStart(text, uses, place->path,
+                                                      from, place->end, newName)
+                                         : -1;
+
+        if (end >= 0) {
+          range.end.character += end - place->end;
+          change.end = end;
+        } else if (field >= 0) {
+          range.start.character -= from - field;
+          change.start = field;
+        }
       }
 
       change.grows = (int)strlen(written) - (change.end - change.start);
@@ -592,8 +678,8 @@ bool lspRename(const LspRenameQuery *query, const char *newName,
                        .paths = checkAllocated(malloc(sizeof(char *) * room)),
                        .texts = checkAllocated(malloc(sizeof(char *) * room))};
 
-    if (!planChanges(query->fileSource, &references, oldName, newName, &planned,
-                     changes, &changed))
+    if (!planChanges(query->fileSource, &references, &findings.uses, oldName,
+                     newName, &planned, changes, &changed))
       *refusal = format("Can't rename: a file could not be read.");
     else
       *refusal = verify(query, newName, &references, &findings, &changed,

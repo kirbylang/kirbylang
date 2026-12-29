@@ -44,6 +44,8 @@ typedef struct {
   bool showsNestedSymbols;
   /* The client can ask what a rename would change the name of */
   bool preparesRename;
+  /* The client takes edits that say which version of a file they are for */
+  bool takesDocumentChanges;
 } Server;
 
 typedef enum {
@@ -375,6 +377,18 @@ static bool preparesRename(const cJSON *params) {
       cJSON_GetObjectItemCaseSensitive(rename, "prepareSupport"));
 }
 
+static bool takesDocumentChanges(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *workspace =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "workspace");
+  const cJSON *workspaceEdit =
+      cJSON_GetObjectItemCaseSensitive(workspace, "workspaceEdit");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(workspaceEdit, "documentChanges"));
+}
+
 static const char *stringField(const cJSON *object, const char *name);
 
 static cJSON *rangeJson(LspTextRange range) {
@@ -524,14 +538,22 @@ static cJSON *definitionResult(Server *server, const cJSON *params) {
 
 /* The URI of a file that references were found in, which the caller frees. A
  * file open in the editor keeps the URI the editor used for it. */
-static char *referenceUri(Server *server, const LspDocument *open,
-                          const char *path) {
+/* The open document at `path`, or NULL. `open` is the one a request is about,
+ * which is preferred when two URIs name its path */
+static const LspDocument *
+openDocumentAt(Server *server, const LspDocument *open, const char *path) {
   char *asked = filePathTidied(open->path);
   const LspDocument *document =
       strcmp(path, asked) == 0 ? open
                                : lspDocumentsFindPath(&server->documents, path);
 
   free(asked);
+  return document;
+}
+
+static char *referenceUri(Server *server, const LspDocument *open,
+                          const char *path) {
+  const LspDocument *document = openDocumentAt(server, open, path);
 
   if (document == NULL)
     return lspFileUriFromPath(path);
@@ -625,11 +647,34 @@ static void prepareRename(Server *server, const cJSON *id,
     sendResult(server, id, can ? rangeJson(range) : cJSON_CreateNull());
 }
 
+/* Where the changes to the file at `uri` go in a WorkspaceEdit's
+ * `documentChanges`. A file that is not open has a null version */
+static cJSON *addDocumentEdit(cJSON *documentChanges, const char *uri,
+                              const LspDocument *document) {
+  cJSON *edit = checkAllocation(cJSON_CreateObject());
+  cJSON_AddItemToArray(documentChanges, edit);
+
+  cJSON *textDocument =
+      checkAllocation(cJSON_AddObjectToObject(edit, "textDocument"));
+  checkAllocation(cJSON_AddStringToObject(textDocument, "uri", uri));
+
+  if (document != NULL)
+    checkAllocation(
+        cJSON_AddNumberToObject(textDocument, "version", document->version));
+  else
+    checkAllocation(cJSON_AddNullToObject(textDocument, "version"));
+
+  return checkAllocation(cJSON_AddArrayToObject(edit, "edits"));
+}
+
 /* The changes as a WorkspaceEdit */
 static cJSON *workspaceEditJson(Server *server, const LspDocument *open,
                                 const LspRenameEdits *edits) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
-  cJSON *changes = checkAllocation(cJSON_AddObjectToObject(result, "changes"));
+  bool versioned = server->takesDocumentChanges;
+  cJSON *files = checkAllocation(
+      versioned ? cJSON_AddArrayToObject(result, "documentChanges")
+                : cJSON_AddObjectToObject(result, "changes"));
   cJSON *list = NULL;
 
   for (int i = 0; i < edits->count; i++) {
@@ -638,9 +683,14 @@ static cJSON *workspaceEditJson(Server *server, const LspDocument *open,
     if (i == 0 || strcmp(edit->path, edits->items[i - 1].path) != 0) {
       char *uri = referenceUri(server, open, edit->path);
 
-      list = uri == NULL
-                 ? NULL
-                 : checkAllocation(cJSON_AddArrayToObject(changes, uri));
+      if (uri == NULL)
+        list = NULL;
+      else if (versioned)
+        list = addDocumentEdit(files, uri,
+                               openDocumentAt(server, open, edit->path));
+      else
+        list = checkAllocation(cJSON_AddArrayToObject(files, uri));
+
       free(uri);
     }
 
@@ -801,6 +851,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->root = workspaceRoot(params);
       server->showsNestedSymbols = showsNestedSymbols(params);
       server->preparesRename = preparesRename(params);
+      server->takesDocumentChanges = takesDocumentChanges(params);
       sendResult(server, id, initializeResult(server));
     }
   } else if (!server->initialized) {

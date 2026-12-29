@@ -535,6 +535,70 @@ static void test_definition_of_a_stdlib_enum_is_nothing_without_a_cache(void) {
   unsetenv("KRB_LSP_CACHE_DIR");
 }
 
+/* A rename by an editor that takes `documentChanges` */
+static void sendRename(Input *input, const char *uri, int line, int character,
+                       const char *newName) {
+  cJSON *message = newMessage("textDocument/rename");
+  cJSON *params = cJSON_AddObjectToObject(message, "params");
+  cJSON *document = cJSON_AddObjectToObject(params, "textDocument");
+  cJSON *position = cJSON_AddObjectToObject(params, "position");
+
+  cJSON_AddNumberToObject(message, "id", 2);
+  cJSON_AddStringToObject(document, "uri", uri);
+  cJSON_AddNumberToObject(position, "line", line);
+  cJSON_AddNumberToObject(position, "character", character);
+  cJSON_AddStringToObject(params, "newName", newName);
+  send(input, message);
+}
+
+static void sendInitializeTakingDocumentChanges(Input *input) {
+  cJSON *message = newMessage("initialize");
+  cJSON *params = cJSON_AddObjectToObject(message, "params");
+  cJSON *capabilities = cJSON_AddObjectToObject(params, "capabilities");
+  cJSON *workspace = cJSON_AddObjectToObject(capabilities, "workspace");
+  cJSON *workspaceEdit = cJSON_AddObjectToObject(workspace, "workspaceEdit");
+
+  cJSON_AddNumberToObject(message, "id", 1);
+  cJSON_AddBoolToObject(workspaceEdit, "documentChanges", true);
+  send(input, message);
+}
+
+/* The `textDocument` of the change to `uri` in the rename's answer */
+static const cJSON *changedDocument(const Output *output, const char *uri) {
+  const cJSON *result = definitionResult(output);
+  const cJSON *change = NULL;
+
+  cJSON_ArrayForEach(
+      change, cJSON_GetObjectItemCaseSensitive(result, "documentChanges")) {
+    const cJSON *document =
+        cJSON_GetObjectItemCaseSensitive(change, "textDocument");
+
+    if (strcmp(cJSON_GetObjectItemCaseSensitive(document, "uri")->valuestring,
+               uri) == 0)
+      return document;
+  }
+
+  return NULL;
+}
+
+static void test_a_rename_gives_no_version_for_a_file_that_is_not_open(void) {
+  Input input = {0};
+
+  sendInitializeTakingDocumentChanges(&input);
+  sendOpen(&input, PROGRAM_URI, 4, PROGRAM);
+  sendRename(&input, PROGRAM_URI, 1, 20, "takings");
+  sendEnd(&input);
+
+  Output output = runSession(&input, &SHOP);
+  const cJSON *program = changedDocument(&output, PROGRAM_URI);
+  const cJSON *till = changedDocument(&output, TILL_URI);
+
+  assert(program != NULL && till != NULL);
+  assert(cJSON_GetObjectItemCaseSensitive(program, "version")->valueint == 4);
+  assert(cJSON_IsNull(cJSON_GetObjectItemCaseSensitive(till, "version")));
+  freeOutput(&output);
+}
+
 int main(void) {
   test_definition_of_a_library_function_is_in_the_library_file();
   test_definition_in_a_library_uses_the_text_the_editor_holds();
@@ -549,6 +613,7 @@ int main(void) {
   test_a_program_is_checked_when_the_editor_opened_no_folder();
   test_a_program_is_checked_when_the_editor_opened_a_folder_around_its_project();
   test_a_program_is_checked_with_the_project_nearest_to_it();
+  test_a_rename_gives_no_version_for_a_file_that_is_not_open();
 
   puts("All lsp tests passed");
   return 0;

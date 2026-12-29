@@ -143,7 +143,12 @@ references.
 Rename changes a name in all the places find references lists, and in the
 declaration. `pricing::Price` keeps its prefix. In `Point { x }`, a rename
 started there renames the variable and writes `Point { x: left }`, and a rename
-of the field writes `Point { left: x }`. `Self` stays `Self`.
+of the field writes `Point { left: x }`. When a rename makes a field and its
+value or binding the same name, the shorthand is written: `Point { x: left }`
+becomes `Point { left }`. `Self` stays `Self`.
+
+An editor that takes `documentChanges` gets the version of each open file with
+its edits, and a null version for a file that is not open.
 
 Before it answers, the server makes the changes in memory and checks the files
 again. It refuses the rename, and says why, when:
