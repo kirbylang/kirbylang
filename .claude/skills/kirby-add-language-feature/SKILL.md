@@ -70,6 +70,16 @@ countOperand, perCount}`. The compiler uses it to track stack height, so
 8. **Editor support** – `vsc/syntaxes/kirby.tmLanguage.json` for new keywords
    or operators. `vsc/snippets.json` if useful.
 
+   The language server needs more when the feature names things:
+   - Record each new declaration and each use of a name in `src/typecheck.c`,
+     with the span of the name as written. Hover, go to definition, find
+     references and rename all read these records.
+   - Give a new kind of declaration an outline entry in `src/lsp_outline.c`.
+   - Add a `tests/lsp/` test that renames a name written with the new syntax.
+     The expected edits must cover every place.
+   - If one written name can mean two declarations, as in `Point { x }`, check
+     how `src/lsp_rename.c` writes it out.
+
 9. **Docs** – `book/src/basics.md` (or the right book page) for users, and
    `docs/CHANGELOG.md` under `## Next`. List new tokens, AST nodes, and opcodes
    in the changelog the way earlier entries do.
