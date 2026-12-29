@@ -1,0 +1,17 @@
+Content-Length: 150
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}Content-Length: 197
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\n"}}}Content-Length: 222
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/lib.krb","languageId":"kirby","version":1,"text":"fun greeting(): string = \"Welcome to the tea house\";\n"}}}Content-Length: 215
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  @println(greeting());\n}\n"}}}Content-Length: 220
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/examples/door.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  @println(greeting());\n}\n"}}}Content-Length: 209
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":1,"character":11},"context":{"includeDeclaration":true}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

@@ -81,10 +81,11 @@ static bool isKirbyFileIn(const char *path, const char *folder) {
 /* True if path is the project's "bin" file or one of its examples. */
 static bool isProjectProgram(const KirbyProject *project, const char *root,
                              const char *path) {
-  char *bin =
-      projectPath(root, project->bin != NULL ? project->bin : "bin/main.krb");
-  char *examples = projectPath(
-      root, project->examples != NULL ? project->examples : "examples");
+  char *bin = projectPath(root, project->bin != NULL ? project->bin
+                                                     : PROJECT_DEFAULT_BIN);
+  char *examples =
+      projectPath(root, project->examples != NULL ? project->examples
+                                                  : PROJECT_DEFAULT_EXAMPLES);
 
   bool isProgram = isSameFile(path, bin) || isKirbyFileIn(path, examples);
 
@@ -273,7 +274,7 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
     return false;
 
   bool isProgram = isProjectProgram(&project, root, path);
-  ProjectLib defaultLib = {.path = "src/lib.krb"};
+  ProjectLib defaultLib = {.path = PROJECT_DEFAULT_LIB};
   ProjectLib *entries = project.libs;
   int count = project.libCount;
 

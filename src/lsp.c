@@ -496,9 +496,27 @@ static cJSON *definitionResult(Server *server, const cJSON *params) {
   return only;
 }
 
-/* The answer to textDocument/references: every place in the document that
- * refers to what is named at the position, or null when nothing is named
- * there */
+/* The URI of a file that references were found in, which the caller frees. A
+ * file open in the editor keeps the URI the editor used for it. */
+static char *referenceUri(Server *server, const LspDocument *open,
+                          const char *path) {
+  char *asked = filePathTidied(open->path);
+  const LspDocument *document =
+      strcmp(path, asked) == 0 ? open
+                               : lspDocumentsFindPath(&server->documents, path);
+
+  free(asked);
+
+  if (document == NULL)
+    return lspFileUriFromPath(path);
+
+  char *copy = checkAllocation(malloc(strlen(document->uri) + 1));
+
+  return strcpy(copy, document->uri);
+}
+
+/* The answer to textDocument/references: every place that refers to what is
+ * named at the position, or null when nothing is named there */
 static cJSON *referencesResult(Server *server, const cJSON *params) {
   const LspDocument *open;
   LspTextPosition position;
@@ -524,11 +542,18 @@ static cJSON *referencesResult(Server *server, const cJSON *params) {
   cJSON *locations = checkAllocation(cJSON_CreateArray());
 
   for (int i = 0; i < references.count; i++) {
+    char *uri = referenceUri(server, open, references.items[i].path);
+
+    if (uri == NULL)
+      continue;
+
     cJSON *location = checkAllocation(cJSON_CreateObject());
 
-    checkAllocation(cJSON_AddStringToObject(location, "uri", open->uri));
-    cJSON_AddItemToObject(location, "range", rangeJson(references.items[i]));
+    checkAllocation(cJSON_AddStringToObject(location, "uri", uri));
+    cJSON_AddItemToObject(location, "range",
+                          rangeJson(references.items[i].range));
     cJSON_AddItemToArray(locations, location);
+    free(uri);
   }
 
   lspReferencesFree(&references);

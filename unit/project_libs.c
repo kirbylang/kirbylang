@@ -97,7 +97,7 @@ static void freeUnits(ProjectLibs *libs) {
 
 static void test_a_folder_without_a_project_has_no_libs(void) {
   FakeFolder folder = {0};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectLibs libs;
   ProjectError error;
 
@@ -113,7 +113,7 @@ static void test_a_folder_without_a_project_has_no_libs(void) {
 
 static void test_forcing_libs_needs_a_project_file(void) {
   FakeFolder folder = {0};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectLibs libs;
   ProjectError error = {0};
 
@@ -136,7 +136,7 @@ static void test_the_libs_of_a_project_are_compiled_in_order(void) {
       {"/work/shop/src/log.krb", "fun note(): i64 { return 4; }\n"},
       {"/work/shop/bin/main.krb", "fun main(): unit {}\n"}};
   FakeFolder folder = {.files = list, .count = 4};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectLibs libs;
   ProjectError error;
 
@@ -156,7 +156,7 @@ static void test_the_libs_of_a_project_are_compiled_in_order(void) {
 static void test_a_missing_lib_is_reported_and_does_not_exit(void) {
   FakeFile list[] = {{"kirby.project.toml", "libs = [\"src/gone.krb\"]\n"}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectLibs libs;
   ProjectError error = {0};
 
@@ -175,7 +175,7 @@ static void test_a_lib_with_an_error_sends_it_to_the_sink(void) {
   FakeFile list[] = {{"kirby.project.toml", "libs = [\"src/bad.krb\"]\n"},
                      {"src/bad.krb", "fun total(: i64 {}\n"}};
   FakeFolder folder = {.files = list, .count = 2};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectLibs libs;
   ProjectError error = {0};
   Reported reported = {0};
@@ -202,8 +202,8 @@ static void test_a_failed_load_leaves_nothing_behind_for_the_next_one(void) {
                      {"src/ok.krb", "fun total(): i64 { return 3; }\n"}};
   FakeFolder first = {.files = broken, .count = 2};
   FakeFolder second = {.files = fine, .count = 2};
-  FileSource brokenFiles = {fakeRead, fakeExists, &first};
-  FileSource fineFiles = {fakeRead, fakeExists, &second};
+  FileSource brokenFiles = {fakeRead, fakeExists, &first, NULL};
+  FileSource fineFiles = {fakeRead, fakeExists, &second, NULL};
   ProjectLibs libs;
   ProjectError error;
   Reported reported = {0};
