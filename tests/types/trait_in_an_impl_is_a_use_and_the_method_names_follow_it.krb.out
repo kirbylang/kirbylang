@@ -6,7 +6,7 @@
 6:17-6:20 'i64' use builtin
 9:5-9:11 'Priced' use 1:6-1:12
 9:16-9:21 'Order' use 5:7-5:12
-10:6-10:11 'total' def method whole 10:2-10:36 : fun () => i64
+10:6-10:11 'total' def method whole 10:2-10:36 implements 2:6-2:11 : fun () => i64
 10:12-10:16 'self' def parameter whole 10:12-10:16 : Order
 10:19-10:22 'i64' use builtin
 10:25-10:29 'self' expr : Order

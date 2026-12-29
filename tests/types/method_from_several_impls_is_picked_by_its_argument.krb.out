@@ -8,7 +8,7 @@
 7:5-7:12 'Accepts' use 1:6-1:13
 7:13-7:16 'i64' use builtin
 7:22-7:26 'Till' use 5:7-5:11
-8:6-8:12 'accept' def method whole 8:2-8:51 : fun (i64) => string
+8:6-8:12 'accept' def method whole 8:2-8:51 implements 2:6-2:12 : fun (i64) => string
 8:13-8:17 'self' def parameter whole 8:13-8:17 : Till
 8:19-8:26 'payment' def parameter whole 8:19-8:31 : i64
 8:28-8:31 'i64' use builtin
@@ -18,7 +18,7 @@
 11:5-11:12 'Accepts' use 1:6-1:13
 11:13-11:19 'string' use builtin
 11:25-11:29 'Till' use 5:7-5:11
-12:6-12:12 'accept' def method whole 12:2-12:57 : fun (string) => string
+12:6-12:12 'accept' def method whole 12:2-12:57 implements 2:6-2:12 : fun (string) => string
 12:13-12:17 'self' def parameter whole 12:13-12:17 : Till
 12:19-12:26 'payment' def parameter whole 12:19-12:34 : string
 12:28-12:34 'string' use builtin

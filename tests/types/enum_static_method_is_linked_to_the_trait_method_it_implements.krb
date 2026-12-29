@@ -1,0 +1,18 @@
+// An enum's static method is linked to the trait method it implements
+
+trait Featured {
+  fun featured(): Self;
+}
+
+enum Blend {
+  Mint,
+  Ginger,
+}
+
+impl Featured for Blend {
+  fun featured(): Blend = Blend::Mint;
+}
+
+fun main(): unit {
+  let todays_blend = Blend.featured();
+}

@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Cart {\n  pub var items: i64;\n}\n\nimpl Cart {\n  pub fun empty(): Self {\n    return Cart { items: 0 };\n  }\n}\n\nfun main(): unit {\n  let cart: Cart = Cart.empty();\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":0,"character":7},"context":{"includeDeclaration":true}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

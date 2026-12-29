@@ -25,6 +25,11 @@ typedef struct {
 LspTextPosition lspTextPositionFromBytes(const char *text, int line,
                                          int byteColumn);
 
+// As lspTextPositionFromBytes(), for `at`, which is `byteColumn` bytes into its
+// line. It counts from the start of the line, not of the text, which keeps a
+// long file fast.
+LspTextPosition lspTextPositionInLine(const char *at, int line, int byteColumn);
+
 /**
  * Turns a span given in lines and byte columns into an editor range. A span
  * with no extent covers the character at its start, or the last character of

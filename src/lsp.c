@@ -16,6 +16,7 @@
 #include "lsp_file_uri.h"
 #include "lsp_hover.h"
 #include "lsp_outline.h"
+#include "lsp_references.h"
 #include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
@@ -297,6 +298,8 @@ static cJSON *initializeResult(void) {
       cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "documentSymbolProvider", true));
+  checkAllocation(
+      cJSON_AddBoolToObject(capabilities, "referencesProvider", true));
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
@@ -493,6 +496,45 @@ static cJSON *definitionResult(Server *server, const cJSON *params) {
   return only;
 }
 
+/* The answer to textDocument/references: every place in the document that
+ * refers to what is named at the position, or null when nothing is named
+ * there */
+static cJSON *referencesResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  const cJSON *context = cJSON_GetObjectItemCaseSensitive(params, "context");
+  bool includeDeclaration = cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(context, "includeDeclaration"));
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspReferences references = {0};
+  bool found =
+      lspReferences(&source, root != NULL ? root : server->root, open->path,
+                    open->text, position, includeDeclaration, &references);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *locations = checkAllocation(cJSON_CreateArray());
+
+  for (int i = 0; i < references.count; i++) {
+    cJSON *location = checkAllocation(cJSON_CreateObject());
+
+    checkAllocation(cJSON_AddStringToObject(location, "uri", open->uri));
+    cJSON_AddItemToObject(location, "range", rangeJson(references.items[i]));
+    cJSON_AddItemToArray(locations, location);
+  }
+
+  lspReferencesFree(&references);
+  return locations;
+}
+
 /* An entry as a DocumentSymbol, without the entries listed under it */
 static cJSON *nestedSymbolJson(const LspOutlineEntry *entry) {
   cJSON *json = checkAllocation(cJSON_CreateObject());
@@ -609,6 +651,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendResult(server, id, hoverResult(server, params));
   } else if (strcmp(method, "textDocument/definition") == 0) {
     sendResult(server, id, definitionResult(server, params));
+  } else if (strcmp(method, "textDocument/references") == 0) {
+    sendResult(server, id, referencesResult(server, params));
   } else if (strcmp(method, "textDocument/documentSymbol") == 0) {
     sendResult(server, id, outlineResult(server, params));
   } else {

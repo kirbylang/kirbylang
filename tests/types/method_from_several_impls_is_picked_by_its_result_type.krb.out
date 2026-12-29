@@ -6,7 +6,7 @@
 7:5-7:12 'Reading' use 1:6-1:13
 7:13-7:16 'i64' use builtin
 7:22-7:27 'Meter' use 5:7-5:12
-8:6-8:10 'read' def method whole 8:2-8:28 : fun () => i64
+8:6-8:10 'read' def method whole 8:2-8:28 implements 2:6-2:10 : fun () => i64
 8:11-8:15 'self' def parameter whole 8:11-8:15 : Meter
 8:18-8:21 'i64' use builtin
 8:22-8:28 '{ 42 }' expr : i64
@@ -14,7 +14,7 @@
 11:5-11:12 'Reading' use 1:6-1:13
 11:13-11:19 'string' use builtin
 11:25-11:30 'Meter' use 5:7-5:12
-12:6-12:10 'read' def method whole 12:2-12:37 : fun () => string
+12:6-12:10 'read' def method whole 12:2-12:37 implements 2:6-2:10 : fun () => string
 12:11-12:15 'self' def parameter whole 12:11-12:15 : Meter
 12:18-12:24 'string' use builtin
 12:25-12:37 '{ "42 kWh" }' expr : string

@@ -33,27 +33,20 @@ static char *copyOf(const char *chars, int length) {
   return copy;
 }
 
-// The editor position of `at`, which is `column` bytes into its line. Counting
-// from the start of the line, not of the text, keeps a long file fast.
-static LspTextPosition positionOf(const char *at, int line, int column) {
-  LspTextPosition inLine = lspTextPositionFromBytes(at - column, 0, column);
-
-  return (LspTextPosition){line, inLine.character};
-}
-
 static LspTextRange rangeOf(const Builder *builder, Span span) {
-  return (LspTextRange){
-      positionOf(builder->text + span.startOffset, span.startLine,
-                 span.startColumn),
-      positionOf(builder->text + span.endOffset, span.endLine, span.endColumn)};
+  return (LspTextRange){lspTextPositionInLine(builder->text + span.startOffset,
+                                              span.startLine, span.startColumn),
+                        lspTextPositionInLine(builder->text + span.endOffset,
+                                              span.endLine, span.endColumn)};
 }
 
 // From the start of `first` to the end of `last`, neither of which holds a line
 // break
 static LspTextRange rangeOfTokens(const Token *first, const Token *last) {
-  return (LspTextRange){positionOf(first->start, first->line, first->column),
-                        positionOf(last->start + last->length, last->line,
-                                   last->column + last->length)};
+  return (LspTextRange){
+      lspTextPositionInLine(first->start, first->line, first->column),
+      lspTextPositionInLine(last->start + last->length, last->line,
+                            last->column + last->length)};
 }
 
 // Adds an entry and returns its position. Takes ownership of `name`.

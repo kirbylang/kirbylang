@@ -4169,6 +4169,20 @@ static int typchkAddMethodDef(TypeEnv *env, Type *owner,
   return def;
 }
 
+// Records that the method declared at `def` implements the method of the
+// trait that has its name
+static void typchkLinkTraitMethod(TypeEnv *env, int def, Type *traitType,
+                                  const FunctionNode *method) {
+  if (env->_info == NULL || def < 0)
+    return;
+
+  int traitDef = method->hasSelf
+                     ? typeTraitInstanceMethodDef(traitType, method->name)
+                     : typeTraitStaticMethodDef(traitType, method->name);
+
+  env->_info->defs[def].implements = traitDef + 1;
+}
+
 static void typchkRecordUseOfDef(TypeEnv *env, Span span, int def) {
   if (env->_info != NULL && def >= 0)
     typeInfoAddUse(env->_info, span, def, env->_infoParent);
@@ -10605,11 +10619,11 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
       continue;
     }
 
-    typchkPrimitiveTraitMethodAdd(
-        env, owner, method->name, concreteMethodType, method->hasSelf,
-        traitName,
-        typchkAddPrimitiveMethodDef(env, impl, primitive, method,
-                                    concreteMethodType));
+    int def = typchkAddPrimitiveMethodDef(env, impl, primitive, method,
+                                          concreteMethodType);
+    typchkLinkTraitMethod(env, def, traitType, method);
+    typchkPrimitiveTraitMethodAdd(env, owner, method->name, concreteMethodType,
+                                  method->hasSelf, traitName, def);
   }
 
   env->_currentImplSelfType = NULL;
@@ -10815,6 +10829,7 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
     }
 
     int def = typchkAddMethodDef(env, targetType, method, concreteMethodType);
+    typchkLinkTraitMethod(env, def, traitType, method);
     typeDeclaredAddTraitMethod(targetType, key, method->name,
                                concreteMethodType, method->hasSelf)
         ->def = def;

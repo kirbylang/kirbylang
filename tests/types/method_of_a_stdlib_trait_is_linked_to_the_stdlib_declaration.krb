@@ -1,0 +1,13 @@
+// A method that implements a stdlib trait is linked to the stdlib's declaration
+
+struct Ticket {
+  pub let seat: i64;
+}
+
+impl Display for Ticket {
+  fun to_string(self): string = $"seat {self.seat}";
+}
+
+fun main(): unit {
+  @println(Ticket { seat: 12 });
+}

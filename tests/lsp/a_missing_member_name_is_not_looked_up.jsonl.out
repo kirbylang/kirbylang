@@ -1,6 +1,6 @@
-Content-Length: 206
+Content-Length: 232
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 596
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 596
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":10,"character":32},"end":{"line":10,"character":33}},"severity":1,"source":"kirby","message":"Expect property name after '.'."},{"range":{"start":{"line":12,"character":0},"end":{"line":12,"character":1}},"severity":1,"source":"kirby","message":"Expect property name after '.'."},{"range":{"start":{"line":10,"character":22},"end":{"line":10,"character":33}},"severity":1,"source":"kirby","message":"Expected string, got i64."}]}}Content-Length: 39
 

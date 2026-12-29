@@ -1,0 +1,21 @@
+2:7-2:13 'Ticket' def struct whole 2:0-4:1 : Ticket
+3:10-3:14 'seat' def field whole 3:2-3:20 : i64
+3:16-3:19 'i64' use builtin
+6:5-6:12 'Display' use stdlib:0:6-0:13
+6:17-6:23 'Ticket' use 2:7-2:13
+7:6-7:15 'to_string' def method whole 7:2-7:52 implements stdlib:1:8-1:17 : fun () => string
+7:16-7:20 'self' def parameter whole 7:16-7:20 : Ticket
+7:23-7:29 'string' use builtin
+7:32-7:51 '$"seat...seat}"' expr : string
+7:34-7:39 'seat ' expr : string
+7:40-7:44 'self' expr : Ticket
+7:40-7:44 'self' use 7:16-7:20
+7:40-7:49 'self.seat' expr : i64
+7:45-7:49 'seat' use 3:10-3:14
+10:4-10:8 'main' def function whole 10:0-12:1 : fun () => unit
+10:12-10:16 'unit' use builtin
+10:17-12:1 '{   @p... }); }' expr : unit
+11:11-11:17 'Ticket' use 2:7-2:13
+11:11-11:30 'Ticket...: 12 }' expr : Ticket
+11:20-11:24 'seat' use 3:10-3:14
+11:26-11:28 '12' expr : i64

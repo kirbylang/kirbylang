@@ -1,0 +1,45 @@
+2:6-2:13 'Counted' def trait whole 2:0-4:1 : Counted
+3:6-3:11 'count' def method whole 3:2-3:23 : fun () => i64
+3:19-3:22 'i64' use builtin
+6:5-6:9 'Item' def generic parameter whole 6:5-6:9 : Item
+6:11-6:18 'Counted' use 2:6-2:13
+6:24-6:28 'Item' use 6:5-6:9
+7:6-7:11 'count' def method whole 7:2-7:36 implements 3:6-3:11 : fun () => i64
+7:12-7:16 'self' def parameter whole 7:12-7:16 : [Item]
+7:19-7:22 'i64' use builtin
+7:25-7:29 'self' expr : [Item]
+7:25-7:29 'self' use 7:12-7:16
+7:25-7:33 'self.len' expr : fun () => i64
+7:25-7:35 'self.len()' expr : i64
+7:30-7:33 'len' use stdlib:858:12-858:15
+10:5-10:9 'Item' def generic parameter whole 10:5-10:9 : Item
+10:17-10:18 'N' def generic parameter whole 10:17-10:18 : N
+10:20-10:27 'Counted' use 2:6-2:13
+10:33-10:37 'Item' use 10:5-10:9
+10:39-10:40 'N' use 10:17-10:18
+11:6-11:11 'count' def method whole 11:2-11:36 implements 3:6-3:11 : fun () => i64
+11:12-11:16 'self' def parameter whole 11:12-11:16 : [Item; N]
+11:19-11:22 'i64' use builtin
+11:25-11:29 'self' expr : [Item; N]
+11:25-11:29 'self' use 11:12-11:16
+11:25-11:33 'self.len' expr : fun () => i64
+11:25-11:35 'self.len()' expr : i64
+11:30-11:33 'len' use stdlib:1012:12-1012:15
+14:5-14:10 'First' def generic parameter whole 14:5-14:10 : First
+14:12-14:18 'Second' def generic parameter whole 14:12-14:18 : Second
+14:20-14:27 'Counted' use 2:6-2:13
+14:33-14:38 'First' use 14:5-14:10
+14:40-14:46 'Second' use 14:12-14:18
+15:6-15:11 'count' def method whole 15:2-15:27 implements 3:6-3:11 : fun () => i64
+15:12-15:16 'self' def parameter whole 15:12-15:16 : (First, Second)
+15:19-15:22 'i64' use builtin
+15:25-15:26 '2' expr : i64
+18:4-18:8 'main' def function whole 18:0-20:1 : fun () => unit
+18:12-18:16 'unit' use builtin
+18:17-20:1 '{   @p...()); }' expr : unit
+19:11-19:23 '("mint", 25)' expr : (string, i64)
+19:11-19:29 '("mint....count' expr : fun () => i64
+19:11-19:31 '("mint...ount()' expr : i64
+19:12-19:18 '"mint"' expr : string
+19:20-19:22 '25' expr : i64
+19:24-19:29 'count' use 15:6-15:11
