@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"struct Tea {}\n\nimpl Display for Tea {\n  fun to_string(self): string = \"tea\";\n}\n\nfun main(): unit {\n  @println(Tea {}.to_string());\n}\n"}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/prepareRename","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":3,"character":6}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/rename","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":3,"character":6},"newName":"describe"}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

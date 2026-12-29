@@ -25,6 +25,7 @@ typedef struct {
   int start;
   int end;
   LspTextRange range;
+  LspShorthand shorthand;
 } Place;
 
 typedef struct {
@@ -36,6 +37,14 @@ typedef struct {
   const char *text;
   int offset;
   bool includeDeclaration;
+  bool preferValue;
+  const LspCheckObserver *observer;
+
+  LspNameFacts facts;
+  int askedStart;
+  int askedEnd;
+  char **checked;
+  int checkedCount;
 
   Target *targets;
   int targetCount;
@@ -251,6 +260,57 @@ static bool isShared(const Search *search, const InfoDef *def,
   return false;
 }
 
+static bool isNamed(const InfoDef *def, const char *name) {
+  int length = (int)strlen(name);
+
+  return def->name.length == length &&
+         memcmp(internedNameChars(def->name), name, (size_t)length) == 0;
+}
+
+static void addFacts(Search *search, const InfoDef *def, const Target *target) {
+  bool topLevel = def->parent.index < 0;
+
+  search->facts.outside |= target->path == NULL;
+  search->facts.self |= def->kind == DEF_PARAMETER && isNamed(def, "self");
+  search->facts.function |= def->kind == DEF_FUNCTION && topLevel;
+  search->facts.main |=
+      def->kind == DEF_FUNCTION && topLevel && isNamed(def, "main");
+  search->facts.member |= def->kind == DEF_FIELD || def->kind == DEF_METHOD;
+}
+
+// True if the name written at `span` refers to a field, or with `field` false
+// to something else, that isn't wanted
+static bool hasOther(const TypeInfo *info, Span span, const bool *wanted,
+                     bool field) {
+  for (int i = 0; i < info->useCount; i++) {
+    int def = info->uses[i].def;
+
+    if (!wanted[def] && sameSpan(info->uses[i].span, span) &&
+        (info->defs[def].kind == DEF_FIELD) == field)
+      return true;
+  }
+
+  for (int i = 0; i < info->defCount; i++) {
+    if (!wanted[i] && info->defs[i].hasPlace &&
+        sameSpan(info->defs[i].nameSpan, span) &&
+        (info->defs[i].kind == DEF_FIELD) == field)
+      return true;
+  }
+
+  return false;
+}
+
+// Leaves the variable of `Point { x }` wanted, and not the field
+static void unmarkField(const TypeInfo *info, bool *wanted) {
+  bool value = false;
+
+  for (int i = 0; i < info->defCount; i++)
+    value |= wanted[i] && info->defs[i].kind != DEF_FIELD;
+
+  for (int i = 0; value && i < info->defCount; i++)
+    wanted[i] &= info->defs[i].kind != DEF_FIELD;
+}
+
 // Finds what is named at the position and remembers it as the targets
 static bool markAsked(Search *search, Checked *checked, const TypeInfo *info,
                       bool *wanted) {
@@ -266,7 +326,13 @@ static bool markAsked(Search *search, Checked *checked, const TypeInfo *info,
       return false;
   }
 
+  search->askedStart = name.startOffset;
+  search->askedEnd = name.endOffset;
   markNamed(info, name, wanted);
+
+  if (search->preferValue)
+    unmarkField(info, wanted);
+
   markTraitMethods(info, wanted);
 
   for (int i = 0; i < info->defCount; i++) {
@@ -275,6 +341,7 @@ static bool markAsked(Search *search, Checked *checked, const TypeInfo *info,
 
     Target target = targetOf(checked, &info->defs[i]);
     search->shared |= isShared(search, &info->defs[i], &target);
+    addFacts(search, &info->defs[i], &target);
     search->targets = grow(search->targets, search->targetCount,
                            &search->targetCapacity, sizeof(Target));
     search->targets[search->targetCount++] = target;
@@ -284,7 +351,8 @@ static bool markAsked(Search *search, Checked *checked, const TypeInfo *info,
   return true;
 }
 
-static void addPlace(Search *search, Checked *checked, Span span) {
+static void addPlace(Search *search, Checked *checked, const TypeInfo *info,
+                     const bool *wanted, int def, Span span) {
   if (isStdlib(checked, span.fileId))
     return;
 
@@ -300,14 +368,28 @@ static void addPlace(Search *search, Checked *checked, Span span) {
 
   search->places = grow(search->places, search->placeCount,
                         &search->placeCapacity, sizeof(Place));
+  LspShorthand shorthand = NOT_SHORTHAND;
+
+  if (info->defs[def].kind == DEF_FIELD) {
+    if (hasOther(info, span, wanted, false))
+      shorthand = SHORTHAND_FIELD;
+  } else if (hasOther(info, span, wanted, true)) {
+    shorthand = SHORTHAND_VALUE;
+  }
+
   search->places[search->placeCount++] =
       (Place){copyString(pathOf(checked, span.fileId)), span.startOffset,
-              span.endOffset, range};
+              span.endOffset, range, shorthand};
 }
 
 static void readCheck(const TypeInfo *info, int fileId,
                       const SourceFileSet *files, void *context) {
   Search *search = context;
+
+  if (search->observer != NULL)
+    search->observer->read(search->observer->context, search->path, info,
+                           fileId, files);
+
   Checked checked = {.search = search, .files = files, .checkedId = fileId};
   checked.paths =
       checkAllocated(calloc((size_t)files->count + 1, sizeof(char *)));
@@ -329,12 +411,13 @@ static void readCheck(const TypeInfo *info, int fileId,
   for (int i = 0; marked && search->includeDeclaration && i < info->defCount;
        i++) {
     if (wanted[i] && info->defs[i].hasPlace)
-      addPlace(search, &checked, info->defs[i].nameSpan);
+      addPlace(search, &checked, info, wanted, i, info->defs[i].nameSpan);
   }
 
   for (int i = 0; marked && i < info->useCount; i++) {
     if (wanted[info->uses[i].def])
-      addPlace(search, &checked, info->uses[i].span);
+      addPlace(search, &checked, info, wanted, info->uses[i].def,
+               info->uses[i].span);
   }
 
   for (int i = 0; i < files->count; i++) {
@@ -371,13 +454,65 @@ static void readLibraries(Search *search, const KirbyProject *project) {
   }
 }
 
+static void reportError(const SourceError *error, void *data) {
+  const Search *search = data;
+
+  search->observer->error(search->path, error, search->observer->context);
+}
+
+// A check made only for an observer
+typedef struct {
+  const char *path;
+  const LspCheckObserver *observer;
+} Observed;
+
+static void observeRead(const TypeInfo *info, int fileId,
+                        const SourceFileSet *files, void *context) {
+  const Observed *observed = context;
+
+  observed->observer->read(observed->observer->context, observed->path, info,
+                           fileId, files);
+}
+
+static void observeError(const SourceError *error, void *data) {
+  const Observed *observed = data;
+
+  observed->observer->error(observed->path, error, observed->observer->context);
+}
+
+void lspObserveCheck(const FileSource *fileSource, const char *root,
+                     const char *path, const LspCheckObserver *observer) {
+  Observed observed = {path, observer};
+  ProjectError problem = {0};
+
+  lspCheckWithInfoAndErrors(fileSource, root, path, observeRead, &observed,
+                            observeError, &observed, &problem);
+
+  if (problem.message[0] != '\0')
+    observer->failed(path, problem.message, observer->context);
+}
+
+// Checks the file at `path` and collects what it has of the targets
+static void checkFile(Search *search, const char *path) {
+  const LspCheckObserver *observer = search->observer;
+  ProjectError problem = {0};
+
+  search->path = path;
+  search->checked = fileListAdd(search->checked, &search->checkedCount, path);
+  lspCheckWithInfoAndErrors(search->fileSource, search->root, path, readCheck,
+                            search, observer != NULL ? reportError : NULL,
+                            search, &problem);
+
+  if (observer != NULL && problem.message[0] != '\0')
+    observer->failed(path, problem.message, observer->context);
+}
+
 // Checks one more file of the project, if there is one at `path`
 static void checkAlso(Search *search, const char *asked, const char *path) {
   if (strcmp(path, asked) == 0 || !fileSourceExists(search->fileSource, path))
     return;
 
-  search->path = path;
-  lspCheckWithInfo(search->fileSource, search->root, path, readCheck, search);
+  checkFile(search, path);
 }
 
 // Checks the files of the project that load its libraries
@@ -445,7 +580,8 @@ static void takePlaces(Search *search, LspReferences *references) {
       continue;
 
     references->items[references->count++] =
-        (LspReference){copyString(place->path), place->range};
+        (LspReference){copyString(place->path), place->range, place->start,
+                       place->end, place->shorthand};
   }
 }
 
@@ -456,6 +592,7 @@ static void freeSearch(Search *search) {
   for (int i = 0; i < search->placeCount; i++)
     free(search->places[i].path);
 
+  fileListFree(search->checked, search->checkedCount);
   free(search->targets);
   free(search->places);
   fileListFree(search->libs, search->libCount);
@@ -466,18 +603,21 @@ void lspReferencesFree(LspReferences *references) {
     free(references->items[i].path);
 
   free(references->items);
+  fileListFree(references->checked, references->checkedCount);
   *references = (LspReferences){0};
 }
 
-bool lspReferences(const FileSource *fileSource, const char *root,
-                   const char *path, const char *text, LspTextPosition position,
-                   bool includeDeclaration, LspReferences *references) {
+bool lspReferences(const LspReferenceQuery *query, LspReferences *references) {
+  const FileSource *fileSource = query->fileSource;
+  const char *root = query->root;
   Search search = {.fileSource = fileSource,
                    .root = root,
-                   .path = path,
-                   .text = text,
-                   .offset = lspByteOffsetFromPosition(text, position),
-                   .includeDeclaration = includeDeclaration};
+                   .text = query->text,
+                   .offset =
+                       lspByteOffsetFromPosition(query->text, query->position),
+                   .includeDeclaration = query->includeDeclaration,
+                   .preferValue = query->preferValue,
+                   .observer = query->observer};
   KirbyProject project = {0};
   ProjectError ignored = {0};
   char *projectFile = projectPath(root, "kirby.project.toml");
@@ -489,17 +629,23 @@ bool lspReferences(const FileSource *fileSource, const char *root,
   if (hasProject)
     readLibraries(&search, &project);
 
-  lspCheckWithInfo(fileSource, root, path, readCheck, &search);
+  checkFile(&search, query->path);
 
-  if (search.found && search.shared && hasProject) {
-    char *asked = filePathTidied(path);
+  if (search.found && search.shared && hasProject && !query->oneFile) {
+    char *asked = filePathTidied(query->path);
     search.text = NULL;
     checkUsers(&search, &project, asked);
     free(asked);
   }
 
   if (search.found) {
-    LspReferences found = {0};
+    LspReferences found = {.facts = search.facts,
+                           .askedStart = search.askedStart,
+                           .askedEnd = search.askedEnd,
+                           .checked = search.checked,
+                           .checkedCount = search.checkedCount};
+    search.checked = NULL;
+    search.checkedCount = 0;
     takePlaces(&search, &found);
     *references = found;
   }

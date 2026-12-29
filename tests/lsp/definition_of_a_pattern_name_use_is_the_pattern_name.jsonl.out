@@ -1,6 +1,6 @@
-Content-Length: 232
+Content-Length: 254
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 143
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 154
 

@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"let tip = 50;\n\nfun bill(price: i64): i64 = price + tip;\n\nfun main(): unit {\n  @println(bill(300));\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/rename","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":2,"character":9},"newName":"tip"}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

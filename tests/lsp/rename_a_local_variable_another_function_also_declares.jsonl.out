@@ -1,0 +1,9 @@
+Content-Length: 254
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 281
+
+{"jsonrpc":"2.0","id":2,"result":{"changes":{"file:///home/ana/teahouse/bin/main.krb":[{"range":{"start":{"line":1,"character":6},"end":{"line":1,"character":10}},"newText":"served"},{"range":{"start":{"line":2,"character":2},"end":{"line":2,"character":6}},"newText":"served"}]}}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

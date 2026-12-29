@@ -145,6 +145,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_hover.c
     src/lsp_outline.c
     src/lsp_references.c
+    src/lsp_rename.c
     src/lsp_stdlib_cache.c
     src/lsp_text_range.c
     lib/cjson/cJSON.c

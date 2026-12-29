@@ -17,6 +17,7 @@
 #include "lsp_hover.h"
 #include "lsp_outline.h"
 #include "lsp_references.h"
+#include "lsp_rename.h"
 #include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
@@ -25,7 +26,9 @@
 #define PARSE_ERROR -32700
 #define INVALID_REQUEST -32600
 #define METHOD_NOT_FOUND -32601
+#define INVALID_PARAMS -32602
 #define SERVER_NOT_INITIALIZED -32002
+#define REQUEST_FAILED -32803
 
 #define MAX_HEADER_LINE 1024
 #define MAX_CONTENT_LENGTH (64 * 1024 * 1024)
@@ -39,6 +42,8 @@ typedef struct {
   char *root;
   /* The client can show an outline entry under another */
   bool showsNestedSymbols;
+  /* The client can ask what a rename would change the name of */
+  bool preparesRename;
 } Server;
 
 typedef enum {
@@ -282,7 +287,7 @@ static void checkOpenDocuments(Server *server, const char *uri) {
   }
 }
 
-static cJSON *initializeResult(void) {
+static cJSON *initializeResult(const Server *server) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
   cJSON *capabilities =
@@ -300,6 +305,15 @@ static cJSON *initializeResult(void) {
       cJSON_AddBoolToObject(capabilities, "documentSymbolProvider", true));
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "referencesProvider", true));
+
+  if (server->preparesRename) {
+    cJSON *rename = checkAllocation(
+        cJSON_AddObjectToObject(capabilities, "renameProvider"));
+    checkAllocation(cJSON_AddBoolToObject(rename, "prepareProvider", true));
+  } else {
+    checkAllocation(
+        cJSON_AddBoolToObject(capabilities, "renameProvider", true));
+  }
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
   checkAllocation(cJSON_AddStringToObject(info, "name", "krb"));
@@ -347,6 +361,18 @@ static bool showsNestedSymbols(const cJSON *params) {
 
   return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(
       documentSymbol, "hierarchicalDocumentSymbolSupport"));
+}
+
+static bool preparesRename(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *rename =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "rename");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(rename, "prepareSupport"));
 }
 
 static const char *stringField(const cJSON *object, const char *name);
@@ -529,10 +555,14 @@ static cJSON *referencesResult(Server *server, const cJSON *params) {
       cJSON_GetObjectItemCaseSensitive(context, "includeDeclaration"));
   FileSource source = lspDocumentsFileSource(&server->documents);
   char *root = projectFindRoot(&source, open->path);
+  LspReferenceQuery query = {.fileSource = &source,
+                             .root = root != NULL ? root : server->root,
+                             .path = open->path,
+                             .text = open->text,
+                             .position = position,
+                             .includeDeclaration = includeDeclaration};
   LspReferences references = {0};
-  bool found =
-      lspReferences(&source, root != NULL ? root : server->root, open->path,
-                    open->text, position, includeDeclaration, &references);
+  bool found = lspReferences(&query, &references);
 
   free(root);
 
@@ -558,6 +588,112 @@ static cJSON *referencesResult(Server *server, const cJSON *params) {
 
   lspReferencesFree(&references);
   return locations;
+}
+
+/* Answers textDocument/prepareRename or textDocument/rename with why it can't
+ * be done, and frees `refusal` */
+static void sendRefusal(Server *server, const cJSON *id, char *refusal) {
+  sendError(server, id, REQUEST_FAILED, refusal);
+  free(refusal);
+}
+
+/* The answer to textDocument/prepareRename: where the name that a rename would
+ * change is written, or null when there is none */
+static void prepareRename(Server *server, const cJSON *id,
+                          const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position)) {
+    sendResult(server, id, cJSON_CreateNull());
+    return;
+  }
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspRenameQuery query = {&source, root != NULL ? root : server->root,
+                          open->path, open->text, position};
+  LspTextRange range = {0};
+  char *refusal = NULL;
+  bool can = lspPrepareRename(&query, &range, &refusal);
+
+  free(root);
+
+  if (refusal != NULL)
+    sendRefusal(server, id, refusal);
+  else
+    sendResult(server, id, can ? rangeJson(range) : cJSON_CreateNull());
+}
+
+/* The changes as a WorkspaceEdit */
+static cJSON *workspaceEditJson(Server *server, const LspDocument *open,
+                                const LspRenameEdits *edits) {
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+  cJSON *changes = checkAllocation(cJSON_AddObjectToObject(result, "changes"));
+  cJSON *list = NULL;
+
+  for (int i = 0; i < edits->count; i++) {
+    const LspRenameEdit *edit = &edits->items[i];
+
+    if (i == 0 || strcmp(edit->path, edits->items[i - 1].path) != 0) {
+      char *uri = referenceUri(server, open, edit->path);
+
+      list = uri == NULL
+                 ? NULL
+                 : checkAllocation(cJSON_AddArrayToObject(changes, uri));
+      free(uri);
+    }
+
+    if (list == NULL)
+      continue;
+
+    cJSON *change = checkAllocation(cJSON_CreateObject());
+
+    cJSON_AddItemToObject(change, "range", rangeJson(edit->range));
+    checkAllocation(cJSON_AddStringToObject(change, "newText", edit->newText));
+    cJSON_AddItemToArray(list, change);
+  }
+
+  return result;
+}
+
+/* The answer to textDocument/rename: the changes to every file, or null when
+ * nothing is named at the position */
+static void renameRequest(Server *server, const cJSON *id,
+                          const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+  const char *newName = stringField(params, "newName");
+
+  if (newName == NULL) {
+    sendError(server, id, INVALID_PARAMS, "newName is missing");
+    return;
+  }
+
+  if (!requestedPosition(server, params, &open, &position)) {
+    sendResult(server, id, cJSON_CreateNull());
+    return;
+  }
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspRenameQuery query = {&source, root != NULL ? root : server->root,
+                          open->path, open->text, position};
+  LspRenameEdits edits = {0};
+  char *refusal = NULL;
+  bool renamed = lspRename(&query, newName, &edits, &refusal);
+
+  free(root);
+
+  if (refusal != NULL) {
+    sendRefusal(server, id, refusal);
+    return;
+  }
+
+  sendResult(server, id,
+             renamed ? workspaceEditJson(server, open, &edits)
+                     : cJSON_CreateNull());
+  lspRenameEditsFree(&edits);
 }
 
 /* An entry as a DocumentSymbol, without the entries listed under it */
@@ -664,7 +800,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->initialized = true;
       server->root = workspaceRoot(params);
       server->showsNestedSymbols = showsNestedSymbols(params);
-      sendResult(server, id, initializeResult());
+      server->preparesRename = preparesRename(params);
+      sendResult(server, id, initializeResult(server));
     }
   } else if (!server->initialized) {
     sendError(server, id, SERVER_NOT_INITIALIZED,
@@ -678,6 +815,10 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendResult(server, id, definitionResult(server, params));
   } else if (strcmp(method, "textDocument/references") == 0) {
     sendResult(server, id, referencesResult(server, params));
+  } else if (strcmp(method, "textDocument/prepareRename") == 0) {
+    prepareRename(server, id, params);
+  } else if (strcmp(method, "textDocument/rename") == 0) {
+    renameRequest(server, id, params);
   } else if (strcmp(method, "textDocument/documentSymbol") == 0) {
     sendResult(server, id, outlineResult(server, params));
   } else {
