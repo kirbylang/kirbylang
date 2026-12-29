@@ -1,0 +1,19 @@
+Content-Length: 254
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 296
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":7,"diagnostics":[{"range":{"start":{"line":1,"character":11},"end":{"line":1,"character":18}},"severity":1,"source":"kirby","message":"Undefined variable 'special'."}]}}Content-Length: 146
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/lib.krb","version":3,"diagnostics":[]}}Content-Length: 296
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":7,"diagnostics":[{"range":{"start":{"line":1,"character":11},"end":{"line":1,"character":18}},"severity":1,"source":"kirby","message":"Undefined variable 'special'."}]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":7,"diagnostics":[]}}Content-Length: 146
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/lib.krb","version":3,"diagnostics":[]}}Content-Length: 423
+
+{"jsonrpc":"2.0","id":2,"result":{"documentChanges":[{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":7},"edits":[{"range":{"start":{"line":1,"character":11},"end":{"line":1,"character":18}},"newText":"todays"}]},{"textDocument":{"uri":"file:///home/ana/teahouse/src/lib.krb","version":3},"edits":[{"range":{"start":{"line":0,"character":4},"end":{"line":0,"character":11}},"newText":"todays"}]}]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"workspace":{"workspaceEdit":{"documentChanges":true}}},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":7,"text":"fun main(): unit {\n  @println(special());\n}\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/lib.krb","languageId":"kirby","version":3,"text":"fun special(): string = \"chai\";\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/rename","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":1,"character":11},"newName":"todays"}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

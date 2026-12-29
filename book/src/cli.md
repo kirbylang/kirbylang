@@ -34,7 +34,12 @@ Editors start this and talk to it with the
 on stdin and stdout. It shows the errors of the open files, and shows the type
 of a variable, a parameter, a function, a method, a struct, an enum, a variant, a field, a trait, a type alias, a type parameter, a built-in type or any other
 expression when the pointer is over it, and goes from a use of one of these to
-where it is declared.
+where it is declared. It also shows an outline of a file, finds every place in a
+project that uses a name, and renames a name in all of them.
+
+A rename is refused, with the reason, when it would not compile or would change
+what a name means, when a file of the project has an error, and for names from
+the standard library.
 
 ## Run A File
 

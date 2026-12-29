@@ -92,8 +92,9 @@ Other important files:
   spans. `krb types` prints it (`type_info_print.c`) and the language server
   reads it.
 - `lsp.c` and the other `lsp_*.c` files: the language server, `krb lsp`. It
-  answers hover (`lsp_hover.c`) and go to definition (`lsp_definition.c`) for
-  the open documents (`lsp_documents.c`). A definition in the standard library
+  answers hover (`lsp_hover.c`), go to definition (`lsp_definition.c`), the
+  outline (`lsp_outline.c`), find references (`lsp_references.c`) and rename
+  (`lsp_rename.c`) for the open documents (`lsp_documents.c`). A definition in the standard library
   points at a copy of it that `lsp_stdlib_cache.c` writes to a cache folder:
   `KRB_LSP_CACHE_DIR`, else `$XDG_CACHE_HOME/kirby`, else the user's cache
   folder. Hover also shows the description of a native function, a keyword,

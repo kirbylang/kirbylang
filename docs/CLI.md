@@ -120,8 +120,47 @@ of `krb` never share a file. The folder is the first of these that is set:
 `KRB_LSP_CACHE_DIR`, `$XDG_CACHE_HOME/kirby`, then `~/Library/Caches/kirby` on
 macOS or `~/.cache/kirby` elsewhere. If that file can't be written, it answers
 with nothing. A name that refers to two declarations, such as the `x` of
-`Point { x }`, which is a variable and a field, answers with both places. It has
-no other editor features yet.
+`Point { x }`, which is a variable and a field, answers with both places.
+
+The outline of a file (`textDocument/documentSymbol`) lists its functions,
+structs with their fields, enums with their variants, traits with their methods,
+type aliases, top level `let` and `var`, and the methods of each `impl`. It
+leaves out parameters and local variables. It reads only the file, so it works
+while the file or a library has errors.
+
+Find references lists every place that refers to the name under the pointer. The
+pointer can be on the declaration, on a use, or just after the name. A trait's
+method and the methods that implement it count as one thing.
+
+For a name declared in a library, the standard library or built in, the server
+also checks the other files of the project that could use it: the `bin` file, the
+files of the examples folder and the last library in `libs`, which loads all the
+others. A file that is open but not saved is read as the editor has it. No other
+file of the project is looked at. Nothing in the standard library is listed, and
+`@print` and the other natives that are not declared in Kirby have no
+references.
+
+Rename changes a name in all the places find references lists, and in the
+declaration. `pricing::Price` keeps its prefix. In `Point { x }`, a rename
+started there renames the variable and writes `Point { x: left }`, and a rename
+of the field writes `Point { left: x }`. When a rename makes a field and its
+value or binding the same name, the shorthand is written: `Point { x: left }`
+becomes `Point { left }`. `Self` stays `Self`.
+
+An editor that takes `documentChanges` gets the version of each open file with
+its edits, and a null version for a file that is not open.
+
+Before it answers, the server makes the changes in memory and checks the files
+again. It refuses the rename, and says why, when:
+
+- a file it checks has an error,
+- the new name is not a name, or the changed files have an error,
+- a name would refer to something else than it did,
+- the field or method is also used on a value whose type the checker does not
+  know,
+- the name is `self`, `Self`, the `main` a program starts at, or comes from the
+  standard library, including a method such as `to_string`, or a function would
+  become `main`.
 
 ## Docs
 
