@@ -5,6 +5,11 @@
 
 #include "file_source.h"
 
+// Where things are in a project that doesn't say
+#define PROJECT_DEFAULT_BIN "bin/main.krb"
+#define PROJECT_DEFAULT_EXAMPLES "examples"
+#define PROJECT_DEFAULT_LIB "src/lib.krb"
+
 typedef struct {
   char *path;
   char *prefix; // NULL when the file's names are global

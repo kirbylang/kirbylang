@@ -1,0 +1,8 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [[\"menu\", \"src/menu.krb\"]]\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb","languageId":"kirby","version":1,"text":"struct Tea {\n  pub let cents: i64;\n}\n\nfun green(): Tea = Tea { cents: 300 };\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  let tea: menu::Tea = menu::green();\n  @println(tea.cents);\n}\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/examples/refill.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  @println(menu::green().cents * 2);\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":2,"character":15},"context":{"includeDeclaration":true}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

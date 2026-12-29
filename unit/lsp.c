@@ -191,7 +191,7 @@ static void freeOutput(Output *output) {
 
 /* Runs a whole session on `folder`, which stands in for the disk */
 static Output runSession(Input *input, const FakeFolder *folder) {
-  FileSource disk = {fakeRead, fakeExists, (void *)folder};
+  FileSource disk = {fakeRead, fakeExists, (void *)folder, NULL};
   Output output = {0};
   char *written = NULL;
   size_t writtenSize = 0;

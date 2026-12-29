@@ -1,0 +1,17 @@
+Content-Length: 150
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}Content-Length: 227
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [\"src/pricing.krb\"]\n"}}}Content-Length: 214
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/pricing.krb","languageId":"kirby","version":1,"text":"trait Priced {\n  fun cents(self): i64;\n}\n"}}}Content-Length: 301
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"struct Scone {}\n\nimpl Priced for Scone {\n  fun cents(self): i64 = 275;\n}\n\nfun main(): unit {\n  @println(Scone {}.cents());\n}\n"}}}Content-Length: 309
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/examples/cake.krb","languageId":"kirby","version":1,"text":"struct Cake {}\n\nimpl Priced for Cake {\n  fun cents(self): i64 = 520;\n}\n\nfun main(): unit {\n  @println(Priced.cents(Cake {}));\n}\n"}}}Content-Length: 208
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":3,"character":6},"context":{"includeDeclaration":true}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

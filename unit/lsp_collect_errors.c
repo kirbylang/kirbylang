@@ -47,7 +47,7 @@ static void checkOnly(const char *path, const char *text,
                       LspCollectedErrors *errors) {
   FakeFile list[] = {{path, text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource source = {fakeRead, fakeExists, &folder};
+  FileSource source = {fakeRead, fakeExists, &folder, NULL};
 
   lspCollectErrors(&source, "/work", path, errors);
 }
@@ -167,7 +167,7 @@ static void test_more_errors_than_the_list_starts_with_are_all_kept(void) {
 static void test_a_missing_file_is_an_error_without_a_place(void) {
   LspCollectedErrors errors = {0};
   FakeFolder folder = {0};
-  FileSource source = {fakeRead, fakeExists, &folder};
+  FileSource source = {fakeRead, fakeExists, &folder, NULL};
 
   lspCollectErrors(&source, "/work", "/work/bin/main.krb", &errors);
 
@@ -183,7 +183,7 @@ static void test_a_broken_project_file_is_an_error_on_the_file_checked(void) {
   FakeFile list[] = {{"/work/kirby.project.toml", "libs = [\n"},
                      {"/work/bin/main.krb", "fun main(): unit {}\n"}};
   FakeFolder folder = {.files = list, .count = 2};
-  FileSource source = {fakeRead, fakeExists, &folder};
+  FileSource source = {fakeRead, fakeExists, &folder, NULL};
 
   lspCollectErrors(&source, "/work", "/work/bin/main.krb", &errors);
 
@@ -204,7 +204,7 @@ static void checkShop(const char *till, const char *program,
                      {"/work/src/till.krb", till},
                      {"/work/bin/main.krb", program}};
   FakeFolder folder = {.files = list, .count = 3};
-  FileSource source = {fakeRead, fakeExists, &folder};
+  FileSource source = {fakeRead, fakeExists, &folder, NULL};
 
   lspCollectErrors(&source, "/work", "/work/bin/main.krb", errors);
 }

@@ -121,6 +121,25 @@ static bool isFile(const struct stat *first, const char *path) {
          first->st_ino == second.st_ino;
 }
 
+// The document at the path written another way, for a file that is not saved
+static const LspDocument *findUnsaved(const LspDocuments *documents,
+                                      const char *path) {
+  const LspDocument *found = NULL;
+  char *wanted = filePathTidied(path);
+
+  for (int i = 0; found == NULL && i < documents->count; i++) {
+    char *other = filePathTidied(documents->items[i].path);
+
+    if (strcmp(other, wanted) == 0)
+      found = &documents->items[i];
+
+    free(other);
+  }
+
+  free(wanted);
+  return found;
+}
+
 const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
                                         const char *path) {
   for (int i = 0; i < documents->count; i++) {
@@ -132,7 +151,7 @@ const LspDocument *lspDocumentsFindPath(const LspDocuments *documents,
   struct stat first;
 
   if (stat(path, &first) != 0)
-    return NULL;
+    return findUnsaved(documents, path);
 
   for (int i = 0; i < documents->count; i++) {
     if (isFile(&first, documents->items[i].path))
@@ -159,8 +178,34 @@ static bool existsOpenOrInFileSource(void *data, const char *path) {
          fileSourceExists(documents->fileSource, path);
 }
 
+// What is saved in the folder, and what is open there but not saved
+static char **listOpenOrInFileSource(void *data, const char *folder,
+                                     int *count) {
+  const LspDocuments *documents = data;
+  char **names = fileSourceList(documents->fileSource, folder, count);
+  char *wanted = filePathTidied(folder);
+
+  for (int i = 0; i < documents->count; i++) {
+    char *path = filePathTidied(documents->items[i].path);
+    char *slash = strrchr(path, '/');
+
+    if (slash != NULL) {
+      *slash = '\0';
+
+      if (strcmp(path, wanted) == 0)
+        names = fileListAdd(names, count, slash + 1);
+    }
+
+    free(path);
+  }
+
+  free(wanted);
+  return names;
+}
+
 FileSource lspDocumentsFileSource(LspDocuments *documents) {
   return (FileSource){.read = readOpenOrFileSource,
                       .exists = existsOpenOrInFileSource,
-                      .data = documents};
+                      .data = documents,
+                      .list = listOpenOrInFileSource};
 }

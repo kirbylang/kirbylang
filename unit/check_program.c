@@ -66,7 +66,7 @@ static const char *CLEAN = "fun main(): unit { let total: i64 = 3; }\n";
 
 static bool check(FakeFolder *folder, const char *root, const char *path,
                   bool withLibs, ProjectError *error, Reported *reported) {
-  FileSource fileSource = {fakeRead, fakeExists, folder};
+  FileSource fileSource = {fakeRead, fakeExists, folder, NULL};
   *reported = (Reported){0};
   sourceErrorSetSink(receive, reported);
   bool ok =
@@ -278,7 +278,7 @@ static void read(const TypeInfo *info, int fileId, const SourceFileSet *files,
 
 static bool checkWithInfo(FakeFolder *folder, const char *path,
                           ProjectError *error, TypeInfo *info, Seen *seen) {
-  FileSource fileSource = {fakeRead, fakeExists, folder};
+  FileSource fileSource = {fakeRead, fakeExists, folder, NULL};
   *seen = (Seen){0};
   sourceErrorSetSink(receive, &(Reported){0});
   bool ok = checkProgramWithInfo(&fileSource, NULL, path, SOURCE_ENTRY_FILE,
@@ -433,7 +433,7 @@ static Probe probeCall(const char *statement, const char *word) {
 
   FakeFile list[] = {{"main.krb", text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectError error;
   TypeInfo info;
   Probe found = {.offset = (int)(strstr(text, word) - text)};
@@ -452,7 +452,7 @@ static Probe probeCall(const char *statement, const char *word) {
 static Probe probeStdlib(const char *before) {
   FakeFile list[] = {{"main.krb", CLEAN}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectError error;
   TypeInfo info;
   const char *start = strstr(KIRBY_STDLIB, before);
@@ -596,7 +596,7 @@ static const FakeFile SHOP_LIBS[] = {
 static bool checkLib(const FakeFile *list, int count, const char *path,
                      ProjectError *error, Reported *reported) {
   FakeFolder folder = {.files = list, .count = count};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   *reported = (Reported){0};
   sourceErrorSetSink(receive, reported);
   bool ok =
@@ -699,7 +699,7 @@ static void probeParent(const TypeInfo *info, int fileId,
 static Around parentOf(const char *text, const char *of) {
   FakeFile list[] = {{"main.krb", text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectError error;
   TypeInfo info;
   Around around = {.text = text, .of = of};
@@ -749,7 +749,7 @@ static void probeOwner(const TypeInfo *info, int fileId,
 static Owner ownerOf(const char *text, const char *name) {
   FakeFile list[] = {{"main.krb", text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
   ProjectError error;
   TypeInfo info;
   Owner owner = {.name = name};
@@ -823,7 +823,7 @@ static void test_a_program_cut_short_anywhere_can_be_type_checked(void) {
 
     FakeFile list[] = {{"main.krb", text}};
     FakeFolder folder = {.files = list, .count = 1};
-    FileSource fileSource = {fakeRead, fakeExists, &folder};
+    FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
     ProjectError error = {0};
     TypeInfo info;
     Seen seen = {0};

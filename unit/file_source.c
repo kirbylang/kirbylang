@@ -298,7 +298,7 @@ test_exists_looks_from_the_current_directory_for_a_relative_path(void) {
 static void test_read_returns_the_text_its_function_gives(void) {
   OpenDocument till = {.path = "src/till.krb",
                        .text = "fun total(): i64 { return 3; }\n"};
-  FileSource source = {readOpenDocument, openDocumentExists, &till};
+  FileSource source = {readOpenDocument, openDocumentExists, &till, NULL};
 
   char *text = fileSourceRead(&source, "src/till.krb");
 
@@ -309,7 +309,7 @@ static void test_read_returns_the_text_its_function_gives(void) {
 
 static void test_read_returns_nothing_when_its_function_cannot_read(void) {
   OpenDocument till = {.path = "src/till.krb", .text = "fun total() {}\n"};
-  FileSource source = {readOpenDocument, openDocumentExists, &till};
+  FileSource source = {readOpenDocument, openDocumentExists, &till, NULL};
 
   char *text = fileSourceRead(&source, "src/orders.krb");
 
@@ -318,7 +318,7 @@ static void test_read_returns_nothing_when_its_function_cannot_read(void) {
 
 static void test_read_hands_its_function_the_path_unchanged(void) {
   OpenDocument till = {.path = "src/till.krb", .text = "fun total() {}\n"};
-  FileSource source = {readOpenDocument, openDocumentExists, &till};
+  FileSource source = {readOpenDocument, openDocumentExists, &till, NULL};
 
   free(fileSourceRead(&source, "src/till.krb"));
 
@@ -327,7 +327,7 @@ static void test_read_hands_its_function_the_path_unchanged(void) {
 
 static void test_read_hands_its_function_the_data_of_its_source(void) {
   int shopId = 4;
-  FileSource source = {readReportingData, existsReportingData, &shopId};
+  FileSource source = {readReportingData, existsReportingData, &shopId, NULL};
   dataSeen = NULL;
 
   fileSourceRead(&source, "src/till.krb");
@@ -341,8 +341,9 @@ static void test_each_source_reads_from_its_own_data(void) {
   OpenDocument bakery = {.path = "bin/main.krb",
                          .text =
                              "fun main(): unit { @println(\"bakery\"); }\n"};
-  FileSource shopSource = {readOpenDocument, openDocumentExists, &shop};
-  FileSource bakerySource = {readOpenDocument, openDocumentExists, &bakery};
+  FileSource shopSource = {readOpenDocument, openDocumentExists, &shop, NULL};
+  FileSource bakerySource = {readOpenDocument, openDocumentExists, &bakery,
+                             NULL};
 
   char *shopText = fileSourceRead(&shopSource, "bin/main.krb");
   char *bakeryText = fileSourceRead(&bakerySource, "bin/main.krb");
@@ -358,7 +359,7 @@ static void test_each_source_reads_from_its_own_data(void) {
 
 static void test_exists_is_true_when_its_function_says_so(void) {
   OpenDocument till = {.path = "src/till.krb", .text = "fun total() {}\n"};
-  FileSource source = {readOpenDocument, openDocumentExists, &till};
+  FileSource source = {readOpenDocument, openDocumentExists, &till, NULL};
 
   bool exists = fileSourceExists(&source, "src/till.krb");
 
@@ -367,7 +368,7 @@ static void test_exists_is_true_when_its_function_says_so(void) {
 
 static void test_exists_is_false_when_its_function_says_so(void) {
   OpenDocument till = {.path = "src/till.krb", .text = "fun total() {}\n"};
-  FileSource source = {readOpenDocument, openDocumentExists, &till};
+  FileSource source = {readOpenDocument, openDocumentExists, &till, NULL};
 
   bool exists = fileSourceExists(&source, "src/orders.krb");
 
@@ -376,7 +377,7 @@ static void test_exists_is_false_when_its_function_says_so(void) {
 
 static void test_exists_hands_its_function_the_path_unchanged(void) {
   OpenDocument till = {.path = "src/till.krb", .text = "fun total() {}\n"};
-  FileSource source = {readOpenDocument, openDocumentExists, &till};
+  FileSource source = {readOpenDocument, openDocumentExists, &till, NULL};
 
   fileSourceExists(&source, "src/till.krb");
 
@@ -385,12 +386,89 @@ static void test_exists_hands_its_function_the_path_unchanged(void) {
 
 static void test_exists_hands_its_function_the_data_of_its_source(void) {
   int shopId = 4;
-  FileSource source = {readReportingData, existsReportingData, &shopId};
+  FileSource source = {readReportingData, existsReportingData, &shopId, NULL};
   dataSeen = NULL;
 
   fileSourceExists(&source, "src/till.krb");
 
   assert(dataSeen == &shopId);
+}
+
+/* Listing a folder */
+
+static bool listHas(char **names, int count, const char *name) {
+  for (int i = 0; i < count; i++) {
+    if (strcmp(names[i], name) == 0)
+      return true;
+  }
+
+  return false;
+}
+
+static void test_listing_a_folder_gives_the_names_of_the_files_in_it(void) {
+  char folder[64], morning[256], evening[256];
+  makeFolder(folder);
+  pathIn(morning, folder, "morning_shift.krb");
+  pathIn(evening, folder, "evening_shift.krb");
+  writeFile(morning, "fun main(): unit {}\n");
+  writeFile(evening, "fun main(): unit {}\n");
+  int count = 0;
+
+  char **names = fileSourceList(&diskFileSource, folder, &count);
+
+  assert(count == 2);
+  assert(listHas(names, count, "morning_shift.krb"));
+  assert(listHas(names, count, "evening_shift.krb"));
+  fileListFree(names, count);
+  removeFolder(folder);
+}
+
+static void test_listing_a_missing_folder_gives_nothing(void) {
+  int count = 7;
+
+  char **names = fileSourceList(&diskFileSource, "no_such_examples", &count);
+
+  assert(count == 0);
+  fileListFree(names, count);
+}
+
+static void test_listing_a_source_that_cannot_list_gives_nothing(void) {
+  OpenDocument till = {.path = "src/till.krb", .text = "fun total() {}\n"};
+  FileSource source = {
+      .read = readOpenDocument, .exists = openDocumentExists, .data = &till};
+  int count = 7;
+
+  char **names = fileSourceList(&source, "src", &count);
+
+  assert(count == 0);
+  fileListFree(names, count);
+}
+
+/* Tidying a path without looking at the disk */
+
+static bool tidiedIs(const char *path, const char *expected) {
+  char *tidied = filePathTidied(path);
+  bool same = strcmp(tidied, expected) == 0;
+
+  free(tidied);
+  return same;
+}
+
+static void test_tidying_drops_dot_folders_and_doubled_slashes(void) {
+  assert(tidiedIs("/home/ana/shop/./src//menu.krb",
+                  "/home/ana/shop/src/menu.krb"));
+  assert(tidiedIs("./examples/rush.krb", "examples/rush.krb"));
+}
+
+static void test_tidying_steps_back_out_of_a_folder_for_two_dots(void) {
+  assert(tidiedIs("/home/ana/shop/bin/../src/menu.krb",
+                  "/home/ana/shop/src/menu.krb"));
+}
+
+static void test_tidying_keeps_two_dots_that_lead_above_the_start(void) {
+  assert(tidiedIs("../shared/prices.krb", "../shared/prices.krb"));
+  assert(tidiedIs("src/../../shared.krb", "../shared.krb"));
+  assert(tidiedIs("/../shop.krb", "/shop.krb"));
 }
 
 int main(void) {
@@ -420,6 +498,13 @@ int main(void) {
   test_exists_is_false_when_its_function_says_so();
   test_exists_hands_its_function_the_path_unchanged();
   test_exists_hands_its_function_the_data_of_its_source();
+
+  test_listing_a_folder_gives_the_names_of_the_files_in_it();
+  test_listing_a_missing_folder_gives_nothing();
+  test_listing_a_source_that_cannot_list_gives_nothing();
+  test_tidying_drops_dot_folders_and_doubled_slashes();
+  test_tidying_steps_back_out_of_a_folder_for_two_dots();
+  test_tidying_keeps_two_dots_that_lead_above_the_start();
 
   printf("All file source tests passed\n");
   return 0;

@@ -481,6 +481,47 @@ test_an_open_document_is_not_read_for_another_file_with_the_same_name(void) {
   removeFolder(folder);
 }
 
+static void test_listing_a_folder_includes_documents_not_saved_yet(void) {
+  char folder[64], saved[256], savedUri[280], unsavedUri[280], nestedUri[280];
+  makeFolder(folder);
+  snprintf(saved, sizeof saved, "%s/morning.krb", folder);
+  writeFile(saved, "fun main(): unit {}\n");
+  snprintf(savedUri, sizeof savedUri, "file://%s", saved);
+  snprintf(unsavedUri, sizeof unsavedUri, "file://%s/evening.krb", folder);
+  snprintf(nestedUri, sizeof nestedUri, "file://%s/old/noon.krb", folder);
+  LspDocuments documents;
+  lspDocumentsInit(&documents, &diskFileSource);
+  lspDocumentsOpen(&documents, savedUri, 1, "");
+  lspDocumentsOpen(&documents, unsavedUri, 1, "");
+  lspDocumentsOpen(&documents, nestedUri, 1, "");
+  FileSource source = lspDocumentsFileSource(&documents);
+  int count = 0;
+
+  char **names = fileSourceList(&source, folder, &count);
+
+  assert(count == 2);
+  assert(strcmp(names[0], "morning.krb") == 0 ||
+         strcmp(names[1], "morning.krb") == 0);
+  assert(strcmp(names[0], "evening.krb") == 0 ||
+         strcmp(names[1], "evening.krb") == 0);
+  fileListFree(names, count);
+  lspDocumentsFree(&documents);
+  removeFolder(folder);
+}
+
+static void
+test_an_unsaved_document_is_read_when_the_path_has_a_dot_folder(void) {
+  LspDocuments documents;
+  lspDocumentsInit(&documents, &diskFileSource);
+  lspDocumentsOpen(&documents, "file:///no/such/shop/src/menu.krb", 1,
+                   "fun special(): string = \"chai\";\n");
+  FileSource source = lspDocumentsFileSource(&documents);
+
+  assert(readIs(&source, "/no/such/shop/./src/menu.krb",
+                "fun special(): string = \"chai\";\n"));
+  lspDocumentsFree(&documents);
+}
+
 int main(void) {
   test_an_opened_document_is_found_by_its_uri();
   test_an_opened_document_keeps_the_version_it_was_opened_with();
@@ -511,6 +552,9 @@ int main(void) {
   test_an_open_document_is_read_when_the_file_is_asked_for_through_a_symbolic_link();
   test_an_open_document_is_read_when_the_file_is_asked_for_with_dot_dot();
   test_an_open_document_is_not_read_for_another_file_with_the_same_name();
+
+  test_listing_a_folder_includes_documents_not_saved_yet();
+  test_an_unsaved_document_is_read_when_the_path_has_a_dot_folder();
 
   printf("All document tests passed\n");
   return 0;
