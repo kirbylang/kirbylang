@@ -1374,6 +1374,8 @@ typedef struct {
   const TypeInfo *info;
   int fileId;
   int missing;
+  // The type whose impl the walk is in, or NULL
+  const Type *insideImplOf;
 } Coverage;
 
 static void walk(Coverage *coverage, const AstNode *node);
@@ -1413,6 +1415,54 @@ static bool namesAType(const Coverage *coverage, const AstNode *node) {
   }
 
   return false;
+}
+
+static void findListed(InternedName name, const Member *member, void *context) {
+  NameSearch *search = context;
+  (void)member;
+
+  if (name.length == (int)strlen(search->name) &&
+      memcmp(internedNameChars(name), search->name, strlen(search->name)) == 0)
+    search->def = 0;
+}
+
+// Requires that a member the checker accepts on a value is in the list of the
+// members of the value's type. The position of a tuple is not in it.
+static void requireListedMember(Coverage *coverage, const GetNode *get) {
+  const TypeInfo *info = coverage->info;
+  Type *receiver = NULL;
+  bool isAccepted = false;
+
+  for (int i = 0; i < info->exprCount; i++) {
+    if (info->exprs[i].span.fileId == coverage->fileId &&
+        info->exprs[i].span.startOffset == get->object->span.startOffset &&
+        info->exprs[i].span.endOffset == get->object->span.endOffset)
+      receiver = info->exprs[i].type;
+  }
+
+  for (int i = 0; i < info->useCount; i++) {
+    if (info->uses[i].span.fileId == coverage->fileId &&
+        info->uses[i].span.startOffset == get->nameSpan.startOffset)
+      isAccepted = true;
+  }
+
+  if (receiver == NULL || !isAccepted)
+    return;
+
+  char name[64];
+  assert(get->name.length < (int)sizeof(name));
+  snprintf(name, sizeof(name), "%.*s", get->name.length, get->name.start);
+
+  NameSearch search = {.name = name, .def = -1};
+  typchkForEachMember(typchkSessionEnv(), receiver, coverage->insideImplOf,
+                      findListed, &search);
+
+  if (search.def < 0) {
+    fprintf(stderr, "'%s' at %d:%d of file %d is not a member of %s\n", name,
+            get->nameSpan.startLine + 1, get->nameSpan.startColumn + 1,
+            coverage->fileId, typeToString(receiver));
+    coverage->missing++;
+  }
 }
 
 static void requireEntry(Coverage *coverage, const AstNode *node,
@@ -1458,6 +1508,22 @@ static void walkFunction(Coverage *coverage, const FunctionNode *function) {
     walk(coverage, function->exprBody);
   else
     walkBlock(coverage, &function->body);
+}
+
+// The type an impl is for, or NULL for a list, array or tuple
+static const Type *implTarget(const Coverage *coverage, const ImplNode *impl) {
+  const TypeInfo *info = coverage->info;
+
+  for (int i = 0; i < info->useCount; i++) {
+    const InfoUse *use = &info->uses[i];
+
+    if (impl->targetKind == IMPL_TARGET_NAME &&
+        use->span.fileId == coverage->fileId &&
+        use->span.startOffset == impl->targetNameSpan.startOffset)
+      return info->defs[use->def].type;
+  }
+
+  return NULL;
 }
 
 static void walkAll(Coverage *coverage, AstNode *const *nodes, int count) {
@@ -1507,6 +1573,7 @@ static void walk(Coverage *coverage, const AstNode *node) {
     break;
   case NODE_GET:
     requireEntry(coverage, node, false);
+    requireListedMember(coverage, &node->as.get);
     walk(coverage, node->as.get.object);
     break;
   case NODE_SET:
@@ -1565,8 +1632,10 @@ static void walk(Coverage *coverage, const AstNode *node) {
       walk(coverage, node->as.structInit.fields[i].value);
     break;
   case NODE_IMPL:
+    coverage->insideImplOf = implTarget(coverage, &node->as.impl);
     for (int i = 0; i < node->as.impl.methodCount; i++)
       walkFunction(coverage, node->as.impl.methods[i]);
+    coverage->insideImplOf = NULL;
     break;
   case NODE_ARRAY:
     requireEntry(coverage, node, false);
@@ -1631,7 +1700,8 @@ static void ignoreError(const SourceError *error, void *data) {
 }
 
 // How many expressions and patterns of the stdlib, or of `source`, lack an
-// entry. A source that doesn't parse is checked like one that does
+// entry, plus the accepted members that are not in their type's list. A source
+// that doesn't parse is checked like one that does
 static int missingIn(const char *source, bool parses) {
   TypeInfo info;
   typeInfoInit(&info);
@@ -1692,7 +1762,7 @@ static const char *SHOP =
     "  double(first);\n"
     "}\n";
 
-static void testEveryExpressionAndPatternHasAnEntry(void) {
+static void testEveryExpressionPatternAndMemberIsFound(void) {
   assert(missingIn(SHOP, true) == 0);
 }
 
@@ -1891,7 +1961,7 @@ int main(void) {
   testFindAtInAnotherFileGivesNothing();
   testFindAtSkipsADeclarationWithoutAType();
   testFindAtSkipsAUseWithoutAType();
-  testEveryExpressionAndPatternHasAnEntry();
+  testEveryExpressionPatternAndMemberIsFound();
   testEveryExpressionOfABrokenProgramHasAnEntry();
   testMembersOfAValueWithAnUnknownTypeAreListed();
   testAMemberOfAValueWithAKnownTypeIsNotListed();

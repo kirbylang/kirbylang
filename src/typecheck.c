@@ -558,7 +558,7 @@ typedef struct {
 // name.
 // A method that came from `impl Trait for string` has `isTrait` set and names
 // its trait in `trait`.
-typedef struct {
+typedef struct PrimitiveMethod {
   const char *owner;
   InternedName name;
   Type *type;
@@ -2121,7 +2121,9 @@ static Type *typchkInferSelf(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node);
 static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field);
-static bool typchkMethodHidesField(TypeEnv *env, Type *type, Token name);
+static bool typchkMethodHidesField(Type *type, Token name,
+                                   const Type *insideImplOf);
+static Type *typchkInsideImplOf(TypeEnv *env);
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node,
                                     Type *expected);
@@ -4709,6 +4711,47 @@ static void typchkInferWithoutType(TypeEnv *env, AstNode *node) {
   typchkNoTypeDepth--;
 }
 
+// The length of the trait's name in an impl's key, as `Source` in `Source[i64]`
+static int typchkTraitNameLength(InternedName key) {
+  const char *chars = internedNameChars(key);
+  const char *bracket = memchr(chars, '[', (size_t)key.length);
+
+  return bracket != NULL ? (int)(bracket - chars) : key.length;
+}
+
+// Whether two impls' keys, such as `Source[i64]` and `Source[string]`, are for
+// one trait
+static bool typchkIsSameTrait(InternedName a, InternedName b) {
+  int length = typchkTraitNameLength(a);
+
+  return length == typchkTraitNameLength(b) &&
+         memcmp(internedNameChars(a), internedNameChars(b), (size_t)length) ==
+             0;
+}
+
+// The most impls of one trait that a call can pick from
+enum { MAX_SEVERAL_IMPLS = 16 };
+
+// Whether the method `name` comes from two impls or more, all of one trait.
+// Writes the impls' keys and the method's type in each to `keys` and `methods`,
+// which have room for MAX_SEVERAL_IMPLS, and how many there are to `count`.
+static bool typchkHasSeveralImpls(Type *type, Token name, InternedName *keys,
+                                  Type **methods, int *count) {
+  *count = typeDeclaredTraitInstanceMethodCandidates(type, name, keys, methods,
+                                                     MAX_SEVERAL_IMPLS);
+
+  if (*count < 2 || *count > MAX_SEVERAL_IMPLS)
+    return false;
+
+  // Two traits with a method of the same name are ambiguous
+  for (int i = 1; i < *count; i++) {
+    if (!typchkIsSameTrait(keys[0], keys[i]))
+      return false;
+  }
+
+  return true;
+}
+
 // `value.method(args)` where the value's type has the method from several
 // impls of one trait, such as `Source[i64]` and `Source[string]`. The impl is
 // the one whose parameters take the arguments and whose result the call's
@@ -4727,37 +4770,24 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
 
   if (!typeIsDeclared(objectType) || typchkMembersUnreliable(objectType) ||
       (typeStructFieldLookup(objectType, get->name) != NULL &&
-       !typchkMethodHidesField(env, objectType, get->name)) ||
+       !typchkMethodHidesField(objectType, get->name,
+                               typchkInsideImplOf(env))) ||
       typeDeclaredInstanceMethodLookup(objectType, get->name) != NULL)
     return false;
 
-  enum { MAX_IMPLS = 16 };
-  InternedName keys[MAX_IMPLS];
-  Type *methods[MAX_IMPLS];
-  int found = typeDeclaredTraitInstanceMethodCandidates(
-      objectType, get->name, keys, methods, MAX_IMPLS);
+  InternedName keys[MAX_SEVERAL_IMPLS];
+  Type *methods[MAX_SEVERAL_IMPLS];
+  int found;
 
-  if (found < 2 || found > MAX_IMPLS)
+  if (!typchkHasSeveralImpls(objectType, get->name, keys, methods, &found))
     return false;
-
-  // Only impls of one trait are told apart this way. Two traits with a method
-  // of the same name are still ambiguous
-  for (int i = 1; i < found; i++) {
-    const char *a = internedNameChars(keys[0]);
-    const char *b = internedNameChars(keys[i]);
-    int aBase = (int)strcspn(a, "[");
-    int bBase = (int)strcspn(b, "[");
-
-    if (aBase != bBase || strncmp(a, b, (size_t)aBase) != 0)
-      return false;
-  }
 
   // The object is checked for real now, inside the callee
   int callee = typchkEnterExpr(env, c->callee);
   typchkInfer(env, get->object);
   typchkLeaveExpr(env, callee, NULL);
 
-  bool keep[MAX_IMPLS];
+  bool keep[MAX_SEVERAL_IMPLS];
   int remaining = 0;
 
   for (int i = 0; i < found; i++) {
@@ -4774,7 +4804,7 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
     for (int a = 0; a < c->argCount; a++)
       argTypes[a] = typchkPeek(env, c->args[a]);
 
-    bool fits[MAX_IMPLS];
+    bool fits[MAX_SEVERAL_IMPLS];
     int fitting = 0;
 
     for (int i = 0; i < found; i++) {
@@ -4797,7 +4827,7 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
 
   // The type the result is used as
   if (remaining > 1 && expected != NULL && typeIsFullyKnown(expected)) {
-    bool fits[MAX_IMPLS];
+    bool fits[MAX_SEVERAL_IMPLS];
     int fitting = 0;
 
     for (int i = 0; i < found; i++) {
@@ -5731,29 +5761,26 @@ static Type *typchkInferPrimitiveStaticGet(TypeEnv *env, GetNode *get,
   const char *owner = typchkPrimitiveOwner(primitive);
   assert(owner != NULL);
 
-  PrimitiveMethod *method =
-      typchkPrimitiveTraitMethodLookup(env, owner, get->name, NULL);
+  Member member =
+      typchkFindStaticMember(env, primitive, get->name, /*insideImplOf=*/NULL);
 
-  if (method == NULL || method->hasSelf) {
-    bool isInstanceMethod =
-        (method != NULL && method->hasSelf) ||
-        typchkPrimitiveMethodLookup(env, owner, get->name) != NULL;
-
-    if (isInstanceMethod) {
-      typchkErrorAtTokenFmt(&get->name,
-                            "'%.*s' is an instance method. Call it on a "
-                            "value of '%s'.",
-                            get->name.length, get->name.start, owner);
-    } else {
-      typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.",
-                            owner, get->name.length, get->name.start);
-    }
+  if (member.status == MEMBER_IS_INSTANCE) {
+    typchkErrorAtTokenFmt(&get->name,
+                          "'%.*s' is an instance method. Call it on a "
+                          "value of '%s'.",
+                          get->name.length, get->name.start, owner);
     return NULL;
   }
 
-  typchkMarkPrimitiveTraitCall(get, owner, method);
-  typchkRecordUseOfDef(env, get->nameSpan, method->def);
-  return method->type;
+  if (member.status != MEMBER_FOUND) {
+    typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.", owner,
+                          get->name.length, get->name.start);
+    return NULL;
+  }
+
+  typchkMarkPrimitiveTraitCall(get, owner, member.primitive);
+  typchkRecordUseOfDef(env, get->nameSpan, member.def);
+  return member.type;
 }
 
 // `Source[i64]` as a call is written `Source::[i64]`
@@ -5800,7 +5827,7 @@ static void typchkRememberStructMember(TypeEnv *env, Type *objectType,
 
 // Whether `receiver` meets the bounds of the list or array impl that `method`
 // is from, as `[Cell]` does not for `impl[T: Display] [T]`. A receiver that
-// doesn't is reported at `name`.
+// doesn't is reported at `name`, unless that is NULL.
 static bool typchkReceiverMeetsBounds(TypeEnv *env,
                                       const PrimitiveMethod *method,
                                       Type *receiver, Token *name) {
@@ -5821,6 +5848,9 @@ static bool typchkReceiverMeetsBounds(TypeEnv *env,
   if (unmet < 0)
     return true;
 
+  if (name == NULL)
+    return false;
+
   InternedName param =
       typeFindGenericParam(method->receiver, unmet)->as.genericParam.name;
   char text[256];
@@ -5833,6 +5863,16 @@ static bool typchkReceiverMeetsBounds(TypeEnv *env,
   return false;
 }
 
+// Records what the list or array `receiver` filled in for `method`
+static void typchkRememberPrimitiveMember(TypeEnv *env,
+                                          const PrimitiveMethod *method,
+                                          Type *receiver) {
+  if (method->receiver != NULL)
+    env->_member = (Reason){.declared = method->type,
+                            .owner = receiver,
+                            .ownerParamCount = method->implParamCount};
+}
+
 // The type of `method` called on `receiver`, recording what a list or array
 // filled in. Returns NULL after reporting a receiver that doesn't meet the
 // impl's bounds.
@@ -5842,14 +5882,8 @@ static Type *typchkUsePrimitiveMethod(TypeEnv *env,
   if (!typchkReceiverMeetsBounds(env, method, receiver, name))
     return NULL;
 
-  Type *type = typchkPrimitiveMethodType(method, receiver);
-
-  if (method->receiver != NULL)
-    env->_member = (Reason){.declared = method->type,
-                            .owner = receiver,
-                            .ownerParamCount = method->implParamCount};
-
-  return type;
+  typchkRememberPrimitiveMember(env, method, receiver);
+  return typchkPrimitiveMethodType(method, receiver);
 }
 
 // The method of `Trait.method(value)`, for the value's type `objectType`.
@@ -6470,6 +6504,478 @@ static Type *typchkInferTupleGet(TypeEnv *env, GetNode *get) {
   return objectType == NULL ? NULL : objectType->as.tuple.itemTypes[position];
 }
 
+// The type whose impl is being checked, or NULL
+static Type *typchkInsideImplOf(TypeEnv *env) {
+  return env->_currentPrimitiveOwner != NULL
+             ? env->_currentImplSelfType
+             : typchkTypeEnvGetImplTargetType(env);
+}
+
+static Member typchkFindBoundMember(TypeEnv *env, Type *param, Token name) {
+  Member member = {.source = MEMBER_OF_BOUND};
+  BoundMethodResult result =
+      typchkBoundMethodLookup(env, param, name, &member.type, &member.trait,
+                              &member.otherTrait, &member.def);
+
+  member.status = result == BOUND_METHOD_FOUND       ? MEMBER_FOUND
+                  : result == BOUND_METHOD_AMBIGUOUS ? MEMBER_AMBIGUOUS
+                                                     : MEMBER_MISSING;
+  return member;
+}
+
+static Member typchkFindPrimitiveMember(TypeEnv *env, Type *receiver,
+                                        const char *owner, Token name,
+                                        const Type *insideImplOf) {
+  PrimitiveMethod *method = typchkPrimitiveMethodLookup(env, owner, name);
+
+  if (method == NULL)
+    method = typchkPrimitiveTraitMethodLookup(env, owner, name, NULL);
+
+  if (method == NULL)
+    return (Member){.status = MEMBER_MISSING, .def = -1};
+
+  Member member = {.source = MEMBER_OF_PRIMITIVE,
+                   .def = method->def,
+                   .trait = method->trait,
+                   .primitive = method};
+  const char *inside =
+      insideImplOf != NULL ? typchkPrimitiveOwner(insideImplOf) : NULL;
+  PrimitiveMethod *other =
+      method->isTrait ? typchkPrimitiveOtherTraitMethod(env, method) : NULL;
+
+  if (!method->isPublic && (inside == NULL || strcmp(inside, owner) != 0)) {
+    member.status = MEMBER_PRIVATE;
+  } else if (!method->hasSelf) {
+    member.status = MEMBER_IS_STATIC;
+  } else if (other != NULL) {
+    member.status = MEMBER_AMBIGUOUS;
+    member.otherTrait = other->trait;
+  } else if (!typchkReceiverMeetsBounds(env, method, receiver, NULL)) {
+    member.status = MEMBER_BOUND_NOT_MET;
+  } else {
+    member.status = MEMBER_FOUND;
+    member.type = typchkPrimitiveMethodType(method, receiver);
+  }
+
+  return member;
+}
+
+static Member typchkFindDeclaredMember(TypeEnv *env, Type *receiver, Token name,
+                                       const Type *insideImplOf) {
+  bool isInside = insideImplOf == typeDeclaration(receiver);
+
+  // Fields come first
+  Type *type = typeStructFieldLookup(receiver, name);
+
+  if (type != NULL && !typchkMethodHidesField(receiver, name, insideImplOf)) {
+    bool canUse = isInside || typeStructFieldIsPublic(receiver, name);
+
+    return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
+                    .source = MEMBER_OF_FIELD,
+                    .type = type,
+                    .def = typeStructFieldDef(receiver, name)};
+  }
+
+  type = typeDeclaredInstanceMethodLookup(receiver, name);
+
+  if (type != NULL) {
+    bool canUse =
+        isInside || typeDeclaredInstanceMethodIsPublic(receiver, name);
+
+    return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
+                    .source = MEMBER_OF_IMPL,
+                    .type = type,
+                    .def = typeDeclaredInstanceMethodDef(receiver, name)};
+  }
+
+  // Then methods that came from an `impl Trait for X` block
+  type = typeDeclaredTraitInstanceMethodLookup(receiver, name);
+
+  if (type != NULL) {
+    Member member = {.status = MEMBER_FOUND,
+                     .source = MEMBER_OF_TRAIT_IMPL,
+                     .type = type,
+                     .def = typeDeclaredTraitInstanceMethodDef(receiver, name)};
+
+    InternedName keys[MAX_SEVERAL_IMPLS];
+    Type *methods[MAX_SEVERAL_IMPLS];
+    int count;
+
+    if (typeDeclaredTraitInstanceMethodTraits(receiver, name, &member.trait,
+                                              &member.otherTrait) > 1)
+      member.status =
+          typchkHasSeveralImpls(receiver, name, keys, methods, &count)
+              ? MEMBER_SEVERAL_IMPLS
+              : MEMBER_AMBIGUOUS;
+    else if (!typchkStructImplBoundsMet(env, receiver, member.trait, NULL,
+                                        NULL))
+      member.status = MEMBER_BOUND_NOT_MET;
+
+    return member;
+  }
+
+  InternedName eq = internTokenName(tokenFromCString("Eq"));
+
+  if (typchkEnumHasDefaultEq(receiver) && tokenTextEquals(&name, "equals") &&
+      !typeDeclaredImplementsTrait(receiver, eq)) {
+    Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(eq));
+
+    return (Member){.status = MEMBER_FOUND,
+                    .source = MEMBER_OF_DEFAULT_EQ,
+                    .type = typeSubstituteSelf(
+                        typeTraitInstanceMethodLookup(trait, name), receiver),
+                    .def = typeTraitInstanceMethodDef(trait, name),
+                    .trait = eq};
+  }
+
+  bool isStatic = typeDeclaredStaticMethodLookup(receiver, name) != NULL ||
+                  typeDeclaredTraitStaticMethodLookup(receiver, name) != NULL;
+
+  return (Member){.status = isStatic ? MEMBER_IS_STATIC : MEMBER_MISSING,
+                  .def = -1};
+}
+
+Member typchkFindMember(TypeEnv *env, Type *receiver, Token name,
+                        const Type *insideImplOf) {
+  const char *owner = receiver != NULL ? typchkPrimitiveOwner(receiver) : NULL;
+
+  if (owner != NULL)
+    return typchkFindPrimitiveMember(env, receiver, owner, name, insideImplOf);
+
+  // A generic parameter has the methods of its bounds, and nothing else
+  if (receiver != NULL && receiver->kind == TYPE_GENERIC_PARAM)
+    return typchkFindBoundMember(env, receiver, name);
+
+  if (receiver != NULL && typeIsDeclared(receiver))
+    return typchkFindDeclaredMember(env, receiver, name, insideImplOf);
+
+  return (Member){.status = MEMBER_MISSING, .def = -1};
+}
+
+Member typchkFindStaticMember(TypeEnv *env, Type *type, Token name,
+                              const Type *insideImplOf) {
+  const char *owner = typchkPrimitiveOwner(type);
+
+  if (owner != NULL) {
+    PrimitiveMethod *method =
+        typchkPrimitiveTraitMethodLookup(env, owner, name, NULL);
+
+    if (method != NULL && !method->hasSelf)
+      return (Member){.status = MEMBER_FOUND,
+                      .source = MEMBER_OF_PRIMITIVE,
+                      .type = method->type,
+                      .def = method->def,
+                      .trait = method->trait,
+                      .primitive = method};
+
+    bool isInstance =
+        method != NULL || typchkPrimitiveMethodLookup(env, owner, name) != NULL;
+
+    return (Member){.status = isInstance ? MEMBER_IS_INSTANCE : MEMBER_MISSING,
+                    .def = -1};
+  }
+
+  if (!typeIsDeclared(type))
+    return (Member){.status = MEMBER_MISSING, .def = -1};
+
+  Type *method = typeDeclaredStaticMethodLookup(type, name);
+
+  if (method != NULL) {
+    bool canUse = insideImplOf == typeDeclaration(type) ||
+                  typeDeclaredStaticMethodIsPublic(type, name);
+
+    return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
+                    .source = MEMBER_OF_IMPL,
+                    .type = method,
+                    .def = typeDeclaredStaticMethodDef(type, name)};
+  }
+
+  method = typeDeclaredTraitStaticMethodLookup(type, name);
+
+  return (Member){.status = method != NULL ? MEMBER_FOUND : MEMBER_MISSING,
+                  .source = MEMBER_OF_TRAIT_IMPL,
+                  .type = method,
+                  .def = typeDeclaredTraitStaticMethodDef(type, name)};
+}
+
+// The names a type may have members for, each one once
+typedef struct {
+  InternedName *names;
+  int count;
+  int capacity;
+} MemberNames;
+
+static void typchkAddMemberName(MemberNames *names, InternedName name) {
+  for (int i = 0; i < names->count; i++) {
+    if (internedNamesEqual(names->names[i], name))
+      return;
+  }
+
+  if (names->count == names->capacity) {
+    names->capacity = names->capacity < 16 ? 16 : names->capacity * 2;
+    names->names = (InternedName *)realloc(
+        names->names, sizeof(InternedName) * (size_t)names->capacity);
+
+    if (names->names == NULL) {
+      fprintf(stderr, "realloc failed in typchkAddMemberName\n");
+      exit(1);
+    }
+  }
+
+  names->names[names->count++] = name;
+}
+
+static void typchkAddMemberNames(MemberNames *names, const TypeMember *members,
+                                 int count) {
+  for (int i = 0; i < count; i++)
+    typchkAddMemberName(names, members[i].name);
+}
+
+static void typchkAddPrimitiveNames(TypeEnv *env, MemberNames *names,
+                                    const char *owner) {
+  for (int i = 0; i < env->primitiveMethodCount; i++) {
+    if (strcmp(env->primitiveMethods[i].owner, owner) == 0)
+      typchkAddMemberName(names, env->primitiveMethods[i].name);
+  }
+}
+
+// The methods of a type parameter's bounds and of their supertraits
+static void typchkAddBoundNames(TypeEnv *env, MemberNames *names,
+                                const Type *param) {
+  for (int i = 0; i < param->as.genericParam.boundCount; i++) {
+    InternedName current = param->as.genericParam.boundTraits[i];
+
+    // A supertrait cycle is reported elsewhere, so the walk must still end
+    for (int step = 0; step <= env->traitCount; step++) {
+      Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(current));
+
+      if (trait == NULL)
+        break;
+
+      typchkAddMemberNames(names, trait->as.trait_.instanceMethods,
+                           trait->as.trait_.instanceMethodCount);
+
+      if (!trait->as.trait_.hasSupertrait)
+        break;
+
+      current = trait->as.trait_.supertraitName;
+    }
+  }
+}
+
+static const TypeMethods *typchkMethodsOf(Type *type) {
+  Type *declaration = typeDeclaration(type);
+
+  return typeIsEnum(declaration) ? &typeEnumData(declaration)->methods
+                                 : &typeStructData(declaration)->methods;
+}
+
+void typchkForEachMember(TypeEnv *env, Type *receiver, const Type *insideImplOf,
+                         MemberVisitor visit, void *context) {
+  MemberNames names = {0};
+  const char *owner = receiver != NULL ? typchkPrimitiveOwner(receiver) : NULL;
+
+  if (owner != NULL) {
+    typchkAddPrimitiveNames(env, &names, owner);
+  } else if (receiver != NULL && receiver->kind == TYPE_GENERIC_PARAM) {
+    typchkAddBoundNames(env, &names, receiver);
+  } else if (receiver != NULL && typeIsDeclared(receiver)) {
+    const TypeMethods *methods = typchkMethodsOf(receiver);
+
+    if (receiver->kind == TYPE_STRUCT) {
+      const StructData *data = typeStructData(typeStructDeclaration(receiver));
+      typchkAddMemberNames(&names, data->fields, data->fieldCount);
+    }
+
+    typchkAddMemberNames(&names, methods->instanceMethods,
+                         methods->instanceMethodCount);
+    typchkAddMemberNames(&names, methods->traitInstanceMethods,
+                         methods->traitInstanceMethodCount);
+
+    if (typeIsEnum(receiver))
+      typchkAddMemberName(&names, internTokenName(tokenFromCString("equals")));
+  }
+
+  for (int i = 0; i < names.count; i++) {
+    Member member = typchkFindMember(
+        env, receiver, internedNameToToken(names.names[i]), insideImplOf);
+
+    if (member.status == MEMBER_FOUND || member.status == MEMBER_SEVERAL_IMPLS)
+      visit(names.names[i], &member, context);
+  }
+
+  free(names.names);
+}
+
+void typchkForEachStaticMember(TypeEnv *env, Type *type,
+                               const Type *insideImplOf, MemberVisitor visit,
+                               void *context) {
+  MemberNames names = {0};
+  const char *owner = typchkPrimitiveOwner(type);
+
+  if (owner != NULL) {
+    typchkAddPrimitiveNames(env, &names, owner);
+  } else if (typeIsDeclared(type)) {
+    const TypeMethods *methods = typchkMethodsOf(type);
+
+    typchkAddMemberNames(&names, methods->staticMethods,
+                         methods->staticMethodCount);
+    typchkAddMemberNames(&names, methods->traitStaticMethods,
+                         methods->traitStaticMethodCount);
+  }
+
+  for (int i = 0; i < names.count; i++) {
+    Member member = typchkFindStaticMember(
+        env, type, internedNameToToken(names.names[i]), insideImplOf);
+
+    if (member.status == MEMBER_FOUND)
+      visit(names.names[i], &member, context);
+  }
+
+  free(names.names);
+}
+
+// Reports that the bounds of the type parameter `param` have no method `name`
+static void typchkErrorBoundHasNoMethod(TypeEnv *env, Type *param,
+                                        Token *name) {
+  char names[256] = "";
+  int count = param->as.genericParam.boundCount;
+
+  for (int i = 0; i < count; i++) {
+    InternedName bound = param->as.genericParam.boundTraits[i];
+
+    // A trait that didn't resolve was already reported
+    if (typeTraitHasUnresolvedMembers(
+            typchkTypeEnvLookupTrait(env, internedNameToToken(bound))))
+      return;
+
+    size_t used = strlen(names);
+    snprintf(names + used, sizeof(names) - used, "%s%.*s", i == 0 ? "" : " + ",
+             bound.length, internedNameChars(bound));
+  }
+
+  typchkErrorAtTokenFmt(name, "%s's %s '%s' %s no method '%.*s'.",
+                        typeToStringUnbound(param),
+                        count == 1 ? "bound" : "bounds", names,
+                        count == 1 ? "has" : "have", name->length, name->start);
+}
+
+// Reports a method of the generic struct or enum `type` whose impl needs a
+// trait that a type argument lacks
+static void typchkErrorBoundNotMet(TypeEnv *env, Type *type, InternedName trait,
+                                   Token *name) {
+  int unmet = 0;
+  InternedName bound = {0};
+  char text[256];
+
+  typchkStructImplBoundsMet(env, type, trait, &unmet, &bound);
+  typchkUnmetBoundText(typeGenerics(type)->typeArgs[unmet], bound, text,
+                       sizeof(text));
+
+  InternedName param =
+      typeDeclaredTraitImplParams(type, trait)[unmet]->as.genericParam.name;
+
+  typchkErrorAtTokenFmt(name, "Can't call '%.*s' on %s: %s, required by %.*s.",
+                        name->length, name->start, typeToStringUnbound(type),
+                        text, param.length, internedNameChars(param));
+}
+
+// Reports why the member `name` can't be used on a value of type `type`
+static void typchkErrorMember(TypeEnv *env, Type *type, Token *name,
+                              const Member *member) {
+  bool isBound =
+      type->kind == TYPE_GENERIC_PARAM && type->as.genericParam.boundCount > 0;
+  const char *owner = typchkPrimitiveOwner(type);
+
+  switch (member->status) {
+  case MEMBER_PRIVATE:
+    typchkErrorAtTokenFmt(
+        name, "%s '%.*s' is private to '%s'.",
+        member->source == MEMBER_OF_FIELD ? "Field" : "Method", name->length,
+        name->start, owner != NULL ? owner : typeToStringUnbound(type));
+    break;
+  case MEMBER_AMBIGUOUS:
+  case MEMBER_SEVERAL_IMPLS:
+    if (isBound)
+      typchkErrorAtTokenFmt(
+          name, "Method '%.*s' is in both %.*s and %.*s.", name->length,
+          name->start, member->trait.length, internedNameChars(member->trait),
+          member->otherTrait.length, internedNameChars(member->otherTrait));
+    else
+      typchkErrorAmbiguousMethod(name, member->trait, member->otherTrait);
+    break;
+  case MEMBER_BOUND_NOT_MET:
+    if (member->primitive != NULL)
+      typchkReceiverMeetsBounds(env, member->primitive, type, name);
+    else
+      typchkErrorBoundNotMet(env, type, member->trait, name);
+    break;
+  case MEMBER_IS_STATIC: {
+    InternedName declared = {0};
+
+    if (owner == NULL)
+      declared = typeDeclaredName(type);
+
+    typchkErrorAtTokenFmt(
+        name, "'%.*s' is a static method. Access it on '%.*s' instead of %s.",
+        name->length, name->start,
+        owner != NULL ? (int)strlen(owner) : declared.length,
+        owner != NULL ? owner : internedNameChars(declared),
+        owner != NULL ? "a value" : "an instance");
+    break;
+  }
+  default:
+    if (isBound)
+      typchkErrorBoundHasNoMethod(env, type, name);
+    else if (!typeIsDeclared(type))
+      typchkErrorAtTokenFmt(name, "Can't access '.%.*s' on a %s.", name->length,
+                            name->start, typeToStringUnbound(type));
+    else
+      typchkErrorAtTokenFmt(name, "%s has no field or method '%.*s'.",
+                            typeToStringUnbound(type), name->length,
+                            name->start);
+    break;
+  }
+}
+
+// Marks `get` for the compiler, and remembers what a generic type filled in,
+// for a member found on a value of type `type`
+static void typchkUseMember(TypeEnv *env, GetNode *get, Type *type,
+                            const Member *member) {
+  const PrimitiveMethod *primitive = member->primitive;
+
+  switch (member->source) {
+  case MEMBER_OF_FIELD:
+    typchkRememberStructMember(
+        env, type,
+        typeStructFieldLookup(typeStructDeclaration(type), get->name));
+    break;
+  case MEMBER_OF_IMPL:
+    typchkRememberStructMember(
+        env, type,
+        typeDeclaredInstanceMethodLookup(typeDeclaration(type), get->name));
+    break;
+  case MEMBER_OF_TRAIT_IMPL:
+    break;
+  case MEMBER_OF_BOUND:
+    typchkMarkViaTrait(get, typchkBoundKey(type, member->trait));
+    break;
+  case MEMBER_OF_DEFAULT_EQ:
+    typchkMarkViaTrait(get, member->trait);
+    break;
+  case MEMBER_OF_PRIMITIVE:
+    if (primitive->isTrait)
+      typchkMarkPrimitiveTraitCall(get, typchkPrimitiveOwner(type), primitive);
+    else
+      get->primitiveOwner = typchkPrimitiveOwner(type);
+
+    typchkRememberPrimitiveMember(env, primitive, type);
+    break;
+  }
+
+  typchkRecordUseOfDef(env, get->nameSpan, member->def);
+}
+
 static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   GetNode *get = &node->as.get;
 
@@ -6574,16 +7080,18 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         if (typchkMembersUnreliable(declaredType))
           return NULL;
 
-        Type *methodType =
-            typeDeclaredStaticMethodLookup(declaredType, get->name);
-        bool isOwnMethod = methodType != NULL;
+        Member member = typchkFindStaticMember(env, declaredType, get->name,
+                                               typchkInsideImplOf(env));
 
-        if (methodType == NULL) {
-          methodType =
-              typeDeclaredTraitStaticMethodLookup(declaredType, get->name);
+        if (member.status == MEMBER_PRIVATE) {
+          typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
+                                get->name.length, get->name.start,
+                                typeToStringUnbound(declaredType));
+          return NULL;
         }
 
-        if (methodType == NULL && typeEnumHasVariant(declaredType, get->name)) {
+        if (member.status != MEMBER_FOUND &&
+            typeEnumHasVariant(declaredType, get->name)) {
           typchkErrorAtTokenFmt(
               &get->name, "'%.*s' is a variant. Write '%.*s::%.*s'.",
               get->name.length, get->name.start, objIdentifier->length,
@@ -6591,47 +7099,30 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
           return NULL;
         }
 
-        if (methodType == NULL) {
+        if (member.status != MEMBER_FOUND) {
           typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.",
                                 typeToStringUnbound(declaredType),
                                 get->name.length, get->name.start);
           return NULL;
         }
 
-        // Trait methods are always public; only an own (plain-impl)
-        // method can be private.
-        bool isPrivate =
-            !typeDeclaredStaticMethodIsPublic(declaredType, get->name);
-
-        if (isOwnMethod && isPrivate &&
-            typchkTypeEnvGetImplTargetType(env) !=
-                typeDeclaration(declaredType)) {
-          typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
-                                get->name.length, get->name.start,
-                                typeToStringUnbound(declaredType));
-          return NULL;
-        }
-
         // An alias such as `type Numbers = Box[i64];` fills the struct's
         // parameters for the method
-        if (isOwnMethod && typeGenericParamCount(declaredType) == 0)
+        if (member.source == MEMBER_OF_IMPL &&
+            typeGenericParamCount(declaredType) == 0)
           typchkRememberStructMember(
               env, declaredType,
               typeDeclaredStaticMethodLookup(typeDeclaration(declaredType),
                                              get->name));
 
-        typchkRecordUseOfDef(
-            env, get->nameSpan,
-            isOwnMethod
-                ? typeDeclaredStaticMethodDef(declaredType, get->name)
-                : typeDeclaredTraitStaticMethodDef(declaredType, get->name));
+        typchkRecordUseOfDef(env, get->nameSpan, member.def);
 
         if (!isSelf)
           typchkRecordUseOfDef(env, get->object->as.variable.nameSpan,
                                typeDeclaredDef(typchkTypeEnvLookupDeclared(
                                    env, *objIdentifier)));
 
-        return methodType;
+        return member.type;
       }
     }
   }
@@ -6650,227 +7141,23 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   if (objectType == NULL)
     return NULL;
 
-  // A generic parameter has the methods of its bounds, and nothing else
-  if (objectType->kind == TYPE_GENERIC_PARAM &&
-      objectType->as.genericParam.boundCount > 0) {
-    Type *methodType = NULL;
-    InternedName first, second;
-    int methodDef;
-    BoundMethodResult result = typchkBoundMethodLookup(
-        env, objectType, get->name, &methodType, &first, &second, &methodDef);
-
-    if (result == BOUND_METHOD_AMBIGUOUS) {
-      typchkErrorAtTokenFmt(
-          &get->name, "Method '%.*s' is in both %.*s and %.*s.",
-          get->name.length, get->name.start, first.length,
-          internedNameChars(first), second.length, internedNameChars(second));
-      return NULL;
-    }
-
-    if (result == BOUND_METHOD_FOUND) {
-      typchkMarkViaTrait(get, typchkBoundKey(objectType, first));
-      typchkRecordUseOfDef(env, get->nameSpan, methodDef);
-    }
-
-    if (result == BOUND_METHOD_MISSING) {
-      char names[256] = "";
-      bool unresolved = false;
-      int count = objectType->as.genericParam.boundCount;
-
-      for (int i = 0; i < count; i++) {
-        InternedName bound = objectType->as.genericParam.boundTraits[i];
-        Type *boundTrait =
-            typchkTypeEnvLookupTrait(env, internedNameToToken(bound));
-
-        unresolved = unresolved || typeTraitHasUnresolvedMembers(boundTrait);
-        size_t used = strlen(names);
-        snprintf(names + used, sizeof(names) - used, "%s%.*s",
-                 i == 0 ? "" : " + ", bound.length, internedNameChars(bound));
-      }
-
-      // A trait that didn't resolve was already reported
-      if (!unresolved)
-        typchkErrorAtTokenFmt(&get->name, "%s's %s '%s' %s no method '%.*s'.",
-                              typeToStringUnbound(objectType),
-                              count == 1 ? "bound" : "bounds", names,
-                              count == 1 ? "has" : "have", get->name.length,
-                              get->name.start);
-    }
-
-    return methodType;
-  }
-
-  const char *primitiveOwner = typchkPrimitiveOwner(objectType);
-
-  if (primitiveOwner != NULL) {
-    PrimitiveMethod *method =
-        typchkPrimitiveMethodLookup(env, primitiveOwner, get->name);
-
-    if (method != NULL) {
-      if (!method->isPublic && env->_currentPrimitiveOwner != primitiveOwner) {
-        typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
-                              get->name.length, get->name.start,
-                              primitiveOwner);
-        return NULL;
-      }
-
-      get->primitiveOwner = primitiveOwner;
-
-      Type *type =
-          typchkUsePrimitiveMethod(env, method, objectType, &get->name);
-
-      if (type != NULL)
-        typchkRecordUseOfDef(env, get->nameSpan, method->def);
-
-      return type;
-    }
-
-    PrimitiveMethod *traitMethod =
-        typchkPrimitiveTraitMethodLookup(env, primitiveOwner, get->name, NULL);
-
-    if (traitMethod != NULL && !traitMethod->hasSelf) {
-      typchkErrorAtTokenFmt(&get->name,
-                            "'%.*s' is a static method. Access it on '%s' "
-                            "instead of a value.",
-                            get->name.length, get->name.start, primitiveOwner);
-      return NULL;
-    }
-
-    if (traitMethod != NULL) {
-      PrimitiveMethod *other =
-          typchkPrimitiveOtherTraitMethod(env, traitMethod);
-
-      if (other != NULL) {
-        typchkErrorAmbiguousMethod(&get->name, traitMethod->trait,
-                                   other->trait);
-        return NULL;
-      }
-
-      typchkMarkPrimitiveTraitCall(get, primitiveOwner, traitMethod);
-
-      Type *type =
-          typchkUsePrimitiveMethod(env, traitMethod, objectType, &get->name);
-
-      if (type != NULL)
-        typchkRecordUseOfDef(env, get->nameSpan, traitMethod->def);
-
-      return type;
-    }
-  }
-
-  // The object's type isn't a struct or an enum
-  if (!typeIsDeclared(objectType)) {
-    typchkErrorAtTokenFmt(&get->name, "Can't access '.%.*s' on a %s.",
-                          get->name.length, get->name.start,
-                          typeToStringUnbound(objectType));
-    return NULL;
-  }
-
   // There was an error performing typechecking on object
-  if (typchkMembersUnreliable(objectType))
+  if (typeIsDeclared(objectType) && typchkMembersUnreliable(objectType))
     return NULL; // already reported once
 
-  // Look up struct fields first
-  Type *fieldType = typeStructFieldLookup(objectType, get->name);
-  if (fieldType != NULL &&
-      !typchkMethodHidesField(env, objectType, get->name)) {
-    typchkCheckFieldAccess(env, objectType, &get->name);
-    typchkRecordFieldUse(env, get->nameSpan, objectType, get->name);
-    typchkRememberStructMember(
-        env, objectType,
-        typeStructFieldLookup(typeStructDeclaration(objectType), get->name));
-    return fieldType;
-  }
+  Member member =
+      typchkFindMember(env, objectType, get->name, typchkInsideImplOf(env));
 
-  // Then look up struct methods
-  Type *methodType = typeDeclaredInstanceMethodLookup(objectType, get->name);
-  if (methodType != NULL) {
-    if (!typeDeclaredInstanceMethodIsPublic(objectType, get->name) &&
-        typchkTypeEnvGetImplTargetType(env) != typeDeclaration(objectType)) {
-      typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
-                            get->name.length, get->name.start,
-                            typeToStringUnbound(objectType));
-      return NULL;
-    }
-    typchkRememberStructMember(env, objectType,
-                               typeDeclaredInstanceMethodLookup(
-                                   typeDeclaration(objectType), get->name));
-    typchkRecordUseOfDef(env, get->nameSpan,
-                         typeDeclaredInstanceMethodDef(objectType, get->name));
-    return methodType;
-  }
+  if (member.status != MEMBER_FOUND)
+    typchkErrorMember(env, objectType, &get->name, &member);
 
-  // Then look up methods that came from an `impl Trait for X` block
-  InternedName first, second;
-
-  if (typeDeclaredTraitInstanceMethodTraits(objectType, get->name, &first,
-                                            &second) > 1) {
-    typchkErrorAmbiguousMethod(&get->name, first, second);
+  // The type of a private field is known, so what uses it is still checked
+  if (member.type == NULL ||
+      (member.status != MEMBER_FOUND && member.source != MEMBER_OF_FIELD))
     return NULL;
-  }
 
-  Type *traitMethodType =
-      typeDeclaredTraitInstanceMethodLookup(objectType, get->name);
-  if (traitMethodType != NULL) {
-    int unmet;
-    InternedName unmetBound;
-
-    if (!typchkStructImplBoundsMet(env, objectType, first, &unmet,
-                                   &unmetBound)) {
-      char text[256];
-      typchkUnmetBoundText(typeGenerics(objectType)->typeArgs[unmet],
-                           unmetBound, text, sizeof(text));
-      InternedName param = typeDeclaredTraitImplParams(objectType, first)[unmet]
-                               ->as.genericParam.name;
-
-      typchkErrorAtTokenFmt(
-          &get->name, "Can't call '%.*s' on %s: %s, required by %.*s.",
-          get->name.length, get->name.start, typeToStringUnbound(objectType),
-          text, param.length, internedNameChars(param));
-      return NULL;
-    }
-
-    typchkRecordUseOfDef(
-        env, get->nameSpan,
-        typeDeclaredTraitInstanceMethodDef(objectType, get->name));
-    return traitMethodType;
-  }
-
-  InternedName eq = internTokenName(tokenFromCString("Eq"));
-
-  if (typchkEnumHasDefaultEq(objectType) &&
-      tokenTextEquals(&get->name, "equals") &&
-      !typeDeclaredImplementsTrait(objectType, eq)) {
-    Type *trait = typchkTypeEnvLookupTrait(env, internedNameToToken(eq));
-    typchkMarkViaTrait(get, eq);
-    typchkRecordUseOfDef(env, get->nameSpan,
-                         typeTraitInstanceMethodDef(trait, get->name));
-    return typeSubstituteSelf(typeTraitInstanceMethodLookup(trait, get->name),
-                              objectType);
-  }
-
-  // Then check for accidental static method access
-  Type *staticMethodType =
-      typeDeclaredStaticMethodLookup(objectType, get->name);
-  if (staticMethodType == NULL) {
-    staticMethodType =
-        typeDeclaredTraitStaticMethodLookup(objectType, get->name);
-  }
-  if (staticMethodType != NULL) {
-    typchkErrorAtTokenFmt(&get->name,
-                          "'%.*s' is a static method. Access it on '%.*s' "
-                          "instead of an instance.",
-                          get->name.length, get->name.start,
-                          typeDeclaredName(objectType).length,
-                          internedNameChars(typeDeclaredName(objectType)));
-    return NULL;
-  }
-
-  // Report error if nothing was found
-  typchkErrorAtTokenFmt(&get->name, "%s has no field or method '%.*s'.",
-                        typeToStringUnbound(objectType), get->name.length,
-                        get->name.start);
-  return NULL;
+  typchkUseMember(env, get, objectType, &member);
+  return member.type;
 }
 
 // Infer the type of a set expression
@@ -7184,9 +7471,10 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
 
 // Whether `name` means a method here: outside a struct's impls, a method is
 // reached instead of a private field with the same name
-static bool typchkMethodHidesField(TypeEnv *env, Type *type, Token name) {
+static bool typchkMethodHidesField(Type *type, Token name,
+                                   const Type *insideImplOf) {
   if (typeStructFieldIsPublic(type, name) ||
-      typchkTypeEnvGetImplTargetType(env) == typeStructDeclaration(type))
+      insideImplOf == typeStructDeclaration(type))
     return false;
 
   return typeDeclaredInstanceMethodLookup(type, name) != NULL ||

@@ -1170,6 +1170,23 @@ if(BUILD_TESTS)
         COMMAND kirby-type-info-unit-test
     )
 
+    add_executable(kirby-type-members-unit-test
+        unit/type_members.c
+    )
+
+    target_link_libraries(kirby-type-members-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-type-members-unit-test)
+    enable_coverage(kirby-type-members-unit-test)
+
+    add_test(
+        NAME kirby-type-members-unit-test
+        COMMAND kirby-type-members-unit-test
+    )
+
     add_executable(kirby-spans-unit-test
         unit/spans.c
     )
