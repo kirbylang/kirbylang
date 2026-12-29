@@ -1,6 +1,6 @@
-Content-Length: 254
+Content-Length: 311
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 413
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 413
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":1,"character":2},"end":{"line":1,"character":3}},"severity":1,"source":"kirby","message":"Expect variant name."},{"range":{"start":{"line":1,"character":3},"end":{"line":1,"character":7}},"severity":1,"source":"kirby","message":"Unknown type."}]}}Content-Length: 39
 

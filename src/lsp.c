@@ -11,6 +11,7 @@
 #include "common.h"
 #include "lsp.h"
 #include "lsp_collect_errors.h"
+#include "lsp_completion.h"
 #include "lsp_definition.h"
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
@@ -46,6 +47,9 @@ typedef struct {
   bool preparesRename;
   /* The client takes edits that say which version of a file they are for */
   bool takesDocumentChanges;
+  /* The client can ask the user whether a suggestion replaces the whole word or
+   * only the part before the cursor */
+  bool takesInsertReplace;
 } Server;
 
 typedef enum {
@@ -289,6 +293,10 @@ static void checkOpenDocuments(Server *server, const char *uri) {
   }
 }
 
+static void addString(cJSON *array, const char *text) {
+  cJSON_AddItemToArray(array, checkAllocation(cJSON_CreateString(text)));
+}
+
 static cJSON *initializeResult(const Server *server) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
@@ -305,6 +313,16 @@ static cJSON *initializeResult(const Server *server) {
       cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "documentSymbolProvider", true));
+
+  cJSON *completion = checkAllocation(
+      cJSON_AddObjectToObject(capabilities, "completionProvider"));
+  cJSON *triggers =
+      checkAllocation(cJSON_AddArrayToObject(completion, "triggerCharacters"));
+
+  /* Editors ask by themselves only for letters */
+  addString(triggers, ".");
+  addString(triggers, ":");
+  addString(triggers, "@");
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "referencesProvider", true));
 
@@ -389,6 +407,20 @@ static bool takesDocumentChanges(const cJSON *params) {
       cJSON_GetObjectItemCaseSensitive(workspaceEdit, "documentChanges"));
 }
 
+static bool takesInsertReplace(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *completion =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "completion");
+  const cJSON *item =
+      cJSON_GetObjectItemCaseSensitive(completion, "completionItem");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(item, "insertReplaceSupport"));
+}
+
 static const char *stringField(const cJSON *object, const char *name);
 
 static cJSON *rangeJson(LspTextRange range) {
@@ -447,6 +479,61 @@ static cJSON *hoverResult(Server *server, const cJSON *params) {
   checkAllocation(cJSON_AddStringToObject(contents, "value", hover.markdown));
   cJSON_AddItemToObject(result, "range", rangeJson(hover.range));
   lspHoverFree(&hover);
+  return result;
+}
+
+static cJSON *completionItemJson(const Server *server,
+                                 const LspCompletions *completions,
+                                 const LspCompletion *item) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(json, "label", item->label));
+  checkAllocation(cJSON_AddNumberToObject(json, "kind", item->kind));
+  checkAllocation(cJSON_AddStringToObject(json, "detail", item->detail));
+
+  cJSON *edit = checkAllocation(cJSON_AddObjectToObject(json, "textEdit"));
+
+  checkAllocation(cJSON_AddStringToObject(edit, "newText", item->label));
+
+  if (server->takesInsertReplace) {
+    cJSON_AddItemToObject(edit, "insert", rangeJson(completions->typed));
+    cJSON_AddItemToObject(edit, "replace", rangeJson(completions->word));
+  } else {
+    cJSON_AddItemToObject(edit, "range", rangeJson(completions->typed));
+  }
+
+  return json;
+}
+
+/* The answer to textDocument/completion: every name that can be written at the
+ * position, or null when the document is not open. The editor filters the list
+ * while the user types. */
+static cJSON *completionResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspCompletions completions =
+      lspComplete(&source, root != NULL ? root : server->root, open->path,
+                  open->text, position);
+
+  free(root);
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddBoolToObject(result, "isIncomplete", false));
+
+  cJSON *items = checkAllocation(cJSON_AddArrayToObject(result, "items"));
+
+  for (int i = 0; i < completions.count; i++)
+    cJSON_AddItemToArray(
+        items, completionItemJson(server, &completions, &completions.items[i]));
+
+  lspCompletionsFree(&completions);
   return result;
 }
 
@@ -852,6 +939,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->showsNestedSymbols = showsNestedSymbols(params);
       server->preparesRename = preparesRename(params);
       server->takesDocumentChanges = takesDocumentChanges(params);
+      server->takesInsertReplace = takesInsertReplace(params);
       sendResult(server, id, initializeResult(server));
     }
   } else if (!server->initialized) {
@@ -860,6 +948,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
   } else if (strcmp(method, "shutdown") == 0) {
     server->shuttingDown = true;
     sendResult(server, id, cJSON_CreateNull());
+  } else if (strcmp(method, "textDocument/completion") == 0) {
+    sendResult(server, id, completionResult(server, params));
   } else if (strcmp(method, "textDocument/hover") == 0) {
     sendResult(server, id, hoverResult(server, params));
   } else if (strcmp(method, "textDocument/definition") == 0) {

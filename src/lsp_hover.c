@@ -4,6 +4,7 @@
 #include "hover_docs.h"
 #include "lsp_check_info.h"
 #include "lsp_hover.h"
+#include "lsp_type_text.h"
 #include "scanner.h"
 #include "strbuf.h"
 #include "types.h"
@@ -147,18 +148,6 @@ static bool spanIsWord(const Span *span, const Token *word) {
          span->endColumn == word->column + word->length;
 }
 
-// Shows each type that was never worked out as `_`
-static void hideUnknownTypes(StrBuf *out) {
-  size_t length = strlen(UNKNOWN_TYPE_NAME);
-  char *found;
-
-  while ((found = strstr(out->data, UNKNOWN_TYPE_NAME)) != NULL) {
-    *found = '_';
-    memmove(found + 1, found + length, strlen(found + length) + 1);
-    out->len -= length - 1;
-  }
-}
-
 // Writes what is at the offset. The types are only valid while the check's
 // session is open, so the text is made here. A word that has a description
 // adds it to what the word shows, or shows it alone when the checker found
@@ -220,7 +209,7 @@ static void describe(const TypeInfo *info, int fileId,
     }
 
     sb_append(&out, "\n```");
-    hideUnknownTypes(&out);
+    lspHideUnknownTypes(&out);
   }
 
   if (hasDescription && hit.index >= 0 && spanIsWord(&span, &word)) {

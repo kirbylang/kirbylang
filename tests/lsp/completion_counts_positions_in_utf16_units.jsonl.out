@@ -1,0 +1,9 @@
+Content-Length: 311
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 297
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":10,"character":23},"end":{"line":10,"character":25}},"severity":1,"source":"kirby","message":"Tea has no field or method 'na'."}]}}Content-Length: 377
+
+{"jsonrpc":"2.0","id":2,"result":{"isIncomplete":false,"items":[{"label":"name","kind":5,"detail":"string","textEdit":{"newText":"name","range":{"start":{"line":10,"character":23},"end":{"line":10,"character":25}}}},{"label":"brew","kind":2,"detail":"fun () => i64","textEdit":{"newText":"brew","range":{"start":{"line":10,"character":23},"end":{"line":10,"character":25}}}}]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

@@ -1,6 +1,6 @@
-Content-Length: 254
+Content-Length: 311
 
-{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 479
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 479
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":1,"character":12},"end":{"line":1,"character":15}},"severity":1,"source":"kirby","message":"Unknown struct 'Tae'."},{"range":{"start":{"line":1,"character":26},"end":{"line":1,"character":27}},"severity":1,"source":"kirby","message":"'+' needs two numbers of the same type or two strings, got i64 and string."}]}}Content-Length: 39
 
