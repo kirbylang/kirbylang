@@ -1,0 +1,19 @@
+Content-Length: 311
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 439
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":1,"character":18},"end":{"line":1,"character":19}},"severity":1,"source":"kirby","message":"Expect variant name after '::'."},{"range":{"start":{"line":1,"character":12},"end":{"line":1,"character":16}},"severity":1,"source":"kirby","message":"Unknown enum 'menu'."}]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 716
+
+{"jsonrpc":"2.0","id":2,"result":{"isIncomplete":false,"items":[{"label":"green","kind":3,"detail":"fun () => menu::Tea","textEdit":{"newText":"green","range":{"start":{"line":1,"character":18},"end":{"line":1,"character":18}}}},{"label":"Priced","kind":8,"detail":"trait menu::Priced","textEdit":{"newText":"Priced","range":{"start":{"line":1,"character":18},"end":{"line":1,"character":18}}}},{"label":"Size","kind":13,"detail":"enum menu::Size","textEdit":{"newText":"Size","range":{"start":{"line":1,"character":18},"end":{"line":1,"character":18}}}},{"label":"Tea","kind":22,"detail":"struct menu::Tea","textEdit":{"newText":"Tea","range":{"start":{"line":1,"character":18},"end":{"line":1,"character":18}}}}]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

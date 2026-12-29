@@ -2157,7 +2157,6 @@ static void typchkInferWithoutType(TypeEnv *env, AstNode *node);
 static Type *typchkLookupVariableType(TypeEnv *env, Token *name);
 static void typchkRecordUse(TypeEnv *env, Span span, Token name);
 static bool typchkIsBound(TypeEnv *env, Token name);
-static Type *typchkPrimitiveTypeNamed(const Token *name);
 static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl);
 static bool typchkIsGenericNonNative(Type *type);
 static bool typchkCheckGenericFunctionValue(TypeEnv *env, AstNode *node,
@@ -4253,8 +4252,7 @@ static void typchkRecordImplTargetUse(TypeEnv *env, const ImplNode *impl) {
     return;
 
   int def = typchkTypeNameDef(env, impl->targetName);
-  Type *primitive =
-      def < 0 ? typchkPrimitiveTypeNamed(&impl->targetName) : NULL;
+  Type *primitive = def < 0 ? typchkBuiltinTypeNamed(&impl->targetName) : NULL;
 
   if (primitive != NULL)
     typchkRecordBuiltinUse(env, impl->targetNameSpan, impl->targetName,
@@ -5497,7 +5495,7 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
 }
 
 // The primitive type a name refers to, or NULL if it isn't one
-static Type *typchkPrimitiveTypeNamed(const Token *name) {
+Type *typchkBuiltinTypeNamed(const Token *name) {
   if (tokenTextEquals(name, "unit"))
     return typeUnit();
   if (tokenTextEquals(name, "bool"))
@@ -6075,7 +6073,7 @@ static Type *typchkInferVariant(TypeEnv *env, AstNode *node) {
       type = typchkAliasedType(env, *owner, 0, &params, &count);
     }
 
-    if (type == NULL && typchkPrimitiveTypeNamed(owner) == NULL) {
+    if (type == NULL && typchkBuiltinTypeNamed(owner) == NULL) {
       typchkErrorAtTokenFmt(owner, "Unknown enum '%.*s'.", owner->length,
                             owner->start);
       return NULL;
@@ -7020,7 +7018,7 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         Type *primitive = NULL;
 
         if (!isSelf) {
-          primitive = typchkPrimitiveTypeNamed(objIdentifier);
+          primitive = typchkBuiltinTypeNamed(objIdentifier);
 
           if (primitive != NULL)
             typchkRecordBuiltinUse(env, get->object->as.variable.nameSpan,
@@ -7290,7 +7288,7 @@ static bool typchkNamesAType(TypeEnv *env, AstNode *node) {
   Type **params = NULL;
   int count = 0;
 
-  return typchkPrimitiveTypeNamed(&name) != NULL ||
+  return typchkBuiltinTypeNamed(&name) != NULL ||
          typchkIsTypeParameter(env, name) ||
          typchkTypeEnvLookupDeclared(env, name) != NULL ||
          typchkAliasedType(env, name, 0, &params, &count) != NULL;
@@ -11022,7 +11020,7 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
   Type *targetType = typchkResolveImplTarget(env, impl->targetName);
 
   if (targetType == NULL) {
-    Type *primitive = typchkPrimitiveTypeNamed(&impl->targetName);
+    Type *primitive = typchkBuiltinTypeNamed(&impl->targetName);
 
     if (primitive != NULL) {
       typchkRegisterPrimitiveTraitImpl(env, node, traitType, primitive);
@@ -11232,7 +11230,7 @@ static void typchkCheckTraitSupertraitSatisfied(TypeEnv *env, AstNode *node) {
   bool implementsSupertrait;
 
   if (targetType == NULL) {
-    Type *primitive = typchkPrimitiveTypeNamed(&impl->targetName);
+    Type *primitive = typchkBuiltinTypeNamed(&impl->targetName);
     const char *owner =
         primitive != NULL ? typchkPrimitiveOwner(primitive) : NULL;
 
@@ -11376,7 +11374,7 @@ static bool typchkCheckTupleImplNames(ImplNode *impl) {
     Token *item = &impl->tupleItems[i];
     int index = typchkImplParamNamed(impl, item);
 
-    if (index < 0 && typchkPrimitiveTypeNamed(item) != NULL) {
+    if (index < 0 && typchkBuiltinTypeNamed(item) != NULL) {
       typchkErrorAtTokenFmt(item,
                             "'%.*s' is a type. An impl names the item type "
                             "with a type parameter, as in '%s'.",
@@ -11440,7 +11438,7 @@ static bool typchkCheckListOrArrayImplNames(ImplNode *impl) {
   Token *item = &impl->itemName;
   int itemIndex = typchkImplParamNamed(impl, item);
 
-  if (itemIndex < 0 && typchkPrimitiveTypeNamed(item) != NULL) {
+  if (itemIndex < 0 && typchkBuiltinTypeNamed(item) != NULL) {
     typchkErrorAtTokenFmt(item,
                           "'%.*s' is a type. An impl names the item type "
                           "with a type parameter, as in 'impl[T] [T]'.",
@@ -11627,7 +11625,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
   Type *declaredType = typchkResolveImplTarget(env, impl->targetName);
 
   if (declaredType == NULL) {
-    Type *primitive = typchkPrimitiveTypeNamed(&impl->targetName);
+    Type *primitive = typchkBuiltinTypeNamed(&impl->targetName);
 
     if (primitive != NULL) {
       typchkRegisterPrimitiveImplMethods(env, node, primitive);
@@ -11846,9 +11844,9 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   Type *declaredType = typchkResolveImplTarget(env, impl->targetName);
 
   if (declaredType == NULL &&
-      typchkPrimitiveTypeNamed(&impl->targetName) != NULL) {
+      typchkBuiltinTypeNamed(&impl->targetName) != NULL) {
     checkPrimitiveImplMethodBodies(env, node,
-                                   typchkPrimitiveTypeNamed(&impl->targetName));
+                                   typchkBuiltinTypeNamed(&impl->targetName));
     return;
   }
 
@@ -11921,8 +11919,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
 // Reports a declaration that takes a built-in type's name. The caller doesn't
 // register it, so the name keeps meaning the built-in type.
 bool typchkIsBuiltinTypeName(const Token *name) {
-  return typchkPrimitiveTypeNamed(name) != NULL ||
-         tokenTextEquals(name, "never");
+  return typchkBuiltinTypeNamed(name) != NULL || tokenTextEquals(name, "never");
 }
 
 static bool typchkRejectBuiltinTypeName(Token *name, const char *kind) {

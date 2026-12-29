@@ -7,13 +7,24 @@
 // What a suggestion is, with the numbers the protocol gives them
 typedef enum {
   LSP_COMPLETION_METHOD = 2,
+  LSP_COMPLETION_FUNCTION = 3,
   LSP_COMPLETION_FIELD = 5,
+  LSP_COMPLETION_VARIABLE = 6,
+  // A trait
+  LSP_COMPLETION_INTERFACE = 8,
+  // The next part of a library prefix
+  LSP_COMPLETION_MODULE = 9,
+  LSP_COMPLETION_ENUM = 13,
+  LSP_COMPLETION_ENUM_MEMBER = 20,
+  // A struct or a type alias
+  LSP_COMPLETION_STRUCT = 22,
 } LspCompletionKind;
 
 typedef struct {
   char *label;
   LspCompletionKind kind;
-  // Its type, as a hover writes it
+  // Its type, or for a name that is not a value its declaration, as a hover
+  // writes them. A variant has its values, such as `Round(f64)`.
   char *detail;
 } LspCompletion;
 

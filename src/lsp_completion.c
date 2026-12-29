@@ -19,6 +19,11 @@ typedef struct {
 typedef struct {
   const LspCursor *cursor;
   LspCompletions *completions;
+  // Set by the check
+  const TypeInfo *info;
+  int fileId;
+  // The prefix of the file, or NULL
+  const char *filePrefix;
 } Request;
 
 static void *checkAllocated(void *allocated) {
@@ -57,8 +62,20 @@ static char **overlayList(void *data, const char *folder, int *count) {
   return fileSourceList(((Overlay *)data)->under, folder, count);
 }
 
+// Adds a suggestion, unless there is one with its name. Takes ownership of what
+// `detail` holds.
 static void addCompletion(LspCompletions *completions, const char *name,
-                          int length, LspCompletionKind kind, Type *type) {
+                          size_t length, LspCompletionKind kind,
+                          StrBuf detail) {
+  for (int i = 0; i < completions->count; i++) {
+    const char *label = completions->items[i].label;
+
+    if (strlen(label) == length && memcmp(label, name, length) == 0) {
+      sb_free(&detail);
+      return;
+    }
+  }
+
   if (completions->count == completions->capacity) {
     completions->capacity =
         completions->capacity == 0 ? 16 : completions->capacity * 2;
@@ -67,22 +84,24 @@ static void addCompletion(LspCompletions *completions, const char *name,
                 sizeof(LspCompletion) * (size_t)completions->capacity));
   }
 
-  StrBuf detail;
-  sb_init(&detail);
-  sb_append(&detail, typeToString(type));
   lspHideUnknownTypes(&detail);
+  completions->items[completions->count++] = (LspCompletion){
+      .label = copyOf(name, length), .kind = kind, .detail = detail.data};
+}
 
-  completions->items[completions->count++] =
-      (LspCompletion){.label = copyOf(name, (size_t)length),
-                      .kind = kind,
-                      .detail = detail.data};
+static StrBuf textOf(const char *text) {
+  StrBuf out;
+
+  sb_init(&out);
+  sb_append(&out, text);
+  return out;
 }
 
 static void addMember(InternedName name, const Member *member, void *context) {
-  addCompletion(context, internedNameChars(name), name.length,
+  addCompletion(context, internedNameChars(name), (size_t)name.length,
                 member->source == MEMBER_OF_FIELD ? LSP_COMPLETION_FIELD
                                                   : LSP_COMPLETION_METHOD,
-                member->type);
+                textOf(typeToString(member->type)));
 }
 
 // The type of the expression at `span` of the file `fileId`, or NULL
@@ -112,50 +131,300 @@ static Type *typeNamedAt(const TypeInfo *info, int fileId, Span span) {
   return NULL;
 }
 
-// The type whose private members can be used at the cursor, or NULL
-static const Type *insideImplOf(const Request *request, const TypeInfo *info,
-                                int fileId) {
+// The type the impl around the cursor is for, or NULL
+static Type *implTarget(const Request *request) {
   Span target = request->cursor->implTarget;
-  Type *type = target.endOffset > target.startOffset
-                   ? typeNamedAt(info, fileId, target)
-                   : NULL;
+
+  return target.endOffset > target.startOffset
+             ? typeNamedAt(request->info, request->fileId, target)
+             : NULL;
+}
+
+// The type whose private members can be used at the cursor, or NULL
+static const Type *insideImplOf(const Request *request) {
+  Type *type = implTarget(request);
 
   return type != NULL && typeIsDeclared(type) ? typeDeclaration(type) : type;
 }
 
-static void addMembers(const Request *request, const TypeInfo *info,
-                       int fileId) {
-  Type *receiver = typeOfExpression(info, fileId, request->cursor->receiver);
+// The names that a kind of declaration is one of, or 0
+static int namesOfKind(DefKind kind) {
+  switch (kind) {
+  case DEF_VARIABLE:
+  case DEF_PARAMETER:
+  case DEF_FUNCTION:
+    return CURSOR_VALUES;
+  case DEF_STRUCT:
+  case DEF_ENUM:
+  case DEF_TYPE_ALIAS:
+    return CURSOR_TYPES;
+  case DEF_TRAIT:
+    return CURSOR_TRAITS;
+  case DEF_VARIANT:
+  case DEF_FIELD:
+  case DEF_METHOD:
+  case DEF_GENERIC_PARAM:
+  case DEF_BUILTIN:
+    return 0;
+  }
 
-  if (receiver == NULL)
+  return 0;
+}
+
+typedef struct {
+  const Request *request;
+  const char *name;
+  // Which kinds of name to look at
+  int names;
+  // Position in the info's `defs`, or -1
+  int def;
+} NameSearch;
+
+// What a name is called in the file at the cursor, where a library's own names
+// are written without its prefix
+static const char *nameInFile(const Request *request, const InfoDef *def,
+                              int *length) {
+  const char *chars = internedNameChars(def->name);
+  size_t prefix = request->filePrefix != NULL ? strlen(request->filePrefix) : 0;
+
+  *length = def->name.length;
+
+  if (prefix > 0 && (size_t)*length > prefix + 2 &&
+      memcmp(chars, request->filePrefix, prefix) == 0 &&
+      memcmp(chars + prefix, "::", 2) == 0) {
+    *length -= (int)prefix + 2;
+    return chars + prefix + 2;
+  }
+
+  return chars;
+}
+
+static void matchName(const TypeInfo *info, int def, void *context) {
+  NameSearch *search = context;
+  const InfoDef *found = &info->defs[def];
+  size_t wanted = strlen(search->name);
+  int length;
+  const char *inFile = nameInFile(search->request, found, &length);
+
+  if (search->def >= 0 || (namesOfKind(found->kind) & search->names) == 0)
     return;
 
+  // A library's names can be written with the prefix too
+  if (((size_t)length == wanted && memcmp(inFile, search->name, wanted) == 0) ||
+      ((size_t)found->name.length == wanted &&
+       memcmp(internedNameChars(found->name), search->name, wanted) == 0))
+    search->def = def;
+}
+
+// The declaration that `name` refers to at the cursor, looking only at the
+// kinds in `names`, or NULL
+static const InfoDef *findName(const Request *request, const char *name,
+                               int names) {
+  NameSearch search = {request, name, names, -1};
+
+  typeInfoForEachVisibleName(request->info, request->fileId,
+                             request->cursor->wordStart, matchName, &search);
+  return search.def >= 0 ? &request->info->defs[search.def] : NULL;
+}
+
+// The type or trait called `name` at the cursor, or NULL
+static Type *findType(const Request *request, const char *name) {
+  if (strcmp(name, "Self") == 0)
+    return implTarget(request);
+
+  const InfoDef *def = findName(request, name, CURSOR_TYPES | CURSOR_TRAITS);
+  Token token = tokenFromCString(name);
+
+  return def != NULL ? def->type : typchkBuiltinTypeNamed(&token);
+}
+
+// The members of a value of type `receiver`
+static void addMembers(const Request *request, Type *receiver) {
   for (int i = 0; receiver->kind == TYPE_TUPLE && i < receiver->as.tuple.count;
        i++) {
     char position[16];
     int length = snprintf(position, sizeof(position), "%d", i);
 
-    addCompletion(request->completions, position, length, LSP_COMPLETION_FIELD,
-                  receiver->as.tuple.itemTypes[i]);
+    addCompletion(request->completions, position, (size_t)length,
+                  LSP_COMPLETION_FIELD,
+                  textOf(typeToString(receiver->as.tuple.itemTypes[i])));
   }
 
-  typchkForEachMember(typchkSessionEnv(), receiver,
-                      insideImplOf(request, info, fileId), addMember,
-                      request->completions);
+  typchkForEachMember(typchkSessionEnv(), receiver, insideImplOf(request),
+                      addMember, request->completions);
+}
+
+// What can follow the `.` of a type: its static methods, or for a trait the
+// methods of `Trait.method(value)`
+static void addStaticMembers(const Request *request, Type *type) {
+  if (type->kind != TYPE_TRAIT) {
+    typchkForEachStaticMember(typchkSessionEnv(), type, insideImplOf(request),
+                              addMember, request->completions);
+    return;
+  }
+
+  for (int i = 0; i < type->as.trait_.instanceMethodCount; i++) {
+    const TypeMember *method = &type->as.trait_.instanceMethods[i];
+
+    addCompletion(request->completions, internedNameChars(method->name),
+                  (size_t)method->name.length, LSP_COMPLETION_METHOD,
+                  textOf(typeToString(method->type)));
+  }
+}
+
+static void addAfterDot(const Request *request) {
+  const char *name = request->cursor->before;
+  Type *receiver = typeOfExpression(request->info, request->fileId,
+                                    request->cursor->receiver);
+
+  if (receiver != NULL) {
+    addMembers(request, receiver);
+    return;
+  }
+
+  // A value hides a type of the same name
+  if (name == NULL || findName(request, name, CURSOR_VALUES) != NULL)
+    return;
+
+  Type *type = findType(request, name);
+
+  if (type != NULL)
+    addStaticMembers(request, type);
+}
+
+static void addVariants(const Request *request, Type *type) {
+  const EnumData *data = typeEnumData(type);
+
+  for (int i = 0; i < data->variantCount; i++) {
+    InternedName name = data->variants[i];
+    VariantValues values = {0};
+    StrBuf detail;
+
+    if (typeEnumHasValues(type))
+      values = *typeEnumVariantValuesAt(type, i);
+
+    bool isNamed = values.names != NULL;
+
+    sb_init(&detail);
+    sb_appendf(&detail, "%.*s", name.length, internedNameChars(name));
+
+    for (int j = 0; j < values.count; j++) {
+      sb_append(&detail, j > 0 ? ", " : isNamed ? " { " : "(");
+
+      if (isNamed)
+        sb_appendf(&detail, "%.*s: ", values.names[j].length,
+                   internedNameChars(values.names[j]));
+
+      sb_append(&detail, typeToString(values.types[j]));
+    }
+
+    if (values.count > 0)
+      sb_append(&detail, isNamed ? " }" : ")");
+
+    addCompletion(request->completions, internedNameChars(name),
+                  (size_t)name.length, LSP_COMPLETION_ENUM_MEMBER, detail);
+  }
+}
+
+static LspCompletionKind kindOf(const InfoDef *def) {
+  switch (def->kind) {
+  case DEF_FUNCTION:
+    return LSP_COMPLETION_FUNCTION;
+  case DEF_STRUCT:
+  case DEF_TYPE_ALIAS:
+    return LSP_COMPLETION_STRUCT;
+  case DEF_ENUM:
+    return LSP_COMPLETION_ENUM;
+  case DEF_TRAIT:
+    return LSP_COMPLETION_INTERFACE;
+  default:
+    return LSP_COMPLETION_VARIABLE;
+  }
+}
+
+// Adds the declaration `def` as `name`
+static void addDeclared(const Request *request, const InfoDef *def,
+                        const char *name, size_t length) {
+  StrBuf detail;
+
+  sb_init(&detail);
+
+  if (namesOfKind(def->kind) == CURSOR_VALUES)
+    sb_append(&detail, typeToString(def->type));
+  else
+    lspAppendDeclaration(&detail, request->info, def);
+
+  addCompletion(request->completions, name, length, kindOf(def), detail);
+}
+
+// Adds a name that starts with the prefix before the cursor. A longer prefix is
+// written one part at a time.
+static void addPrefixedName(const TypeInfo *info, int def, void *context) {
+  const Request *request = context;
+  const InfoDef *found = &info->defs[def];
+  const char *prefix = request->cursor->before;
+  size_t prefixLength = strlen(prefix);
+  size_t length = (size_t)found->name.length;
+  const char *chars = internedNameChars(found->name);
+
+  if ((namesOfKind(found->kind) & (int)request->cursor->names) == 0 ||
+      length <= prefixLength + 2 || memcmp(chars, prefix, prefixLength) != 0 ||
+      memcmp(chars + prefixLength, "::", 2) != 0)
+    return;
+
+  const char *rest = chars + prefixLength + 2;
+  size_t restLength = length - prefixLength - 2;
+  const char *colon = memchr(rest, ':', restLength);
+
+  if (colon == NULL) {
+    addDeclared(request, found, rest, restLength);
+    return;
+  }
+
+  StrBuf detail;
+
+  sb_init(&detail);
+  sb_appendf(&detail, "prefix %.*s", (int)(colon - chars), chars);
+  addCompletion(request->completions, rest, (size_t)(colon - rest),
+                LSP_COMPLETION_MODULE, detail);
+}
+
+static void addPrefixedNames(const Request *request) {
+  typeInfoForEachVisibleName(request->info, request->fileId,
+                             request->cursor->wordStart, addPrefixedName,
+                             (void *)request);
+}
+
+static void addAfterColons(const Request *request) {
+  Type *type = findType(request, request->cursor->before);
+
+  if (type != NULL && typeIsEnum(type))
+    addVariants(request, type);
+
+  addPrefixedNames(request);
 }
 
 // Fills in the suggestions. The types are only valid while the check's session
 // is open, so their text is made here.
 static void collect(const TypeInfo *info, int fileId,
                     const SourceFileSet *files, void *context) {
-  (void)files;
-  const Request *request = context;
+  Request *request = context;
+
+  request->info = info;
+  request->fileId = fileId;
+  request->filePrefix = fileSetGet(files, fileId)->prefix;
 
   switch (request->cursor->place) {
   case CURSOR_NOTHING:
     break;
   case CURSOR_MEMBER:
-    addMembers(request, info, fileId);
+    addAfterDot(request);
+    break;
+  case CURSOR_VARIANT:
+    addAfterColons(request);
+    break;
+  case CURSOR_NAME:
+    addPrefixedNames(request);
     break;
   }
 }
@@ -186,7 +455,7 @@ LspCompletions lspComplete(const FileSource *fileSource, const char *root,
   if (cursor.place != CURSOR_NOTHING) {
     Overlay overlay = {fileSource, path, cursor.marked};
     FileSource marked = {overlayRead, overlayExists, &overlay, overlayList};
-    Request request = {&cursor, &completions};
+    Request request = {.cursor = &cursor, .completions = &completions};
 
     lspCheckWithInfo(&marked, root, path, collect, &request);
   }

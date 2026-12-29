@@ -17,6 +17,10 @@ void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...);
 // True for the names a struct, enum, trait or type alias can't take
 bool typchkIsBuiltinTypeName(const Token *name);
 
+// The built-in type called `name`, such as `string` or `u8`, or NULL. `never`
+// is not one of them, because it has no members.
+Type *typchkBuiltinTypeNamed(const Token *name);
+
 void typchkSessionBegin(void);
 void typchkSessionEnd(void);
 

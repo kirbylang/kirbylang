@@ -43,8 +43,22 @@ static const char *kindName(LspCompletionKind kind) {
   switch (kind) {
   case LSP_COMPLETION_METHOD:
     return "method";
+  case LSP_COMPLETION_FUNCTION:
+    return "function";
   case LSP_COMPLETION_FIELD:
     return "field";
+  case LSP_COMPLETION_VARIABLE:
+    return "variable";
+  case LSP_COMPLETION_INTERFACE:
+    return "trait";
+  case LSP_COMPLETION_MODULE:
+    return "prefix";
+  case LSP_COMPLETION_ENUM:
+    return "enum";
+  case LSP_COMPLETION_ENUM_MEMBER:
+    return "variant";
+  case LSP_COMPLETION_STRUCT:
+    return "struct";
   }
 
   return "unknown";
@@ -251,6 +265,124 @@ static void testNothingAfterADigit(void) {
   assertAll("fun main(): unit { let cups = 1|; }", "");
 }
 
+static const char *const SIZES = "variant Small: Small\n"
+                                 "variant Large: Large\n";
+
+static void testTheVariantsOfAnEnum(void) {
+  assertAll("fun main(): unit { let size = Size::|; }", SIZES);
+}
+
+static void testAHalfTypedVariant(void) {
+  assertAll("fun main(): unit { let size = Size::Sm|; }", SIZES);
+}
+
+static void testAVariantAtTheEndOfALineIsNotJoinedToTheNextLine(void) {
+  assertAll("fun main(): unit {\n  Size::|\n  pour(2);\n}\n", SIZES);
+}
+
+static void testAVariantShowsItsValues(void) {
+  assertAll("enum Shape { Dot, Round(f64), Rect { width: f64, tall: bool } }\n"
+            "fun main(): unit { Shape::| }",
+            "variant Dot: Dot\n"
+            "variant Round: Round(f64)\n"
+            "variant Rect: Rect { width: f64, tall: bool }\n");
+}
+
+static void testTheVariantsOfAGenericEnum(void) {
+  assertAll("fun main(): unit { let cup: Option[i64] = Option::|; }",
+            "variant None: None\n"
+            "variant Some: Some(T)\n");
+}
+
+static void testTheVariantsBehindAnAlias(void) {
+  assertAll("type Amount = Option[i64];\n"
+            "fun main(): unit { let cup = Amount::|; }",
+            "variant None: None\n"
+            "variant Some: Some(i64)\n");
+}
+
+static void testTheVariantsOfSelf(void) {
+  assertAll("impl Labelled for Size {\n"
+            "  fun label(self): string { let next = Self::|; \"\" }\n"
+            "}\n",
+            SIZES);
+}
+
+static void testTheVariantsInAPattern(void) {
+  assertAll("fun serve(size: Size): unit { match (size) { Size::| } }", SIZES);
+}
+
+static void testTheVariantsInAnArmBeforeAnother(void) {
+  assertAll("fun serve(size: Size): i64 {\n"
+            "  match (size) {\n"
+            "    Size::|\n"
+            "    Size::Large => 2,\n"
+            "  }\n"
+            "}\n",
+            SIZES);
+}
+
+// The checker reads `Size::` as the enum even here
+static void testAVariableDoesNotHideAnEnumBeforeColons(void) {
+  assertAll("fun main(): unit { let Size = 1; let next = Size::|; }", SIZES);
+}
+
+static void testNothingAfterTheColonsOfAStruct(void) {
+  assertAll("fun main(): unit { Tea::| }", "");
+}
+
+static void testNothingAfterTheColonsOfAnUnknownName(void) {
+  assertAll("fun main(): unit { Coffee::| }", "");
+}
+
+// Declarations with static methods, in front of the source of a test
+#define POT                                                                    \
+  "struct Pot { size: i64; }\n"                                                \
+  "impl Pot {\n"                                                               \
+  "  pub fun small(): Pot = Pot { size: 1 };\n"                                \
+  "  fun broken(): Pot = Pot { size: 0 };\n"                                   \
+  "  pub fun fill(self): unit {}\n"                                            \
+  "}\n"
+
+static void testTheStaticMethodsOfAStruct(void) {
+  assertAll(POT "fun main(): unit { let pot = Pot.|; }",
+            "method small: fun () => Pot\n");
+}
+
+static void testPrivateStaticMethodsInsideTheImpl(void) {
+  assertAll(POT "impl Pot { pub fun next(self): Pot { Pot.| } }",
+            "method small: fun () => Pot\n"
+            "method broken: fun () => Pot\n");
+}
+
+static void testTheStaticMethodsOfSelf(void) {
+  assertAll(POT "impl Pot { pub fun next(self): Pot { Self.| } }",
+            "method small: fun () => Pot\n"
+            "method broken: fun () => Pot\n");
+}
+
+static void testTheStaticMethodsBehindAnAlias(void) {
+  assertAll(POT "type Kettle = Pot;\nfun main(): unit { Kettle.| }",
+            "method small: fun () => Pot\n");
+}
+
+static void testTheStaticMethodsOfABuiltInType(void) {
+  assertAll("fun main(): unit { f64.| }", "method default: fun () => f64\n");
+}
+
+static void testTheMethodsOfATrait(void) {
+  assertAll("fun main(): unit { Priced.| }", "method price: fun () => i64\n");
+}
+
+static void testAVariableHidesATypeBeforeADot(void) {
+  assertSome(POT "fun main(): unit { let Pot = \"x\"; Pot.| }", " small len ",
+             "method len: fun () => i64\n");
+}
+
+static void testNothingForATypeParameterBeforeADot(void) {
+  assertAll("fun sell[Item: Priced](item: Item): unit { Item.| }", "");
+}
+
 int main(void) {
   testAStruct();
   testAHalfTypedNameDoesNotFilterTheList();
@@ -278,5 +410,25 @@ int main(void) {
   testNothingInAComment();
   testNothingInAString();
   testNothingAfterADigit();
+  testTheVariantsOfAnEnum();
+  testAHalfTypedVariant();
+  testAVariantAtTheEndOfALineIsNotJoinedToTheNextLine();
+  testAVariantShowsItsValues();
+  testTheVariantsOfAGenericEnum();
+  testTheVariantsBehindAnAlias();
+  testTheVariantsOfSelf();
+  testTheVariantsInAPattern();
+  testTheVariantsInAnArmBeforeAnother();
+  testAVariableDoesNotHideAnEnumBeforeColons();
+  testNothingAfterTheColonsOfAStruct();
+  testNothingAfterTheColonsOfAnUnknownName();
+  testTheStaticMethodsOfAStruct();
+  testPrivateStaticMethodsInsideTheImpl();
+  testTheStaticMethodsOfSelf();
+  testTheStaticMethodsBehindAnAlias();
+  testTheStaticMethodsOfABuiltInType();
+  testTheMethodsOfATrait();
+  testAVariableHidesATypeBeforeADot();
+  testNothingForATypeParameterBeforeADot();
   return 0;
 }
