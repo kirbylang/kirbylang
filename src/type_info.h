@@ -104,6 +104,14 @@ typedef struct {
   InfoRef parent;
 } InfoMember;
 
+// A match that does not cover every value
+typedef struct {
+  Span span;
+  // A pattern for each case that is missing, as it can be written in an arm
+  char **missing;
+  int missingCount;
+} InfoMatch;
+
 // A part of a file where names can be used
 typedef struct {
   Span span;
@@ -171,6 +179,11 @@ typedef struct {
   int memberCapacity;
   SpanIndex memberIndex;
 
+  InfoMatch *matches;
+  int matchCount;
+  int matchCapacity;
+  SpanIndex matchIndex;
+
   InfoScope *scopes;
   int scopeCount;
   int scopeCapacity;
@@ -223,6 +236,11 @@ int typeInfoAddUse(TypeInfo *info, Span span, int def, InfoRef parent);
 // already has.
 int typeInfoAddMember(TypeInfo *info, Span span, InternedName name,
                       InfoRef parent);
+
+// Adds a match and returns its position. It takes ownership of `match.missing`
+// and its strings. A match with the same span is only added once: the call
+// replaces the entry it already has.
+int typeInfoAddMatch(TypeInfo *info, InfoMatch match);
 
 // Gives the position of the top level scope, which is added the first time
 int typeInfoTopLevelScope(TypeInfo *info);

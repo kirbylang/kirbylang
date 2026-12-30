@@ -30,6 +30,9 @@ LspTextPosition lspTextPositionFromBytes(const char *text, int line,
 // long file fast.
 LspTextPosition lspTextPositionInLine(const char *at, int line, int byteColumn);
 
+// The editor position of the byte `offset` of `text`
+LspTextPosition lspTextPositionFromOffset(const char *text, int offset);
+
 /**
  * Turns a span given in lines and byte columns into an editor range. A span
  * with no extent covers the character at its start, or the last character of

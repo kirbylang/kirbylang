@@ -1,0 +1,13 @@
+Content-Length: 272
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"codeAction":{"codeActionLiteralSupport":{"codeActionKind":{"valueSet":["quickfix","refactor.extract"]}}}}},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}Content-Length: 236
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [[\"menu\", \"src/menu.krb\"]]\n"}}}Content-Length: 302
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb","languageId":"kirby","version":1,"text":"enum Size { Small, Large }\n\nfun price(sizes: (Size, bool)): i64 {\n  return match (sizes) {\n    (Size::Small, true) => 4,\n  };\n}\n"}}}Content-Length: 239
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb"},"range":{"start":{"line":4,"character":29},"end":{"line":4,"character":29}},"context":{"diagnostics":[]}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

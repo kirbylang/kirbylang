@@ -544,3 +544,105 @@ MatchWitness *matchFindMissing(const MatchShape *shape,
   matrixFree(&all);
   return found ? out[0] : NULL;
 }
+
+static void patternFree(MatchPattern *pattern) {
+  for (int i = 0; i < pattern->fieldCount; i++)
+    patternFree((MatchPattern *)pattern->fields[i]);
+
+  free((void *)pattern->fields);
+  free(pattern);
+}
+
+// The pattern that covers a missing value
+static MatchPattern *patternOfWitness(const MatchWitness *witness) {
+  MatchPattern *pattern = (MatchPattern *)allocate(1, sizeof(MatchPattern));
+
+  switch (witness->kind) {
+  case MATCH_WITNESS_ANY:
+    pattern->kind = MATCH_PATTERN_WILDCARD;
+    break;
+  case MATCH_WITNESS_BOOL:
+    pattern->kind = MATCH_PATTERN_BOOL;
+    break;
+  case MATCH_WITNESS_VARIANT:
+    pattern->kind = MATCH_PATTERN_VARIANT;
+    break;
+  case MATCH_WITNESS_PRODUCT:
+    pattern->kind = MATCH_PATTERN_PRODUCT;
+    break;
+  case MATCH_WITNESS_LIST:
+    pattern->kind = MATCH_PATTERN_LIST;
+    break;
+  }
+
+  const MatchPattern **fields = (const MatchPattern **)allocate(
+      (size_t)witness->fieldCount, sizeof(const MatchPattern *));
+
+  for (int i = 0; i < witness->fieldCount; i++)
+    fields[i] = patternOfWitness(witness->fields[i]);
+
+  pattern->boolean = witness->boolean;
+  pattern->variant = witness->variant;
+  pattern->hasRest = witness->open;
+  pattern->fieldCount = witness->fieldCount;
+  pattern->fields = fields;
+  return pattern;
+}
+
+// The next missing value. `found` is how many came before it.
+static MatchWitness *nextMissing(const MatchShape *shape,
+                                 const MatchPattern *const *patterns, int count,
+                                 int found) {
+  bool isListed =
+      shape->kind == MATCH_SHAPE_BOOL || shape->kind == MATCH_SHAPE_VARIANTS;
+
+  // With nothing written, any value is missing, which says less than each one
+  if (count == 0 && isListed) {
+    // `true` is the last constructor of a bool, and the one written first
+    int index = shape->kind == MATCH_SHAPE_BOOL ? 1 - found : found;
+
+    if (found >= signatureSize(shape, 0))
+      return NULL;
+
+    Ctor c = signatureCtor(shape, index, 0);
+    return witnessOfCtor(&c, NULL);
+  }
+
+  return matchFindMissing(shape, patterns, count + found);
+}
+
+bool matchForEachMissing(const MatchShape *shape,
+                         const MatchPattern *const *patterns, int count,
+                         int max, MatchWitnessVisitor visit, void *context) {
+  const MatchPattern **all = (const MatchPattern **)allocate(
+      (size_t)(count + max), sizeof(const MatchPattern *));
+  MatchWitness **witnesses =
+      (MatchWitness **)allocate((size_t)max, sizeof(MatchWitness *));
+  int found = 0;
+  MatchWitness *next;
+
+  for (int i = 0; i < count; i++)
+    all[i] = patterns[i];
+
+  while ((next = nextMissing(shape, all, count, found)) != NULL &&
+         found < max) {
+    all[count + found] = patternOfWitness(next);
+    witnesses[found++] = next;
+  }
+
+  bool isWhole = next == NULL;
+
+  matchWitnessFree(next);
+
+  for (int i = 0; i < found; i++) {
+    if (isWhole)
+      visit(witnesses[i], context);
+
+    matchWitnessFree(witnesses[i]);
+    patternFree((MatchPattern *)all[count + i]);
+  }
+
+  free(witnesses);
+  free(all);
+  return isWhole;
+}

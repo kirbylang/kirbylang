@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "../src/lsp_text_range.h"
 #include "../src/token.h"
@@ -221,6 +222,22 @@ static void test_an_offset_and_a_position_agree(void) {
   assert(lspByteOffsetFromPosition(text, position) == 17);
 }
 
+static void test_an_offset_after_a_wide_character_counts_its_units(void) {
+  const char *text = "let a = 1;\nlet tea = \"\xF0\x9F\x8D\xB5\";";
+  LspTextPosition position =
+      lspTextPositionFromOffset(text, (int)strlen(text) - 1);
+
+  assert(position.line == 1);
+  assert(position.character == 14);
+}
+
+static void test_an_offset_after_a_line_ending_is_the_next_line(void) {
+  LspTextPosition position = lspTextPositionFromOffset("let a = 1;\n", 11);
+
+  assert(position.line == 1);
+  assert(position.character == 0);
+}
+
 int main(void) {
   test_a_column_in_plain_text_is_the_same_number();
   test_a_position_on_a_later_line_counts_from_that_line();
@@ -258,6 +275,8 @@ int main(void) {
   test_a_line_past_the_end_of_the_text_is_the_end_of_the_last_line();
   test_a_position_in_empty_text_is_offset_0();
   test_an_offset_and_a_position_agree();
+  test_an_offset_after_a_wide_character_counts_its_units();
+  test_an_offset_after_a_line_ending_is_the_next_line();
 
   puts("All text range tests passed");
   return 0;

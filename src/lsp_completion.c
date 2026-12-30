@@ -7,18 +7,13 @@
 #include "lsp_check_info.h"
 #include "lsp_completion.h"
 #include "lsp_cursor.h"
+#include "lsp_names.h"
+#include "lsp_overlay.h"
 #include "lsp_type_text.h"
 #include "typecheck.h"
 
 // The standard library is the first file of every check
 #define STDLIB_FILE_ID 0
-
-// A file with another text, over the files as they are
-typedef struct {
-  const FileSource *under;
-  const char *path;
-  const char *text;
-} Overlay;
 
 typedef struct {
   const LspCursor *cursor;
@@ -45,25 +40,6 @@ static char *copyOf(const char *chars, size_t length) {
   memcpy(copy, chars, length);
   copy[length] = '\0';
   return copy;
-}
-
-static char *overlayRead(void *data, const char *path) {
-  Overlay *overlay = data;
-
-  return strcmp(path, overlay->path) == 0
-             ? copyOf(overlay->text, strlen(overlay->text))
-             : fileSourceRead(overlay->under, path);
-}
-
-static bool overlayExists(void *data, const char *path) {
-  Overlay *overlay = data;
-
-  return strcmp(path, overlay->path) == 0 ||
-         fileSourceExists(overlay->under, path);
-}
-
-static char **overlayList(void *data, const char *folder, int *count) {
-  return fileSourceList(((Overlay *)data)->under, folder, count);
 }
 
 // Adds a suggestion and returns it, or NULL when there is one with its name.
@@ -134,39 +110,12 @@ static void addMember(InternedName name, const Member *member, void *context) {
     addMethod(context, name, member->type);
 }
 
-// The type of the expression at `span` of the file `fileId`, or NULL
-static Type *typeOfExpression(const TypeInfo *info, int fileId, Span span) {
-  for (int i = 0; i < info->exprCount; i++) {
-    const Span *other = &info->exprs[i].span;
-
-    if (other->fileId == fileId && other->startOffset == span.startOffset &&
-        other->endOffset == span.endOffset)
-      return info->exprs[i].type;
-  }
-
-  return NULL;
-}
-
-// The type that the name at `span` of the file `fileId` refers to, or NULL
-static Type *typeNamedAt(const TypeInfo *info, int fileId, Span span) {
-  for (int i = 0; i < info->useCount; i++) {
-    const InfoUse *use = &info->uses[i];
-
-    if (use->span.fileId == fileId &&
-        use->span.startOffset == span.startOffset &&
-        use->span.endOffset == span.endOffset)
-      return info->defs[use->def].type;
-  }
-
-  return NULL;
-}
-
 // The type the impl around the cursor is for, or NULL
 static Type *implTarget(const Request *request) {
   Span target = request->cursor->implTarget;
 
   return target.endOffset > target.startOffset
-             ? typeNamedAt(request->info, request->fileId, target)
+             ? lspTypeNamedAt(request->info, request->fileId, target)
              : NULL;
 }
 
@@ -211,31 +160,13 @@ typedef struct {
   int def;
 } NameSearch;
 
-// What a name is called in the file at the cursor, where a library's own names
-// are written without its prefix
-static const char *nameInFile(const Request *request, const InfoDef *def,
-                              int *length) {
-  const char *chars = internedNameChars(def->name);
-  size_t prefix = request->filePrefix != NULL ? strlen(request->filePrefix) : 0;
-
-  *length = def->name.length;
-
-  if (prefix > 0 && (size_t)*length > prefix + 2 &&
-      memcmp(chars, request->filePrefix, prefix) == 0 &&
-      memcmp(chars + prefix, "::", 2) == 0) {
-    *length -= (int)prefix + 2;
-    return chars + prefix + 2;
-  }
-
-  return chars;
-}
-
 static void matchName(const TypeInfo *info, int def, void *context) {
   NameSearch *search = context;
   const InfoDef *found = &info->defs[def];
   size_t wanted = strlen(search->name);
   int length;
-  const char *inFile = nameInFile(search->request, found, &length);
+  const char *inFile =
+      lspNameInFile(search->request->filePrefix, found, &length);
 
   if (search->def >= 0 || (namesOfKind(found->kind) & search->names) == 0)
     return;
@@ -308,8 +239,8 @@ static void addStaticMembers(const Request *request, Type *type) {
 
 static void addAfterDot(const Request *request) {
   const char *name = request->cursor->before;
-  Type *receiver = typeOfExpression(request->info, request->fileId,
-                                    request->cursor->receiver);
+  Type *receiver = lspTypeOfExpression(request->info, request->fileId,
+                                       request->cursor->receiver);
 
   if (receiver != NULL) {
     addMembers(request, receiver);
@@ -463,7 +394,7 @@ static void addVisibleName(const TypeInfo *info, int def, void *context) {
   const Request *request = context;
   const InfoDef *found = &info->defs[def];
   int length;
-  const char *name = nameInFile(request, found, &length);
+  const char *name = lspNameInFile(request->filePrefix, found, &length);
   const char *colon = memchr(name, ':', (size_t)length);
   bool isLength = found->kind == DEF_GENERIC_PARAM && found->type != NULL &&
                   found->type->as.genericParam.isLength;
@@ -638,8 +569,8 @@ LspCompletions lspComplete(const FileSource *fileSource, const char *root,
           rangeInLine(text, position.line, cursor.wordStart, cursor.wordEnd)};
 
   if (cursor.place != CURSOR_NOTHING) {
-    Overlay overlay = {fileSource, path, cursor.marked};
-    FileSource marked = {overlayRead, overlayExists, &overlay, overlayList};
+    LspOverlay overlay = {fileSource, path, cursor.marked};
+    FileSource marked = lspOverlaySource(&overlay);
     Request request = {.cursor = &cursor, .completions = &completions};
 
     lspCheckWithInfo(&marked, root, path, collect, &request);

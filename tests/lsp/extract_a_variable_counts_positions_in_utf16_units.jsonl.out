@@ -1,0 +1,9 @@
+Content-Length: 491
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true,"codeActionProvider":{"codeActionKinds":["quickfix","refactor.extract"]}},"serverInfo":{"name":"krb"}}}Content-Length: 143
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 365
+
+{"jsonrpc":"2.0","id":2,"result":[{"title":"Extract variable","kind":"refactor.extract","edit":{"changes":{"file:///home/ana/shop/bin/main.krb":[{"range":{"start":{"line":3,"character":2},"end":{"line":3,"character":2}},"newText":"let cups2: i64 = cups * 4;\n  "},{"range":{"start":{"line":3,"character":17},"end":{"line":3,"character":25}},"newText":"cups2"}]}}}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

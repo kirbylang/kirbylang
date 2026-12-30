@@ -121,4 +121,15 @@ MatchWitness *matchFindMissing(const MatchShape *shape,
 
 void matchWitnessFree(MatchWitness *witness);
 
+typedef void (*MatchWitnessVisitor)(const MatchWitness *witness, void *context);
+
+/**
+ * Gives `visit` values that together with the patterns cover everything. With
+ * no patterns, a bool or an enum gives each of its values. When there are more
+ * than `max`, it gives none and returns false.
+ */
+bool matchForEachMissing(const MatchShape *shape,
+                         const MatchPattern *const *patterns, int count,
+                         int max, MatchWitnessVisitor visit, void *context);
+
 #endif

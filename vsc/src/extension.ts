@@ -41,6 +41,7 @@ async function startLanguageServer() {
           .getConfiguration("kirby")
           .get<boolean>("completion.addParentheses", false),
       },
+      codeAction: { renameAfterExtract: true },
     },
   };
 
@@ -92,6 +93,16 @@ export function activate(context: vscode.ExtensionContext) {
     );
   });
 
+  // The server sends this with an edit that adds a name it had to guess
+  const renameAt = vscode.commands.registerCommand(
+    "kirby.renameAt",
+    (uri: string, position: { line: number; character: number }) =>
+      vscode.commands.executeCommand("editor.action.rename", [
+        vscode.Uri.parse(uri),
+        new vscode.Position(position.line, position.character),
+      ]),
+  );
+
   const restartOnNewSettings = vscode.workspace.onDidChangeConfiguration(
     async (event) => {
       if (
@@ -104,7 +115,7 @@ export function activate(context: vscode.ExtensionContext) {
     },
   );
 
-  context.subscriptions.push(runCommand, restartOnNewSettings);
+  context.subscriptions.push(runCommand, renameAt, restartOnNewSettings);
 
   return startLanguageServer();
 }

@@ -31,6 +31,9 @@
   - Suggest what can be written next while code is being typed
   - Show the parameters of a function while its call is being typed, with the one at the cursor marked
   - Hover and suggestions in a lambda whose call does not have all its arguments yet
+  - Extract the selected expression into a variable, named after what it holds. VS Code then opens a rename box on the new name
+  - Move the selected statements of a function to a new function, or those of a method to a new private method. What they need becomes its parameters, and what is used after them is returned
+  - Fill in the missing arms of a `match`, or the missing fields of a struct literal
   - VS Code setting `kirby.completion.addParentheses`, off by default, to write the parentheses of a chosen function too
   - Fix hover and go to definition in a library with a prefix, where a name was treated as longer than it is written and covered the code after it
   - Fix error underlines in a library with a prefix, which ran past the name by the length of the prefix

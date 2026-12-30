@@ -4,9 +4,9 @@
 #include <string.h>
 
 #include "common.h"
+#include "lsp_names.h"
 #include "lsp_references.h"
 #include "lsp_rename.h"
-#include "scanner.h"
 #include "stdlib_source.h"
 #include "types.h"
 
@@ -251,16 +251,6 @@ static char *refusalOfName(const LspReferences *references, const char *name) {
   return NULL;
 }
 
-static bool isIdentifier(const char *name) {
-  Scanner scanner;
-  initScanner(&scanner, name);
-  Token token = scanToken(&scanner);
-
-  return token.type == TOKEN_IDENTIFIER && token.start == name &&
-         (size_t)token.length == strlen(name) && strcmp(name, "Self") != 0 &&
-         strcmp(name, "_") != 0;
-}
-
 bool lspPrepareRename(const LspRenameQuery *query, LspTextRange *range,
                       char **refusal) {
   Findings findings = {.root = query->root};
@@ -306,16 +296,6 @@ bool lspPrepareRename(const LspRenameQuery *query, LspTextRange *range,
 
   freeFindings(&findings);
   return can;
-}
-
-void lspRenameEditsFree(LspRenameEdits *edits) {
-  for (int i = 0; i < edits->count; i++) {
-    free(edits->items[i].path);
-    free(edits->items[i].newText);
-  }
-
-  free(edits->items);
-  *edits = (LspRenameEdits){0};
 }
 
 // A change as bytes of its file
@@ -420,7 +400,7 @@ static bool existsChanged(void *data, const char *path) {
 
 // The text of a file with its changes, which are in order
 static char *changedText(const char *text, const Change *changes,
-                         const LspRenameEdit *edits, int count) {
+                         const LspFileEdit *edits, int count) {
   size_t length = strlen(text) + 1;
 
   for (int i = 0; i < count; i++)
@@ -520,7 +500,7 @@ static int fieldStart(const char *text, const Uses *uses, const char *path,
 static bool planChanges(const FileSource *fileSource,
                         const LspReferences *references, const Uses *uses,
                         const char *oldName, const char *newName,
-                        LspRenameEdits *edits, Change *changes,
+                        LspFileEdits *edits, Change *changes,
                         Changed *changed) {
   int oldLength = (int)strlen(oldName);
   int newLength = (int)strlen(newName);
@@ -575,7 +555,7 @@ static bool planChanges(const FileSource *fileSource,
       change.grows = (int)strlen(written) - (change.end - change.start);
       changes[edits->count] = change;
       edits->items[edits->count++] =
-          (LspRenameEdit){format("%s", place->path), range, written};
+          (LspFileEdit){format("%s", place->path), range, written};
     }
 
     bool lastOfFile = i + 1 == references->count ||
@@ -628,7 +608,7 @@ static char *refusalOfRename(const Findings *findings,
   if (refusal != NULL)
     return refusal;
 
-  if (!isIdentifier(newName))
+  if (!lspIsIdentifier(newName))
     return format("'%s' is not a name.", newName);
 
   if (references->facts.function && strcmp(newName, "main") == 0)
@@ -649,7 +629,7 @@ static char *refusalOfRename(const Findings *findings,
 }
 
 bool lspRename(const LspRenameQuery *query, const char *newName,
-               LspRenameEdits *edits, char **refusal) {
+               LspFileEdits *edits, char **refusal) {
   Findings findings = {.root = query->root};
   LspCheckObserver observer = observe(&findings);
   LspReferences references = {0};
@@ -671,8 +651,8 @@ bool lspRename(const LspRenameQuery *query, const char *newName,
 
   if (*refusal == NULL) {
     size_t room = (size_t)references.count + 1;
-    LspRenameEdits planned = {
-        checkAllocated(malloc(sizeof(LspRenameEdit) * room)), 0};
+    LspFileEdits planned = {checkAllocated(malloc(sizeof(LspFileEdit) * room)),
+                            0};
     Change *changes = checkAllocated(malloc(sizeof(Change) * room));
     Changed changed = {.under = query->fileSource,
                        .paths = checkAllocated(malloc(sizeof(char *) * room)),
@@ -688,7 +668,7 @@ bool lspRename(const LspRenameQuery *query, const char *newName,
     if (*refusal == NULL)
       *edits = planned;
     else
-      lspRenameEditsFree(&planned);
+      lspFileEditsFree(&planned);
 
     fileListFree(changed.paths, changed.count);
     fileListFree(changed.texts, changed.count);
