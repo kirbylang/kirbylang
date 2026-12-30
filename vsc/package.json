@@ -50,6 +50,11 @@
           "default": "./build/debug/krb",
           "description": "Path to the kirby executable. A relative path is resolved against the workspace folder."
         },
+        "kirby.completion.addParentheses": {
+          "type": "boolean",
+          "default": false,
+          "description": "Write the parentheses too when a suggested function or method is chosen, with the cursor inside."
+        },
         "kirby.trace.server": {
           "type": "string",
           "enum": [

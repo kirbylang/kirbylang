@@ -91,6 +91,7 @@ static bool findWord(const char *marked, int offset, Walk *walk) {
       walk->start = tokenStart;
       walk->end = tokenStart + token.length;
       walk->previous = previous.type;
+      walk->cursor->isCalled = scanToken(&scanner).type == TOKEN_LEFT_PAREN;
       return token.type == TOKEN_IDENTIFIER &&
              !(previous.type == TOKEN_NUMBER &&
                previous.start + previous.length == token.start);

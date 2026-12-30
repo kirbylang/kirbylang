@@ -47,6 +47,8 @@ typedef struct {
   // the same when there is no word yet.
   int wordStart;
   int wordEnd;
+  // A `(` follows the word
+  bool isCalled;
   // For CURSOR_MEMBER: the expression before the `.`
   Span receiver;
   // What is written before the word: for CURSOR_MEMBER the receiver when it is

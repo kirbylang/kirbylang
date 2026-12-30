@@ -23,6 +23,7 @@
 #include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
+#include "strbuf.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
 #define PARSE_ERROR -32700
@@ -31,6 +32,9 @@
 #define INVALID_PARAMS -32602
 #define SERVER_NOT_INITIALIZED -32002
 #define REQUEST_FAILED -32803
+
+/* The insertTextFormat of a text that says where the cursor goes */
+#define SNIPPET_FORMAT 2
 
 #define MAX_HEADER_LINE 1024
 #define MAX_CONTENT_LENGTH (64 * 1024 * 1024)
@@ -51,6 +55,10 @@ typedef struct {
   /* The client can ask the user whether a suggestion replaces the whole word or
    * only the part before the cursor */
   bool takesInsertReplace;
+  /* The client can place the cursor in the text of a suggestion */
+  bool takesSnippets;
+  /* The user wants a suggested function with its parentheses */
+  bool addsParentheses;
   /* The client knows what to show for a suggestion of these kinds */
   bool knowsStructKind;
   bool knowsEnumMemberKind;
@@ -414,7 +422,8 @@ static bool takesDocumentChanges(const cJSON *params) {
       cJSON_GetObjectItemCaseSensitive(workspaceEdit, "documentChanges"));
 }
 
-static bool takesInsertReplace(const cJSON *params) {
+/* Whether the client supports the feature `name` of a suggestion */
+static bool supportsInCompletionItem(const cJSON *params, const char *name) {
   const cJSON *capabilities =
       cJSON_GetObjectItemCaseSensitive(params, "capabilities");
   const cJSON *textDocument =
@@ -424,8 +433,18 @@ static bool takesInsertReplace(const cJSON *params) {
   const cJSON *item =
       cJSON_GetObjectItemCaseSensitive(completion, "completionItem");
 
+  return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(item, name));
+}
+
+/* The setting the client sends as `completion.addParentheses` */
+static bool addsParentheses(const cJSON *params) {
+  const cJSON *options =
+      cJSON_GetObjectItemCaseSensitive(params, "initializationOptions");
+  const cJSON *completion =
+      cJSON_GetObjectItemCaseSensitive(options, "completion");
+
   return cJSON_IsTrue(
-      cJSON_GetObjectItemCaseSensitive(item, "insertReplaceSupport"));
+      cJSON_GetObjectItemCaseSensitive(completion, "addParentheses"));
 }
 
 /* The kinds an old client knows go up to Reference, so it lists newer ones */
@@ -554,7 +573,21 @@ static cJSON *completionItemJson(const Server *server,
 
   cJSON *edit = checkAllocation(cJSON_AddObjectToObject(json, "textEdit"));
 
-  checkAllocation(cJSON_AddStringToObject(edit, "newText", item->label));
+  if (item->isFunction && !completions->isCalled && server->addsParentheses &&
+      server->takesSnippets) {
+    /* `$0` is where the cursor goes */
+    StrBuf call;
+
+    sb_init(&call);
+    sb_appendf(&call, "%s%s", item->label,
+               item->takesArguments ? "($0)" : "()$0");
+    checkAllocation(cJSON_AddStringToObject(edit, "newText", call.data));
+    checkAllocation(
+        cJSON_AddNumberToObject(json, "insertTextFormat", SNIPPET_FORMAT));
+    sb_free(&call);
+  } else {
+    checkAllocation(cJSON_AddStringToObject(edit, "newText", item->label));
+  }
 
   if (server->takesInsertReplace) {
     cJSON_AddItemToObject(edit, "insert", rangeJson(completions->typed));
@@ -1025,7 +1058,11 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->showsNestedSymbols = showsNestedSymbols(params);
       server->preparesRename = preparesRename(params);
       server->takesDocumentChanges = takesDocumentChanges(params);
-      server->takesInsertReplace = takesInsertReplace(params);
+      server->takesInsertReplace =
+          supportsInCompletionItem(params, "insertReplaceSupport");
+      server->takesSnippets =
+          supportsInCompletionItem(params, "snippetSupport");
+      server->addsParentheses = addsParentheses(params);
       server->knowsStructKind =
           knowsCompletionKind(params, LSP_COMPLETION_STRUCT);
       server->knowsEnumMemberKind =

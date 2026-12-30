@@ -31,6 +31,9 @@ typedef struct {
   char *detail;
   // hoverDocFor() has a text for the label
   bool isDescribed;
+  // A function or a method, and whether it takes arguments
+  bool isFunction;
+  bool takesArguments;
 } LspCompletion;
 
 typedef struct {
@@ -41,6 +44,8 @@ typedef struct {
   // word. A suggestion can replace either.
   LspTextRange typed;
   LspTextRange word;
+  // A `(` follows the word, so a function's parentheses are there already
+  bool isCalled;
 } LspCompletions;
 
 /**

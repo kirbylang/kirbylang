@@ -106,11 +106,32 @@ static StrBuf textOf(const char *text) {
   return out;
 }
 
+// Records that a suggestion, which can be NULL, is a function of type `type`
+static void markFunction(LspCompletion *added, const Type *type) {
+  if (added == NULL)
+    return;
+
+  added->isFunction = true;
+  added->takesArguments =
+      type == NULL || type->kind != TYPE_FN || type->as.function.paramCount > 0;
+}
+
+static LspCompletion *addMethod(LspCompletions *completions, InternedName name,
+                                Type *type) {
+  LspCompletion *added =
+      addCompletion(completions, internedNameChars(name), (size_t)name.length,
+                    LSP_COMPLETION_METHOD, textOf(typeToString(type)));
+
+  markFunction(added, type);
+  return added;
+}
+
 static void addMember(InternedName name, const Member *member, void *context) {
-  addCompletion(context, internedNameChars(name), (size_t)name.length,
-                member->source == MEMBER_OF_FIELD ? LSP_COMPLETION_FIELD
-                                                  : LSP_COMPLETION_METHOD,
-                textOf(typeToString(member->type)));
+  if (member->source == MEMBER_OF_FIELD)
+    addCompletion(context, internedNameChars(name), (size_t)name.length,
+                  LSP_COMPLETION_FIELD, textOf(typeToString(member->type)));
+  else
+    addMethod(context, name, member->type);
 }
 
 // The type of the expression at `span` of the file `fileId`, or NULL
@@ -276,9 +297,12 @@ static void addStaticMembers(const Request *request, Type *type) {
   for (int i = 0; i < type->as.trait_.instanceMethodCount; i++) {
     const TypeMember *method = &type->as.trait_.instanceMethods[i];
 
-    addCompletion(request->completions, internedNameChars(method->name),
-                  (size_t)method->name.length, LSP_COMPLETION_METHOD,
-                  textOf(typeToString(method->type)));
+    LspCompletion *added =
+        addMethod(request->completions, method->name, method->type);
+
+    // The value is the first argument
+    if (added != NULL)
+      added->takesArguments = true;
   }
 }
 
@@ -368,6 +392,9 @@ static void addDeclared(const Request *request, const InfoDef *def,
 
   LspCompletion *added =
       addCompletion(request->completions, name, length, kindOf(def), detail);
+
+  if (def->kind == DEF_FUNCTION)
+    markFunction(added, def->type);
 
   // A program's own names have no description, even one a library calls
   // `Option`
@@ -605,6 +632,7 @@ LspCompletions lspComplete(const FileSource *fileSource, const char *root,
   int offset = lspByteOffsetFromPosition(text, position);
   LspCursor cursor = lspCursorAt(fileSource, root, text, offset);
   LspCompletions completions = {
+      .isCalled = cursor.isCalled,
       .typed = rangeInLine(text, position.line, cursor.wordStart, offset),
       .word =
           rangeInLine(text, position.line, cursor.wordStart, cursor.wordEnd)};
