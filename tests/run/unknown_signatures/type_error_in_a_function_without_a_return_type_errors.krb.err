@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_a_function_without_a_return_type_errors.krb:1:5] Error at 'price': 'price' needs a return type.
+[./tests/run/unknown_signatures/type_error_in_a_function_without_a_return_type_errors.krb:2:22] Error: Expected i64, got string.

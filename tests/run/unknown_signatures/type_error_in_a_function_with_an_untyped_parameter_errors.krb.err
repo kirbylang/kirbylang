@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_a_function_with_an_untyped_parameter_errors.krb:1:11] Error at 'drink': Parameter 'drink' needs a type.
+[./tests/run/unknown_signatures/type_error_in_a_function_with_an_untyped_parameter_errors.krb:2:22] Error: Expected i64, got string.

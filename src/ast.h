@@ -477,6 +477,9 @@ typedef struct {
 typedef struct {
   // As AstNode.broken, for code that only has the function
   bool broken;
+  // Set by the type checker when it has reported the type errors in the
+  // signature or, for a lambda with an unknown parameter type, in the body
+  bool isReported;
   Token name;
   // The name alone. For a lambda, which has no name, the `fun` keyword.
   Span nameSpan;

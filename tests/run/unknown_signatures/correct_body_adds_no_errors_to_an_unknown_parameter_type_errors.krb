@@ -1,0 +1,14 @@
+// Only the type is reported, not what is done with the parameter
+
+fun describe(drink: Coffee): string {
+    let name = drink.name;
+    let cups = drink.cups(2) + 1;
+
+    for (var i = 0; i < cups; i = i + 1) {
+        @println($"{name} {drink}");
+    }
+
+    return drink.label();
+}
+
+fun main(): unit {}

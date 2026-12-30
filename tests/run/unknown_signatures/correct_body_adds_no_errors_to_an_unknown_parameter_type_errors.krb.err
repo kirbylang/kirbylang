@@ -1,0 +1,1 @@
+[./tests/run/unknown_signatures/correct_body_adds_no_errors_to_an_unknown_parameter_type_errors.krb:3:21] Error at 'Coffee': Unknown type.

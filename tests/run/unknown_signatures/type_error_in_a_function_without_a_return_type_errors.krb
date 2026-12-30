@@ -1,0 +1,7 @@
+fun price(cups: i64) {
+    let total: i64 = "three";
+
+    return total;
+}
+
+fun main(): unit {}

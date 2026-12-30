@@ -15,3 +15,4 @@
 [./tests/run/arrays/array_type_length_expression_errors.krb:28:18] Error: Array length is too large.
 [./tests/run/arrays/array_type_length_expression_errors.krb:29:18] Error at '_': Array length must be a whole number, as in '[i64; 3]'.
 [./tests/run/arrays/array_type_length_expression_errors.krb:30:27] Error at 'six': Array length must be a whole number, as in '[i64; 3]'.
+[./tests/run/arrays/array_type_length_expression_errors.krb:30:40] Error at 'seven': Array length must be a whole number, as in '[i64; 3]'.

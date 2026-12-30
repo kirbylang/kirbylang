@@ -1,0 +1,9 @@
+impl Priced for i64 {
+    fun price(self): i64 {
+        let total: i64 = "three";
+
+        return total + self;
+    }
+}
+
+fun main(): unit {}

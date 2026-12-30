@@ -1,0 +1,1 @@
+[./tests/run/unknown_signatures/correct_body_adds_no_errors_to_a_missing_return_type_errors.krb:1:5] Error at 'first': 'first' needs a return type.

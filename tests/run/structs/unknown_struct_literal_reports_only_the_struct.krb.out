@@ -10,6 +10,10 @@
 8:17-20:1 '{   le...] }; }' expr : unit
 10:10-10:16 'Option' use stdlib:1467:5-1467:11
 10:18-10:22 'None' use stdlib:1468:4-1468:8
+12:16-12:20 'name' def parameter whole 12:16-12:20 : {unknown}
+12:22-12:30 '{ name }' expr : {unknown}
+12:24-12:28 'name' expr : {unknown}
+12:24-12:28 'name' use 12:16-12:20
 13:12-13:18 'Result' use stdlib:1530:5-1530:11
 13:20-13:22 'Ok' use stdlib:1532:4-1532:6
 13:23-13:24 '1' expr : i64

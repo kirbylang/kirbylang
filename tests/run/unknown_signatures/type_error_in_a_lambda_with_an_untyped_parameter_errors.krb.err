@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_a_lambda_with_an_untyped_parameter_errors.krb:2:17] Error: Can't infer this lambda's parameter types without more context -- add explicit types, or use it somewhere its type is already known.
+[./tests/run/unknown_signatures/type_error_in_a_lambda_with_an_untyped_parameter_errors.krb:3:26] Error: Expected i64, got string.

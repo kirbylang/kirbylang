@@ -1,0 +1,9 @@
+fun first(names: [string]) {
+    if (names.len() == 0) {
+        return Option::None;
+    }
+
+    return Option::Some(names[0]);
+}
+
+fun main(): unit {}

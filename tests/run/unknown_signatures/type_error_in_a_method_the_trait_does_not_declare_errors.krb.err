@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_a_method_the_trait_does_not_declare_errors.krb:12:9] Error at 'discount': 'discount' isn't a method defined by trait 'Priced'.
+[./tests/run/unknown_signatures/type_error_in_a_method_the_trait_does_not_declare_errors.krb:13:26] Error: Expected i64, got string.

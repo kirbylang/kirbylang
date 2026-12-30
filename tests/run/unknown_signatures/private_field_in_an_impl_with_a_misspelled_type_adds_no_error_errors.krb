@@ -1,0 +1,11 @@
+struct Tea {
+    cents: i64;
+}
+
+impl Te {
+    pub fun free(): Tea = Tea { cents: 0 };
+
+    pub fun copy(self): Self = Self { cents: self.cents };
+}
+
+fun main(): unit {}

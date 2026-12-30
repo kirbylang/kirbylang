@@ -1,0 +1,9 @@
+// The body is checked although `Coffee` is not a type
+
+fun price(drink: Coffee): i64 {
+    let total: i64 = "three";
+
+    return total;
+}
+
+fun main(): unit {}

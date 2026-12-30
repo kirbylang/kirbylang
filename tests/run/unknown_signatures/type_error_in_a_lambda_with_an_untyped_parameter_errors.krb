@@ -1,0 +1,7 @@
+fun main(): unit {
+    let price = fun (drink) {
+        let total: i64 = "three";
+
+        total
+    };
+}
