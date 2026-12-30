@@ -102,7 +102,8 @@ static bool typchkNamesMissingText(const char *message) {
 }
 
 // True for an error that only asks for a type, in a value that would have got
-// one from the unknown struct or field
+// one from an unknown struct or field, or from a signature with a
+// type error
 static bool typchkAsksForMissingType(const char *message) {
   return typchkNoTypeDepth > 0 &&
          (strncmp(message, "Can't tell", 10) == 0 ||
@@ -472,6 +473,11 @@ static const char *typchkFindFilled(Reason reason, Type *declared,
 // expected. `actual` is NULL when the value's type wasn't worked out.
 static void typchkErrorMismatch(AstNode *node, Reason reason, Type *expected,
                                 Type *actual, const char *fmt, ...) {
+  // The arguments of a generic type can be missing for the same reason
+  if (typchkNoTypeDepth > 0 && actual != NULL && typeIsDeclared(actual) &&
+      typeDeclaredIsGeneric(actual) && typeGenerics(actual)->typeArgCount == 0)
+    return;
+
   va_list args;
   va_start(args, fmt);
   const char *message = typchkFormatArgs(fmt, args);
@@ -1762,9 +1768,19 @@ static Type *typchkInstantiateGenericAlias(TypeEnv *env, TypeNode *t,
                                      t->genericArgCount);
 }
 
+// Whether the impl being checked is for an unknown type. The error about its
+// name covers what else can't be used because of it.
+static bool typchkIsInUnknownImpl(const TypeEnv *env) {
+  return env->_currentImplSelfType != NULL &&
+         env->_currentImplSelfType->kind == TYPE_UNKNOWN;
+}
+
 // `Self` was used where a struct is needed. Inside a primitive's impl block
 // `Self` is the primitive, which has no fields or static methods.
 static void typchkErrorSelfIsNotAStruct(TypeEnv *env, Token *token) {
+  if (typchkIsInUnknownImpl(env))
+    return;
+
   if (env->_currentPrimitiveOwner != NULL) {
     typchkErrorAtTokenFmt(token, "'Self' is '%s' in this impl, not a struct.",
                           env->_currentPrimitiveOwner);
@@ -2143,6 +2159,8 @@ static Type *typchkCheckBlockContents(TypeEnv *env, BlockNode *block,
 static Type *typchkInferHinted(TypeEnv *env, AstNode *node, Type *hint);
 static Type *typchkCheckOrInferLambda(TypeEnv *env, AstNode *node,
                                       Type *expected, Reason reason);
+static Type *typchkCheckLambdaBody(TypeEnv *env, AstNode *node, Type *expected,
+                                   Reason reason, Type **paramTypes);
 static void typchkCheckVarDecl(TypeEnv *env, AstNode *node);
 static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
                                        Type *declaredType);
@@ -6935,6 +6953,9 @@ static void typchkErrorMember(TypeEnv *env, Type *type, Token *name,
 
   switch (member->status) {
   case MEMBER_PRIVATE:
+    if (typchkIsInUnknownImpl(env))
+      break;
+
     typchkErrorAtTokenFmt(
         name, "%s '%.*s' is private to '%s'.",
         member->source == MEMBER_OF_FIELD ? "Field" : "Method", name->length,
@@ -7129,6 +7150,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
         Member member = typchkFindStaticMember(env, declaredType, get->name,
                                                typchkInsideImplOf(env));
 
+        if (member.status == MEMBER_PRIVATE && typchkIsInUnknownImpl(env))
+          return NULL;
+
         if (member.status == MEMBER_PRIVATE) {
           typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
                                 get->name.length, get->name.start,
@@ -7187,12 +7211,13 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   if (objectType == NULL)
     return NULL;
 
-  // There was an error performing typechecking on object
-  if (typeIsDeclared(objectType) && typchkMembersUnreliable(objectType))
-    return NULL; // already reported once
-
   Member member =
       typchkFindMember(env, objectType, get->name, typchkInsideImplOf(env));
+
+  // A member can be missing because of an error that is already reported
+  if (member.status != MEMBER_FOUND && typeIsDeclared(objectType) &&
+      typchkMembersUnreliable(objectType))
+    return NULL;
 
   if (member.status != MEMBER_FOUND)
     typchkErrorMember(env, objectType, &get->name, &member);
@@ -7529,7 +7554,7 @@ static bool typchkMethodHidesField(Type *type, Token name,
 
 // Reports the use of a private field outside its struct's impls
 static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field) {
-  if (typeStructFieldIsPublic(type, *field) ||
+  if (typeStructFieldIsPublic(type, *field) || typchkIsInUnknownImpl(env) ||
       typchkTypeEnvGetImplTargetType(env) == typeStructDeclaration(type))
     return true;
 
@@ -9313,7 +9338,8 @@ static bool typchkCheckIfBlockAlwaysReturns(TypeEnv *env, BlockNode *block) {
 static bool typchkCheckIfBodyProducesDeclaredValue(TypeEnv *env,
                                                    FunctionNode *fn,
                                                    Type *returnType) {
-  if (returnType == NULL || typesEqual(returnType, typeUnit()) || fn->broken)
+  if (returnType == NULL || returnType->kind == TYPE_UNKNOWN ||
+      typesEqual(returnType, typeUnit()) || fn->broken)
     return true;
 
   if (fn->exprBody != NULL)
@@ -9356,8 +9382,10 @@ static Type *typchkCheckOrInferLambda(
   for (int i = 0; i < fn->arity; i++) {
     if (fn->paramTypes != NULL && fn->paramTypes[i] != NULL) {
       paramTypes[i] = typchkResolveType(env, fn->paramTypes[i]);
-      if (paramTypes[i] == NULL)
+      if (paramTypes[i] == NULL) {
+        paramTypes[i] = typeUnknown();
         ok = false;
+      }
     } else if (expected != NULL) {
       paramTypes[i] = expected->as.function.paramTypes[i];
     } else {
@@ -9365,13 +9393,29 @@ static Type *typchkCheckOrInferLambda(
           node, "Can't infer this lambda's parameter types without more "
                 "context -- add explicit types, or use it somewhere "
                 "its type is already known.");
-      paramTypes[i] = NULL;
+      paramTypes[i] = typeUnknown();
       ok = false;
     }
   }
 
-  if (!ok)
-    return NULL;
+  // Such a lambda has no type, so its call can check it again. The type errors
+  // in its body are reported the first time only.
+  int muted = !ok && fn->isReported ? 1 : 0;
+
+  typchkMuteDepth += muted;
+  typchkNoTypeDepth += ok ? 0 : 1;
+  Type *type = typchkCheckLambdaBody(env, node, expected, reason, paramTypes);
+  typchkNoTypeDepth -= ok ? 0 : 1;
+  typchkMuteDepth -= muted;
+  fn->isReported = fn->isReported || (!ok && typchkMuteDepth == 0);
+
+  return ok ? type : NULL;
+}
+
+// Checks the rest of a lambda whose parameters have the types `paramTypes`
+static Type *typchkCheckLambdaBody(TypeEnv *env, AstNode *node, Type *expected,
+                                   Reason reason, Type **paramTypes) {
+  FunctionNode *fn = &node->as.function;
 
   Type *declaredReturnType =
       fn->returnType != NULL ? typchkResolveTypeIn(env, fn->returnType, true)
@@ -9511,12 +9555,29 @@ static void typchkCheckVarDeclWithType(TypeEnv *env, AstNode *node,
   }
 }
 
+// Whether a type error in a signature left a part of it unknown
+static bool typchkHasUnknownPart(Type **paramTypes, int count,
+                                 const Type *returnType) {
+  for (int i = 0; i < count; i++) {
+    if (paramTypes[i] != NULL && paramTypes[i]->kind == TYPE_UNKNOWN)
+      return true;
+  }
+
+  return returnType != NULL && returnType->kind == TYPE_UNKNOWN;
+}
+
 // Checks a function/method body against an already-resolved signature.
 // Callers handle registration differently (local fn vs. hoisted
 // top-level/impl method), so that's not redone here.
 static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
                                     Type **paramTypes, Type *returnType,
                                     Type *selfType) {
+  int unknown = typchkHasUnknownPart(paramTypes, fn->arity, returnType) ||
+                        typchkIsInUnknownImpl(env)
+                    ? 1
+                    : 0;
+
+  typchkNoTypeDepth += unknown;
   typchkBeginScopeAt(env, astFunctionSpan(fn));
   for (int i = 0; i < fn->arity; i++) {
     typchkDeclareLocal(env, fn->params[i], paramTypes[i], DEF_PARAMETER,
@@ -9552,14 +9613,15 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   env->_returnReason = returns;
 
   bool previousSignatureBroken = env->_signatureBroken;
-  env->_signatureBroken = fn->broken;
+  bool returnsUnknown = returnType != NULL && returnType->kind == TYPE_UNKNOWN;
+  env->_signatureBroken = fn->broken || returnsUnknown;
 
   // A function that returns never has no value to check. Its body has to stop
   // the program on every path instead.
   bool returnsNever = returnType != NULL && returnType->kind == TYPE_NEVER;
 
   if (fn->exprBody != NULL) {
-    env->_annotationFailed = fn->broken;
+    env->_annotationFailed = env->_signatureBroken;
     if (returnType != NULL && !returnsNever)
       typchkCheckInto(env, fn->exprBody, returnType, NULL, returns);
     else
@@ -9593,6 +9655,7 @@ static void typchkCheckFunctionBody(TypeEnv *env, FunctionNode *fn,
   typchkTypeEnvSetSelfType(env, previousSelfType);
   env->_selfDef = previousSelfDef;
   typchkTypeEnvEndScope(env);
+  typchkNoTypeDepth -= unknown;
 }
 
 // Checks the body of a function whose signature is `fnType`. Inside the body,
@@ -10122,8 +10185,11 @@ static void typchkCheckImplNamesNotReused(TypeEnv *env, FunctionNode *fn) {
 
 // Resolves a function/method signature, requiring every param + the
 // return type to have an annotation. self is excluded -- its type is
-// always just "this struct," bound separately via selfType.
-static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
+// always just "this struct," bound separately via selfType. After a type
+// error it gives NULL, or with `fillsUnknown` the unknown type for each part
+// that has one.
+static Type *typchkResolveSignature(TypeEnv *env, FunctionNode *fn,
+                                    bool fillsUnknown) {
   Type **paramTypes =
       fn->arity > 0 ? (Type **)typesAllocRaw(fn->arity * sizeof(Type *)) : NULL;
   bool ok = true;
@@ -10149,13 +10215,15 @@ static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
 
       typchkErrorAtTokenFmt(&fn->params[i], "Parameter '%.*s' needs a type.",
                             fn->params[i].length, fn->params[i].start);
+      paramTypes[i] = typeUnknown();
       ok = false;
       continue;
     }
     Type *paramType = typchkResolveType(env, fn->paramTypes[i]);
     if (paramType == NULL)
       ok = false;
-    paramTypes[i] = paramType;
+    paramTypes[i] =
+        paramType == NULL && fillsUnknown ? typeUnknown() : paramType;
   }
 
   if (fn->returnType == NULL && !fn->broken) {
@@ -10170,9 +10238,31 @@ static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
 
   typchkLeaveGenericParams(env, previousCount);
 
+  fn->isReported = fn->isReported || typchkMuteDepth == 0;
+
+  if (fillsUnknown)
+    return typeFunction(paramTypes, fn->arity,
+                        returnType != NULL ? returnType : typeUnknown());
+
   if (!ok)
     return NULL;
   return typeFunction(paramTypes, fn->arity, returnType);
+}
+
+static Type *typchkResolveFunctionSignature(TypeEnv *env, FunctionNode *fn) {
+  return typchkResolveSignature(env, fn, /*fillsUnknown=*/false);
+}
+
+// The signature to check a body against when the function has none because of a
+// type error, with the unknown type for what is missing. A type error in the
+// signature is reported here when nothing did before.
+static Type *typchkSignatureForBody(TypeEnv *env, FunctionNode *fn) {
+  int muted = fn->isReported ? 1 : 0;
+
+  typchkMuteDepth += muted;
+  Type *type = typchkResolveSignature(env, fn, /*fillsUnknown=*/true);
+  typchkMuteDepth -= muted;
+  return type;
 }
 
 // A type alias declaration waiting to be resolved. Aliases may reference
@@ -11794,7 +11884,7 @@ static void typchkCheckTopLevelFunctionBody(TypeEnv *env, AstNode *node) {
 
   Type *fnType = typchkTypeEnvLookupFunction(env, fn->name);
   if (fnType == NULL)
-    return; // signature failed to resolve in Pass D; already reported
+    fnType = typchkSignatureForBody(env, fn);
 
   InfoRef outer =
       typchkEnterDef(env, typchkTypeEnvLookupFunctionDef(env, fn->name));
@@ -11802,14 +11892,22 @@ static void typchkCheckTopLevelFunctionBody(TypeEnv *env, AstNode *node) {
   env->_infoParent = outer;
 }
 
-// Checks the bodies of a primitive type's methods. An impl that failed to
-// register was already reported and has no owner.
+// Whether the bodies of an impl for a built-in type are checked. One that
+// failed to register was already reported and has no owner. Its bodies are
+// checked when only the trait's name is wrong.
+static bool typchkChecksPrimitiveImpl(TypeEnv *env, const ImplNode *impl) {
+  return impl->primitiveOwner != NULL ||
+         (impl->hasTraitName &&
+          typchkTypeEnvLookupTrait(env, impl->traitName) == NULL);
+}
+
+// Checks the bodies of a primitive type's methods
 static void checkPrimitiveImplMethodBodies(TypeEnv *env, AstNode *node,
                                            Type *primitive) {
   ImplNode *impl = &node->as.impl;
-  const char *owner = impl->primitiveOwner;
+  const char *owner = typchkPrimitiveOwner(primitive);
 
-  if (owner == NULL)
+  if (!typchkChecksPrimitiveImpl(env, impl))
     return;
 
   env->_currentPrimitiveOwner = owner;
@@ -11828,12 +11926,14 @@ static void checkPrimitiveImplMethodBodies(TypeEnv *env, AstNode *node,
       registered = typchkPrimitiveMethodLookup(env, owner, method->name);
     }
 
-    // A method that failed to register was already reported
-    if (registered == NULL || (!impl->hasTraitName && !method->hasSelf))
+    if (!impl->hasTraitName && !method->hasSelf)
       continue;
 
-    InfoRef outer = typchkEnterDef(env, registered->def);
-    typchkCheckGenericFunctionBody(env, method, registered->type,
+    Type *methodType = registered != NULL ? registered->type
+                                          : typchkSignatureForBody(env, method);
+    InfoRef outer =
+        typchkEnterDef(env, registered != NULL ? registered->def : -1);
+    typchkCheckGenericFunctionBody(env, method, methodType,
                                    method->hasSelf ? primitive : NULL);
     env->_infoParent = outer;
   }
@@ -11842,9 +11942,9 @@ static void checkPrimitiveImplMethodBodies(TypeEnv *env, AstNode *node,
   env->_currentPrimitiveOwner = NULL;
 }
 
-// An impl with no target has no type to hold its methods, so each is checked
-// on its own, with `self` unknown
-static void typchkCheckNamelessImpl(TypeEnv *env, AstNode *node) {
+// An impl with no target, or an unknown one, has no type to hold its methods,
+// so each is checked on its own, with `self` unknown
+static void typchkCheckUnknownImpl(TypeEnv *env, AstNode *node) {
   ImplNode *impl = &node->as.impl;
   int previousCount = env->_genericParamCount;
   Type **params = (Type **)typesAllocRaw((size_t)(impl->genericParamCount + 1) *
@@ -11857,11 +11957,10 @@ static void typchkCheckNamelessImpl(TypeEnv *env, AstNode *node) {
 
   for (int i = 0; i < impl->methodCount; i++) {
     FunctionNode *method = impl->methods[i];
-    Type *methodType = typchkResolveFunctionSignature(env, method);
 
-    if (methodType != NULL)
-      typchkCheckGenericFunctionBody(env, method, methodType,
-                                     method->hasSelf ? typeUnknown() : NULL);
+    typchkCheckGenericFunctionBody(env, method,
+                                   typchkSignatureForBody(env, method),
+                                   method->hasSelf ? typeUnknown() : NULL);
   }
 
   env->_currentImplSelfType = NULL;
@@ -11872,13 +11971,18 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
   ImplNode *impl = &node->as.impl;
 
   if (impl->targetKind == IMPL_TARGET_NAME && impl->targetName.length == 0) {
-    typchkCheckNamelessImpl(env, node);
+    typchkCheckUnknownImpl(env, node);
     return;
   }
 
+  // An impl that failed to register has not recorded it yet
+  typchkRecordImplTargetUse(env, impl);
+
   if (impl->targetKind != IMPL_TARGET_NAME) {
-    if (impl->primitiveOwner == NULL)
-      return; // failed to register; already reported
+    if (!typchkChecksPrimitiveImpl(env, impl) ||
+        (impl->primitiveOwner == NULL &&
+         !typchkCheckListOrArrayImplNames(impl)))
+      return;
 
     int previousCount;
     Type *receiver = typchkEnterListOrArrayImpl(env, node, /*isOpaque=*/true,
@@ -11901,10 +12005,16 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
     return;
   }
 
-  // Inside a generic impl, each parameter is one fixed type
   int declaredCount = typeDeclaredGenericParamCount(declaredType);
-  bool isGenericImpl =
-      declaredCount > 0 && impl->genericParamCount == declaredCount;
+
+  // Also when the impl has the wrong number of type parameters
+  if (declaredType == NULL || declaredCount != impl->genericParamCount) {
+    typchkCheckUnknownImpl(env, node);
+    return;
+  }
+
+  // Inside a generic impl, each parameter is one fixed type
+  bool isGenericImpl = declaredCount > 0;
   Type **fixedParams = NULL;
   int previousGenericCount = env->_genericParamCount;
 
@@ -11950,7 +12060,7 @@ static void checkImplMethodBodies(TypeEnv *env, AstNode *node) {
     }
 
     if (methodType == NULL)
-      continue; // signature/struct/trait validation failed; already reported
+      methodType = typchkSignatureForBody(env, method);
 
     Type *selfType = !method->hasSelf ? NULL
                      : isGenericImpl  ? env->_currentImplSelfType

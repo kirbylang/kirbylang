@@ -1,0 +1,1 @@
+[./tests/run/unknown_signatures/private_field_in_an_impl_with_a_misspelled_type_adds_no_error_errors.krb:5:6] Error at 'Te': Unknown type 'Te'.

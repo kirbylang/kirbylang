@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_a_method_that_differs_from_its_trait_errors.krb:10:9] Error at 'price': 'price' doesn't match trait 'Priced': expected fun () => i64, got fun () => string.
+[./tests/run/unknown_signatures/type_error_in_a_method_that_differs_from_its_trait_errors.krb:11:26] Error: Expected i64, got string.

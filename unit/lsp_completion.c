@@ -815,6 +815,47 @@ static void testALambdaTakesItsTypesFromTheArgumentBeforeIt(void) {
             TEA_FROM_OUTSIDE);
 }
 
+static void testAFunctionWithAnUnknownParameterType(void) {
+  assertAll("fun serve(cup: Mug): unit { let tea = pour(1); tea.| }\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testAFunctionWithoutAReturnType(void) {
+  assertAll("fun serve(cup: i64) { let tea = pour(1); tea.| }\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testAMethodOfAnUnknownType(void) {
+  assertAll(
+      "impl Mug { pub fun serve(self): unit { let tea = pour(1); tea.| } }\n",
+      TEA_FROM_OUTSIDE);
+}
+
+static void testAMethodOfAnUnknownTrait(void) {
+  assertAll("impl Served for Size { fun serve(self): unit { let tea = pour(1); "
+            "tea.| } }\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testAMethodItsTraitDoesNotDeclare(void) {
+  assertAll("impl Priced for Size { fun serve(self): unit { let tea = pour(1); "
+            "tea.| } }\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testALambdaWithAnUnknownParameterType(void) {
+  assertAll("fun main(): unit { let serve = fun (cup: Mug): unit { let tea = "
+            "pour(1); tea.| }; }\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testSelfInAMethodOfAnUnknownTrait(void) {
+  assertSome("impl Served for Tea { fun serve(self): unit { self.| } }",
+             " name grams ",
+             "field name: string\n"
+             "field grams: i64\n");
+}
+
 // Asks at every place of a program, whole and cut off there, as it is while it
 // is typed
 static void testEveryPlaceHasAnAnswer(void) {
@@ -967,6 +1008,13 @@ int main(void) {
   testALambdaInACallWithoutItsLastArgument();
   testALambdaInAClosedCallWithoutItsLastArgument();
   testALambdaTakesItsTypesFromTheArgumentBeforeIt();
+  testAFunctionWithAnUnknownParameterType();
+  testAFunctionWithoutAReturnType();
+  testAMethodOfAnUnknownType();
+  testAMethodOfAnUnknownTrait();
+  testAMethodItsTraitDoesNotDeclare();
+  testALambdaWithAnUnknownParameterType();
+  testSelfInAMethodOfAnUnknownTrait();
   testEveryPlaceHasAnAnswer();
   return 0;
 }

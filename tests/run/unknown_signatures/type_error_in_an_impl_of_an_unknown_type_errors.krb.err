@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_an_impl_of_an_unknown_type_errors.krb:1:6] Error at 'Coffee': Unknown type 'Coffee'.
+[./tests/run/unknown_signatures/type_error_in_an_impl_of_an_unknown_type_errors.krb:3:26] Error: Expected i64, got string.

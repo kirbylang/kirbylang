@@ -1,0 +1,13 @@
+struct Tea {
+    pub cents: i64;
+}
+
+impl Priced for Tea {
+    fun price(self): i64 {
+        let total: i64 = "three";
+
+        return total + self.cents;
+    }
+}
+
+fun main(): unit {}

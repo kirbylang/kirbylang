@@ -1,0 +1,2 @@
+[./tests/run/unknown_signatures/type_error_in_an_impl_of_an_unknown_trait_errors.krb:5:6] Error at 'Priced': Unknown trait 'Priced'.
+[./tests/run/unknown_signatures/type_error_in_an_impl_of_an_unknown_trait_errors.krb:7:26] Error: Expected i64, got string.
