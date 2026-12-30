@@ -25,6 +25,10 @@
   - Outline of a file, also while the file or a library of its project has errors
   - Find all references to a name, across the files of a project: its program, its examples and its libraries. A trait's method and the methods that implement it are listed together
   - Rename a name across the files of a project. A rename is refused when it would not compile or would change what a name refers to, when a checked file has an error, and for names from the standard library. A field and value left with the same name are written as the shorthand, and editors that take `documentChanges` get the version of each open file
+  - Suggest what can be written next while code is being typed
+  - Show the parameters of a function while its call is being typed, with the one at the cursor marked
+  - Hover and suggestions in a lambda whose call does not have all its arguments yet
+  - VS Code setting `kirby.completion.addParentheses`, off by default, to write the parentheses of a chosen function too
   - Fix hover and go to definition in a library with a prefix, where a name was treated as longer than it is written and covered the code after it
   - Fix error underlines in a library with a prefix, which ran past the name by the length of the prefix
   - Hover and go to definition on more names: a generic function or a struct or enum name used as a value, the parameters of a trait's method, the built-in type of an `impl`, an enum's `equals`, and a called variable whose type is not known

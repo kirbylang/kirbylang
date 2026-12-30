@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"completion":{"completionItem":{"snippetSupport":true}}}},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"struct Cup {\n  size: i64;\n}\n\nimpl Cup {\n  pub fun fill(self, amount: i64): unit {}\n  pub fun drink(self): unit {}\n}\n\nfun serve(cup: Cup): unit {\n  cup.\n}\n\nfun main(): unit {}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/completion","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"position":{"line":10,"character":6}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

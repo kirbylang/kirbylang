@@ -1,0 +1,19 @@
+Content-Length: 418
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 296
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":3,"character":0},"end":{"line":3,"character":1}},"severity":1,"source":"kirby","message":"Expect property name after '.'."}]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 213
+
+{"jsonrpc":"2.0","id":2,"result":{"isIncomplete":false,"items":[{"label":"cents","kind":5,"detail":"i64","textEdit":{"newText":"cents","range":{"start":{"line":2,"character":6},"end":{"line":2,"character":6}}}}]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

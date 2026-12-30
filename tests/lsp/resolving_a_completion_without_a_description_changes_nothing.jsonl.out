@@ -1,0 +1,7 @@
+Content-Length: 418
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 73
+
+{"jsonrpc":"2.0","id":2,"result":{"label":"tea","kind":6,"detail":"Tea"}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

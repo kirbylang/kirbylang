@@ -16,6 +16,17 @@ void fileSetInit(SourceFileSet *set) {
   set->capacity = 0;
 }
 
+static char *copyOf(const char *text) {
+  size_t length = strlen(text);
+  char *copy = (char *)malloc(length + 1);
+
+  if (copy == NULL)
+    outOfMemory();
+
+  memcpy(copy, text, length + 1);
+  return copy;
+}
+
 int fileSetAdd(SourceFileSet *set, const char *name) {
   if (set->count == set->capacity) {
     set->capacity = set->capacity == 0 ? 4 : set->capacity * 2;
@@ -26,16 +37,14 @@ int fileSetAdd(SourceFileSet *set, const char *name) {
       outOfMemory();
   }
 
-  size_t length = strlen(name);
-  char *copy = (char *)malloc(length + 1);
-
-  if (copy == NULL)
-    outOfMemory();
-
-  memcpy(copy, name, length + 1);
-  set->files[set->count] = (SourceFile){.name = copy};
+  set->files[set->count] = (SourceFile){.name = copyOf(name)};
 
   return set->count++;
+}
+
+void fileSetSetPrefix(SourceFileSet *set, int id, const char *prefix) {
+  free(set->files[id].prefix);
+  set->files[id].prefix = prefix != NULL ? copyOf(prefix) : NULL;
 }
 
 const SourceFile *fileSetGet(const SourceFileSet *set, int id) {
@@ -43,8 +52,10 @@ const SourceFile *fileSetGet(const SourceFileSet *set, int id) {
 }
 
 void fileSetFree(SourceFileSet *set) {
-  for (int i = 0; i < set->count; i++)
+  for (int i = 0; i < set->count; i++) {
     free(set->files[i].name);
+    free(set->files[i].prefix);
+  }
 
   free(set->files);
   fileSetInit(set);

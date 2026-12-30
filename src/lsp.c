@@ -9,8 +9,10 @@
 
 #include "../lib/cjson/cJSON.h"
 #include "common.h"
+#include "hover_docs.h"
 #include "lsp.h"
 #include "lsp_collect_errors.h"
+#include "lsp_completion.h"
 #include "lsp_definition.h"
 #include "lsp_documents.h"
 #include "lsp_file_uri.h"
@@ -18,9 +20,11 @@
 #include "lsp_outline.h"
 #include "lsp_references.h"
 #include "lsp_rename.h"
+#include "lsp_signature.h"
 #include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
+#include "strbuf.h"
 
 /* Error codes defined by JSON-RPC and the Language Server Protocol */
 #define PARSE_ERROR -32700
@@ -29,6 +33,9 @@
 #define INVALID_PARAMS -32602
 #define SERVER_NOT_INITIALIZED -32002
 #define REQUEST_FAILED -32803
+
+/* The insertTextFormat of a text that says where the cursor goes */
+#define SNIPPET_FORMAT 2
 
 #define MAX_HEADER_LINE 1024
 #define MAX_CONTENT_LENGTH (64 * 1024 * 1024)
@@ -46,6 +53,19 @@ typedef struct {
   bool preparesRename;
   /* The client takes edits that say which version of a file they are for */
   bool takesDocumentChanges;
+  /* The client can ask the user whether a suggestion replaces the whole word or
+   * only the part before the cursor */
+  bool takesInsertReplace;
+  /* The client can place the cursor in the text of a suggestion */
+  bool takesSnippets;
+  /* The user wants a suggested function with its parentheses */
+  bool addsParentheses;
+  /* The client knows what to show for a suggestion of these kinds */
+  bool knowsStructKind;
+  bool knowsEnumMemberKind;
+  bool knowsTypeParameterKind;
+  /* The client finds a parameter by its place in the text of a signature */
+  bool takesLabelOffsets;
 } Server;
 
 typedef enum {
@@ -289,6 +309,10 @@ static void checkOpenDocuments(Server *server, const char *uri) {
   }
 }
 
+static void addString(cJSON *array, const char *text) {
+  cJSON_AddItemToArray(array, checkAllocation(cJSON_CreateString(text)));
+}
+
 static cJSON *initializeResult(const Server *server) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
 
@@ -305,6 +329,31 @@ static cJSON *initializeResult(const Server *server) {
       cJSON_AddBoolToObject(capabilities, "definitionProvider", true));
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "documentSymbolProvider", true));
+
+  cJSON *completion = checkAllocation(
+      cJSON_AddObjectToObject(capabilities, "completionProvider"));
+  cJSON *triggers =
+      checkAllocation(cJSON_AddArrayToObject(completion, "triggerCharacters"));
+
+  checkAllocation(cJSON_AddBoolToObject(completion, "resolveProvider", true));
+
+  /* Editors ask by themselves only for letters */
+  addString(triggers, ".");
+  addString(triggers, ":");
+  addString(triggers, "@");
+
+  cJSON *signatures = checkAllocation(
+      cJSON_AddObjectToObject(capabilities, "signatureHelpProvider"));
+  cJSON *opening =
+      checkAllocation(cJSON_AddArrayToObject(signatures, "triggerCharacters"));
+  cJSON *updating = checkAllocation(
+      cJSON_AddArrayToObject(signatures, "retriggerCharacters"));
+
+  addString(opening, "(");
+  addString(opening, ",");
+  /* A signature that is shown goes away after its call */
+  addString(updating, ")");
+
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "referencesProvider", true));
 
@@ -389,6 +438,68 @@ static bool takesDocumentChanges(const cJSON *params) {
       cJSON_GetObjectItemCaseSensitive(workspaceEdit, "documentChanges"));
 }
 
+/* Whether the client supports the feature `name` of a suggestion */
+static bool supportsInCompletionItem(const cJSON *params, const char *name) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *completion =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "completion");
+  const cJSON *item =
+      cJSON_GetObjectItemCaseSensitive(completion, "completionItem");
+
+  return cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(item, name));
+}
+
+/* The setting the client sends as `completion.addParentheses` */
+static bool addsParentheses(const cJSON *params) {
+  const cJSON *options =
+      cJSON_GetObjectItemCaseSensitive(params, "initializationOptions");
+  const cJSON *completion =
+      cJSON_GetObjectItemCaseSensitive(options, "completion");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(completion, "addParentheses"));
+}
+
+static bool takesLabelOffsets(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *signatureHelp =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "signatureHelp");
+  const cJSON *information =
+      cJSON_GetObjectItemCaseSensitive(signatureHelp, "signatureInformation");
+  const cJSON *parameter =
+      cJSON_GetObjectItemCaseSensitive(information, "parameterInformation");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(parameter, "labelOffsetSupport"));
+}
+
+/* The kinds an old client knows go up to Reference, so it lists newer ones */
+static bool knowsCompletionKind(const cJSON *params, LspCompletionKind kind) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *completion =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "completion");
+  const cJSON *kinds =
+      cJSON_GetObjectItemCaseSensitive(completion, "completionItemKind");
+  const cJSON *known = NULL;
+
+  cJSON_ArrayForEach(known,
+                     cJSON_GetObjectItemCaseSensitive(kinds, "valueSet")) {
+    if (cJSON_IsNumber(known) && (int)known->valuedouble == (int)kind)
+      return true;
+  }
+
+  return false;
+}
+
 static const char *stringField(const cJSON *object, const char *name);
 
 static cJSON *rangeJson(LspTextRange range) {
@@ -447,6 +558,206 @@ static cJSON *hoverResult(Server *server, const cJSON *params) {
   checkAllocation(cJSON_AddStringToObject(contents, "value", hover.markdown));
   cJSON_AddItemToObject(result, "range", rangeJson(hover.range));
   lspHoverFree(&hover);
+  return result;
+}
+
+/* The number to send for a kind: a class for a struct or a type parameter, and
+ * an enum for a variant, when the client does not know those */
+static int completionKindNumber(const Server *server, LspCompletionKind kind) {
+  if ((kind == LSP_COMPLETION_STRUCT && !server->knowsStructKind) ||
+      (kind == LSP_COMPLETION_TYPE_PARAMETER &&
+       !server->knowsTypeParameterKind))
+    return 7;
+
+  if (kind == LSP_COMPLETION_ENUM_MEMBER && !server->knowsEnumMemberKind)
+    return LSP_COMPLETION_ENUM;
+
+  return kind;
+}
+
+/* True when a request was sent because `:` was typed, and it is not the second
+ * one of `::`. Nothing is suggested after the `:` of a type annotation. */
+static bool isAfterLoneColon(const cJSON *params, const LspDocument *open,
+                             LspTextPosition position) {
+  const cJSON *context = cJSON_GetObjectItemCaseSensitive(params, "context");
+  const char *trigger = stringField(context, "triggerCharacter");
+  int offset = lspByteOffsetFromPosition(open->text, position);
+
+  return trigger != NULL && strcmp(trigger, ":") == 0 &&
+         !(offset >= 2 && memcmp(open->text + offset - 2, "::", 2) == 0);
+}
+
+static cJSON *completionItemJson(const Server *server,
+                                 const LspCompletions *completions,
+                                 const LspCompletion *item) {
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(json, "label", item->label));
+  checkAllocation(cJSON_AddNumberToObject(
+      json, "kind", completionKindNumber(server, item->kind)));
+
+  if (item->detail != NULL)
+    checkAllocation(cJSON_AddStringToObject(json, "detail", item->detail));
+
+  /* Comes back in completionItem/resolve */
+  if (item->isDescribed)
+    checkAllocation(cJSON_AddStringToObject(json, "data", item->label));
+
+  cJSON *edit = checkAllocation(cJSON_AddObjectToObject(json, "textEdit"));
+
+  if (item->isFunction && !completions->isCalled && server->addsParentheses &&
+      server->takesSnippets) {
+    /* `$0` is where the cursor goes */
+    StrBuf call;
+
+    sb_init(&call);
+    sb_appendf(&call, "%s%s", item->label,
+               item->takesArguments ? "($0)" : "()$0");
+    checkAllocation(cJSON_AddStringToObject(edit, "newText", call.data));
+    checkAllocation(
+        cJSON_AddNumberToObject(json, "insertTextFormat", SNIPPET_FORMAT));
+    sb_free(&call);
+  } else {
+    checkAllocation(cJSON_AddStringToObject(edit, "newText", item->label));
+  }
+
+  if (server->takesInsertReplace) {
+    cJSON_AddItemToObject(edit, "insert", rangeJson(completions->typed));
+    cJSON_AddItemToObject(edit, "replace", rangeJson(completions->word));
+  } else {
+    cJSON_AddItemToObject(edit, "range", rangeJson(completions->typed));
+  }
+
+  return json;
+}
+
+/* The answer to textDocument/completion: every name that can be written at the
+ * position, or null when the document is not open. The editor filters the list
+ * while the user types. */
+static cJSON *completionResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  LspCompletions completions = {0};
+
+  if (!isAfterLoneColon(params, open, position)) {
+    FileSource source = lspDocumentsFileSource(&server->documents);
+    char *root = projectFindRoot(&source, open->path);
+
+    completions = lspComplete(&source, root != NULL ? root : server->root,
+                              open->path, open->text, position);
+    free(root);
+  }
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddBoolToObject(result, "isIncomplete", false));
+
+  cJSON *items = checkAllocation(cJSON_AddArrayToObject(result, "items"));
+
+  for (int i = 0; i < completions.count; i++)
+    cJSON_AddItemToArray(
+        items, completionItemJson(server, &completions, &completions.items[i]));
+
+  lspCompletionsFree(&completions);
+  return result;
+}
+
+/* The answer to completionItem/resolve: the suggestion with its description.
+ * The editor asks when it shows one, so the list does not hold them all. */
+static cJSON *resolvedCompletion(const cJSON *params) {
+  const char *name = stringField(params, "data");
+  const char *text = name != NULL ? hoverDocFor(name, (int)strlen(name)) : NULL;
+  cJSON *item = params != NULL
+                    ? checkAllocation(cJSON_Duplicate(params, /*recurse=*/true))
+                    : cJSON_CreateNull();
+
+  if (text == NULL)
+    return item;
+
+  cJSON_DeleteItemFromObjectCaseSensitive(item, "documentation");
+
+  cJSON *documentation =
+      checkAllocation(cJSON_AddObjectToObject(item, "documentation"));
+
+  checkAllocation(cJSON_AddStringToObject(documentation, "kind", "markdown"));
+  checkAllocation(cJSON_AddStringToObject(documentation, "value", text));
+  return item;
+}
+
+static cJSON *signatureParamJson(const Server *server,
+                                 const LspSignature *signature, int index) {
+  const LspSignatureParam *param = &signature->params[index];
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  if (server->takesLabelOffsets) {
+    int offsets[] = {param->start, param->end};
+
+    cJSON_AddItemToObject(json, "label",
+                          checkAllocation(cJSON_CreateIntArray(offsets, 2)));
+    return json;
+  }
+
+  StrBuf text;
+
+  sb_init(&text);
+  sb_append_bytes(&text, signature->label + param->start,
+                  (size_t)(param->end - param->start));
+  sb_append_bytes(&text, "", 1);
+  checkAllocation(cJSON_AddStringToObject(json, "label", text.data));
+  sb_free(&text);
+  return json;
+}
+
+/* The answer to textDocument/signatureHelp: the signature of the call around
+ * the position, or null */
+static cJSON *signatureResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  const cJSON *context = cJSON_GetObjectItemCaseSensitive(params, "context");
+  bool wasTyped =
+      stringField(context, "triggerCharacter") != NULL &&
+      !cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(context, "isRetrigger"));
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspSignatureQuery query = {.fileSource = &source,
+                             .root = root != NULL ? root : server->root,
+                             .path = open->path,
+                             .text = open->text,
+                             .position = position,
+                             .insideStrings = !wasTyped};
+  LspSignature signature;
+  bool found = lspSignature(&query, &signature);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+  cJSON *signatures =
+      checkAllocation(cJSON_AddArrayToObject(result, "signatures"));
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  cJSON_AddItemToArray(signatures, json);
+  checkAllocation(cJSON_AddStringToObject(json, "label", signature.label));
+
+  cJSON *list = checkAllocation(cJSON_AddArrayToObject(json, "parameters"));
+
+  for (int i = 0; i < signature.paramCount; i++)
+    cJSON_AddItemToArray(list, signatureParamJson(server, &signature, i));
+
+  checkAllocation(cJSON_AddNumberToObject(result, "activeSignature", 0));
+  checkAllocation(
+      cJSON_AddNumberToObject(result, "activeParameter", signature.active));
+  lspSignatureFree(&signature);
   return result;
 }
 
@@ -852,6 +1163,18 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->showsNestedSymbols = showsNestedSymbols(params);
       server->preparesRename = preparesRename(params);
       server->takesDocumentChanges = takesDocumentChanges(params);
+      server->takesInsertReplace =
+          supportsInCompletionItem(params, "insertReplaceSupport");
+      server->takesSnippets =
+          supportsInCompletionItem(params, "snippetSupport");
+      server->addsParentheses = addsParentheses(params);
+      server->takesLabelOffsets = takesLabelOffsets(params);
+      server->knowsStructKind =
+          knowsCompletionKind(params, LSP_COMPLETION_STRUCT);
+      server->knowsEnumMemberKind =
+          knowsCompletionKind(params, LSP_COMPLETION_ENUM_MEMBER);
+      server->knowsTypeParameterKind =
+          knowsCompletionKind(params, LSP_COMPLETION_TYPE_PARAMETER);
       sendResult(server, id, initializeResult(server));
     }
   } else if (!server->initialized) {
@@ -860,6 +1183,12 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
   } else if (strcmp(method, "shutdown") == 0) {
     server->shuttingDown = true;
     sendResult(server, id, cJSON_CreateNull());
+  } else if (strcmp(method, "textDocument/completion") == 0) {
+    sendResult(server, id, completionResult(server, params));
+  } else if (strcmp(method, "completionItem/resolve") == 0) {
+    sendResult(server, id, resolvedCompletion(params));
+  } else if (strcmp(method, "textDocument/signatureHelp") == 0) {
+    sendResult(server, id, signatureResult(server, params));
   } else if (strcmp(method, "textDocument/hover") == 0) {
     sendResult(server, id, hoverResult(server, params));
   } else if (strcmp(method, "textDocument/definition") == 0) {

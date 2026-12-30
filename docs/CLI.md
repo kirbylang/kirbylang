@@ -160,6 +160,13 @@ again. It refuses the rename, and says why, when:
   standard library, including a method such as `to_string`, or a function would
   become `main`.
 
+While you type, the server suggests what can be written at the cursor, and shows
+the parameters of the function being called. There are no suggestions while a
+library of the project has an error.
+
+To have the parentheses of a chosen function written too, see
+[Parentheses In Suggestions](../book/src/cli.md#parentheses-in-suggestions).
+
 ## Docs
 
 `krb docs` opens <https://kirbylang.github.io/kirbylang/> in the default browser.

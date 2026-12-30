@@ -17,6 +17,8 @@ static void assertEmpty(const TypeInfo *info) {
   assert(info->patCount == 0);
   assert(info->defCount == 0);
   assert(info->useCount == 0);
+  assert(info->scopeCount == 0);
+  assert(info->scopeNameCount == 0);
 }
 
 static void testInitIsEmpty(void) {
@@ -38,6 +40,8 @@ static void testFreeLeavesItEmpty(void) {
   assert(info.pats == NULL);
   assert(info.defs == NULL);
   assert(info.uses == NULL);
+  assert(info.scopes == NULL);
+  assert(info.scopeNames == NULL);
 }
 
 static Span spanAt(int fileId, int start, int end) {
@@ -923,10 +927,455 @@ static void testAMemberOfAValueWithAKnownTypeIsNotListed(void) {
   finish(&info);
 }
 
+static void testTheTopLevelScopeIsAddedOnce(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int first = typeInfoTopLevelScope(&info);
+  int second = typeInfoTopLevelScope(&info);
+
+  assert(first == second);
+  assert(info.scopeCount == 1);
+  assert(info.scopes[first].isTopLevel);
+
+  typeInfoFree(&info);
+}
+
+static void testAScopeWithTheSameSpanIsAddedOnce(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  int first = typeInfoAddScope(&info, spanAt(1, 10, 20));
+  int second = typeInfoAddScope(&info, spanAt(1, 10, 20));
+  int other = typeInfoAddScope(&info, spanAt(1, 12, 18));
+
+  assert(first == second);
+  assert(other != first);
+
+  typeInfoFree(&info);
+}
+
+static void testANameIsInAScopeOnce(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  int scope = typeInfoAddScope(&info, spanAt(1, 10, 20));
+  int price = typeInfoAddDef(&info, defAt(spanAt(1, 12, 13), DEF_VARIABLE));
+
+  typeInfoAddScopeName(&info, scope, price, 15);
+  typeInfoAddScopeName(&info, scope, price, 15);
+
+  assert(info.scopeNameCount == 1);
+
+  typeInfoFree(&info);
+}
+
+static void testScopesAndTheirNamesSurviveGrowth(void) {
+  TypeInfo info;
+  typeInfoInit(&info);
+
+  for (int i = 0; i < 100; i++) {
+    int scope = typeInfoAddScope(&info, spanAt(1, i * 10, i * 10 + 9));
+    int def = typeInfoAddDef(
+        &info, defAt(spanAt(1, i * 10, i * 10 + 1), DEF_VARIABLE));
+    typeInfoAddScopeName(&info, scope, def, i * 10 + 2);
+  }
+
+  for (int i = 0; i < 100; i++) {
+    InfoScopeName name = info.scopeNames[i];
+
+    assert(info.scopes[name.scope].span.startOffset == i * 10);
+    assert(info.defs[name.def].nameSpan.startOffset == i * 10);
+    assert(name.visibleFrom == i * 10 + 2);
+  }
+
+  typeInfoFree(&info);
+}
+
+// Looks for the first visible name written as `name`
+typedef struct {
+  const char *name;
+  int def;
+} NameSearch;
+
+static void keepFirstOfName(const TypeInfo *info, int def, void *context) {
+  NameSearch *search = context;
+
+  if (search->def < 0 &&
+      info->defs[def].name.length == (int)strlen(search->name) &&
+      memcmp(internedNameChars(info->defs[def].name), search->name,
+             strlen(search->name)) == 0)
+    search->def = def;
+}
+
+// The declaration `name` refers to at `offset` of the file `fileId`, or -1 when
+// the name can't be used there
+static int visibleDef(const TypeInfo *info, int fileId, int offset,
+                      const char *name) {
+  NameSearch search = {.name = name, .def = -1};
+  typeInfoForEachVisibleName(info, fileId, offset, keepFirstOfName, &search);
+  return search.def;
+}
+
+// Where the declaration `name` refers to is written, when the name is used at
+// the first `place` in `source`. Gives -1 when it can't be used there
+static int declaredAt(const TypeInfo *info, const char *source,
+                      const char *place, const char *name) {
+  int def = visibleDef(info, 1, offsetOf(source, place, 0), name);
+  return def < 0 ? -1 : info->defs[def].nameSpan.startOffset;
+}
+
+static void testALocalIsVisibleOnlyAfterItsDeclaration(void) {
+  const char *source =
+      "fun main(): unit { @println(1); let price = 100; @println(2); }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "1);", "price") == -1);
+  assert(declaredAt(&info, source, "2);", "price") ==
+         offsetOf(source, "price", 0));
+
+  finish(&info);
+}
+
+static void testALocalIsNotVisibleInItsOwnValue(void) {
+  const char *source =
+      "fun main(): unit { let price = 100; { let price = price + 5; } }";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "price + 5", "price") ==
+         offsetOf(source, "price = 100", 0));
+
+  finish(&info);
+}
+
+static void testNamesOfAPatternAreNotVisibleInItsValue(void) {
+  const char *source = "fun main(): unit {\n"
+                       "  let tea = 1; let cake = 2;\n"
+                       "  { let (tea, cake) = (cake, tea); @println(tea); }\n"
+                       "}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "cake, tea);", "cake") ==
+         offsetOf(source, "cake = 2", 0));
+  assert(declaredAt(&info, source, "tea); @println", "tea") ==
+         offsetOf(source, "tea = 1", 0));
+  assert(declaredAt(&info, source, "@println(tea)", "tea") ==
+         offsetOf(source, "tea, cake) =", 0));
+
+  finish(&info);
+}
+
+static void testAnInnerNameHidesAnOuterOneUntilItsBlockEnds(void) {
+  const char *source = "fun main(): unit {\n"
+                       "  let price = 100;\n"
+                       "  { let price = 5; @println(1); }\n"
+                       "  @println(2);\n"
+                       "}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "@println(1)", "price") ==
+         offsetOf(source, "price = 5", 0));
+  assert(declaredAt(&info, source, "@println(2)", "price") ==
+         offsetOf(source, "price = 100", 0));
+
+  finish(&info);
+}
+
+static void testAParameterIsVisibleInTheBodyOnly(void) {
+  const char *source = "fun main(): unit {}\n"
+                       "fun double(amount: i64): i64 { return 2 * amount; }\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "2 * amount", "amount") ==
+         offsetOf(source, "amount", 0));
+  assert(declaredAt(&info, source, "i64 {", "amount") == -1);
+  assert(declaredAt(&info, source, "main", "amount") == -1);
+
+  finish(&info);
+}
+
+static void testAParameterIsVisibleInAShortBody(void) {
+  const char *source = "fun main(): unit {}\n"
+                       "fun double(amount: i64): i64 = 2 * amount;\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "2 * amount", "amount") ==
+         offsetOf(source, "amount", 0));
+
+  finish(&info);
+}
+
+static void testALambdaParameterIsVisibleInItsBodyOnly(void) {
+  const char *source =
+      "fun main(): unit {\n"
+      "  let double = fun (amount: i64): i64 { return 2 * amount; };\n"
+      "  @println(double(4));\n"
+      "}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "2 * amount", "amount") ==
+         offsetOf(source, "amount", 0));
+  assert(declaredAt(&info, source, "@println", "amount") == -1);
+
+  finish(&info);
+}
+
+static void testALocalFunctionIsVisibleInItsOwnBody(void) {
+  const char *source = "fun main(): unit {\n"
+                       "  @println(1);\n"
+                       "  fun countdown(from: i64): unit { if (from > 0) "
+                       "countdown(from - 1); }\n"
+                       "}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "countdown(from - 1)", "countdown") ==
+         offsetOf(source, "countdown", 0));
+  assert(declaredAt(&info, source, "1);", "countdown") == -1);
+
+  finish(&info);
+}
+
+static void testAForVariableIsVisibleInTheLoopOnly(void) {
+  const char *source =
+      "fun main(): unit {\n"
+      "  for (let cup = 0; cup < 3; cup = cup + 1) { @println(1); }\n"
+      "  @println(2);\n"
+      "}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  int declaration = offsetOf(source, "cup = 0", 0);
+
+  assert(declaredAt(&info, source, "0;", "cup") == -1);
+  assert(declaredAt(&info, source, "cup < 3", "cup") == declaration);
+  assert(declaredAt(&info, source, "cup + 1", "cup") == declaration);
+  assert(declaredAt(&info, source, "1); }", "cup") == declaration);
+  assert(declaredAt(&info, source, "2);", "cup") == -1);
+
+  finish(&info);
+}
+
+static void testANameOfAMatchArmIsVisibleInItsOwnArmOnly(void) {
+  const char *source = "enum Order { Empty, Cups(i64) }\n"
+                       "fun main(): unit {\n"
+                       "  match (Order::Cups(2)) {\n"
+                       "    Order::Cups(count) => { @println(1); }\n"
+                       "    Order::Empty => { @println(2); }\n"
+                       "  }\n"
+                       "}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "1);", "count") ==
+         offsetOf(source, "count", 0));
+  assert(declaredAt(&info, source, "2); }", "count") == -1);
+
+  finish(&info);
+}
+
+static void testSelfIsVisibleInAMethodBody(void) {
+  const char *source = "struct Tea { pub grams: i64; }\n"
+                       "impl Tea {\n"
+                       "  pub fun weight(self): i64 = 1 * self.grams;\n"
+                       "  pub fun origin(): i64 = 7;\n"
+                       "}\n"
+                       "fun main(): unit {}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "1 * self", "self") ==
+         offsetOf(source, "self", 0));
+  assert(declaredAt(&info, source, "7;", "self") == -1);
+
+  finish(&info);
+}
+
+// Checks that `Item`, declared at the first `Item` in `source`, can be used at
+// the first `inside` and not at the first `outside`
+static void assertItemIsVisible(const char *source, const char *inside,
+                                const char *outside) {
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, inside, "Item") ==
+         offsetOf(source, "Item", 0));
+  assert(declaredAt(&info, source, outside, "Item") == -1);
+
+  finish(&info);
+}
+
+static void testATypeParameterOfAFunctionIsVisibleInIt(void) {
+  assertItemIsVisible("fun keep[Item](item: Item): Item = item;\n"
+                      "fun main(): unit {}\n",
+                      "Item = item", "main");
+}
+
+static void testATypeParameterOfALocalFunctionIsVisibleInIt(void) {
+  assertItemIsVisible("fun main(): unit {\n"
+                      "  fun keep[Item](item: Item): Item = item;\n"
+                      "  @println(keep(1));\n"
+                      "}\n",
+                      "Item = item", "@println");
+}
+
+static void testATypeParameterOfAStructIsVisibleInIt(void) {
+  assertItemIsVisible("struct Box[Item] { pub content: Item; }\n"
+                      "fun main(): unit {}\n",
+                      "Item; }", "main");
+}
+
+static void testATypeParameterOfAnEnumIsVisibleInIt(void) {
+  assertItemIsVisible("enum Shelf[Item] { Bare, Holds(Item) }\n"
+                      "fun main(): unit {}\n",
+                      "Item) }", "main");
+}
+
+static void testATypeParameterOfATraitIsVisibleInIt(void) {
+  assertItemIsVisible("trait Holder[Item] { fun content(self): Item; }\n"
+                      "fun main(): unit {}\n",
+                      "Item; }", "main");
+}
+
+static void testATypeParameterOfATypeAliasIsVisibleInIt(void) {
+  assertItemIsVisible("type Pair[Item] = (Item, Item);\n"
+                      "fun main(): unit {}\n",
+                      "(Item, Item)", "main");
+}
+
+static void testATypeParameterOfAMethodIsVisibleInIt(void) {
+  assertItemIsVisible("struct Tea { pub grams: i64; }\n"
+                      "impl Tea {\n"
+                      "  pub fun swap[Item](self, item: Item): Item = item;\n"
+                      "  pub fun weight(self): i64 = self.grams;\n"
+                      "}\n"
+                      "fun main(): unit {}\n",
+                      "Item = item", "weight");
+}
+
+static void testATypeParameterOfAnImplIsVisibleInItsMethods(void) {
+  const char *source = "struct Box[Item] { pub content: Item; }\n"
+                       "impl Box[Thing] {\n"
+                       "  pub fun open(self): Thing = self.content;\n"
+                       "}\n"
+                       "fun main(): unit {}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "self.content", "Thing") ==
+         offsetOf(source, "Thing", 0));
+  assert(declaredAt(&info, source, "self.content", "Item") == -1);
+  assert(declaredAt(&info, source, "main", "Thing") == -1);
+
+  finish(&info);
+}
+
+static void testATypeParameterOfATraitImplIsVisibleInItsMethods(void) {
+  const char *source =
+      "struct Box[Item] { pub content: Item; }\n"
+      "trait Opened { fun open(self): i64; }\n"
+      "impl[Thing] Opened for Box[Thing] { fun open(self): i64 = 7; }\n"
+      "fun main(): unit {}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(declaredAt(&info, source, "7;", "Thing") ==
+         offsetOf(source, "Thing", 0));
+  assert(declaredAt(&info, source, "main", "Thing") == -1);
+
+  finish(&info);
+}
+
+static void testATopLevelNameIsVisibleBeforeItsDeclaration(void) {
+  const char *source = "fun main(): unit { @println(1); }\n"
+                       "struct Tea { pub grams: i64; }\n"
+                       "enum Order { Empty, Paid }\n"
+                       "trait Priced { fun price(self): i64; }\n"
+                       "type Grams = i64;\n"
+                       "fun brew(): unit {}\n"
+                       "let shop = \"Leaf\";\n";
+  const char *const names[] = {"Tea",   "Order", "Priced",
+                               "Grams", "brew",  "shop"};
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  for (int i = 0; i < 6; i++)
+    assert(declaredAt(&info, source, "1);", names[i]) ==
+           offsetOf(source, names[i], 0));
+
+  finish(&info);
+}
+
+static void testATopLevelNameIsVisibleInAnotherFile(void) {
+  const char *source = "fun main(): unit {}\nfun brew(): unit {}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  assert(visibleDef(&info, 2, 0, "brew") >= 0);
+
+  finish(&info);
+}
+
+static void countBerries(const TypeInfo *info, int def, void *context) {
+  int *count = context;
+
+  if (info->defs[def].name.length == 5 &&
+      memcmp(internedNameChars(info->defs[def].name), "berry", 5) == 0)
+    (*count)++;
+}
+
+// `stop` is a variable, so only typing the call to it shows that the `else`
+// never ends. The checker then checks both branches again
+static void testABlockCheckedTwiceHasEachNameOnce(void) {
+  const char *source = "fun halt(): never = halt();\n"
+                       "fun pick(open: bool): i64 {\n"
+                       "  if (open) { let berry = 3; berry } else {\n"
+                       "    let stop = fun (): never { halt(); };\n"
+                       "    stop();\n"
+                       "  }\n"
+                       "}\n"
+                       "fun main(): unit {}\n";
+  TypeInfo info;
+  typeInfoInit(&info);
+  assert(check(source, &info));
+
+  int count = 0;
+  typeInfoForEachVisibleName(&info, 1, offsetOf(source, "berry }", 0),
+                             countBerries, &count);
+
+  assert(count == 1);
+
+  finish(&info);
+}
+
 typedef struct {
   const TypeInfo *info;
   int fileId;
   int missing;
+  // The type whose impl the walk is in, or NULL
+  const Type *insideImplOf;
 } Coverage;
 
 static void walk(Coverage *coverage, const AstNode *node);
@@ -966,6 +1415,54 @@ static bool namesAType(const Coverage *coverage, const AstNode *node) {
   }
 
   return false;
+}
+
+static void findListed(InternedName name, const Member *member, void *context) {
+  NameSearch *search = context;
+  (void)member;
+
+  if (name.length == (int)strlen(search->name) &&
+      memcmp(internedNameChars(name), search->name, strlen(search->name)) == 0)
+    search->def = 0;
+}
+
+// Requires that a member the checker accepts on a value is in the list of the
+// members of the value's type. The position of a tuple is not in it.
+static void requireListedMember(Coverage *coverage, const GetNode *get) {
+  const TypeInfo *info = coverage->info;
+  Type *receiver = NULL;
+  bool isAccepted = false;
+
+  for (int i = 0; i < info->exprCount; i++) {
+    if (info->exprs[i].span.fileId == coverage->fileId &&
+        info->exprs[i].span.startOffset == get->object->span.startOffset &&
+        info->exprs[i].span.endOffset == get->object->span.endOffset)
+      receiver = info->exprs[i].type;
+  }
+
+  for (int i = 0; i < info->useCount; i++) {
+    if (info->uses[i].span.fileId == coverage->fileId &&
+        info->uses[i].span.startOffset == get->nameSpan.startOffset)
+      isAccepted = true;
+  }
+
+  if (receiver == NULL || !isAccepted)
+    return;
+
+  char name[64];
+  assert(get->name.length < (int)sizeof(name));
+  snprintf(name, sizeof(name), "%.*s", get->name.length, get->name.start);
+
+  NameSearch search = {.name = name, .def = -1};
+  typchkForEachMember(typchkSessionEnv(), receiver, coverage->insideImplOf,
+                      findListed, &search);
+
+  if (search.def < 0) {
+    fprintf(stderr, "'%s' at %d:%d of file %d is not a member of %s\n", name,
+            get->nameSpan.startLine + 1, get->nameSpan.startColumn + 1,
+            coverage->fileId, typeToString(receiver));
+    coverage->missing++;
+  }
 }
 
 static void requireEntry(Coverage *coverage, const AstNode *node,
@@ -1011,6 +1508,22 @@ static void walkFunction(Coverage *coverage, const FunctionNode *function) {
     walk(coverage, function->exprBody);
   else
     walkBlock(coverage, &function->body);
+}
+
+// The type an impl is for, or NULL for a list, array or tuple
+static const Type *implTarget(const Coverage *coverage, const ImplNode *impl) {
+  const TypeInfo *info = coverage->info;
+
+  for (int i = 0; i < info->useCount; i++) {
+    const InfoUse *use = &info->uses[i];
+
+    if (impl->targetKind == IMPL_TARGET_NAME &&
+        use->span.fileId == coverage->fileId &&
+        use->span.startOffset == impl->targetNameSpan.startOffset)
+      return info->defs[use->def].type;
+  }
+
+  return NULL;
 }
 
 static void walkAll(Coverage *coverage, AstNode *const *nodes, int count) {
@@ -1060,6 +1573,7 @@ static void walk(Coverage *coverage, const AstNode *node) {
     break;
   case NODE_GET:
     requireEntry(coverage, node, false);
+    requireListedMember(coverage, &node->as.get);
     walk(coverage, node->as.get.object);
     break;
   case NODE_SET:
@@ -1118,8 +1632,10 @@ static void walk(Coverage *coverage, const AstNode *node) {
       walk(coverage, node->as.structInit.fields[i].value);
     break;
   case NODE_IMPL:
+    coverage->insideImplOf = implTarget(coverage, &node->as.impl);
     for (int i = 0; i < node->as.impl.methodCount; i++)
       walkFunction(coverage, node->as.impl.methods[i]);
+    coverage->insideImplOf = NULL;
     break;
   case NODE_ARRAY:
     requireEntry(coverage, node, false);
@@ -1184,7 +1700,8 @@ static void ignoreError(const SourceError *error, void *data) {
 }
 
 // How many expressions and patterns of the stdlib, or of `source`, lack an
-// entry. A source that doesn't parse is checked like one that does
+// entry, plus the accepted members that are not in their type's list. A source
+// that doesn't parse is checked like one that does
 static int missingIn(const char *source, bool parses) {
   TypeInfo info;
   typeInfoInit(&info);
@@ -1245,7 +1762,7 @@ static const char *SHOP =
     "  double(first);\n"
     "}\n";
 
-static void testEveryExpressionAndPatternHasAnEntry(void) {
+static void testEveryExpressionPatternAndMemberIsFound(void) {
   assert(missingIn(SHOP, true) == 0);
 }
 
@@ -1290,8 +1807,43 @@ static bool isRecordedName(const TypeInfo *info, int fileId, int offset) {
   return false;
 }
 
-// How many names of `source` are not recorded. `_` names nothing, and `Self`
-// has no declaration in a trait or a built-in type's impl
+// How many uses in the file `fileId` name a declaration that the scopes do not
+// give for that name at that place. Members and variants are not in a scope,
+// and `Self` stands for a type with another name
+static int usesTheScopesMiss(const TypeInfo *info, int fileId,
+                             const char *source) {
+  int missing = 0;
+
+  for (int i = 0; i < info->useCount; i++) {
+    const InfoUse *use = &info->uses[i];
+    const InfoDef *def = &info->defs[use->def];
+    int length = use->span.endOffset - use->span.startOffset;
+
+    if (use->span.fileId != fileId || def->kind == DEF_VARIANT ||
+        def->kind == DEF_FIELD || def->kind == DEF_METHOD ||
+        def->kind == DEF_BUILTIN)
+      continue;
+
+    char name[64];
+    assert(length < (int)sizeof(name));
+    memcpy(name, source + use->span.startOffset, (size_t)length);
+    name[length] = '\0';
+
+    if (strcmp(name, "Self") == 0 ||
+        visibleDef(info, fileId, use->span.startOffset, name) == use->def)
+      continue;
+
+    fprintf(stderr, "the scopes do not give '%s' at %d:%d of file %d\n", name,
+            use->span.startLine + 1, use->span.startColumn + 1, fileId);
+    missing++;
+  }
+
+  return missing;
+}
+
+// How many names of `source` are not recorded, or are not found in the scopes.
+// `_` names nothing, and `Self` has no declaration in a trait or a built-in
+// type's impl
 static int unrecordedNames(const char *source) {
   TypeInfo info;
   typeInfoInit(&info);
@@ -1324,6 +1876,9 @@ static int unrecordedNames(const char *source) {
             token.start, token.line + 1);
     missing++;
   }
+
+  missing += usesTheScopesMiss(&info, 0, KIRBY_STDLIB);
+  missing += usesTheScopesMiss(&info, 1, source);
 
   free(stdlib);
   free(program);
@@ -1406,10 +1961,37 @@ int main(void) {
   testFindAtInAnotherFileGivesNothing();
   testFindAtSkipsADeclarationWithoutAType();
   testFindAtSkipsAUseWithoutAType();
-  testEveryExpressionAndPatternHasAnEntry();
+  testEveryExpressionPatternAndMemberIsFound();
   testEveryExpressionOfABrokenProgramHasAnEntry();
   testMembersOfAValueWithAnUnknownTypeAreListed();
   testAMemberOfAValueWithAKnownTypeIsNotListed();
+  testTheTopLevelScopeIsAddedOnce();
+  testAScopeWithTheSameSpanIsAddedOnce();
+  testANameIsInAScopeOnce();
+  testScopesAndTheirNamesSurviveGrowth();
+  testALocalIsVisibleOnlyAfterItsDeclaration();
+  testALocalIsNotVisibleInItsOwnValue();
+  testNamesOfAPatternAreNotVisibleInItsValue();
+  testAnInnerNameHidesAnOuterOneUntilItsBlockEnds();
+  testAParameterIsVisibleInTheBodyOnly();
+  testAParameterIsVisibleInAShortBody();
+  testALambdaParameterIsVisibleInItsBodyOnly();
+  testALocalFunctionIsVisibleInItsOwnBody();
+  testAForVariableIsVisibleInTheLoopOnly();
+  testANameOfAMatchArmIsVisibleInItsOwnArmOnly();
+  testSelfIsVisibleInAMethodBody();
+  testATypeParameterOfAFunctionIsVisibleInIt();
+  testATypeParameterOfALocalFunctionIsVisibleInIt();
+  testATypeParameterOfAStructIsVisibleInIt();
+  testATypeParameterOfAnEnumIsVisibleInIt();
+  testATypeParameterOfATraitIsVisibleInIt();
+  testATypeParameterOfATypeAliasIsVisibleInIt();
+  testATypeParameterOfAMethodIsVisibleInIt();
+  testATypeParameterOfAnImplIsVisibleInItsMethods();
+  testATypeParameterOfATraitImplIsVisibleInItsMethods();
+  testATopLevelNameIsVisibleBeforeItsDeclaration();
+  testATopLevelNameIsVisibleInAnotherFile();
+  testABlockCheckedTwiceHasEachNameOnce();
   testEveryNameIsRecorded();
   return 0;
 }

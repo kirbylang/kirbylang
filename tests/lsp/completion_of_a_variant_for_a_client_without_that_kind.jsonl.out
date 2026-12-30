@@ -1,0 +1,9 @@
+Content-Length: 418
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 294
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/shop/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":6,"character":19},"end":{"line":6,"character":20}},"severity":1,"source":"kirby","message":"Expect variant name after '::'."}]}}Content-Length: 370
+
+{"jsonrpc":"2.0","id":2,"result":{"isIncomplete":false,"items":[{"label":"Small","kind":13,"detail":"Small","textEdit":{"newText":"Small","range":{"start":{"line":6,"character":19},"end":{"line":6,"character":19}}}},{"label":"Large","kind":13,"detail":"Large","textEdit":{"newText":"Large","range":{"start":{"line":6,"character":19},"end":{"line":6,"character":19}}}}]}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

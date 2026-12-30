@@ -17,6 +17,10 @@ void typchkErrorAtTokenFmt(Token *token, const char *fmt, ...);
 // True for the names a struct, enum, trait or type alias can't take
 bool typchkIsBuiltinTypeName(const Token *name);
 
+// The built-in type called `name`, such as `string` or `u8`, or NULL. `never`
+// is not one of them, because it has no members.
+Type *typchkBuiltinTypeNamed(const Token *name);
+
 void typchkSessionBegin(void);
 void typchkSessionEnd(void);
 
@@ -73,6 +77,85 @@ Type *typchkTypeEnvGetCurrentReturnType(TypeEnv *env);
 // doc comment in typecheck.c.
 void typchkTypeEnvSetImplTargetType(TypeEnv *env, Type *implTargetType);
 Type *typchkTypeEnvGetImplTargetType(TypeEnv *env);
+
+// Whether a name after a `.` can be used, and why not
+typedef enum {
+  MEMBER_FOUND,
+  // Neither the type nor its traits have a member of that name
+  MEMBER_MISSING,
+  // Only usable inside an impl of the type
+  MEMBER_PRIVATE,
+  // Two traits give a method of that name
+  MEMBER_AMBIGUOUS,
+  // The type has several impls of one generic trait that gives the method. A
+  // call can be used when its arguments or its expected type fit one of them
+  MEMBER_SEVERAL_IMPLS,
+  // A type argument lacks a trait the method's impl needs
+  MEMBER_BOUND_NOT_MET,
+  // A static method, looked up on a value
+  MEMBER_IS_STATIC,
+  // An instance method, looked up on a type
+  MEMBER_IS_INSTANCE,
+} MemberStatus;
+
+// Where a member comes from
+typedef enum {
+  MEMBER_OF_FIELD,
+  // A struct's or an enum's own method
+  MEMBER_OF_IMPL,
+  // A method a struct or an enum has from an impl of a trait
+  MEMBER_OF_TRAIT_IMPL,
+  // A method of a type parameter's bound
+  MEMBER_OF_BOUND,
+  // A method of a built-in type
+  MEMBER_OF_PRIMITIVE,
+  // The `equals` an enum has without an impl
+  MEMBER_OF_DEFAULT_EQ,
+} MemberSource;
+
+struct PrimitiveMethod;
+
+typedef struct {
+  MemberStatus status;
+  // The rest is not set for MEMBER_MISSING
+  MemberSource source;
+  // For one value or type, so with its type arguments put in. Only set for
+  // MEMBER_FOUND, for MEMBER_SEVERAL_IMPLS, where it is that of the first impl,
+  // and for a private field.
+  Type *type;
+  // Position in a TypeInfo's `defs` of the member's declaration, or -1
+  int def;
+  // The trait a method comes from, and the second one when two do
+  InternedName trait;
+  InternedName otherTrait;
+  // The method of a built-in type, or NULL
+  const struct PrimitiveMethod *primitive;
+} Member;
+
+// The field or method `name` of a value of type `receiver`. `insideImplOf` is
+// the type whose impl the name is used in, or NULL, and gives access to its
+// private members. Reports and records nothing. The positions of a tuple are
+// not members.
+Member typchkFindMember(TypeEnv *env, Type *receiver, Token name,
+                        const Type *insideImplOf);
+
+// Like typchkFindMember, for the static method `name` of `type`
+Member typchkFindStaticMember(TypeEnv *env, Type *type, Token name,
+                              const Type *insideImplOf);
+
+typedef void (*MemberVisitor)(InternedName name, const Member *member,
+                              void *context);
+
+// Gives `visit` each member that typchkFindMember finds with MEMBER_FOUND or
+// MEMBER_SEVERAL_IMPLS, once
+void typchkForEachMember(TypeEnv *env, Type *receiver, const Type *insideImplOf,
+                         MemberVisitor visit, void *context);
+
+// Gives `visit` each static method that typchkFindStaticMember finds with
+// MEMBER_FOUND, once
+void typchkForEachStaticMember(TypeEnv *env, Type *type,
+                               const Type *insideImplOf, MemberVisitor visit,
+                               void *context);
 
 Type *typchkInfer(TypeEnv *env, AstNode *node);
 bool typchkCheck(TypeEnv *env, AstNode *node, Type *expected);

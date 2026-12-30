@@ -1,0 +1,9 @@
+Content-Length: 75
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}Content-Length: 110
+
+{"jsonrpc":"2.0","id":2,"method":"completionItem/resolve","params":{"label":"match","kind":14,"data":"match"}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

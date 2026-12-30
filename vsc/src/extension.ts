@@ -35,6 +35,13 @@ async function startLanguageServer() {
       { scheme: "file", language: "kirby" },
       { scheme: "untitled", language: "kirby" },
     ],
+    initializationOptions: {
+      completion: {
+        addParentheses: vscode.workspace
+          .getConfiguration("kirby")
+          .get<boolean>("completion.addParentheses", false),
+      },
+    },
   };
 
   client = new LanguageClient(
@@ -85,16 +92,19 @@ export function activate(context: vscode.ExtensionContext) {
     );
   });
 
-  const restartOnNewPath = vscode.workspace.onDidChangeConfiguration(
+  const restartOnNewSettings = vscode.workspace.onDidChangeConfiguration(
     async (event) => {
-      if (event.affectsConfiguration("kirby.executablePath")) {
+      if (
+        event.affectsConfiguration("kirby.executablePath") ||
+        event.affectsConfiguration("kirby.completion")
+      ) {
         await stopLanguageServer();
         await startLanguageServer();
       }
     },
   );
 
-  context.subscriptions.push(runCommand, restartOnNewPath);
+  context.subscriptions.push(runCommand, restartOnNewSettings);
 
   return startLanguageServer();
 }
