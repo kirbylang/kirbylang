@@ -1,0 +1,361 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "ast.h"
+#include "lsp_selection.h"
+#include "parser.h"
+#include "project_libs.h"
+#include "source_error.h"
+
+typedef struct {
+  const char *text;
+  LspSelection *selection;
+  // The ones around the node that is looked at
+  LspStatement statement;
+  LspByteRange declaration;
+} Walk;
+
+static bool isBlank(char c) {
+  return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+static LspByteRange rangeOf(Span span) {
+  return (LspByteRange){span.startOffset, span.endOffset};
+}
+
+static bool isSelected(const Walk *walk, Span span) {
+  LspByteRange range = walk->selection->range;
+
+  return span.startOffset == range.start && span.endOffset == range.end;
+}
+
+static void walkNode(Walk *walk, const AstNode *node);
+
+static void walkAll(Walk *walk, AstNode *const *nodes, int count) {
+  for (int i = 0; nodes != NULL && i < count; i++)
+    walkNode(walk, nodes[i]);
+}
+
+// Records `node` when it is the selected expression
+static void visitExpression(Walk *walk, const AstNode *node) {
+  if (node->broken || !isSelected(walk, node->span))
+    return;
+
+  walk->selection->isExpression = true;
+  walk->selection->statement = walk->statement;
+  walk->selection->declaration = walk->declaration;
+}
+
+// Walks a node that a new statement can go in front of
+static void walkStatement(Walk *walk, const AstNode *node, bool isDiscarded) {
+  if (node == NULL)
+    return;
+
+  LspStatement outer = walk->statement;
+
+  walk->statement =
+      (LspStatement){.range = rangeOf(node->span), .isDiscarded = isDiscarded};
+  walkNode(walk, node);
+  walk->statement = outer;
+}
+
+// Walks a node that can be a block, or can be written without braces
+static void walkBody(Walk *walk, const AstNode *body, bool isDiscarded) {
+  if (body == NULL)
+    return;
+
+  LspStatement outer = walk->statement;
+  LspByteRange range = rangeOf(body->span);
+
+  if (isDiscarded) {
+    int next = range.end;
+
+    while (isBlank(walk->text[next]))
+      next++;
+
+    if (walk->text[next] == ';')
+      range.end = next + 1;
+  }
+
+  walk->statement = (LspStatement){
+      .range = range, .needsBraces = true, .isDiscarded = isDiscarded};
+  walkNode(walk, body);
+  walk->statement = outer;
+}
+
+static void walkBlock(Walk *walk, const BlockNode *block) {
+  for (int i = 0; i < block->count; i++)
+    walkStatement(walk, block->stmts[i], /*isDiscarded=*/true);
+
+  walkStatement(walk, block->value, /*isDiscarded=*/false);
+}
+
+static void walkFunction(Walk *walk, const FunctionNode *function) {
+  if (function->exprBody != NULL)
+    walkBody(walk, function->exprBody, /*isDiscarded=*/false);
+  else
+    walkBlock(walk, &function->body);
+}
+
+static void walkMethods(Walk *walk, FunctionNode *const *methods, int count) {
+  for (int i = 0; i < count; i++) {
+    walk->declaration = rangeOf(astFunctionSpan(methods[i]));
+    walkFunction(walk, methods[i]);
+  }
+}
+
+// An `if` after an `else` is part of the first one: a statement can't go
+// between them
+static void walkIf(Walk *walk, const IfNode *node, bool isDiscarded) {
+  walkNode(walk, node->condition);
+  walkBody(walk, node->thenBranch, isDiscarded);
+
+  if (node->elseBranch != NULL && node->elseBranch->kind == NODE_IF)
+    walkIf(walk, &node->elseBranch->as.if_, isDiscarded);
+  else
+    walkBody(walk, node->elseBranch, isDiscarded);
+}
+
+// Without the call around it, a name can mean something else. `@println` then
+// does not print through Display, and a method loses its value.
+static void walkCallee(Walk *walk, const AstNode *callee) {
+  switch (callee->kind) {
+  case NODE_VARIABLE:
+  case NODE_VARIANT:
+    break;
+  case NODE_GET:
+    walkNode(walk, callee->as.get.object);
+    break;
+  default:
+    walkNode(walk, callee);
+    break;
+  }
+}
+
+static void walkFieldValue(Walk *walk, const StructInitFieldNode *field) {
+  walkNode(walk, field->value);
+
+  if (field->value != NULL && isSelected(walk, field->nameSpan))
+    walk->selection->isShorthand = true;
+}
+
+// Whether a part of an interpolated string is its text, and not a string in
+// `{}`, which has quotes
+static bool isInterpolatedText(const Walk *walk, const AstNode *part) {
+  if (part->kind != NODE_LITERAL || part->as.literal.kind != LITERAL_STRING)
+    return false;
+
+  const char *start = walk->text + part->span.startOffset;
+  const char *last = walk->text + part->span.endOffset - 1;
+  const char *quote = *start == '$' ? start + 1 : start;
+
+  return quote >= last || *quote != '"' || *last != '"';
+}
+
+// Has no default case, so the compiler warns about a new kind of node
+static void walkNode(Walk *walk, const AstNode *node) {
+  if (node == NULL)
+    return;
+
+  switch (node->kind) {
+  case NODE_ERROR:
+  case NODE_BREAK:
+  case NODE_CONTINUE:
+  case NODE_STRUCT:
+  case NODE_ENUM:
+  case NODE_TYPE:
+  case NODE_TYPE_ALIAS:
+  case NODE_TYPE_FUNCTION:
+  case NODE_TYPE_LIST:
+  case NODE_TYPE_ARRAY:
+  case NODE_TYPE_TUPLE:
+  case NODE_PATTERN_NAME:
+  case NODE_PATTERN_STRUCT:
+  case NODE_PATTERN_TUPLE:
+  case NODE_PATTERN_ARRAY:
+  case NODE_PATTERN_WILDCARD:
+  case NODE_PATTERN_LITERAL:
+  case NODE_PATTERN_VARIANT:
+  case NODE_COUNT:
+    break;
+  case NODE_LITERAL:
+  case NODE_VARIABLE:
+  case NODE_VARIANT:
+  case NODE_SELF:
+    visitExpression(walk, node);
+    break;
+  case NODE_UNARY:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.unary.operand);
+    break;
+  case NODE_BINARY:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.binary.left);
+    walkNode(walk, node->as.binary.right);
+    break;
+  case NODE_GROUPING:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.grouping.inner);
+    break;
+  case NODE_ASSIGN:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.assign.value);
+    break;
+  case NODE_AND:
+  case NODE_OR:
+  case NODE_OR_ELSE:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.logical.left);
+    walkNode(walk, node->as.logical.right);
+    break;
+  case NODE_CALL:
+    visitExpression(walk, node);
+    walkCallee(walk, node->as.call.callee);
+    walkAll(walk, node->as.call.args, node->as.call.argCount);
+    break;
+  case NODE_GET:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.get.object);
+    break;
+  case NODE_SET:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.set.object);
+    walkNode(walk, node->as.set.value);
+    break;
+  case NODE_INDEX_GET:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.indexGet.object);
+    walkNode(walk, node->as.indexGet.index);
+    break;
+  case NODE_INDEX_SET:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.indexSet.object);
+    walkNode(walk, node->as.indexSet.index);
+    walkNode(walk, node->as.indexSet.value);
+    break;
+  case NODE_ARRAY:
+    visitExpression(walk, node);
+    walkAll(walk, node->as.array.items, node->as.array.count);
+    break;
+  case NODE_TUPLE:
+    visitExpression(walk, node);
+    walkAll(walk, node->as.tuple.items, node->as.tuple.count);
+    break;
+  case NODE_CAST:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.cast.expr);
+    break;
+  case NODE_STRUCT_INIT:
+    visitExpression(walk, node);
+
+    for (int i = 0; i < node->as.structInit.fieldCount; i++)
+      walkFieldValue(walk, &node->as.structInit.fields[i]);
+    break;
+  case NODE_INTERP_STRING:
+    visitExpression(walk, node);
+
+    for (int i = 0; i < node->as.interpString.count; i++) {
+      const AstNode *part = node->as.interpString.parts[i].expr;
+
+      if (!isInterpolatedText(walk, part))
+        walkNode(walk, part);
+    }
+    break;
+  case NODE_BLOCK:
+    visitExpression(walk, node);
+    walkBlock(walk, &node->as.block);
+    break;
+  case NODE_IF:
+    visitExpression(walk, node);
+    walkIf(walk, &node->as.if_,
+           walk->statement.isDiscarded &&
+               walk->statement.range.start == node->span.startOffset);
+    break;
+  case NODE_MATCH:
+    visitExpression(walk, node);
+    walkNode(walk, node->as.match_.value);
+
+    for (int i = 0; i < node->as.match_.armCount; i++)
+      walkBody(walk, node->as.match_.arms[i].body, /*isDiscarded=*/false);
+    break;
+  case NODE_FUNCTION:
+    if (node->as.function.isLambda)
+      visitExpression(walk, node);
+
+    walkFunction(walk, &node->as.function);
+    break;
+  case NODE_EXPR_STMT:
+    walkNode(walk, node->as.exprStmt.expr);
+    break;
+  case NODE_VAR_DECL:
+    walkNode(walk, node->as.varDecl.initializer);
+    break;
+  case NODE_PATTERN_DECL:
+    walkNode(walk, node->as.patternDecl.initializer);
+    break;
+  case NODE_WHILE:
+    walkNode(walk, node->as.while_.condition);
+    walkBody(walk, node->as.while_.body, /*isDiscarded=*/true);
+    break;
+  case NODE_FOR:
+    walkNode(walk, node->as.for_.init);
+
+    // The parser writes a condition that is left out as a `true` that covers
+    // the `for`
+    if (node->as.for_.condition->span.startOffset != node->span.startOffset)
+      walkNode(walk, node->as.for_.condition);
+
+    walkNode(walk, node->as.for_.increment);
+    walkBody(walk, node->as.for_.body, /*isDiscarded=*/true);
+    break;
+  case NODE_RETURN:
+    walkNode(walk, node->as.return_.value);
+    break;
+  case NODE_IMPL:
+    walkMethods(walk, node->as.impl.methods, node->as.impl.methodCount);
+    break;
+  case NODE_TRAIT:
+    walkMethods(walk, node->as.trait_.methods, node->as.trait_.methodCount);
+    break;
+  }
+}
+
+LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
+                            const char *text, LspTextRange range) {
+  LspSelection selection = {
+      .range = {lspByteOffsetFromPosition(text, range.start),
+                lspByteOffsetFromPosition(text, range.end)}};
+  LspByteRange *selected = &selection.range;
+
+  while (selected->start < selected->end && isBlank(text[selected->start]))
+    selected->start++;
+
+  while (selected->start < selected->end && isBlank(text[selected->end - 1]))
+    selected->end--;
+
+  if (selected->start >= selected->end)
+    return selection;
+
+  ProjectPrefixes prefixes;
+  int count = 0;
+  bool hadError = false;
+  Span end = {0};
+
+  projectPrefixesBegin(fileSource, root, &prefixes);
+  // The errors are published by the check of the document
+  sourceErrorSetMuted(true);
+  AstNode **ast = parse(text, 0, &count, &hadError, &end);
+  sourceErrorSetMuted(false);
+
+  Walk walk = {.text = text, .selection = &selection};
+
+  for (int i = 0; i < count; i++) {
+    walk.declaration = rangeOf(ast[i]->span);
+    walkStatement(&walk, ast[i], /*isDiscarded=*/true);
+  }
+
+  astFreeAll();
+  free(ast);
+  projectPrefixesEnd(&prefixes);
+  return selection;
+}

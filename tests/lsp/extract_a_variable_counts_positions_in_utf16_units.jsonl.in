@@ -1,0 +1,11 @@
+Content-Length: 197
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"codeAction":{"codeActionLiteralSupport":{"codeActionKind":{"valueSet":["quickfix","refactor.extract"]}}}}}}}Content-Length: 312
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"fun show(tea: string, cups: i64): unit { @println(tea); @println(cups); }\nfun main(): unit {\n  let cups = 3;\n  show(\"thé 🍵\", cups * 4);\n}\n"}}}Content-Length: 235
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"range":{"start":{"line":3,"character":17},"end":{"line":3,"character":25}},"context":{"diagnostics":[]}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

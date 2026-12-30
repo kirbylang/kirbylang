@@ -2,6 +2,7 @@
 
 #include "lsp_names.h"
 #include "scanner.h"
+#include "strbuf.h"
 
 bool lspIsIdentifier(const char *name) {
   Scanner scanner;
@@ -67,4 +68,71 @@ const InfoDef *lspParamOf(const TypeInfo *info, int function, int index) {
   }
 
   return found;
+}
+
+// Whether `def` declares a name that a variable can clash with
+static bool isPlainName(const InfoDef *def) {
+  switch (def->kind) {
+  case DEF_VARIABLE:
+  case DEF_PARAMETER:
+  case DEF_FUNCTION:
+  case DEF_STRUCT:
+  case DEF_ENUM:
+  case DEF_TRAIT:
+  case DEF_TYPE_ALIAS:
+  case DEF_GENERIC_PARAM:
+    return true;
+  case DEF_VARIANT:
+  case DEF_FIELD:
+  case DEF_METHOD:
+  case DEF_BUILTIN:
+    return false;
+  }
+
+  return false;
+}
+
+static bool isNamed(const InfoDef *def, const char *prefix, const char *name) {
+  int length;
+  const char *inFile = lspNameInFile(prefix, def, &length);
+
+  return isPlainName(def) && (size_t)length == strlen(name) &&
+         memcmp(inFile, name, (size_t)length) == 0;
+}
+
+static bool isTaken(const TypeInfo *info, int fileId, const char *prefix,
+                    int start, int end, const char *name) {
+  for (int i = 0; i < info->defCount; i++) {
+    const InfoDef *def = &info->defs[i];
+
+    if (def->nameSpan.fileId == fileId && def->nameSpan.startOffset >= start &&
+        def->nameSpan.startOffset < end && isNamed(def, prefix, name))
+      return true;
+  }
+
+  for (int i = 0; i < info->scopeNameCount; i++) {
+    const InfoScopeName *visible = &info->scopeNames[i];
+
+    if (info->scopes[visible->scope].isTopLevel &&
+        isNamed(&info->defs[visible->def], prefix, name))
+      return true;
+  }
+
+  return false;
+}
+
+char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
+                  int start, int end, const char *name) {
+  StrBuf candidate;
+
+  sb_init(&candidate);
+  sb_append(&candidate, name);
+
+  for (int number = 2;
+       isTaken(info, fileId, prefix, start, end, candidate.data); number++) {
+    candidate.len = 0;
+    sb_appendf(&candidate, "%s%d", name, number);
+  }
+
+  return candidate.data;
 }

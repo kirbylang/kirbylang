@@ -1,0 +1,7 @@
+Content-Length: 197
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"codeAction":{"codeActionLiteralSupport":{"codeActionKind":{"valueSet":["quickfix","refactor.extract"]}}}}}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

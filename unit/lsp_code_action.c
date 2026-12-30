@@ -1,0 +1,587 @@
+#undef NDEBUG
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../src/lsp_code_action.h"
+#include "../src/strbuf.h"
+
+#define PROGRAM "/home/ana/shop/main.krb"
+
+static char *readProgram(void *data, const char *path) {
+  if (strcmp(path, PROGRAM) != 0)
+    return NULL;
+
+  char *copy = malloc(strlen(data) + 1);
+  assert(copy != NULL);
+  return strcpy(copy, data);
+}
+
+static bool programExists(void *data, const char *path) {
+  (void)data;
+  return strcmp(path, PROGRAM) == 0;
+}
+
+// Adds the text of `source` from `from` to `to` and gives the place after it
+static LspTextPosition appendUpTo(StrBuf *text, const char *from,
+                                  const char *to) {
+  LspTextPosition position = {0};
+
+  sb_append_bytes(text, from, (size_t)(to - from));
+
+  for (const char *at = text->data; *at != '\0'; at++) {
+    if (*at == '\n')
+      position = (LspTextPosition){position.line + 1, 0};
+    else
+      position.character++;
+  }
+
+  return position;
+}
+
+// The program without its marks: a selection between `«` and `»`, or a cursor
+// at `‸`
+static StrBuf withoutMarks(const char *source, LspTextRange *range) {
+  StrBuf text;
+  const char *open = strstr(source, "«");
+  const char *cursor = strstr(source, "‸");
+
+  sb_init(&text);
+
+  if (open != NULL) {
+    const char *selected = open + strlen("«");
+    const char *close = strstr(selected, "»");
+    assert(close != NULL);
+
+    range->start = appendUpTo(&text, source, open);
+    range->end = appendUpTo(&text, selected, close);
+    sb_append(&text, close + strlen("»"));
+  } else {
+    assert(cursor != NULL);
+    range->start = appendUpTo(&text, source, cursor);
+    range->end = range->start;
+    sb_append(&text, cursor + strlen("‸"));
+  }
+
+  return text;
+}
+
+// `text` with the edits, which are in the order of the text
+static StrBuf edited(const char *text, const LspFileEdits *edits) {
+  StrBuf result;
+  int copied = 0;
+
+  sb_init(&result);
+
+  for (int i = 0; i < edits->count; i++) {
+    const LspFileEdit *edit = &edits->items[i];
+    int start = lspByteOffsetFromPosition(text, edit->range.start);
+
+    assert(strcmp(edit->path, PROGRAM) == 0);
+    assert(start >= copied);
+    sb_append_bytes(&result, text + copied, (size_t)(start - copied));
+    sb_append(&result, edit->newText);
+    copied = lspByteOffsetFromPosition(text, edit->range.end);
+  }
+
+  sb_append(&result, text + copied);
+  return result;
+}
+
+static LspActions actionsFor(char *text, LspTextRange range) {
+  FileSource files = {
+      .read = readProgram, .exists = programExists, .data = text};
+  LspActionQuery query = {.fileSource = &files,
+                          .root = "/home/ana/shop",
+                          .path = PROGRAM,
+                          .text = text,
+                          .range = range,
+                          .kinds = LSP_ACTION_QUICK_FIX | LSP_ACTION_EXTRACT};
+
+  return lspCodeActions(&query);
+}
+
+static const LspAction *actionCalled(const LspActions *actions,
+                                     const char *title) {
+  for (int i = 0; i < actions->count; i++) {
+    if (strcmp(actions->items[i].title, title) == 0)
+      return &actions->items[i];
+  }
+
+  return NULL;
+}
+
+// Asks for actions on the marked part of `before`, and compares the program
+// after the one called `title` with `after`
+static void assertChange(const char *title, const char *before,
+                         const char *after) {
+  LspTextRange range;
+  StrBuf text = withoutMarks(before, &range);
+  LspActions actions = actionsFor(text.data, range);
+  const LspAction *action = actionCalled(&actions, title);
+
+  if (action == NULL)
+    fprintf(stderr, "'%s' is not offered for:\n%s", title, before);
+
+  assert(action != NULL);
+
+  StrBuf actual = edited(text.data, &action->edits);
+
+  if (strcmp(actual.data, after) != 0)
+    fprintf(stderr, "expected:\n%sactual:\n%s", after, actual.data);
+
+  assert(strcmp(actual.data, after) == 0);
+
+  sb_free(&actual);
+  lspActionsFree(&actions);
+  sb_free(&text);
+}
+
+static void assertNotOffered(const char *title, const char *source) {
+  LspTextRange range;
+  StrBuf text = withoutMarks(source, &range);
+  LspActions actions = actionsFor(text.data, range);
+
+  if (actionCalled(&actions, title) != NULL)
+    fprintf(stderr, "'%s' is offered for:\n%s", title, source);
+
+  assert(actionCalled(&actions, title) == NULL);
+
+  lspActionsFree(&actions);
+  sb_free(&text);
+}
+
+static void testTheLetGoesOnTheLineBeforeTheStatement(void) {
+  assertChange("Extract variable",
+               "fun total(price: i64, cups: i64, tip: i64): i64 {\n"
+               "  return «price * cups» + tip;\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(total(4, 3, 2)); }\n",
+               "fun total(price: i64, cups: i64, tip: i64): i64 {\n"
+               "  let value: i64 = price * cups;\n"
+               "  return value + tip;\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(total(4, 3, 2)); }\n");
+}
+
+static void testANumberKeepsTheTypeItHad(void) {
+  assertChange("Extract variable",
+               "fun half_price(price: f64): f64 {\n"
+               "  return price / «2»;\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(half_price(9)); }\n",
+               "fun half_price(price: f64): f64 {\n"
+               "  let value: f64 = 2;\n"
+               "  return price / value;\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(half_price(9)); }\n");
+}
+
+static void testAWholeStatementBecomesTheLet(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  «cups * 4»;\n"
+               "  @println(\"ordered\");\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let value: i64 = cups * 4;\n"
+               "  @println(\"ordered\");\n"
+               "}\n");
+}
+
+static void testTheValueOfABlockGoesUnderTheLet(void) {
+  assertChange("Extract variable",
+               "fun total(price: i64, cups: i64): i64 {\n"
+               "  «price * cups»\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(total(4, 3)); }\n",
+               "fun total(price: i64, cups: i64): i64 {\n"
+               "  let value: i64 = price * cups;\n"
+               "  value\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(total(4, 3)); }\n");
+}
+
+static void testALoopConditionGoesBeforeTheLoop(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  var poured = 0;\n"
+               "\n"
+               "  while («poured < 3») {\n"
+               "    poured = poured + 1;\n"
+               "    break;\n"
+               "  }\n"
+               "\n"
+               "  @println(poured);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  var poured = 0;\n"
+               "\n"
+               "  let value: bool = poured < 3;\n"
+               "  while (value) {\n"
+               "    poured = poured + 1;\n"
+               "    break;\n"
+               "  }\n"
+               "\n"
+               "  @println(poured);\n"
+               "}\n");
+}
+
+static void testTheConditionOfAnElseIfGoesBeforeTheWholeIf(void) {
+  assertChange("Extract variable",
+               "fun size_name(ml: i64): string {\n"
+               "  if (ml > 400) {\n"
+               "    return \"large\";\n"
+               "  } else if («ml * 2» > 400) {\n"
+               "    return \"medium\";\n"
+               "  }\n"
+               "\n"
+               "  return \"small\";\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(size_name(250)); }\n",
+               "fun size_name(ml: i64): string {\n"
+               "  let value: i64 = ml * 2;\n"
+               "  if (ml > 400) {\n"
+               "    return \"large\";\n"
+               "  } else if (value > 400) {\n"
+               "    return \"medium\";\n"
+               "  }\n"
+               "\n"
+               "  return \"small\";\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(size_name(250)); }\n");
+}
+
+static void testAMatchArmWithoutBracesGetsThem(void) {
+  assertChange("Extract variable",
+               "fun refill(ml: Option[i64]): i64 {\n"
+               "  return match (ml) {\n"
+               "    Option::Some(amount) => «amount * 2» + 10,\n"
+               "    Option::None => 0,\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(refill(Option::Some(100))); }\n",
+               "fun refill(ml: Option[i64]): i64 {\n"
+               "  return match (ml) {\n"
+               "    Option::Some(amount) => { let value: i64 = amount * 2; "
+               "value + 10 },\n"
+               "    Option::None => 0,\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(refill(Option::Some(100))); }\n");
+}
+
+static void testABranchWithoutBracesGetsThem(void) {
+  assertChange(
+      "Extract variable",
+      "fun main(): unit {\n"
+      "  var visits = 1;\n"
+      "  let is_open = true;\n"
+      "\n"
+      "  if (is_open) visits = «visits + 1»;\n"
+      "\n"
+      "  @println(visits);\n"
+      "}\n",
+      "fun main(): unit {\n"
+      "  var visits = 1;\n"
+      "  let is_open = true;\n"
+      "\n"
+      "  if (is_open) { let value: i64 = visits + 1; visits = value; }\n"
+      "\n"
+      "  @println(visits);\n"
+      "}\n");
+}
+
+static void testAFunctionBodyWrittenWithAnEqualsSignGetsBraces(void) {
+  assertChange("Extract variable",
+               "fun total(price: i64, cups: i64): i64 = «price * cups» + 1;\n"
+               "\n"
+               "fun main(): unit { @println(total(4, 3)); }\n",
+               "fun total(price: i64, cups: i64): i64 = { let value: i64 = "
+               "price * cups; value + 1 };\n"
+               "\n"
+               "fun main(): unit { @println(total(4, 3)); }\n");
+}
+
+static void testAShorthandFieldIsWrittenOut(void) {
+  assertChange("Extract variable",
+               "struct Order { pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let order = Order { «cups» };\n"
+               "\n"
+               "  @println(order.cups);\n"
+               "}\n",
+               "struct Order { pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let value: i64 = cups;\n"
+               "  let order = Order { cups: value };\n"
+               "\n"
+               "  @println(order.cups);\n"
+               "}\n");
+}
+
+static void testAnExpressionInsideAStringGoesBeforeTheStatement(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  @println($\"Total: {«cups * 4»}\");\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  let value: i64 = cups * 4;\n"
+               "  @println($\"Total: {value}\");\n"
+               "}\n");
+}
+
+static void testANameDeclaredLaterInTheFunctionIsTaken(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  @println(«cups * 4» + 1);\n"
+               "\n"
+               "  let value = \"closed\";\n"
+               "  @println(value);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let value2: i64 = cups * 4;\n"
+               "  @println(value2 + 1);\n"
+               "\n"
+               "  let value = \"closed\";\n"
+               "  @println(value);\n"
+               "}\n");
+}
+
+static void testATopLevelValueGoesBeforeItsDeclaration(void) {
+  assertChange("Extract variable",
+               "let POT_ML: i64 = «250 * 4» + 50;\n"
+               "\n"
+               "fun main(): unit { @println(POT_ML); }\n",
+               "let value: i64 = 250 * 4;\n"
+               "let POT_ML: i64 = value + 50;\n"
+               "\n"
+               "fun main(): unit { @println(POT_ML); }\n");
+}
+
+static void testBlanksAroundTheSelectionAreLeftOut(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  @println(« cups * 4 »);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let value: i64 = cups * 4;\n"
+               "  @println( value );\n"
+               "}\n");
+}
+
+static void testAStatementThatSharesItsLineGetsASpace(void) {
+  assertChange(
+      "Extract variable", "fun main(): unit { @println(«4 * 3» + 1); }\n",
+      "fun main(): unit { let value: i64 = 4 * 3; @println(value + 1); "
+      "}\n");
+}
+
+static void testABranchWithAnElseKeepsItsSemicolonInside(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  var cups = 1;\n"
+               "  if (cups > 3) cups = «cups * 2»; else cups = 5;\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  var cups = 1;\n"
+               "  if (cups > 3) { let value: i64 = cups * 2; cups = value; } "
+               "else cups = 5;\n"
+               "}\n");
+}
+
+static void testABranchThatIsAValueStaysAValue(void) {
+  assertChange(
+      "Extract variable",
+      "fun price(cups: i64): i64 {\n"
+      "  return if (cups > 3) «cups * 2» + 1 else 5;\n"
+      "}\n",
+      "fun price(cups: i64): i64 {\n"
+      "  return if (cups > 3) { let value: i64 = cups * 2; value + 1 } "
+      "else 5;\n"
+      "}\n");
+}
+
+static void testALoopBodyWithoutBracesGetsThem(void) {
+  assertChange(
+      "Extract variable",
+      "fun main(): unit {\n"
+      "  var cups = 1;\n"
+      "  while (cups < 9) cups = «cups * 2»;\n"
+      "}\n",
+      "fun main(): unit {\n"
+      "  var cups = 1;\n"
+      "  while (cups < 9) { let value: i64 = cups * 2; cups = value; }\n"
+      "}\n");
+}
+
+static void testAWholeBranchBecomesTheLet(void) {
+  assertChange("Extract variable",
+               "fun pour(cups: i64): i64 = cups;\n"
+               "fun main(): unit { if (true) «pour(2) + 1»; }\n",
+               "fun pour(cups: i64): i64 = cups;\n"
+               "fun main(): unit { if (true) { let value: i64 = pour(2) + 1; } "
+               "}\n");
+}
+
+static void testAStatementInALambdaStaysInTheLambda(void) {
+  assertChange("Extract variable",
+               "fun main(): unit {\n"
+               "  let refill = fun (cups: i64): i64 {\n"
+               "    return «cups * 2» + 1;\n"
+               "  };\n"
+               "  @println(refill(2));\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let refill = fun (cups: i64): i64 {\n"
+               "    let value: i64 = cups * 2;\n"
+               "    return value + 1;\n"
+               "  };\n"
+               "  @println(refill(2));\n"
+               "}\n");
+}
+
+static void testATopLevelFunctionTakesTheName(void) {
+  assertChange("Extract variable",
+               "fun value(): i64 = 3;\n"
+               "fun main(): unit { @println(«4 * 3» + value()); }\n",
+               "fun value(): i64 = 3;\n"
+               "fun main(): unit { let value2: i64 = 4 * 3; @println(value2 + "
+               "value()); }\n");
+}
+
+static void testANameOfAnotherFunctionIsFree(void) {
+  assertChange("Extract variable",
+               "fun pour(value: i64): i64 = value;\n"
+               "fun main(): unit { @println(«4 * 3» + pour(1)); }\n",
+               "fun pour(value: i64): i64 = value;\n"
+               "fun main(): unit { let value: i64 = 4 * 3; @println(value + "
+               "pour(1)); }\n");
+}
+
+static void testTheNumberInAPatternIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun label(cups: i64): string {\n"
+                   "  return match (cups) { «0» => \"none\", _ => \"some\" };\n"
+                   "}\n");
+}
+
+static void testTextInAStringThatIsAlsoANameIsNotOffered(void) {
+  assertNotOffered("Extract variable", "fun main(): unit {\n"
+                                       "  let tea = \"Oolong\";\n"
+                                       "  @println($\"«tea» {tea}\");\n"
+                                       "}\n");
+}
+
+static void testNothingSelectedIsNotOffered(void) {
+  assertNotOffered("Extract variable", "fun main(): unit { let cups = ‸3; }\n");
+}
+
+static void testAnUnknownTypeIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun main(): unit { @println(«missing» + 1); }\n");
+}
+
+static void testPartOfASumIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun total(price: i64, cups: i64, tip: i64): i64 { return "
+                   "price + «cups + tip»; }\n");
+}
+
+static void testTheTargetOfAnAssignmentIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "struct Order { pub var cups: i64; }\n"
+                   "fun refill(order: Order): unit { «order.cups» = 4; }\n");
+}
+
+static void testACallThatGivesNoValueIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun main(): unit { «@println(\"open\")»; }\n");
+}
+
+static void testTheNameOfAFunctionBeingCalledIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun total(cups: i64): i64 = cups * 4;\n"
+                   "fun main(): unit { @println(«total»(3)); }\n");
+}
+
+static void testTheIfAfterAnElseIsNotOffered(void) {
+  assertNotOffered(
+      "Extract variable",
+      "fun size_name(ml: i64): string { if (ml > 400) { \"large\" } else «if "
+      "(ml > 200) { \"medium\" } else { \"small\" }» }\n");
+}
+
+static void testWordsInsideAStringIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun main(): unit { @println($\"«Total» {3}\"); }\n");
+}
+
+static void testACounterInTheHeaderOfItsLoopIsNotOffered(void) {
+  assertNotOffered("Extract variable",
+                   "fun main(): unit { for (var cup = 0; «cup < 3»; cup = cup "
+                   "+ 1) { @println(cup); } }\n");
+}
+
+int main(void) {
+  testTheLetGoesOnTheLineBeforeTheStatement();
+  testANumberKeepsTheTypeItHad();
+  testAWholeStatementBecomesTheLet();
+  testTheValueOfABlockGoesUnderTheLet();
+  testALoopConditionGoesBeforeTheLoop();
+  testTheConditionOfAnElseIfGoesBeforeTheWholeIf();
+  testAMatchArmWithoutBracesGetsThem();
+  testABranchWithoutBracesGetsThem();
+  testAFunctionBodyWrittenWithAnEqualsSignGetsBraces();
+  testAShorthandFieldIsWrittenOut();
+  testAnExpressionInsideAStringGoesBeforeTheStatement();
+  testANameDeclaredLaterInTheFunctionIsTaken();
+  testATopLevelValueGoesBeforeItsDeclaration();
+  testBlanksAroundTheSelectionAreLeftOut();
+  testAStatementThatSharesItsLineGetsASpace();
+  testABranchWithAnElseKeepsItsSemicolonInside();
+  testABranchThatIsAValueStaysAValue();
+  testALoopBodyWithoutBracesGetsThem();
+  testAWholeBranchBecomesTheLet();
+  testAStatementInALambdaStaysInTheLambda();
+  testATopLevelFunctionTakesTheName();
+  testANameOfAnotherFunctionIsFree();
+  testTheNumberInAPatternIsNotOffered();
+  testTextInAStringThatIsAlsoANameIsNotOffered();
+  testNothingSelectedIsNotOffered();
+  testAnUnknownTypeIsNotOffered();
+  testPartOfASumIsNotOffered();
+  testTheTargetOfAnAssignmentIsNotOffered();
+  testACallThatGivesNoValueIsNotOffered();
+  testTheNameOfAFunctionBeingCalledIsNotOffered();
+  testTheIfAfterAnElseIsNotOffered();
+  testWordsInsideAStringIsNotOffered();
+  testACounterInTheHeaderOfItsLoopIsNotOffered();
+  return 0;
+}

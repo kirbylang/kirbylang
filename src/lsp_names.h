@@ -24,4 +24,13 @@ Type *lspTypeOfExpression(const TypeInfo *info, int fileId, Span span);
  */
 const InfoDef *lspParamOf(const TypeInfo *info, int function, int index);
 
+/**
+ * `name`, or `name2` and up when it is taken. A name is taken by a declaration
+ * at the top level or between the bytes `start` and `end` of the file `fileId`,
+ * even one further down: a function can't declare a name twice. `prefix` is as
+ * for lspNameInFile(). The caller frees the result.
+ */
+char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
+                  int start, int end, const char *name);
+
 #endif

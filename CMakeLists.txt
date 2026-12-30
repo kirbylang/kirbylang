@@ -138,6 +138,7 @@ set(KIRBY_LSP_SOURCES
     src/hover_docs.c
     src/lsp.c
     src/lsp_check_info.c
+    src/lsp_code_action.c
     src/lsp_collect_errors.c
     src/lsp_definition.c
     src/lsp_documents.c
@@ -145,12 +146,14 @@ set(KIRBY_LSP_SOURCES
     src/lsp_completion.c
     src/lsp_cursor.c
     src/lsp_edit.c
+    src/lsp_extract_variable.c
     src/lsp_hover.c
     src/lsp_names.c
     src/lsp_outline.c
     src/lsp_overlay.c
     src/lsp_references.c
     src/lsp_rename.c
+    src/lsp_selection.c
     src/lsp_signature.c
     src/lsp_stdlib_cache.c
     src/lsp_text_range.c
@@ -1069,6 +1072,25 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-lsp-signature-unit-test
         COMMAND kirby-lsp-signature-unit-test
+    )
+
+    add_executable(kirby-lsp-code-action-unit-test
+        unit/lsp_code_action.c
+        ${KIRBY_FRONTEND_SOURCES}
+        ${KIRBY_LSP_SOURCES}
+    )
+
+    target_link_libraries(kirby-lsp-code-action-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-code-action-unit-test)
+    enable_coverage(kirby-lsp-code-action-unit-test)
+
+    add_test(
+        NAME kirby-lsp-code-action-unit-test
+        COMMAND kirby-lsp-code-action-unit-test
     )
 
     add_executable(kirby-lsp-text-range-unit-test

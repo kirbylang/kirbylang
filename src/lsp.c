@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +12,7 @@
 #include "common.h"
 #include "hover_docs.h"
 #include "lsp.h"
+#include "lsp_code_action.h"
 #include "lsp_collect_errors.h"
 #include "lsp_completion.h"
 #include "lsp_definition.h"
@@ -53,6 +55,8 @@ typedef struct {
   bool preparesRename;
   /* The client takes edits that say which version of a file they are for */
   bool takesDocumentChanges;
+  /* The client takes code actions, and not only commands */
+  bool takesCodeActions;
   /* The client can ask the user whether a suggestion replaces the whole word or
    * only the part before the cursor */
   bool takesInsertReplace;
@@ -309,6 +313,15 @@ static void checkOpenDocuments(Server *server, const char *uri) {
   }
 }
 
+/* The names the protocol gives to the kinds of code action */
+static const struct {
+  LspActionKind kind;
+  const char *name;
+} ACTION_KINDS[] = {{LSP_ACTION_QUICK_FIX, "quickfix"},
+                    {LSP_ACTION_EXTRACT, "refactor.extract"}};
+
+#define ACTION_KIND_COUNT (sizeof(ACTION_KINDS) / sizeof(ACTION_KINDS[0]))
+
 static void addString(cJSON *array, const char *text) {
   cJSON_AddItemToArray(array, checkAllocation(cJSON_CreateString(text)));
 }
@@ -364,6 +377,16 @@ static cJSON *initializeResult(const Server *server) {
   } else {
     checkAllocation(
         cJSON_AddBoolToObject(capabilities, "renameProvider", true));
+  }
+
+  if (server->takesCodeActions) {
+    cJSON *actions = checkAllocation(
+        cJSON_AddObjectToObject(capabilities, "codeActionProvider"));
+    cJSON *kinds =
+        checkAllocation(cJSON_AddArrayToObject(actions, "codeActionKinds"));
+
+    for (size_t i = 0; i < ACTION_KIND_COUNT; i++)
+      addString(kinds, ACTION_KINDS[i].name);
   }
 
   cJSON *info = checkAllocation(cJSON_AddObjectToObject(result, "serverInfo"));
@@ -438,6 +461,18 @@ static bool takesDocumentChanges(const cJSON *params) {
       cJSON_GetObjectItemCaseSensitive(workspaceEdit, "documentChanges"));
 }
 
+static bool takesCodeActions(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *codeAction =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "codeAction");
+
+  return cJSON_IsObject(
+      cJSON_GetObjectItemCaseSensitive(codeAction, "codeActionLiteralSupport"));
+}
+
 /* Whether the client supports the feature `name` of a suggestion */
 static bool supportsInCompletionItem(const cJSON *params, const char *name) {
   const cJSON *capabilities =
@@ -510,6 +545,19 @@ static cJSON *rangeJson(LspTextRange range) {
   return json;
 }
 
+/* False when `json` is not a position */
+static bool positionFrom(const cJSON *json, LspTextPosition *position) {
+  const cJSON *line = cJSON_GetObjectItemCaseSensitive(json, "line");
+  const cJSON *character = cJSON_GetObjectItemCaseSensitive(json, "character");
+
+  if (!cJSON_IsNumber(line) || !cJSON_IsNumber(character))
+    return false;
+
+  *position =
+      (LspTextPosition){(int)line->valuedouble, (int)character->valuedouble};
+  return true;
+}
+
 /* The open document and position a textDocument request asks about. False when
  * the request is malformed or the document is not open. */
 static bool requestedPosition(Server *server, const cJSON *params,
@@ -518,16 +566,12 @@ static bool requestedPosition(Server *server, const cJSON *params,
   const cJSON *identifier =
       cJSON_GetObjectItemCaseSensitive(params, "textDocument");
   const cJSON *where = cJSON_GetObjectItemCaseSensitive(params, "position");
-  const cJSON *line = cJSON_GetObjectItemCaseSensitive(where, "line");
-  const cJSON *character = cJSON_GetObjectItemCaseSensitive(where, "character");
   const char *uri = stringField(identifier, "uri");
 
-  if (uri == NULL || !cJSON_IsNumber(line) || !cJSON_IsNumber(character))
+  if (uri == NULL || !positionFrom(where, position))
     return false;
 
   *document = lspDocumentsFindUri(&server->documents, uri);
-  *position =
-      (LspTextPosition){(int)line->valuedouble, (int)character->valuedouble};
   return *document != NULL;
 }
 
@@ -1057,6 +1101,92 @@ static void renameRequest(Server *server, const cJSON *id,
   lspFileEditsFree(&edits);
 }
 
+/* The kinds of action a request asks for, as LspActionKind bits. An asked kind
+ * includes the ones under it, as `refactor` does `refactor.extract`, and an
+ * empty one includes all. */
+static int requestedActionKinds(const cJSON *params) {
+  const cJSON *context = cJSON_GetObjectItemCaseSensitive(params, "context");
+  const cJSON *only = cJSON_GetObjectItemCaseSensitive(context, "only");
+  int kinds = 0;
+
+  for (size_t i = 0; i < ACTION_KIND_COUNT; i++) {
+    const char *name = ACTION_KINDS[i].name;
+    const cJSON *asked = NULL;
+
+    if (!cJSON_IsArray(only))
+      kinds |= ACTION_KINDS[i].kind;
+
+    cJSON_ArrayForEach(asked, only) {
+      size_t length =
+          cJSON_IsString(asked) ? strlen(asked->valuestring) : SIZE_MAX;
+
+      if (length == 0 || (length <= strlen(name) &&
+                          strncmp(name, asked->valuestring, length) == 0 &&
+                          (name[length] == '.' || name[length] == '\0')))
+        kinds |= ACTION_KINDS[i].kind;
+    }
+  }
+
+  return kinds;
+}
+
+static const char *actionKindName(LspActionKind kind) {
+  for (size_t i = 0; i < ACTION_KIND_COUNT; i++) {
+    if (ACTION_KINDS[i].kind == kind)
+      return ACTION_KINDS[i].name;
+  }
+
+  return "";
+}
+
+/* The answer to textDocument/codeAction: the changes that can be made to the
+ * selected code, each with its edit. Null when the document is not open or the
+ * client does not take them. */
+static cJSON *codeActionsResult(Server *server, const cJSON *params) {
+  const cJSON *identifier =
+      cJSON_GetObjectItemCaseSensitive(params, "textDocument");
+  const cJSON *selected = cJSON_GetObjectItemCaseSensitive(params, "range");
+  const char *uri = stringField(identifier, "uri");
+  const LspDocument *open =
+      uri == NULL ? NULL : lspDocumentsFindUri(&server->documents, uri);
+  LspTextRange range;
+
+  if (!server->takesCodeActions || open == NULL ||
+      !positionFrom(cJSON_GetObjectItemCaseSensitive(selected, "start"),
+                    &range.start) ||
+      !positionFrom(cJSON_GetObjectItemCaseSensitive(selected, "end"),
+                    &range.end))
+    return cJSON_CreateNull();
+
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspActionQuery query = {.fileSource = &source,
+                          .root = root != NULL ? root : server->root,
+                          .path = open->path,
+                          .text = open->text,
+                          .range = range,
+                          .kinds = requestedActionKinds(params)};
+  LspActions actions = lspCodeActions(&query);
+  cJSON *list = checkAllocation(cJSON_CreateArray());
+
+  free(root);
+
+  for (int i = 0; i < actions.count; i++) {
+    const LspAction *action = &actions.items[i];
+    cJSON *json = checkAllocation(cJSON_CreateObject());
+
+    checkAllocation(cJSON_AddStringToObject(json, "title", action->title));
+    checkAllocation(
+        cJSON_AddStringToObject(json, "kind", actionKindName(action->kind)));
+    cJSON_AddItemToObject(json, "edit",
+                          workspaceEditJson(server, open, &action->edits));
+    cJSON_AddItemToArray(list, json);
+  }
+
+  lspActionsFree(&actions);
+  return list;
+}
+
 /* An entry as a DocumentSymbol, without the entries listed under it */
 static cJSON *nestedSymbolJson(const LspOutlineEntry *entry) {
   cJSON *json = checkAllocation(cJSON_CreateObject());
@@ -1163,6 +1293,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->showsNestedSymbols = showsNestedSymbols(params);
       server->preparesRename = preparesRename(params);
       server->takesDocumentChanges = takesDocumentChanges(params);
+      server->takesCodeActions = takesCodeActions(params);
       server->takesInsertReplace =
           supportsInCompletionItem(params, "insertReplaceSupport");
       server->takesSnippets =
@@ -1199,6 +1330,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     prepareRename(server, id, params);
   } else if (strcmp(method, "textDocument/rename") == 0) {
     renameRequest(server, id, params);
+  } else if (strcmp(method, "textDocument/codeAction") == 0) {
+    sendResult(server, id, codeActionsResult(server, params));
   } else if (strcmp(method, "textDocument/documentSymbol") == 0) {
     sendResult(server, id, outlineResult(server, params));
   } else {
