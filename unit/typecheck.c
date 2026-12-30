@@ -509,10 +509,9 @@ static void test_struct_static_method_access(void) {
   TypeEnv *env = typchkTypeEnvCreate();
   typchkTypeEnvBeginScope(env);
 
-  Type *pointType = typeStruct(tokenFromCString("Point"), NULL, 0);
-  Type *newParams[] = {typeF64(), typeF64()};
-  Type *newType = typeFunction(newParams, 2, pointType);
   Type *point = typeStruct(tokenFromCString("Point"), NULL, 0);
+  Type *newParams[] = {typeF64(), typeF64()};
+  Type *newType = typeFunction(newParams, 2, point);
   typeDeclaredAddStaticMethod(point, tokenFromCString("new"), newType,
                               /*isPublic=*/true);
 
@@ -528,9 +527,7 @@ static void test_struct_static_method_access(void) {
     typchkCheckStmt(env, ast[i]);
 
   assert(!typchkHadError());
-  // p's type is a *different* Type* instance than `point` (nominal
-  // equality, not pointer identity) -- typesEqual is the right check.
-  assert(typesEqual(typchkTypeEnvLookup(env, tokenFromCString("p")), point));
+  assert(typchkTypeEnvLookup(env, tokenFromCString("p")) == point);
 
   typchkTypeEnvDestroy(env);
 }

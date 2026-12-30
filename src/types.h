@@ -577,7 +577,9 @@ Type *typeDeclaration(Type *type);
 void typeDeclaredMarkUnresolvedMembers(Type *type);
 bool typeDeclaredHasUnresolvedMembers(Type *type);
 
-// Returns bool if two types are equal
+// Whether two types are the same. Structs, enums and traits are the same when
+// they come from one declaration, whatever their names. Other types are
+// compared by what they are made of.
 bool typesEqual(const Type *a, const Type *b);
 
 // Returns NULL if `type` isn't TYPE_STRUCT or has no field with this name.

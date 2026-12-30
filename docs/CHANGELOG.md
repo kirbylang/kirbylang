@@ -10,6 +10,7 @@
 - Fix a function or lambda not type checking a top-level `let` or `var` declared below it
   - **Breaking**: a global lambda can no longer use a lambda declared below it that has neither a written type nor a written return type
 - Fix a top-level `let` or `fun` being reassigned from code compiled before it
+- Fix the REPL remembering the names of a line that failed to compile, so declaring a `struct` or function again changed how the first one was type checked
 - A `struct` or `enum` with no body yet no longer swallows the declaration after it
 - A parse error after a string with a missing closing quote now says which line the string started on
 - A half written method or `impl` header no longer takes the function or type after it

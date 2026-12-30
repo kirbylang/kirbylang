@@ -10,9 +10,9 @@
 #include "ast.h"
 #include "common.h"
 #include "compiled_unit.h"
-#include "resolved_impl_targets.h"
 #include "stringset.h"
 #include "token.h"
+#include "types.h"
 
 FnCompiler *current = NULL;
 LoopCompiler *currentLoop = NULL;
@@ -2718,8 +2718,10 @@ static void compileImplDecl(AstNode *node) {
 
   assert(impl->primitiveOwner == NULL); // compilePrimitiveImpls handles those
 
-  const Token *resolved = resolvedImplTargetsLookup(node);
-  Token structName = resolved != NULL ? *resolved : impl->targetName;
+  Token structName =
+      impl->targetType != NULL
+          ? internedNameToToken(typeDeclaredName(impl->targetType))
+          : impl->targetName;
 
   // Push the struct onto the stack so the methods can be bound to it
   VarRef ref = resolveVariable(&structName);

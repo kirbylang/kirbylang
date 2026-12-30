@@ -22,7 +22,6 @@
 #include "parser.h"
 #include "project.h"
 #include "project_libs.h"
-#include "resolved_impl_targets.h"
 #include "stdlib_source.h"
 #include "strbuf.h"
 #include "token_stream.h"

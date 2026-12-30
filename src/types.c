@@ -183,6 +183,15 @@ static bool lengthsEqual(const Type *a, const Type *b) {
   return typesEqual(a->as.array.lengthParam, b->as.array.lengthParam);
 }
 
+// Whether two structs or enums, or instances of them, come from one
+// declaration. Two declarations can have the same name.
+static bool sameDeclaration(const Type *a, const Type *b) {
+  const Type *aBase = typeGenerics(a)->typeConstructor;
+  const Type *bBase = typeGenerics(b)->typeConstructor;
+
+  return (aBase != NULL ? aBase : a) == (bBase != NULL ? bBase : b);
+}
+
 // A length that callers still have to fill accepts any length
 static bool lengthAccepts(const Type *expected, const Type *actual) {
   const Type *param = expected->as.array.lengthParam;
@@ -264,8 +273,7 @@ bool typeAccepts(const Type *expected, const Type *actual) {
   if ((expected->kind == TYPE_STRUCT || expected->kind == TYPE_ENUM) &&
       actual->kind == expected->kind &&
       typeGenerics(expected)->typeArgCount > 0) {
-    if (!internedNamesEqual(typeDeclaredName(expected),
-                            typeDeclaredName(actual)) ||
+    if (!sameDeclaration(expected, actual) ||
         typeGenerics(expected)->typeArgCount !=
             typeGenerics(actual)->typeArgCount)
       return false;
@@ -1188,9 +1196,7 @@ void typeBindGenericParams(Type *pattern, Type *actual, Type **bindings,
 
   case TYPE_ENUM:
   case TYPE_STRUCT:
-    if (actual->kind != pattern->kind ||
-        !internedNamesEqual(typeDeclaredName(pattern),
-                            typeDeclaredName(actual)) ||
+    if (actual->kind != pattern->kind || !sameDeclaration(pattern, actual) ||
         typeGenerics(pattern)->typeArgCount !=
             typeGenerics(actual)->typeArgCount)
       return;
@@ -1565,21 +1571,8 @@ bool typesEqual(const Type *a, const Type *b) {
     return a->as.number.kind == b->as.number.kind;
 
   case TYPE_STRUCT:
-    // Nominal Equality, and the type arguments of an instance
-    if (!internedNamesEqual(typeStructData(a)->name, typeStructData(b)->name) ||
-        typeGenerics(a)->typeArgCount != typeGenerics(b)->typeArgCount)
-      return false;
-
-    for (int i = 0; i < typeGenerics(a)->typeArgCount; i++) {
-      if (!typesEqual(typeGenerics(a)->typeArgs[i],
-                      typeGenerics(b)->typeArgs[i]))
-        return false;
-    }
-    return true;
-
   case TYPE_ENUM:
-    // Nominal Equality, and the type arguments of an instance
-    if (!internedNamesEqual(typeEnumData(a)->name, typeEnumData(b)->name) ||
+    if (!sameDeclaration(a, b) ||
         typeGenerics(a)->typeArgCount != typeGenerics(b)->typeArgCount)
       return false;
 
@@ -1591,8 +1584,8 @@ bool typesEqual(const Type *a, const Type *b) {
     return true;
 
   case TYPE_TRAIT:
-    // Nominal Equality
-    return internedNamesEqual(a->as.trait_.name, b->as.trait_.name);
+    // Each trait has one Type, which the check at the top already compared
+    return false;
 
   case TYPE_FN:
     // Structural Equality

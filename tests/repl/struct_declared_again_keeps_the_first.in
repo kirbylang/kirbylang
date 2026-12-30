@@ -1,0 +1,4 @@
+struct Tea { pub name: string; }
+struct Tea { pub name: string; pub price: i64; }
+@println(Tea { name: "Oolong", price: 4 }.price);
+@println(Tea { name: "Oolong" }.name);

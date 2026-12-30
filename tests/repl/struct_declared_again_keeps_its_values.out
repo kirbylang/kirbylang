@@ -1,0 +1,7 @@
+> struct Tea { pub name: string; }
+> fun favorite(): Tea { Tea { name: "Oolong" } }
+> struct Tea { pub name: string; }
+> let tea: Tea = favorite();
+> @println(tea.name);
+Oolong
+> 

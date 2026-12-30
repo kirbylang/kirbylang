@@ -51,27 +51,25 @@ static void test_primitive_equality(void) {
   assert(!typesEqual(typeBool(), NULL));
 }
 
-static void test_struct_equality_is_nominal(void) {
-  Token pointName = tokenFromCString("Point");
-  Token otherPointName =
-      tokenFromCString("Point"); // same text, different Token
-  Token vectorName = tokenFromCString("Vector");
-
-  UninternedTypeMember pointFields[] = {
+static void test_structs_with_the_same_fields_are_different_types(void) {
+  UninternedTypeMember fields[] = {
       {tokenFromCString("x"), typeF64()},
       {tokenFromCString("y"), typeF64()},
   };
 
-  UninternedTypeMember vectorLikeFields[] = {
-      {tokenFromCString("magnitude"), typeF64()},
-  };
+  Type *point = typeStruct(tokenFromCString("Point"), fields, 2);
+  Type *vector = typeStruct(tokenFromCString("Vector"), fields, 2);
 
-  Type *point = typeStruct(pointName, pointFields, 2);
-  Type *pointAgain = typeStruct(otherPointName, vectorLikeFields, 1);
-  Type *vector = typeStruct(vectorName, pointFields, 2);
+  assert(typesEqual(point, point));
+  assert(!typesEqual(point, vector));
+}
 
-  assert(typesEqual(point, pointAgain)); // same name -> equal, fields ignored
-  assert(!typesEqual(point, vector));    // different name -> not equal
+static void test_structs_with_the_same_name_are_different_types(void) {
+  Type *mapPoint = typeStruct(tokenFromCString("Point"), NULL, 0);
+  Type *scorePoint = typeStruct(tokenFromCString("Point"), NULL, 0);
+
+  assert(!typesEqual(mapPoint, scorePoint));
+  assert(!typeAccepts(mapPoint, scorePoint));
 }
 
 static void test_function_equality_is_structural(void) {
@@ -468,14 +466,20 @@ static void test_trait_construction_and_method_lookup(void) {
          NULL);
 }
 
-static void test_trait_equality_is_nominal(void) {
-  Type *displayA = typeTrait(tokenFromCString("Display"), NULL, 0, NULL, 0);
-  Type *displayB = typeTrait(tokenFromCString("Display"), NULL, 0, NULL, 0);
+static void test_a_trait_is_equal_only_to_itself(void) {
+  Type *display = typeTrait(tokenFromCString("Display"), NULL, 0, NULL, 0);
   Type *eq = typeTrait(tokenFromCString("Eq"), NULL, 0, NULL, 0);
 
-  assert(typesEqual(displayA, displayB)); // same name -> equal
-  assert(!typesEqual(displayA, eq));
-  assert(!typesEqual(displayA, typeF64())); // different kind entirely
+  assert(typesEqual(display, display));
+  assert(!typesEqual(display, eq));
+  assert(!typesEqual(display, typeF64()));
+}
+
+static void test_traits_with_the_same_name_are_different_types(void) {
+  Type *display = typeTrait(tokenFromCString("Display"), NULL, 0, NULL, 0);
+  Type *otherDisplay = typeTrait(tokenFromCString("Display"), NULL, 0, NULL, 0);
+
+  assert(!typesEqual(display, otherDisplay));
 }
 
 static void test_trait_supertrait_and_unresolved_flag(void) {
@@ -614,14 +618,21 @@ static void test_enum_variants(void) {
   assert(!typeEnumHasValues(color));
 }
 
-static void test_enum_equality_and_name_are_nominal(void) {
+static void test_enums_with_the_same_name_are_different_types(void) {
   Type *color = makeColor();
-  Token otherVariants[] = {tokenFromCString("Cyan")};
-  Type *colorAgain = typeEnum(tokenFromCString("Color"), otherVariants, 1);
-  Type *shade = typeEnum(tokenFromCString("Shade"), otherVariants, 1);
+  Type *otherColor = makeColor();
+
+  assert(!typesEqual(color, otherColor));
+  assert(!typeAccepts(color, otherColor));
+}
+
+static void test_an_enum_is_equal_only_to_itself(void) {
+  Type *color = makeColor();
+  Token shades[] = {tokenFromCString("Dark")};
+  Type *shade = typeEnum(tokenFromCString("Shade"), shades, 1);
   Type *colorStruct = typeStruct(tokenFromCString("Color"), NULL, 0);
 
-  assert(typesEqual(color, colorAgain)); // same name, variants ignored
+  assert(typesEqual(color, color));
   assert(!typesEqual(color, shade));
   assert(!typesEqual(color, colorStruct)); // a struct is not an enum
 
@@ -865,6 +876,28 @@ static void test_enum_instances_compare_by_arguments(void) {
                 "Option[Option[f64]]") == 0);
 }
 
+static void test_instances_of_enums_with_the_same_name_are_different(void) {
+  Type *option = optionOf(makeOption(), typeF64());
+  Type *otherOption = optionOf(makeOption(), typeF64());
+
+  assert(!typesEqual(option, otherOption));
+  assert(!typeAccepts(option, otherOption));
+}
+
+static void test_type_parameters_are_not_bound_from_another_enum(void) {
+  Type *option = makeOption();
+  Type *pattern =
+      optionOf(option, typeGenericParam(tokenFromCString("T"), 0, false));
+  Type *bindings[1] = {NULL};
+
+  typeBindGenericParams(pattern, optionOf(makeOption(), typeF64()), bindings,
+                        1);
+  assert(bindings[0] == NULL);
+
+  typeBindGenericParams(pattern, optionOf(option, typeF64()), bindings, 1);
+  assert(bindings[0] == typeF64());
+}
+
 static void test_enum_instance_gives_the_declarations_data(void) {
   Type *option = makeOption();
   Type *instance = optionOf(option, typeF64());
@@ -990,7 +1023,8 @@ int main(void) {
   test_type_is_number();
   test_numbers_type_to_string();
   test_primitive_equality();
-  test_struct_equality_is_nominal();
+  test_structs_with_the_same_fields_are_different_types();
+  test_structs_with_the_same_name_are_different_types();
   test_function_equality_is_structural();
   test_struct_field_lookup();
   test_struct_method_lookup();
@@ -1008,13 +1042,15 @@ int main(void) {
   test_struct_trait_method_lookup_is_separate_from_instance();
   test_struct_trait_coherence_bookkeeping();
   test_trait_construction_and_method_lookup();
-  test_trait_equality_is_nominal();
+  test_a_trait_is_equal_only_to_itself();
+  test_traits_with_the_same_name_are_different_types();
   test_trait_supertrait_and_unresolved_flag();
   test_self_placeholder_is_singleton_and_always_equal();
   test_substitute_self_replaces_placeholder();
   test_enum_is_its_own_kind();
   test_enum_variants();
-  test_enum_equality_and_name_are_nominal();
+  test_enums_with_the_same_name_are_different_types();
+  test_an_enum_is_equal_only_to_itself();
   test_enum_method_lookup();
   test_enum_trait_bookkeeping();
   test_enum_unresolved_members_flag();
@@ -1022,6 +1058,8 @@ int main(void) {
   test_struct_and_enum_hold_their_own_generic_part();
   test_enum_instances_are_walked_like_struct_instances();
   test_enum_instances_compare_by_arguments();
+  test_instances_of_enums_with_the_same_name_are_different();
+  test_type_parameters_are_not_bound_from_another_enum();
   test_enum_instance_gives_the_declarations_data();
   test_option_of_f64_holds_an_f64_in_some();
   test_option_declaration_still_holds_its_type_parameter();
