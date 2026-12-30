@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "common.h"
+#include "decl.h"
 #include "strbuf.h"
 #include "types.h"
 
@@ -121,6 +122,8 @@ static void growNames(void) {
 }
 
 InternedName internTokenName(Token token) {
+  token = declFullName(token);
+
   if (token.start == NULL || token.length <= 0)
     return (InternedName){.chars = "", .length = 0};
 
@@ -156,6 +159,8 @@ bool internedNamesEqual(InternedName a, InternedName b) {
 }
 
 bool internedNameEqualsToken(InternedName name, Token token) {
+  token = declFullName(token);
+
   if (name.length != token.length)
     return false;
   return memcmp(internedNameChars(name), token.start, (size_t)token.length) ==

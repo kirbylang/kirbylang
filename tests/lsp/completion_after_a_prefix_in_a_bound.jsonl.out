@@ -6,9 +6,9 @@ Content-Length: 418
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 300
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 445
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 292
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":19},"end":{"line":0,"character":21}},"severity":1,"source":"kirby","message":"Expect ']' after generic parameters."},{"range":{"start":{"line":0,"character":15},"end":{"line":0,"character":19}},"severity":1,"source":"kirby","message":"Unknown trait 'menu'."}]}}Content-Length: 300
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":21},"end":{"line":0,"character":22}},"severity":1,"source":"kirby","message":"Expect a name after '::'."}]}}Content-Length: 300
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
 

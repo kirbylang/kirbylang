@@ -1,0 +1,8 @@
+enum Color { Red }
+
+fun main(): unit {
+    // Error: a variant holds no variants
+    Color::Red::Red;
+    // Error: a variant is not a type
+    let color: Color::Red = Color::Red;
+}

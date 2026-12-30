@@ -5,9 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "decl.h"
 #include "definite_assignment.h"
 #include "error_position.h"
 #include "match_check.h"
+#include "modules.h"
 #include "native_signatures.h"
 #include "object.h"
 #include "source_error.h"
@@ -730,6 +732,7 @@ void typchkSessionEnd(void) {
   sessionEnv = NULL;
 
   typesFreeAll();
+  modulesEnd();
 }
 
 TypeEnv *typchkSessionEnv(void) { return sessionEnv; }
@@ -4325,8 +4328,10 @@ static bool typchkIsBound(TypeEnv *env, Token name) {
 // A global lambda's body can use a lambda global that hasn't been checked yet.
 // Its type is only known if it was written, so anything else is an error.
 static void typchkRequireGlobalType(TypeEnv *env, Token name) {
+  Token full = declFullName(name);
+
   if (env->_lambdaGlobals == NULL ||
-      !stringSetContains(env->_lambdaGlobals, name.start, name.length) ||
+      !stringSetContains(env->_lambdaGlobals, full.start, full.length) ||
       typchkIsBound(env, name))
     return;
 
@@ -10429,7 +10434,10 @@ static void typchkResolveAliasDependencies(TypeEnv *env,
   }
 
   for (int i = 0; i < count; i++) {
-    if (tokensEqual(&unresolvedAlias[i].node->as.typeAlias.name, &t->name)) {
+    Token alias = declFullName(unresolvedAlias[i].node->as.typeAlias.name);
+    Token used = declFullName(t->name);
+
+    if (tokensEqual(&alias, &used)) {
       typchkResolvePendingAlias(env, unresolvedAlias, count, i);
       return;
     }
@@ -12430,7 +12438,8 @@ static void typchkResolveEnumNumbers(TypeEnv *env, EnumNode *enum_) {
 }
 
 static void typchkAddLambdaGlobal(const Token *name, void *context) {
-  stringSetAdd((StringSet *)context, name->start, name->length);
+  Token full = declFullName(*name);
+  stringSetAdd((StringSet *)context, full.start, full.length);
 }
 
 // Whether a global's initializer may hold a lambda, directly or through one of
@@ -12444,9 +12453,10 @@ static bool typchkMayHoldLambda(const AstNode *node, StringSet *lambdaGlobals) {
   case NODE_VARIANT:
   case NODE_ERROR:
     return false;
-  case NODE_VARIABLE:
-    return stringSetContains(lambdaGlobals, node->as.variable.name.start,
-                             node->as.variable.name.length);
+  case NODE_VARIABLE: {
+    Token full = declFullName(node->as.variable.name);
+    return stringSetContains(lambdaGlobals, full.start, full.length);
+  }
   case NODE_UNARY:
     return typchkMayHoldLambda(node->as.unary.operand, lambdaGlobals);
   case NODE_BINARY:

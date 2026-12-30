@@ -1,7 +1,6 @@
 #ifndef kirby_lsp_outline_h
 #define kirby_lsp_outline_h
 
-#include "file_source.h"
 #include "lsp_text_range.h"
 
 // The numbers the Language Server Protocol gives each kind of symbol
@@ -40,13 +39,10 @@ typedef struct {
 
 /**
  * Reads the declarations of `text` from its syntax tree, so it works while the
- * file or a library has errors. The project in `root` only gives the prefixes
- * of its libraries. `root` can be NULL. Parameters, local names, and
- * declarations with no name are left out. Free the outline with
- * lspOutlineFree().
+ * file or a library has errors. Parameters, local names, and declarations with
+ * no name are left out. Free the outline with lspOutlineFree().
  */
-LspOutline lspOutline(const FileSource *fileSource, const char *root,
-                      const char *text);
+LspOutline lspOutline(const char *text);
 
 void lspOutlineFree(LspOutline *outline);
 

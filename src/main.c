@@ -17,7 +17,6 @@
 #include "debug.h"
 #include "lexer.h"
 #include "lsp.h"
-#include "namespaces.h"
 #include "packaged_program.h"
 #include "parser.h"
 #include "project.h"
@@ -181,7 +180,6 @@ static void sessionEnd(SourceFileSet *files) {
   fileSetFree(files);
   compilerSessionEnd();
   typchkSessionEnd();
-  namespacesEnd();
   freeVM();
 }
 

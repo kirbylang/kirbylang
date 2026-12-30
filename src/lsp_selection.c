@@ -7,7 +7,6 @@
 #include "lsp_indent.h"
 #include "lsp_selection.h"
 #include "parser.h"
-#include "project_libs.h"
 #include "scanner.h"
 #include "source_error.h"
 
@@ -758,8 +757,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
   }
 }
 
-LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
-                            const char *text, LspTextRange range) {
+LspSelection lspSelectionIn(const char *text, LspTextRange range) {
   LspSelection selection = {
       .range = {lspByteOffsetFromPosition(text, range.start),
                 lspByteOffsetFromPosition(text, range.end)}};
@@ -771,12 +769,10 @@ LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
   while (selected->start < selected->end && isBlank(text[selected->end - 1]))
     selected->end--;
 
-  ProjectPrefixes prefixes;
   int count = 0;
   bool hadError = false;
   Span end = {0};
 
-  projectPrefixesBegin(fileSource, root, &prefixes);
   // The errors are published by the check of the document
   sourceErrorSetMuted(true);
   AstNode **ast = parse(text, 0, &count, &hadError, &end);
@@ -791,7 +787,6 @@ LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
 
   astFreeAll();
   free(ast);
-  projectPrefixesEnd(&prefixes);
   free(walk.loops.items);
   return selection;
 }

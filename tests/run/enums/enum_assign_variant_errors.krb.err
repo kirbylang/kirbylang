@@ -1,1 +1,1 @@
-[./tests/run/enums/enum_assign_variant_errors.krb:4:16] Error at '=': Invalid assignment target.
+[./tests/run/enums/enum_assign_variant_errors.krb:4:5] Error at 'Color::Red': Invalid assignment target.

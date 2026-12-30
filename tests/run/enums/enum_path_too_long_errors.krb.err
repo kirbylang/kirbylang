@@ -1,0 +1,2 @@
+[./tests/run/enums/enum_path_too_long_errors.krb:5:5] Error at 'Color::Red': 'Color' is a type, not a module.
+[./tests/run/enums/enum_path_too_long_errors.krb:7:16] Error at 'Color::Red': 'Color' is a type, not a module.

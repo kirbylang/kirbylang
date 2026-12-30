@@ -194,8 +194,7 @@ static bool isAccepted(const LspActionQuery *query, const Plan *made,
 
 LspActions lspCodeActions(const LspActionQuery *query) {
   LspActions actions = {0};
-  LspSelection selection =
-      lspSelectionIn(query->fileSource, query->root, query->text, query->range);
+  LspSelection selection = lspSelectionIn(query->text, query->range);
 
   bool canExtract = (query->kinds & LSP_ACTION_EXTRACT) != 0 &&
                     (selection.isExpression || selection.isStatements);

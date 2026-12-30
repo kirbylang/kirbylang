@@ -158,11 +158,9 @@ fun main(): unit {
   generic parameter with the same name wins.
 - Files can share a prefix. Every file sees the names of all the others, in
   whichever order they are listed.
-- A prefix can have several parts, such as `app::logger`. Write it without
-  spaces around `::`.
+- A prefix can have several parts, such as `app::logger`.
 - Only declared names get the prefix. Fields and methods belong to their type.
-- A struct, enum, trait or type alias can't have the same name as a prefix, and
-  a declared name can't start with one.
+- A struct, enum, trait or type alias can't have the same name as a prefix.
 
 A built program carries its libraries with it, so it doesn't need the files to
 run.

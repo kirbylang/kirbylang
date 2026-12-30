@@ -80,15 +80,20 @@ typedef enum {
 #define NO_LINE (-1)
 #define NO_COLUMN (-1)
 
+struct Decl;
+
 typedef struct {
   const char *start;
+  // The top-level declaration that a name refers to, or NULL when it is not
+  // looked up, is a local, or is declared by nothing. The pass over names sets
+  // it, and the text stays as it is written.
+  const struct Decl *decl;
   TokenType type : 16;
-  // How many bytes of `length` a library prefix added to what is written
-  unsigned addedLength : 16;
+  // 1 + the id of the token's file, or 0 when it has none
+  unsigned file : 16;
   int length;
   int line;   // line where the token starts, starts at 0
   int column; // bytes from the start of that line, starts at 0
-  int file;   // 1 + the id of the token's file, or 0 when it has none
 } Token;
 
 const char *tokenTypeToString(TokenType type);

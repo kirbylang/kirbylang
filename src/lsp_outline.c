@@ -6,7 +6,6 @@
 #include "common.h"
 #include "lsp_outline.h"
 #include "parser.h"
-#include "project_libs.h"
 #include "scanner.h"
 #include "source_error.h"
 #include "strbuf.h"
@@ -247,16 +246,13 @@ static void addDeclaration(Builder *builder, const AstNode *node) {
   }
 }
 
-LspOutline lspOutline(const FileSource *fileSource, const char *root,
-                      const char *text) {
+LspOutline lspOutline(const char *text) {
   LspOutline outline = {0};
   Builder builder = {.text = text, .outline = &outline};
-  ProjectPrefixes prefixes;
   int count = 0;
   bool hadError = false;
   Span end = {0};
 
-  projectPrefixesBegin(fileSource, root, &prefixes);
   // The errors are published by the check of the document
   sourceErrorSetMuted(true);
   AstNode **ast = parse(text, 0, &count, &hadError, &end);
@@ -267,7 +263,6 @@ LspOutline lspOutline(const FileSource *fileSource, const char *root,
 
   astFreeAll();
   free(ast);
-  projectPrefixesEnd(&prefixes);
   return outline;
 }
 
