@@ -1,0 +1,13 @@
+pub struct Order {
+    pub total: i64;
+}
+
+impl Order {
+    pub fun label(self): string = $"order of {self.total}";
+}
+
+pub let SMALLEST = 5;
+
+pub fun main(): unit {
+    @println(Order { total: SMALLEST }.label());
+}

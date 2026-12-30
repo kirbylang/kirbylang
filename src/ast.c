@@ -188,6 +188,9 @@ static void printNode(StrBuf *sb, AstNode *node) {
     return;
   }
 
+  if (node->isPublic)
+    sb_append(sb, "(pub ");
+
   switch (node->kind) {
   case NODE_ERROR:
     sb_append(sb, "<missing>");
@@ -944,6 +947,9 @@ static void printNode(StrBuf *sb, AstNode *node) {
     break;
   }
   }
+
+  if (node->isPublic)
+    sb_append(sb, ")");
 }
 
 void print_ast(StrBuf *sb, AstNode *ast) { printNode(sb, ast); }

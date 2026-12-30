@@ -3620,12 +3620,35 @@ static AstNode *enumDeclaration(Parser *p) {
   return node;
 }
 
+// Whether a declaration that starts with this token can be marked `pub`
+static bool canBePublic(TokenType type) {
+  switch (type) {
+  case TOKEN_FUN:
+  case TOKEN_STRUCT:
+  case TOKEN_ENUM:
+  case TOKEN_TRAIT:
+  case TOKEN_TYPE:
+  case TOKEN_LET:
+  case TOKEN_VAR:
+    return true;
+  default:
+    return false;
+  }
+}
+
 static AstNode *declaration(Parser *p) {
   AstNode *node = NULL;
 
-  if (check(p, TOKEN_PUB)) {
-    error_at_current(p, "'pub' is only valid on struct fields and 'impl' "
-                        "methods.");
+  Span start = token_span(p, &p->current);
+  bool isPublic = check(p, TOKEN_PUB);
+
+  if (isPublic) {
+    isPublic = p->blockDepth == 0 && canBePublic(tsPeek(p->tokens).type);
+
+    if (!isPublic)
+      error_at_current(p, "'pub' is only valid on top-level declarations, "
+                          "struct fields and 'impl' methods.");
+
     advance(p); // 'pub', so the rest of the declaration still parses
   }
 
@@ -3651,15 +3674,22 @@ static AstNode *declaration(Parser *p) {
   } else if (check(p, TOKEN_FUN) &&
              tsPeek(p->tokens).type != TOKEN_LEFT_PAREN &&
              match(p, TOKEN_FUN)) {
-    Span start = token_span(p, &p->previous);
+    Span functionStart = token_span(p, &p->previous);
     Token name = consumeDeclarationName(p, "Expect function name.");
-    node = functionDeclaration(p, name, /*isMethod=*/false, start);
+    node = functionDeclaration(p, name, /*isMethod=*/false, functionStart);
   } else if (match(p, TOKEN_VAR)) {
     node = varDeclaration(p, /*isMutable=*/true);
   } else if (match(p, TOKEN_LET)) {
     node = varDeclaration(p, /*isMutable=*/false);
   } else {
     node = statement(p);
+  }
+
+  if (isPublic) {
+    node->isPublic = true;
+    node->span.startOffset = start.startOffset;
+    node->span.startLine = start.startLine;
+    node->span.startColumn = start.startColumn;
   }
 
   if (p->panicMode)

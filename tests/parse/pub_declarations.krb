@@ -1,0 +1,19 @@
+pub fun total(): i64 = 3;
+
+pub struct Order {
+    pub label: string;
+}
+
+pub enum Size { Small, Large }
+
+pub trait Priced {
+    fun price(self): i64;
+}
+
+pub type Orders = [Order];
+
+pub let LIMIT = 10;
+
+pub var count = 0;
+
+pub let (WIDTH, HEIGHT) = (3, 4);

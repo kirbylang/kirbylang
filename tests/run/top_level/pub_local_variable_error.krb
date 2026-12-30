@@ -1,0 +1,5 @@
+fun main(): unit {
+    // Error: nothing outside the function can use it
+    pub let total = 3;
+    @println(total);
+}

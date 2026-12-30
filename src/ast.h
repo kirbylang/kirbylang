@@ -949,6 +949,8 @@ struct AstNode {
   // Found at the top level of a file with a parse error, where it may not
   // belong
   bool misplaced;
+  // A top-level declaration that is marked `pub`
+  bool isPublic;
   union {
     LiteralNode literal;
     UnaryNode unary;
