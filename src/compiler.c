@@ -10,6 +10,7 @@
 #include "ast.h"
 #include "common.h"
 #include "compiled_unit.h"
+#include "decl.h"
 #include "stringset.h"
 #include "token.h"
 #include "types.h"
@@ -161,9 +162,10 @@ static void initCompiler(FnCompiler *compiler, FunctionType functionType,
   }
 
   if (nameToken != NULL) {
+    Token name = declFullName(*nameToken);
     current->fn->nameOffset =
-        cuInternString(compilingUnit, nameToken->start, nameToken->length);
-    current->fn->nameLength = nameToken->length;
+        cuInternString(compilingUnit, name.start, name.length);
+    current->fn->nameLength = name.length;
   } else if (functionType == TYPE_FUNCTION) {
     lambdaCount++;
     char lambdaName[32];
@@ -204,8 +206,10 @@ static CompiledFn *currentFn(void) { return current->fn; }
 /**
  * Make a new constant from an identifier token
  */
+// The full name of a top-level declaration, and the text of any other name
 static uint8_t identifierConstant(Token *identifier) {
-  return stringConstant(identifier->start, identifier->length, identifier);
+  Token name = declFullName(*identifier);
+  return stringConstant(name.start, name.length, identifier);
 }
 
 /**
@@ -352,11 +356,13 @@ void compilerSessionEnd(void) {
 }
 
 static void addImmutableBinding(Token *name) {
-  stringSetAdd(&immutableBindings, name->start, name->length);
+  Token full = declFullName(*name);
+  stringSetAdd(&immutableBindings, full.start, full.length);
 }
 
 static bool isMutuableBinding(Token *name) {
-  return stringSetContains(&immutableBindings, name->start, name->length);
+  Token full = declFullName(*name);
+  return stringSetContains(&immutableBindings, full.start, full.length);
 }
 
 static void checkImmutableRedeclaration(Token *name) {
@@ -367,7 +373,13 @@ static void checkImmutableRedeclaration(Token *name) {
 
 static void addReadOnlyGlobal(const Token *name, void *context) {
   (void)context;
-  stringSetAdd(&readOnlyGlobals, name->start, name->length);
+  Token full = declFullName(*name);
+  stringSetAdd(&readOnlyGlobals, full.start, full.length);
+}
+
+static bool isReadOnlyGlobal(const Token *name) {
+  Token full = declFullName(*name);
+  return stringSetContains(&readOnlyGlobals, full.start, full.length);
 }
 
 void compilerAddReadOnlyGlobals(AstNode **ast, int count) {
@@ -411,9 +423,7 @@ static VarRef resolveVariable(Token *name) {
     ref.arg = identifierConstant(name);
     ref.getOp = OP_GET_GLOBAL;
     ref.setOp = OP_SET_GLOBAL;
-    ref.isMutable =
-        !isMutuableBinding(name) &&
-        !stringSetContains(&readOnlyGlobals, name->start, name->length);
+    ref.isMutable = !isMutuableBinding(name) && !isReadOnlyGlobal(name);
   }
 
   return ref;
@@ -2526,12 +2536,12 @@ static void compilePrimitiveImpls(AstNode **ast, int count) {
       // A static method has no receiver, so it is an ordinary function
       compileFunction(method,
                       method->hasSelf ? TYPE_PRIMITIVE_METHOD : TYPE_FUNCTION);
+      Token trait = declFullName(impl->traitName);
       emitBytes(OP_DEFINE_GLOBAL,
                 primitiveMethodConstant(
                     impl->primitiveOwner, (int)strlen(impl->primitiveOwner),
-                    impl->hasTraitName ? impl->traitName.start : NULL,
-                    impl->hasTraitName ? impl->traitName.length : 0,
-                    &method->name));
+                    impl->hasTraitName ? trait.start : NULL,
+                    impl->hasTraitName ? trait.length : 0, &method->name));
       currentSpan = implSpan;
     }
   }
@@ -2745,10 +2755,11 @@ static void compileImplDecl(AstNode *node) {
       // Also stored under the trait's name, which no method of the struct
       // can take
       emitBytes(OP_TRAIT_METHOD, constant);
+      Token traitName = declFullName(impl->traitName);
       const char *trait =
-          impl->traitKey != NULL ? impl->traitKey : impl->traitName.start;
+          impl->traitKey != NULL ? impl->traitKey : traitName.start;
       int traitLength = impl->traitKey != NULL ? (int)strlen(impl->traitKey)
-                                               : impl->traitName.length;
+                                               : traitName.length;
 
       emitByte(traitMethodConstant(trait, traitLength, method->name.start,
                                    method->name.length));

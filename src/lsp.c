@@ -1293,13 +1293,8 @@ static cJSON *outlineResult(Server *server, const cJSON *params) {
   if (open == NULL)
     return cJSON_CreateNull();
 
-  FileSource source = lspDocumentsFileSource(&server->documents);
-  char *root = projectFindRoot(&source, open->path);
-  LspOutline outline =
-      lspOutline(&source, root != NULL ? root : server->root, open->text);
+  LspOutline outline = lspOutline(open->text);
   cJSON *result;
-
-  free(root);
 
   if (server->showsNestedSymbols) {
     result = nestedSymbolsJson(&outline);

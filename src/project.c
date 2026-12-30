@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 #include "common.h"
-#include "namespaces.h"
+#include "modules.h"
 #include "project.h"
 
 static void *checkedMalloc(size_t size) {
@@ -202,7 +202,7 @@ static void readLibs(const toml_table_t *table, KirbyProject *project) {
 
     char *prefix = project->libs[i].prefix;
 
-    if (prefix != NULL && !namespacesIsValidPrefix(prefix)) {
+    if (prefix != NULL && !moduleIsValidPath(prefix)) {
       project->badPrefix = prefix;
       return;
     }

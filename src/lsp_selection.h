@@ -3,7 +3,6 @@
 
 #include <stdbool.h>
 
-#include "file_source.h"
 #include "lsp_text_range.h"
 
 // The part of a text from the byte `start` to `end`
@@ -141,10 +140,9 @@ typedef struct {
   LspByteRanges assignedNames;
 } LspSelection;
 
-// Finds what `range` covers in `text`. The libraries are found from `root`.
+// Finds what `range` covers in `text`.
 // Free the result with lspSelectionFree().
-LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
-                            const char *text, LspTextRange range);
+LspSelection lspSelectionIn(const char *text, LspTextRange range);
 
 void lspSelectionFree(LspSelection *selection);
 

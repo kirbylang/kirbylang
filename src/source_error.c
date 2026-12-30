@@ -72,7 +72,7 @@ static void endOfLexeme(const char *lexeme, int length, int line, int column,
 
 void sourceErrorAtToken(const Token *token, const char *message) {
   SourceError sourceError = {
-      .path = errorFileName(token->file - 1),
+      .path = errorFileName((int)token->file - 1),
       .startLine = token->line,
       .startColumn = token->column,
       .endLine = token->line,
@@ -85,8 +85,8 @@ void sourceErrorAtToken(const Token *token, const char *message) {
   } else if (token->type != TOKEN_ERROR) {
     sourceError.lexeme = token->start;
     sourceError.lexemeLength = token->length;
-    endOfLexeme(token->start, token->length - token->addedLength, token->line,
-                token->column, &sourceError.endLine, &sourceError.endColumn);
+    endOfLexeme(token->start, token->length, token->line, token->column,
+                &sourceError.endLine, &sourceError.endColumn);
   }
 
   report(&sourceError);

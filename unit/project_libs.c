@@ -7,7 +7,7 @@
 #include "../src/compile_source.h"
 #include "../src/compiled_unit.h"
 #include "../src/compiler.h"
-#include "../src/namespaces.h"
+#include "../src/modules.h"
 #include "../src/project_libs.h"
 #include "../src/source_error.h"
 #include "../src/stdlib_source.h"

@@ -1,7 +1,6 @@
 #ifndef kirby_lsp_cursor_h
 #define kirby_lsp_cursor_h
 
-#include "file_source.h"
 #include "span.h"
 
 // What can be written at the cursor
@@ -74,12 +73,11 @@ typedef struct {
 } LspCursor;
 
 /**
- * Finds the place of the byte `offset` in `text`, the open document of a file
- * of the project at `root`. Only the text is looked at, not the types. Free the
+ * Finds the place of the byte `offset` in `text`, an open document. Only the
+ * text is looked at, not the types. Free the
  * result with lspCursorFree().
  */
-LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
-                      const char *text, int offset);
+LspCursor lspCursorAt(const char *text, int offset);
 
 void lspCursorFree(LspCursor *cursor);
 

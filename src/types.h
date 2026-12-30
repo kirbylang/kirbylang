@@ -311,6 +311,7 @@ static inline const TypeGenerics *typeGenericsConst(const Type *type) {
 void *typesAllocRaw(size_t size);
 void typesFreeAll(void);
 
+// The full name of what `token` refers to, or its text
 InternedName internTokenName(Token token);
 
 // Not a C string
@@ -321,6 +322,7 @@ Token internedNameToToken(InternedName name);
 
 bool internedNamesEqual(InternedName a, InternedName b);
 
+// Whether `name` is what internTokenName() gives for `token`
 bool internedNameEqualsToken(InternedName name, Token token);
 
 // Returns pointer to the `unit` type

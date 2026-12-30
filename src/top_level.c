@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "decl.h"
 #include "error_position.h"
 #include "source_error.h"
 #include "stringset.h"
@@ -10,6 +11,11 @@ typedef struct {
   StringSet funs; // every top-level `fun`, wherever it is declared
   StringSet lets; // comptime `let`s declared above the current declaration
 } ComptimeNames;
+
+static void addName(StringSet *names, Token name) {
+  name = declFullName(name);
+  stringSetAdd(names, name.start, name.length);
+}
 
 static bool isDeclaration(const AstNode *node) {
   switch (node->kind) {
@@ -79,9 +85,9 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
     // Creating a lambda is all that happens on load. Its body does not run.
     return node->as.function.isLambda;
   case NODE_VARIABLE: {
-    const Token *name = &node->as.variable.name;
-    return stringSetContains(&names->funs, name->start, name->length) ||
-           stringSetContains(&names->lets, name->start, name->length);
+    Token name = declFullName(node->as.variable.name);
+    return stringSetContains(&names->funs, name.start, name.length) ||
+           stringSetContains(&names->lets, name.start, name.length);
   }
   default:
     return false;
@@ -91,7 +97,7 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
 /* `[path:line:column] Error at 'x': message` */
 static void errorAtToken(const Token *token, const char *message) {
   Span start = spanOfStart(token->line, token->column);
-  start.fileId = token->file - 1;
+  start.fileId = (int)token->file - 1;
   sourceErrorAtSpan(start, token->start, token->length, message);
 }
 
@@ -127,7 +133,7 @@ static bool checkVarDecl(const VarDeclNode *decl, ComptimeNames *names) {
 
   // Only a `let` can be named by a later initializer. A `var` can change.
   if (!decl->isMutable) {
-    stringSetAdd(&names->lets, decl->name.start, decl->name.length);
+    addName(&names->lets, decl->name);
   }
 
   return true;
@@ -136,7 +142,7 @@ static bool checkVarDecl(const VarDeclNode *decl, ComptimeNames *names) {
 static void addPatternLet(const Token *name, void *context) {
   ComptimeNames *names = (ComptimeNames *)context;
 
-  stringSetAdd(&names->lets, name->start, name->length);
+  addName(&names->lets, *name);
 }
 
 /* Checks one top-level `let` or `var` with a pattern. It has no single name to
@@ -250,8 +256,7 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
 
   for (int i = 0; i < count; i++) {
     if (ast[i]->kind == NODE_FUNCTION) {
-      const Token *name = &ast[i]->as.function.name;
-      stringSetAdd(&names.funs, name->start, name->length);
+      addName(&names.funs, ast[i]->as.function.name);
     }
   }
 

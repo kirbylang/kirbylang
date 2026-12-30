@@ -561,7 +561,7 @@ LspCompletions lspComplete(const FileSource *fileSource, const char *root,
                            const char *path, const char *text,
                            LspTextPosition position) {
   int offset = lspByteOffsetFromPosition(text, position);
-  LspCursor cursor = lspCursorAt(fileSource, root, text, offset);
+  LspCursor cursor = lspCursorAt(text, offset);
   LspCompletions completions = {
       .isCalled = cursor.isCalled,
       .typed = rangeInLine(text, position.line, cursor.wordStart, offset),

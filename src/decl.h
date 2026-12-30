@@ -1,0 +1,42 @@
+#ifndef kirby_decl_h
+#define kirby_decl_h
+
+#include <string.h>
+
+#include "span.h"
+#include "token.h"
+
+struct Module;
+
+// Which uses of a name can mean the declaration
+typedef enum {
+  DECL_VALUE, // a function or a variable
+  DECL_TYPE,  // a struct, an enum, a trait or a type alias
+} DeclKind;
+
+// A top-level declaration. It lives until the end of the session.
+typedef struct Decl {
+  // The module that declares it
+  struct Module *module;
+  DeclKind kind;
+  // The name with its module in front, such as `shop::cart::total`. Programs
+  // find globals by it.
+  char *fullName;
+  int fullLength;
+  // The name where it is declared
+  Span nameSpan;
+} Decl;
+
+// `name` as a token whose text is the full name of what it refers to. Any other
+// name is given as it is.
+static inline Token declFullName(Token name) {
+  if (name.decl != NULL) {
+    name.start = name.decl->fullName;
+    name.length = name.decl->fullLength;
+    name.decl = NULL;
+  }
+
+  return name;
+}
+
+#endif

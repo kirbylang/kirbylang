@@ -2,17 +2,11 @@
 #include <string.h>
 
 #include "common.h"
+#include "decl.h"
 #include "lexer.h"
-#include "namespaces.h"
+#include "modules.h"
 #include "native.h"
-#include "stringset.h"
 #include "typecheck.h"
-
-typedef struct {
-  const char **items;
-  int count;
-  int capacity;
-} Strings;
 
 typedef struct {
   Token *items;
@@ -20,15 +14,26 @@ typedef struct {
   int capacity;
 } Tokens;
 
-static Strings prefixes;
-// Full names, which the tokens of renamed declarations point into
-static Strings fullNames;
-// The full names that the loaded files declare
-static StringSet declaredTypes;
-static StringSet declaredValues;
+struct Module {
+  // The module that comes before it in its path, or NULL
+  Module *parent;
+  // `shop::cart`. NULL for the module of the files that have no name
+  char *path;
+  // What it declares
+  Decl **decls;
+  int declCount;
+  int declCapacity;
+};
+
+// Every module of the session
+static struct {
+  Module **items;
+  int count;
+  int capacity;
+} modules;
 
 typedef struct {
-  const char *prefix;
+  Module *module;
   // The generic parameters in scope
   Tokens typeLocals;
   // The variables and parameters in scope
@@ -52,15 +57,6 @@ static void *grow(void *items, int *capacity, size_t itemSize) {
   return checkAllocated(realloc(items, itemSize * (size_t)*capacity));
 }
 
-static void addString(Strings *strings, const char *string) {
-  if (strings->count == strings->capacity) {
-    strings->items =
-        grow(strings->items, &strings->capacity, sizeof(const char *));
-  }
-
-  strings->items[strings->count++] = string;
-}
-
 static void addToken(Tokens *tokens, Token token) {
   if (tokens->count == tokens->capacity) {
     tokens->items = grow(tokens->items, &tokens->capacity, sizeof(Token));
@@ -72,16 +68,6 @@ static void addToken(Tokens *tokens, Token token) {
 static bool containsToken(const Tokens *tokens, const Token *token) {
   for (int i = tokens->count - 1; i >= 0; i--) {
     if (tokensEqual(&tokens->items[i], token))
-      return true;
-  }
-
-  return false;
-}
-
-static bool isPrefix(const char *start, int length) {
-  for (int i = 0; i < prefixes.count; i++) {
-    if ((int)strlen(prefixes.items[i]) == length &&
-        memcmp(prefixes.items[i], start, (size_t)length) == 0)
       return true;
   }
 
@@ -102,110 +88,246 @@ static bool hasNextSegment(const TokenStream *ts, int index) {
          touches(&ts->tokens[index + 1], &ts->tokens[index + 2]);
 }
 
-bool namespacesIsValidPrefix(const char *prefix) {
-  TokenStream ts = lex(prefix);
+bool moduleIsValidPath(const char *path) {
+  TokenStream ts = lex(path);
   int index = 0;
   bool valid = ts.tokens[0].type == TOKEN_IDENTIFIER &&
-               ts.tokens[0].start == prefix &&
+               ts.tokens[0].start == path &&
                !tokenTextEquals(&ts.tokens[0], "Self");
 
   while (valid && hasNextSegment(&ts, index)) {
     index += 2;
   }
 
-  valid = valid && ts.tokens[index + 1].type == TOKEN_EOF &&
-          ts.tokens[index].start + ts.tokens[index].length ==
-              prefix + strlen(prefix);
+  valid =
+      valid && ts.tokens[index + 1].type == TOKEN_EOF &&
+      ts.tokens[index].start + ts.tokens[index].length == path + strlen(path);
 
   tsFree(&ts);
   return valid;
 }
 
-void namespacesAdd(const char *prefix) {
-  if (!isPrefix(prefix, (int)strlen(prefix)))
-    addString(&prefixes, prefix);
+static bool pathIs(const Module *module, const char *chars, size_t length) {
+  return module->path != NULL && strlen(module->path) == length &&
+         memcmp(module->path, chars, length) == 0;
 }
 
-void namespacesJoinPaths(TokenStream *ts) {
-  if (prefixes.count == 0)
-    return;
-
-  int written = 0;
-
-  for (int i = 0; i < ts->count; i++) {
-    Token token = ts->tokens[i];
-    // The identifier the longest matching prefix ends at
-    int prefixEnd = -1;
-
-    if (token.type == TOKEN_IDENTIFIER) {
-      for (int end = i; hasNextSegment(ts, end); end += 2) {
-        const Token *last = &ts->tokens[end];
-
-        if (isPrefix(token.start,
-                     (int)(last->start + last->length - token.start)))
-          prefixEnd = end;
-      }
-    }
-
-    if (prefixEnd != -1) {
-      const Token *name = &ts->tokens[prefixEnd + 2];
-      token.length = (int)(name->start + name->length - token.start);
-      i = prefixEnd + 2;
-    }
-
-    ts->tokens[written++] = token;
+static Module *findModule(const char *path, size_t length) {
+  for (int i = 0; i < modules.count; i++) {
+    if (pathIs(modules.items[i], path, length))
+      return modules.items[i];
   }
 
-  ts->count = written;
+  return NULL;
 }
 
-static bool isQualified(const Token *name) {
-  for (int i = 0; i + 1 < name->length; i++) {
-    if (name->start[i] == ':' && name->start[i + 1] == ':')
-      return true;
+static Module *addModule(Module *parent, const char *path, size_t length) {
+  Module *module = checkAllocated(calloc(1, sizeof(Module)));
+
+  if (path != NULL) {
+    module->path = checkAllocated(calloc(length + 1, 1));
+    memcpy(module->path, path, length);
+  }
+
+  module->parent = parent;
+
+  if (modules.count == modules.capacity)
+    modules.items = grow(modules.items, &modules.capacity, sizeof(Module *));
+
+  modules.items[modules.count++] = module;
+  return module;
+}
+
+Module *moduleUnnamed(void) {
+  for (int i = 0; i < modules.count; i++) {
+    if (modules.items[i]->path == NULL)
+      return modules.items[i];
+  }
+
+  return addModule(NULL, NULL, 0);
+}
+
+Module *moduleAt(const char *path) {
+  Module *module = NULL;
+
+  // One part of the path at a time: `shop`, then `shop::cart`
+  for (const char *end = path; end != NULL;) {
+    end = strstr(end, "::");
+    size_t length = end != NULL ? (size_t)(end - path) : strlen(path);
+    Module *next = findModule(path, length);
+
+    module = next != NULL ? next : addModule(module, path, length);
+
+    if (end != NULL)
+      end += strlen("::");
+  }
+
+  return module;
+}
+
+static bool isBlank(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+// Splits `shop::cart::total` into `shop::cart` and `total`. False for a name
+// without a `::`
+static bool splitPath(const Token *path, Token *before, Token *last) {
+  for (int i = path->length - 2; i > 0; i--) {
+    if (path->start[i] != ':' || path->start[i + 1] != ':')
+      continue;
+
+    *before = *path;
+    before->length = i;
+
+    while (before->length > 0 && isBlank(before->start[before->length - 1]))
+      before->length--;
+
+    *last = *path;
+    last->start += i + 2;
+    last->length -= i + 2;
+
+    while (last->length > 0 && isBlank(last->start[0])) {
+      last->start++;
+      last->length--;
+    }
+
+    return true;
   }
 
   return false;
 }
 
-// "prefix::name", or "name" when `prefix` is NULL. The caller owns the string.
-static char *fullName(const char *prefix, const Token *name) {
-  const char *separator = prefix != NULL ? "::" : "";
+static Module *childNamed(Module *parent, const Token *name) {
+  for (int i = 0; i < modules.count; i++) {
+    Module *module = modules.items[i];
 
-  if (prefix == NULL)
-    prefix = "";
+    if (module->path == NULL || module->parent != parent)
+      continue;
 
-  size_t length = strlen(prefix) + strlen(separator) + (size_t)name->length;
-  char *full = checkAllocated(malloc(length + 1));
+    size_t skipped = parent != NULL ? strlen(parent->path) + 2 : 0;
 
-  snprintf(full, length + 1, "%s%s%.*s", prefix, separator, name->length,
-           name->start);
-  return full;
-}
-
-static void renameTo(Token *name, char *full) {
-  addString(&fullNames, full);
-  int written = name->length - name->addedLength;
-
-  name->start = full;
-  name->length = (int)strlen(full);
-  name->addedLength = name->length - written;
-}
-
-// Points `name` at the prefix's name, if the prefix declares it in `set`
-static bool resolveIn(Walker *w, StringSet *set, Token *name) {
-  if (w->prefix == NULL || isQualified(name))
-    return false;
-
-  char *full = fullName(w->prefix, name);
-
-  if (!stringSetContains(set, full, (int)strlen(full))) {
-    free(full);
-    return false;
+    if (strlen(module->path + skipped) == (size_t)name->length &&
+        memcmp(module->path + skipped, name->start, (size_t)name->length) == 0)
+      return module;
   }
 
-  renameTo(name, full);
-  return true;
+  return NULL;
+}
+
+// The module that `path` names in the source, or NULL
+static Module *moduleWritten(const Token *path) {
+  Token before;
+  Token last;
+
+  if (!splitPath(path, &before, &last))
+    return childNamed(NULL, path);
+
+  Module *parent = moduleWritten(&before);
+  return parent != NULL ? childNamed(parent, &last) : NULL;
+}
+
+static Decl *declIn(const Module *module, DeclKind kind, const Token *name) {
+  for (int i = 0; i < module->declCount; i++) {
+    Decl *decl = module->decls[i];
+    const char *own = decl->fullName + decl->fullLength - name->length;
+
+    // The name itself is what comes after the module's path
+    if (decl->kind == kind &&
+        decl->fullLength - name->length ==
+            (module->path != NULL ? (int)strlen(module->path) + 2 : 0) &&
+        memcmp(own, name->start, (size_t)name->length) == 0)
+      return decl;
+  }
+
+  return NULL;
+}
+
+// What `name`, written without a `::`, means where it is not a local
+static Decl *lookUp(Walker *w, DeclKind kind, const Token *name) {
+  Decl *decl = declIn(w->module, kind, name);
+  return decl != NULL ? decl : declIn(moduleUnnamed(), kind, name);
+}
+
+static bool isTypeInScope(Walker *w, const Token *name) {
+  TypeEnv *env = typchkSessionEnv();
+
+  return containsToken(&w->typeLocals, name) ||
+         lookUp(w, DECL_TYPE, name) != NULL ||
+         typchkTypeEnvLookupDeclared(env, *name) != NULL;
+}
+
+// Reports a path that means nothing. The later checks can still run: they say
+// nothing about a type with no name, and nothing more about a value.
+static void reportPath(Walker *w, DeclKind kind, Token *name,
+                       const char *format, const Token *before,
+                       const Token *last) {
+  typchkErrorAtTokenFmt(name, format, before->length, before->start,
+                        last->length, last->start);
+
+  if (w->result == NAMES_OK)
+    w->result = NAMES_UNDEFINED;
+
+  if (kind == DECL_TYPE)
+    name->length = 0;
+}
+
+// Finds what the path `name` means, or reports why it means nothing
+static void usePath(Walker *w, DeclKind kind, Token *name) {
+  Token before;
+  Token last;
+
+  splitPath(name, &before, &last);
+
+  // The name after the last `::` is missing, which the parser reported
+  if (last.length == 0) {
+    name->length = 0;
+    return;
+  }
+
+  Module *module = moduleWritten(&before);
+
+  if (module == NULL) {
+    reportPath(w, kind, name,
+               isTypeInScope(w, &before) ? "'%.*s' is a type, not a module."
+                                         : "Unknown module '%.*s'.",
+               &before, &last);
+    return;
+  }
+
+  name->decl = declIn(module, kind, &last);
+
+  // A value position can also name a type, as in `shop::Cart.new()`
+  if (name->decl == NULL && kind == DECL_VALUE)
+    name->decl = declIn(module, DECL_TYPE, &last);
+
+  if (name->decl == NULL)
+    reportPath(w, kind, name, "Module '%.*s' has no '%.*s'.", &before, &last);
+}
+
+static bool isPath(const Token *name) {
+  Token before;
+  Token last;
+  return splitPath(name, &before, &last);
+}
+
+// Whether what comes before the last `::` of a name is a module, so that the
+// name is not a variant
+static bool isModule(Walker *w, const Token *owner) {
+  Token before;
+  Token last;
+
+  if (!splitPath(owner, &before, &last)) {
+    if (containsToken(&w->typeLocals, owner) ||
+        lookUp(w, DECL_TYPE, owner) != NULL)
+      return false;
+  } else {
+    Module *parent = moduleWritten(&before);
+
+    if (parent != NULL && declIn(parent, DECL_TYPE, &last) != NULL)
+      return false;
+  }
+
+  return moduleWritten(owner) != NULL;
 }
 
 static bool isNative(const Token *name) {
@@ -217,15 +339,11 @@ static bool isNative(const Token *name) {
   return false;
 }
 
-// True if `name` is a native, or a loaded file declares it, this one included.
-// The standard library's names are only in the type checker's environment.
-static bool isDeclared(Token *name) {
+// True if `name` is a native, or the standard library declares it
+static bool isStandard(Token *name) {
   TypeEnv *env = typchkSessionEnv();
 
-  return isNative(name) ||
-         stringSetContains(&declaredValues, name->start, name->length) ||
-         stringSetContains(&declaredTypes, name->start, name->length) ||
-         typchkTypeEnvLookupFunction(env, *name) != NULL ||
+  return isNative(name) || typchkTypeEnvLookupFunction(env, *name) != NULL ||
          typchkTypeEnvLookupDeclared(env, *name) != NULL ||
          typchkTypeEnvLookupTrait(env, *name) != NULL ||
          typchkTypeEnvLookupAlias(env, *name) != NULL;
@@ -252,8 +370,13 @@ static void reportUndefined(Walker *w, const Token *name) {
 }
 
 static void useType(Walker *w, Token *name) {
-  if (!containsToken(&w->typeLocals, name))
-    resolveIn(w, &declaredTypes, name);
+  if (containsToken(&w->typeLocals, name))
+    return;
+
+  if (isPath(name))
+    usePath(w, DECL_TYPE, name);
+  else
+    name->decl = lookUp(w, DECL_TYPE, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -262,48 +385,64 @@ static void useValue(Walker *w, Token *name) {
       containsToken(&w->typeLocals, name))
     return;
 
-  if (resolveIn(w, &declaredValues, name) || resolveIn(w, &declaredTypes, name))
+  if (isPath(name)) {
+    usePath(w, DECL_VALUE, name);
     return;
+  }
 
-  if (!isDeclared(name))
+  name->decl = lookUp(w, DECL_VALUE, name);
+
+  if (name->decl == NULL)
+    name->decl = lookUp(w, DECL_TYPE, name);
+
+  if (name->decl == NULL && !isStandard(name))
     reportUndefined(w, name);
 }
 
-// Only a file's prefix can put a name under a prefix
-static bool checkDeclaredName(Walker *w, Token *name) {
-  if (!isQualified(name))
-    return true;
+// The path of a variant as one name, such as `shop::total`
+static Token wholePath(const VariantNode *variant) {
+  Token path = variant->owner;
+  path.length = (int)(variant->name.start + variant->name.length - path.start);
+  return path;
+}
 
-  typchkErrorAtToken(name, "A declared name can't start with a prefix.");
-  w->result = NAMES_INVALID;
-  return false;
+static Span wholePathSpan(const VariantNode *variant) {
+  Span span = variant->ownerSpan;
+  span.endOffset = variant->nameSpan.endOffset;
+  span.endLine = variant->nameSpan.endLine;
+  span.endColumn = variant->nameSpan.endColumn;
+  return span;
 }
 
 static void declareValueLocal(Walker *w, Token *name) {
-  checkDeclaredName(w, name);
   addToken(&w->valueLocals, *name);
 }
 
 static void declareTypeLocals(Walker *w, Token *names, int count) {
-  for (int i = 0; i < count; i++) {
-    checkDeclaredName(w, &names[i]);
+  for (int i = 0; i < count; i++)
     addToken(&w->typeLocals, names[i]);
-  }
 }
 
-// Records a top-level declaration in `set`, renaming it if it has a prefix
-static void declareTopLevel(Walker *w, StringSet *set, Token *name) {
-  if (!checkDeclaredName(w, name))
-    return;
+static void addDecl(Module *module, DeclKind kind, Token *name) {
+  Decl *decl = checkAllocated(calloc(1, sizeof(Decl)));
+  const char *path = module->path != NULL ? module->path : "";
+  const char *separator = module->path != NULL ? "::" : "";
+  size_t length = strlen(path) + strlen(separator) + (size_t)name->length;
 
-  if (w->prefix == NULL) {
-    stringSetAdd(set, name->start, name->length);
-    return;
-  }
+  decl->module = module;
+  decl->kind = kind;
+  decl->fullName = checkAllocated(malloc(length + 1));
+  decl->fullLength = (int)length;
+  decl->nameSpan = spanOfStart(name->line, name->column);
+  decl->nameSpan.fileId = (int)name->file - 1;
+  snprintf(decl->fullName, length + 1, "%s%s%.*s", path, separator,
+           name->length, name->start);
 
-  char *full = fullName(w->prefix, name);
-  stringSetAdd(set, full, (int)strlen(full));
-  renameTo(name, full);
+  if (module->declCount == module->declCapacity)
+    module->decls = grow(module->decls, &module->declCapacity, sizeof(Decl *));
+
+  module->decls[module->declCount++] = decl;
+  name->decl = decl;
 }
 
 static void declareType(Walker *w, Token *name) {
@@ -311,10 +450,11 @@ static void declareType(Walker *w, Token *name) {
   if (typchkIsBuiltinTypeName(name))
     return;
 
-  declareTopLevel(w, &declaredTypes, name);
+  addDecl(w->module, DECL_TYPE, name);
 
-  // `prefix::Variant` would read as the prefix's name, not as a variant
-  if (isPrefix(name->start, name->length)) {
+  // `shop::Name` would be a variant and a name of the module
+  if (findModule(name->decl->fullName, (size_t)name->decl->fullLength) !=
+      NULL) {
     typchkErrorAtToken(name, "A type can't have the same name as a prefix.");
     w->result = NAMES_INVALID;
   }
@@ -343,6 +483,52 @@ static void walkBounds(Walker *w, GenericBounds *bounds, int count) {
   }
 }
 
+static void walkPattern(Walker *w, AstNode *node, bool isTopLevel);
+
+// `shop::Point { x }` is read as a variant called `Point`. This makes it the
+// pattern of a struct
+static void becomeStructPattern(AstNode *node) {
+  PatternVariantNode pattern = node->as.patternVariant;
+  const VariantNode *variant = &pattern.variant->as.variant;
+  PatternFieldNode *fields =
+      astAllocRaw(((size_t)pattern.itemCount + 1) * sizeof(PatternFieldNode));
+
+  for (int i = 0; i < pattern.itemCount; i++)
+    fields[i] = (PatternFieldNode){.name = pattern.itemNames[i],
+                                   .nameSpan = pattern.itemNameSpans[i],
+                                   .pattern = pattern.items[i]};
+
+  node->kind = NODE_PATTERN_STRUCT;
+  node->as.patternStruct = (PatternStructNode){
+      .name = wholePath(variant),
+      .nameSpan = wholePathSpan(variant),
+      .fields = fields,
+      .fieldCount = pattern.itemCount,
+  };
+}
+
+static void walkVariantPattern(Walker *w, AstNode *node, bool isTopLevel) {
+  PatternVariantNode *pattern = &node->as.patternVariant;
+  VariantNode *variant = &pattern->variant->as.variant;
+
+  if (pattern->isNamed && isModule(w, &variant->owner)) {
+    becomeStructPattern(node);
+    walkPattern(w, node, isTopLevel);
+    return;
+  }
+
+  if (!pattern->isInArm) {
+    typchkErrorAtToken(&variant->name,
+                       "A variant pattern can only be an arm of a match.");
+    w->result = NAMES_INVALID;
+  }
+
+  useType(w, &variant->owner);
+
+  for (int i = 0; i < pattern->itemCount; i++)
+    walkPattern(w, pattern->items[i], isTopLevel);
+}
+
 // Declares the names a pattern binds, and resolves the types it names. The
 // names of a top-level pattern are already declared.
 static void walkPattern(Walker *w, AstNode *node, bool isTopLevel) {
@@ -366,10 +552,7 @@ static void walkPattern(Walker *w, AstNode *node, bool isTopLevel) {
       walkPattern(w, node->as.patternArray.items[i], isTopLevel);
     break;
   case NODE_PATTERN_VARIANT:
-    walk(w, node->as.patternVariant.variant);
-
-    for (int i = 0; i < node->as.patternVariant.itemCount; i++)
-      walkPattern(w, node->as.patternVariant.items[i], isTopLevel);
+    walkVariantPattern(w, node, isTopLevel);
     break;
   default:
     // A wildcard or a literal, which names nothing
@@ -402,8 +585,15 @@ static void walkFunction(Walker *w, FunctionNode *fn) {
 
 // The type checker says why a native can't be assigned, so it is not looked up
 static void walkAssignTarget(Walker *w, Token *name) {
-  if (name->start[0] != '@')
+  Token before;
+  Token last;
+
+  if (splitPath(name, &before, &last) && moduleWritten(&before) == NULL) {
+    typchkErrorAtToken(name, "Invalid assignment target.");
+    w->result = NAMES_INVALID;
+  } else if (name->start[0] != '@') {
     useValue(w, name);
+  }
 }
 
 // `f[i64](x)` is reported by the type checker as type arguments on a call, so
@@ -422,6 +612,46 @@ static void walkGetObject(Walker *w, AstNode *object) {
     walkAll(w, object->as.variable.typeArgs, object->as.variable.typeArgCount);
   else
     walk(w, object);
+}
+
+// `shop::total` is read as a variant called `total`. This makes it the name of
+// something in a module
+static void walkVariant(Walker *w, AstNode *node) {
+  VariantNode *variant = &node->as.variant;
+
+  if (!isModule(w, &variant->owner)) {
+    useType(w, &variant->owner);
+    return;
+  }
+
+  // The name is missing, which the parser reported
+  if (variant->name.length == 0) {
+    node->kind = NODE_ERROR;
+    return;
+  }
+
+  VariableNode variable = {.name = wholePath(variant),
+                           .nameSpan = wholePathSpan(variant)};
+  node->kind = NODE_VARIABLE;
+  node->as.variable = variable;
+  useValue(w, &node->as.variable.name);
+}
+
+// The name of `Point { ... }`, `shop::Point { ... }` or `Shape::Rect { ... }`
+static void walkLiteralName(Walker *w, StructInitNode *literal) {
+  if (literal->variant != NULL) {
+    VariantNode *variant = &literal->variant->as.variant;
+
+    if (isModule(w, &variant->owner)) {
+      literal->name = wholePath(variant);
+      literal->nameSpan = wholePathSpan(variant);
+      literal->variant = NULL;
+    } else {
+      useType(w, &variant->owner);
+    }
+  }
+
+  useType(w, &literal->name);
 }
 
 static void walkNode(Walker *w, AstNode *node);
@@ -560,15 +790,13 @@ static void walkNode(Walker *w, AstNode *node) {
     declareTypeLocals(w, struct_->genericParams, struct_->genericParamCount);
     walkBounds(w, struct_->genericBounds, struct_->genericParamCount);
 
-    for (int i = 0; i < struct_->fieldCount; i++) {
-      checkDeclaredName(w, &struct_->fields[i].name);
+    for (int i = 0; i < struct_->fieldCount; i++)
       walk(w, struct_->fields[i].declaredType);
-    }
+
     break;
   }
   case NODE_STRUCT_INIT:
-    useType(w, &node->as.structInit.name);
-    walk(w, node->as.structInit.variant);
+    walkLiteralName(w, &node->as.structInit);
 
     for (int i = 0; i < node->as.structInit.fieldCount; i++)
       walk(w, node->as.structInit.fields[i].value);
@@ -586,10 +814,9 @@ static void walkNode(Walker *w, AstNode *node) {
 
     walkAll(w, impl->traitArgs, impl->traitArgCount);
 
-    for (int i = 0; i < impl->methodCount; i++) {
-      checkDeclaredName(w, &impl->methods[i]->name);
+    for (int i = 0; i < impl->methodCount; i++)
       walkFunction(w, impl->methods[i]);
-    }
+
     break;
   }
   case NODE_TRAIT: {
@@ -599,10 +826,9 @@ static void walkNode(Walker *w, AstNode *node) {
     if (trait_->hasSupertrait)
       useType(w, &trait_->supertrait);
 
-    for (int i = 0; i < trait_->methodCount; i++) {
-      checkDeclaredName(w, &trait_->methods[i]->name);
+    for (int i = 0; i < trait_->methodCount; i++)
       walkFunction(w, trait_->methods[i]);
-    }
+
     break;
   }
   case NODE_ARRAY:
@@ -643,16 +869,12 @@ static void walkNode(Walker *w, AstNode *node) {
 
     for (int i = 0; i < node->as.enum_.variantCount; i++) {
       EnumVariantNode *variant = &node->as.enum_.variants[i];
-      checkDeclaredName(w, &variant->name);
-
-      for (int j = 0; variant->isNamed && j < variant->valueCount; j++)
-        checkDeclaredName(w, &variant->valueNames[j]);
 
       walkAll(w, variant->valueTypes, variant->valueCount);
     }
     return;
   case NODE_VARIANT:
-    useType(w, &node->as.variant.owner);
+    walkVariant(w, node);
     return;
   case NODE_TUPLE:
     walkAll(w, node->as.tuple.items, node->as.tuple.count);
@@ -685,7 +907,7 @@ typedef struct {
 
 static void visitPatternName(const Token *name, void *context) {
   PatternNames *names = context;
-  // The pattern's own token, so it can be renamed in place
+  // The pattern's own token, which gets the declaration
   names->declare(names->walker, (Token *)name, false);
 }
 
@@ -732,17 +954,17 @@ static void declareName(Walker *w, Token *name, bool isType) {
   if (isType)
     declareType(w, name);
   else
-    declareTopLevel(w, &declaredValues, name);
+    addDecl(w->module, DECL_VALUE, name);
 }
 
-NamesResult namespacesDeclare(AstNode **ast, int count, const char *prefix) {
-  Walker w = {.prefix = prefix};
+NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
+  Walker w = {.module = module};
   forEachDeclaration(&w, ast, count, declareName);
   return w.result;
 }
 
-NamesResult namespacesResolve(AstNode **ast, int count, const char *prefix) {
-  Walker w = {.prefix = prefix};
+NamesResult modulesResolve(Module *module, AstNode **ast, int count) {
+  Walker w = {.module = module};
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
@@ -766,14 +988,22 @@ NamesResult namespacesResolve(AstNode **ast, int count, const char *prefix) {
   return w.result;
 }
 
-void namespacesEnd(void) {
-  for (int i = 0; i < fullNames.count; i++)
-    free((char *)fullNames.items[i]);
+void modulesEnd(void) {
+  for (int i = 0; i < modules.count; i++) {
+    Module *module = modules.items[i];
 
-  free(fullNames.items);
-  free(prefixes.items);
-  fullNames = (Strings){0};
-  prefixes = (Strings){0};
-  stringSetFree(&declaredTypes);
-  stringSetFree(&declaredValues);
+    for (int j = 0; j < module->declCount; j++) {
+      free(module->decls[j]->fullName);
+      free(module->decls[j]);
+    }
+
+    free(module->decls);
+    free(module->path);
+    free(module);
+  }
+
+  free(modules.items);
+  modules.items = NULL;
+  modules.count = 0;
+  modules.capacity = 0;
 }

@@ -1,6 +1,7 @@
 #undef NDEBUG
 
 #include <assert.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,20 +35,6 @@ static const char *SHOP =
     "  return sum;\n"
     "}\n";
 
-static char *noFile(void *data, const char *path) {
-  (void)data;
-  (void)path;
-  return NULL;
-}
-
-static bool nothingExists(void *data, const char *path) {
-  (void)data;
-  (void)path;
-  return false;
-}
-
-static const FileSource noFiles = {.read = noFile, .exists = nothingExists};
-
 static bool isBefore(LspTextPosition first, LspTextPosition second) {
   return first.line < second.line ||
          (first.line == second.line && first.character < second.character);
@@ -71,7 +58,7 @@ static void assertRangesAreNested(const LspOutline *outline) {
 }
 
 static void test_an_entry_holds_its_name_and_the_entries_under_it(void) {
-  LspOutline outline = lspOutline(&noFiles, NULL, SHOP);
+  LspOutline outline = lspOutline(SHOP);
 
   assert(outline.count == 16);
   assertRangesAreNested(&outline);
@@ -88,7 +75,7 @@ static void test_ranges_stay_nested_while_the_file_is_typed(void) {
     memcpy(typed, SHOP, count);
     typed[count] = '\0';
 
-    LspOutline outline = lspOutline(&noFiles, NULL, typed);
+    LspOutline outline = lspOutline(typed);
 
     assertRangesAreNested(&outline);
     lspOutlineFree(&outline);

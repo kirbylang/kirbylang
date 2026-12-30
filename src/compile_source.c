@@ -6,7 +6,7 @@
 #include "compile_source.h"
 #include "compiler.h"
 #include "error_position.h"
-#include "namespaces.h"
+#include "modules.h"
 #include "parser.h"
 #include "top_level.h"
 #include "typecheck.h"
@@ -73,21 +73,29 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
 
 static NamesResult worse(NamesResult a, NamesResult b) { return a > b ? a : b; }
 
+static Module *moduleOf(const Source *source) {
+  return source->prefix != NULL ? moduleAt(source->prefix) : moduleUnnamed();
+}
+
 // Declares the names of every source before looking any up
 static NamesResult applyNames(const Source *sources, int count,
                               const ParsedSource *parsed) {
   NamesResult result = NAMES_OK;
 
+  // Every module first, so a name that clashes with one is found
+  for (int i = 0; i < count; i++)
+    moduleOf(&sources[i]);
+
   for (int i = 0; i < count; i++) {
     if (sources[i].kind != SOURCE_STDLIB)
-      result = worse(result, namespacesDeclare(parsed[i].ast, parsed[i].count,
-                                               sources[i].prefix));
+      result = worse(result, modulesDeclare(moduleOf(&sources[i]),
+                                            parsed[i].ast, parsed[i].count));
   }
 
   for (int i = 0; i < count; i++) {
     if (sources[i].kind != SOURCE_STDLIB)
-      result = worse(result, namespacesResolve(parsed[i].ast, parsed[i].count,
-                                               sources[i].prefix));
+      result = worse(result, modulesResolve(moduleOf(&sources[i]),
+                                            parsed[i].ast, parsed[i].count));
   }
 
   return result;

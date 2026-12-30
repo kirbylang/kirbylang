@@ -6,7 +6,6 @@
 #include "common.h"
 #include "lsp_cursor.h"
 #include "parser.h"
-#include "project_libs.h"
 #include "scanner.h"
 #include "source_error.h"
 
@@ -711,8 +710,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
   }
 }
 
-LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
-                      const char *text, int offset) {
+LspCursor lspCursorAt(const char *text, int offset) {
   LspCursor cursor = {.place = CURSOR_NOTHING,
                       .marked = markedText(text, offset),
                       .wordStart = offset,
@@ -725,12 +723,10 @@ LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
   cursor.wordStart = walk.start;
   cursor.wordEnd = walk.end - (int)strlen(MARKER);
 
-  ProjectPrefixes prefixes;
   int count = 0;
   bool hadError = false;
   Span end = {0};
 
-  projectPrefixesBegin(fileSource, root, &prefixes);
   // The errors are published by the check of the document
   sourceErrorSetMuted(true);
   AstNode **ast = parse(cursor.marked, 0, &count, &hadError, &end);
@@ -746,7 +742,6 @@ LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
 
   astFreeAll();
   free(ast);
-  projectPrefixesEnd(&prefixes);
   return cursor;
 }
 

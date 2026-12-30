@@ -259,6 +259,26 @@ static Token consumeMemberName(Parser *p, const char *message) {
   return name;
 }
 
+// One token for the path from `first` to `last`, such as `shop::cart`
+static Token joinPath(Token first, Token last) {
+  first.length = (int)(last.start + last.length - first.start);
+  return first;
+}
+
+// Adds each `::name` that follows to the name already read
+static Token consumeRestOfPath(Parser *p, Token path, const char *message) {
+  while (match(p, TOKEN_COLON_COLON))
+    path = joinPath(path, consumeMemberName(p, message));
+
+  return path;
+}
+
+// A name that can have the module it is in before it, as in `shop::Cart`
+static Token consumePath(Parser *p, const char *message) {
+  return consumeRestOfPath(p, consumeName(p, message),
+                           "Expect a name after '::'.");
+}
+
 // Discards tokens until a statement boundary is found (panic-mode recovery).
 // A name on a new line that is indented no further than the broken line is one.
 static void synchronize(Parser *p) {
@@ -1122,8 +1142,19 @@ static AstNode *call(Parser *p, AstNode *left, bool canAssign) {
   return node;
 }
 
+// The name after a `::`: a variant, or something a module declares. Which one
+// is not known until the names are looked up, so it is read as a variant.
 static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
-  (void)canAssign;
+  // `shop::Shape::Rect` is read as `shop::Shape` first
+  if (left->kind == NODE_VARIANT) {
+    Token path = joinPath(left->as.variant.owner, left->as.variant.name);
+    Span span = left->span;
+
+    left = new_node(p, NODE_VARIABLE, span);
+    left->span = span;
+    left->as.variable.name = path;
+    left->as.variable.nameSpan = token_span(p, &path);
+  }
 
   if (left->kind != NODE_VARIABLE)
     parse_error(p, "Expect an enum name before '::'.");
@@ -1146,6 +1177,17 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
   }
 
   Token name = consumeMemberName(p, "Expect variant name after '::'.");
+
+  if (canAssign && left->kind == NODE_VARIABLE && match(p, TOKEN_EQUAL)) {
+    Token path = joinPath(left->as.variable.name, name);
+    AstNode *value = expression(p);
+    AstNode *node = new_node(p, NODE_ASSIGN, left->span);
+
+    node->as.assign.name = path;
+    node->as.assign.nameSpan = token_span(p, &path);
+    node->as.assign.value = value;
+    return node;
+  }
 
   AstNode *node = new_node(p, NODE_VARIANT, node_span_or_previous(p, left));
 
@@ -1691,8 +1733,7 @@ static AstNode *parseType(Parser *p) {
     return missingNode(p);
   }
 
-  advance(p);
-  Token name = p->previous;
+  Token name = consumePath(p, "Expect type name.");
 
   AstNode **genericArgs = NULL;
   int genericArgCount = 0;
@@ -1978,10 +2019,12 @@ static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
 
 // The rest of a variant pattern, after its enum name and `::`
 static AstNode *variantPattern(Parser *p, Token owner) {
-  if (!p->inArmPattern)
-    parse_error(p, "A variant pattern can only be an arm of a match.");
-
   Token name = consumeMemberName(p, "Expect variant name after '::'.");
+
+  while (match(p, TOKEN_COLON_COLON)) {
+    owner = joinPath(owner, name);
+    name = consumeMemberName(p, "Expect variant name after '::'.");
+  }
 
   AstNode *variant = new_node(p, NODE_VARIANT, token_span(p, &owner));
   variant->as.variant.owner = owner;
@@ -1991,6 +2034,7 @@ static AstNode *variantPattern(Parser *p, Token owner) {
 
   AstNode *node = new_node(p, NODE_PATTERN_VARIANT, token_span(p, &owner));
   node->as.patternVariant.variant = variant;
+  node->as.patternVariant.isInArm = p->inArmPattern;
 
   bool isNamed = check(p, TOKEN_LEFT_BRACE);
 
@@ -2447,7 +2491,7 @@ static int parseGenericParamList(Parser *p, Token *paramBuf, Span *spanBuf,
 
         do {
           Token traitToken =
-              consumeName(p, traitCount == 0 ? "Expect trait name after ':'."
+              consumePath(p, traitCount == 0 ? "Expect trait name after ':'."
                                              : "Expect trait name after '+'.");
           AstNode *argBuf[255];
           int argCount = 0;
@@ -3009,8 +3053,8 @@ static AstNode *implDeclaration(Parser *p) {
       return skipRejectedImpl(p, bracket, start);
     }
 
-    if (match(p, TOKEN_IDENTIFIER)) {
-      traitName = p->previous;
+    if (check(p, TOKEN_IDENTIFIER)) {
+      traitName = consumePath(p, "Expect trait name.");
       hasTraitName = true;
 
       if (check(p, TOKEN_LEFT_BRACKET) && bracketsEndBeforeFor(p)) {
@@ -3037,7 +3081,7 @@ static AstNode *implDeclaration(Parser *p) {
     }
 
     if (isStructTarget) {
-      targetName = consumeName(p, "Expect struct name after 'for'.");
+      targetName = consumePath(p, "Expect struct name after 'for'.");
       parseStructImplArguments(p, &targetName, genericParamBuf,
                                genericParamCount, targetParamSpanBuf);
     } else if (match(p, TOKEN_LEFT_PAREN)) {
@@ -3057,7 +3101,7 @@ static AstNode *implDeclaration(Parser *p) {
     if (p->panicMode)
       return skipRejectedImpl(p, targetName, start);
   } else {
-    name = consumeName(p, "Expect struct or trait name after 'impl'.");
+    name = consumePath(p, "Expect struct or trait name after 'impl'.");
     targetName = name;
     traitName = name;
 
@@ -3099,7 +3143,7 @@ static AstNode *implDeclaration(Parser *p) {
       }
 
       targetName =
-          consumeName(p, "Expect struct or primitive type name after 'for'.");
+          consumePath(p, "Expect struct or primitive type name after 'for'.");
     }
   }
 
@@ -3229,7 +3273,7 @@ static AstNode *traitDeclaration(Parser *p) {
   Token supertrait = name;
 
   if (match(p, TOKEN_COLON)) {
-    supertrait = consumeName(p, "Expect supertrait name after ':'.");
+    supertrait = consumePath(p, "Expect supertrait name after ':'.");
     hasSupertrait = true;
   }
 
@@ -3680,7 +3724,7 @@ static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
   TokenStream tokens = lex(source);
 
   for (int i = 0; i < tokens.count; i++)
-    tokens.tokens[i].file = fileId + 1;
+    tokens.tokens[i].file = (unsigned)(fileId + 1) & 0xffff;
 
   Parser parser;
   initParser(&parser, source, fileId, &tokens);

@@ -850,6 +850,8 @@ typedef struct {
   // Which declared value each item takes, counting from 0. Set when the
   // pattern is checked.
   int *positions;
+  // Whether it is written in an arm of a match, or in a `let`
+  bool isInArm;
 } PatternVariantNode;
 
 typedef struct {
