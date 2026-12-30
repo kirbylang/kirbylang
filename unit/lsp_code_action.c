@@ -549,6 +549,111 @@ static void testACounterInTheHeaderOfItsLoopIsNotOffered(void) {
                    "+ 1) { @println(cup); } }\n");
 }
 
+// Declarations the tests of the names share
+#define MENU                                                                   \
+  "struct Menu { pub price: i64; }\n"                                          \
+  "struct LineItem { pub cups: i64; }\n"                                       \
+  "struct Match { pub cups: i64; }\n"                                          \
+  "struct Order { pub cups: i64; }\n"                                          \
+  "trait Priced { fun cost(self, tip: i64): i64; }\n"                          \
+  "impl Priced for Order { fun cost(self, tip: i64): i64 = tip; }\n"           \
+  "impl Order {\n"                                                             \
+  "  pub fun new(cups: i64): Order = Order { cups };\n"                        \
+  "  pub fun total(self): i64 = self.cups * 4;\n"                              \
+  "  pub fun add(self, extra: i64): i64 = self.cups + extra;\n"                \
+  "}\n"                                                                        \
+  "fun charge(amount: i64): i64 = amount;\n"                                   \
+  "fun order_number(): i64 = 7;\n"                                             \
+  "fun serve(menu: Menu, is_open: bool): unit {\n"
+
+// Extracts the marked part of `line`, a line of a function that has a `menu`
+// and an `is_open`, and compares the name of the new variable
+static void assertName(const char *line, const char *expected) {
+  StrBuf source;
+  LspTextRange range;
+
+  sb_init(&source);
+  sb_appendf(&source, "%s  %s\n}\n", MENU, line);
+
+  StrBuf text = withoutMarks(source.data, &range);
+  LspActions actions = actionsFor(text.data, range);
+  const LspAction *action = actionCalled(&actions, "Extract variable");
+  char start[64];
+
+  snprintf(start, sizeof(start), "let %s: ", expected);
+
+  if (action == NULL)
+    fprintf(stderr, "nothing is offered for: %s\n", line);
+
+  assert(action != NULL);
+
+  const char *written = action->edits.items[0].newText;
+
+  if (strncmp(written, start, strlen(start)) != 0)
+    fprintf(stderr, "expected '%s' for: %s\nactual: %s\n", start, line,
+            written);
+
+  assert(strncmp(written, start, strlen(start)) == 0);
+
+  lspActionsFree(&actions);
+  sb_free(&text);
+  sb_free(&source);
+}
+
+static void testAnArgumentIsNamedAfterItsParameter(void) {
+  assertName("charge(«menu.price * 2»);", "amount");
+}
+
+static void testAnArgumentThatIsACallIsNamedAfterItsParameter(void) {
+  assertName("charge(«order_number()»);", "amount");
+}
+
+static void testAnArgumentOfAMethodIsNamedAfterItsParameter(void) {
+  assertName("Order.new(2).add(«menu.price * 2»);", "extra");
+}
+
+static void testTheValueOfATraitCallIsNotAnArgument(void) {
+  assertName("Priced.cost(«Order.new(2)», 3);", "order");
+}
+
+static void testAnArgumentOfATraitCallIsNamedAfterItsParameter(void) {
+  assertName("Priced.cost(Order.new(2), «menu.price * 2»);", "tip");
+}
+
+static void testACallIsNamedAfterItsMethod(void) {
+  assertName("@println(«Order.new(2).total()» * 2);", "total");
+}
+
+static void testACallOfAFunctionGetsANumber(void) {
+  assertName("@println(«order_number()» + 1);", "order_number2");
+}
+
+static void testANativeCallIsNamedWithoutItsSign(void) {
+  assertName("@println(«@str_len(\"Oolong\")» + 1);", "str_len");
+}
+
+static void testACallOfNewIsNamedAfterItsType(void) {
+  assertName("@println(«Order.new(2)».cups);", "order");
+}
+
+static void testAStructIsNamedInSnakeCase(void) {
+  assertName("@println((«if (is_open) { LineItem { cups: 1 } } else { LineItem "
+             "{ cups: 2 } }»).cups);",
+             "line_item");
+}
+
+static void testAFieldIsNamedAfterItself(void) {
+  assertName("@println(«menu.price» + 1);", "price");
+}
+
+static void testATypeCalledAsAKeywordGivesNoName(void) {
+  assertName("@println((«Match { cups: 1 }»).cups);", "value");
+}
+
+static void testATakenParameterNameGetsANumber(void) {
+  assertName("let amount = 1; charge(«menu.price * 2»);", "amount2");
+}
+
 int main(void) {
   testTheLetGoesOnTheLineBeforeTheStatement();
   testANumberKeepsTheTypeItHad();
@@ -583,5 +688,19 @@ int main(void) {
   testTheIfAfterAnElseIsNotOffered();
   testWordsInsideAStringIsNotOffered();
   testACounterInTheHeaderOfItsLoopIsNotOffered();
+  testAnArgumentIsNamedAfterItsParameter();
+  testAnArgumentThatIsACallIsNamedAfterItsParameter();
+  testAnArgumentOfAMethodIsNamedAfterItsParameter();
+  testTheValueOfATraitCallIsNotAnArgument();
+  testAnArgumentOfATraitCallIsNamedAfterItsParameter();
+  testACallIsNamedAfterItsMethod();
+  testACallOfAFunctionGetsANumber();
+  testANativeCallIsNamedWithoutItsSign();
+  testACallOfNewIsNamedAfterItsType();
+  testAStructIsNamedInSnakeCase();
+  testAFieldIsNamedAfterItself();
+  testATypeCalledAsAKeywordGivesNoName();
+  testATakenParameterNameGetsANumber();
+
   return 0;
 }

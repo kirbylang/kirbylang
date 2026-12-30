@@ -31,7 +31,7 @@
   - Suggest what can be written next while code is being typed
   - Show the parameters of a function while its call is being typed, with the one at the cursor marked
   - Hover and suggestions in a lambda whose call does not have all its arguments yet
-  - Extract the selected expression into a variable
+  - Extract the selected expression into a variable, named after what it holds
   - VS Code setting `kirby.completion.addParentheses`, off by default, to write the parentheses of a chosen function too
   - Fix hover and go to definition in a library with a prefix, where a name was treated as longer than it is written and covered the code after it
   - Fix error underlines in a library with a prefix, which ran past the name by the length of the prefix

@@ -132,6 +132,38 @@ static void walkCallee(Walk *walk, const AstNode *callee) {
   }
 }
 
+// The name of what is called, or an empty range when it is not a name
+static LspByteRange calledName(const AstNode *callee) {
+  if (callee->kind == NODE_VARIABLE)
+    return rangeOf(callee->as.variable.nameSpan);
+  if (callee->kind == NODE_GET)
+    return rangeOf(callee->as.get.nameSpan);
+
+  return (LspByteRange){0};
+}
+
+static void walkCall(Walk *walk, const AstNode *node) {
+  const CallNode *call = &node->as.call;
+  LspNameSources *names = &walk->selection->names;
+
+  if (isSelected(walk, node->span))
+    names->called = calledName(call->callee);
+
+  walkCallee(walk, call->callee);
+
+  for (int i = 0; i < call->argCount; i++) {
+    if (isSelected(walk, call->args[i]->span)) {
+      names->argumentOf = calledName(call->callee);
+      names->argument = i;
+
+      if (call->callee->kind == NODE_GET)
+        names->argumentObject = rangeOf(call->callee->as.get.object->span);
+    }
+
+    walkNode(walk, call->args[i]);
+  }
+}
+
 static void walkFieldValue(Walk *walk, const StructInitFieldNode *field) {
   walkNode(walk, field->value);
 
@@ -210,11 +242,14 @@ static void walkNode(Walk *walk, const AstNode *node) {
     break;
   case NODE_CALL:
     visitExpression(walk, node);
-    walkCallee(walk, node->as.call.callee);
-    walkAll(walk, node->as.call.args, node->as.call.argCount);
+    walkCall(walk, node);
     break;
   case NODE_GET:
     visitExpression(walk, node);
+
+    if (isSelected(walk, node->span))
+      walk->selection->names.field = rangeOf(node->as.get.nameSpan);
+
     walkNode(walk, node->as.get.object);
     break;
   case NODE_SET:

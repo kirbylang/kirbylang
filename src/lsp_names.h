@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "lsp_selection.h"
 #include "type_info.h"
 
 // Whether `name` can name a declaration, which a keyword, `Self` and `_` can't
@@ -32,5 +33,14 @@ const InfoDef *lspParamOf(const TypeInfo *info, int function, int index);
  */
 char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
                   int start, int end, const char *name);
+
+/**
+ * A name for a variable that holds the selected expression, which has the type
+ * `type`: that of the parameter it is given to, of what it calls, of its type
+ * or of the field it reads. `value` when none of these is a name. The caller
+ * frees the result.
+ */
+char *lspNameFor(const char *text, const LspSelection *selection,
+                 const TypeInfo *info, int fileId, const Type *type);
 
 #endif

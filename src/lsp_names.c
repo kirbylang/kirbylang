@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <string.h>
 
 #include "lsp_names.h"
@@ -135,4 +136,95 @@ char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
   }
 
   return candidate.data;
+}
+
+// The position of the declaration that the name ending at `name.end` refers to,
+// or -1
+static int defOfName(const TypeInfo *info, int fileId, LspByteRange name) {
+  for (int i = 0; name.end > name.start && i < info->useCount; i++) {
+    const Span *span = &info->uses[i].span;
+
+    if (span->fileId == fileId && span->endOffset == name.end)
+      return info->uses[i].def;
+  }
+
+  return -1;
+}
+
+// The parameter that the selected argument is for, or NULL
+static const InfoDef *paramOfSelection(const LspNameSources *names,
+                                       const TypeInfo *info, int fileId) {
+  int function = defOfName(info, fileId, names->argumentOf);
+  int object = defOfName(info, fileId, names->argumentObject);
+  // The value is the first argument of `Priced.price(tea)`
+  bool isTraitCall = object >= 0 && info->defs[object].kind == DEF_TRAIT;
+  int index = names->argument - (isTraitCall ? 1 : 0);
+
+  return function >= 0 && index >= 0 ? lspParamOf(info, function, index) : NULL;
+}
+
+// Replaces `out` with a name, without a library prefix or the `@` of a native.
+// False when it can't name a variable.
+static bool takeName(StrBuf *out, const char *name, int length) {
+  int start = length;
+
+  while (start > 0 && name[start - 1] != ':' && name[start - 1] != '@')
+    start--;
+
+  out->len = 0;
+  sb_append_bytes(out, name + start, (size_t)(length - start));
+  return lspIsIdentifier(out->data);
+}
+
+// As takeName(), with `LineItem` written as `line_item`
+static bool takeTypeName(StrBuf *out, const Type *type) {
+  InternedName name = typeDeclaredName(type);
+  const char *chars = internedNameChars(name);
+  StrBuf snake;
+
+  sb_init(&snake);
+
+  for (int i = 0; i < name.length; i++) {
+    bool startsWord = i > 0 && isupper((unsigned char)chars[i]) &&
+                      (islower((unsigned char)chars[i - 1]) ||
+                       isdigit((unsigned char)chars[i - 1]));
+    char lower = (char)tolower((unsigned char)chars[i]);
+
+    if (startsWord)
+      sb_append(&snake, "_");
+
+    sb_append_bytes(&snake, &lower, 1);
+  }
+
+  bool taken = takeName(out, snake.data, (int)snake.len);
+
+  sb_free(&snake);
+  return taken;
+}
+
+char *lspNameFor(const char *text, const LspSelection *selection,
+                 const TypeInfo *info, int fileId, const Type *type) {
+  const LspNameSources *names = &selection->names;
+  const InfoDef *param = paramOfSelection(names, info, fileId);
+  LspByteRange called = names->called;
+  LspByteRange field = names->field;
+  StrBuf name;
+
+  sb_init(&name);
+
+  if (param != NULL &&
+      takeName(&name, internedNameChars(param->name), param->name.length))
+    return name.data;
+
+  if (takeName(&name, text + called.start, called.end - called.start) &&
+      strcmp(name.data, "new") != 0)
+    return name.data;
+
+  if (typeIsDeclared(type) && takeTypeName(&name, type))
+    return name.data;
+
+  if (!takeName(&name, text + field.start, field.end - field.start))
+    takeName(&name, "value", (int)strlen("value"));
+
+  return name.data;
 }

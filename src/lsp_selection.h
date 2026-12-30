@@ -23,6 +23,20 @@ typedef struct {
   bool isDiscarded;
 } LspStatement;
 
+// What the expression is, to name a variable after. A range is empty when the
+// expression is not that.
+typedef struct {
+  // For an argument of a call: the name of what is called, such as the `add` of
+  // `order.add(2)`, the name in front of it, and the argument's position
+  LspByteRange argumentOf;
+  LspByteRange argumentObject;
+  int argument;
+  // For a call: the name of what is called
+  LspByteRange called;
+  // For a field that is read: its name
+  LspByteRange field;
+} LspNameSources;
+
 // What an editor's selection covers, without the blanks at its ends
 typedef struct {
   LspByteRange range;
@@ -30,6 +44,7 @@ typedef struct {
   bool isExpression;
   // The expression is also the name of a field, as in `Order { cups }`
   bool isShorthand;
+  LspNameSources names;
   // The statement or the top level declaration that holds the expression
   LspStatement statement;
   // The function, method or top level declaration that holds the expression

@@ -53,8 +53,9 @@ bool lspExtractVariable(const char *text, const LspSelection *selection,
       type->kind == TYPE_NEVER)
     return false;
 
+  char *wanted = lspNameFor(text, selection, info, fileId, type);
   char *name = lspFreeName(info, fileId, prefix, selection->declaration.start,
-                           selection->declaration.end, "value");
+                           selection->declaration.end, wanted);
   StrBuf *out =
       lspByteEditsAdd(edits, statement->range.start, statement->range.start);
 
@@ -91,5 +92,6 @@ bool lspExtractVariable(const char *text, const LspSelection *selection,
         " }");
 
   free(name);
+  free(wanted);
   return true;
 }
