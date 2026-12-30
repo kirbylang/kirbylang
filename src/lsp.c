@@ -57,6 +57,8 @@ typedef struct {
   bool takesDocumentChanges;
   /* The client takes code actions, and not only commands */
   bool takesCodeActions;
+  /* The client has the command `kirby.renameAt` */
+  bool renamesAfterExtract;
   /* The client can ask the user whether a suggestion replaces the whole word or
    * only the part before the cursor */
   bool takesInsertReplace;
@@ -496,6 +498,17 @@ static bool addsParentheses(const cJSON *params) {
 
   return cJSON_IsTrue(
       cJSON_GetObjectItemCaseSensitive(completion, "addParentheses"));
+}
+
+/* The setting the client sends as `codeAction.renameAfterExtract` */
+static bool renamesAfterExtract(const cJSON *params) {
+  const cJSON *options =
+      cJSON_GetObjectItemCaseSensitive(params, "initializationOptions");
+  const cJSON *codeAction =
+      cJSON_GetObjectItemCaseSensitive(options, "codeAction");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(codeAction, "renameAfterExtract"));
 }
 
 static bool takesLabelOffsets(const cJSON *params) {
@@ -1139,6 +1152,23 @@ static const char *actionKindName(LspActionKind kind) {
   return "";
 }
 
+/* The command that asks the client to rename what is at `position` of the
+ * document at `uri`. The client runs it after the edit of its action. */
+static cJSON *renameCommandJson(const char *uri, LspTextPosition position) {
+  cJSON *command = checkAllocation(cJSON_CreateObject());
+
+  checkAllocation(cJSON_AddStringToObject(command, "title", "Rename"));
+  checkAllocation(
+      cJSON_AddStringToObject(command, "command", "kirby.renameAt"));
+
+  cJSON *arguments =
+      checkAllocation(cJSON_AddArrayToObject(command, "arguments"));
+
+  addString(arguments, uri);
+  cJSON_AddItemToArray(arguments, positionJson(position));
+  return command;
+}
+
 /* The answer to textDocument/codeAction: the changes that can be made to the
  * selected code, each with its edit. Null when the document is not open or the
  * client does not take them. */
@@ -1180,6 +1210,11 @@ static cJSON *codeActionsResult(Server *server, const cJSON *params) {
         cJSON_AddStringToObject(json, "kind", actionKindName(action->kind)));
     cJSON_AddItemToObject(json, "edit",
                           workspaceEditJson(server, open, &action->edits));
+
+    if (server->renamesAfterExtract && action->kind == LSP_ACTION_EXTRACT)
+      cJSON_AddItemToObject(json, "command",
+                            renameCommandJson(open->uri, action->name));
+
     cJSON_AddItemToArray(list, json);
   }
 
@@ -1294,6 +1329,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->preparesRename = preparesRename(params);
       server->takesDocumentChanges = takesDocumentChanges(params);
       server->takesCodeActions = takesCodeActions(params);
+      server->renamesAfterExtract = renamesAfterExtract(params);
       server->takesInsertReplace =
           supportsInCompletionItem(params, "insertReplaceSupport");
       server->takesSnippets =

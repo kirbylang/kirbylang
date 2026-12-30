@@ -16,6 +16,8 @@ typedef struct {
   const char *title;
   LspActionKind kind;
   LspFileEdits edits;
+  // Where the new name is after the edits
+  LspTextPosition name;
 } LspAction;
 
 typedef struct {

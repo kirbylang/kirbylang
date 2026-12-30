@@ -134,6 +134,10 @@ static void assertChange(const char *title, const char *before,
 
   assert(strcmp(actual.data, after) == 0);
 
+  // The place to rename is the name after the `let`
+  int name = lspByteOffsetFromPosition(actual.data, action->name);
+  assert(strncmp(actual.data + name - strlen("let "), "let ", 4) == 0);
+
   sb_free(&actual);
   lspActionsFree(&actions);
   sb_free(&text);

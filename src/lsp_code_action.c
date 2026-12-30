@@ -16,6 +16,8 @@ typedef struct {
   const char *title;
   LspActionKind kind;
   LspByteEdits edits;
+  // The offset of the new name in the changed text
+  int nameAt;
 } Plan;
 
 typedef struct {
@@ -103,14 +105,13 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
   Plan made = {.title = "Extract variable", .kind = LSP_ACTION_EXTRACT};
 
   if (lspExtractVariable(request->query->text, request->selection, info, fileId,
-                         prefix, &made.edits))
+                         prefix, &made.edits, &made.nameAt))
     request->plans[request->planCount++] = made;
 }
 
-// Whether the file has no new errors with the changes
-static bool isAccepted(const LspActionQuery *query, const LspByteEdits *edits,
+// Whether the file has no new errors with the text `text`
+static bool isAccepted(const LspActionQuery *query, const char *text,
                        Messages *before) {
-  char *text = lspEditedText(query->text, edits);
   LspOverlay overlay = {query->fileSource, query->path, text};
   FileSource edited = lspOverlaySource(&overlay);
   Messages after = {0};
@@ -122,7 +123,6 @@ static bool isAccepted(const LspActionQuery *query, const LspByteEdits *edits,
   bool accepted = !hasNewMessage(before, &after);
 
   freeMessages(&after);
-  free(text);
   return accepted;
 }
 
@@ -146,11 +146,15 @@ LspActions lspCodeActions(const LspActionQuery *query) {
   for (int i = 0; i < request.planCount; i++) {
     Plan *made = &request.plans[i];
 
-    if (isAccepted(query, &made->edits, &before))
+    char *text = lspEditedText(query->text, &made->edits);
+
+    if (isAccepted(query, text, &before))
       actions.items[actions.count++] = (LspAction){
           made->title, made->kind,
-          lspFileEditsFromBytes(query->path, query->text, &made->edits)};
+          lspFileEditsFromBytes(query->path, query->text, &made->edits),
+          lspTextPositionFromOffset(text, made->nameAt)};
 
+    free(text);
     lspByteEditsFree(&made->edits);
   }
 

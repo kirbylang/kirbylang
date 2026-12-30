@@ -43,7 +43,7 @@ static bool isWholeStatement(const char *text, const LspSelection *selection) {
 
 bool lspExtractVariable(const char *text, const LspSelection *selection,
                         const TypeInfo *info, int fileId, const char *prefix,
-                        LspByteEdits *edits) {
+                        LspByteEdits *edits, int *nameAt) {
   LspByteRange selected = selection->range;
   const LspStatement *statement = &selection->statement;
   Span span = {.startOffset = selected.start, .endOffset = selected.end};
@@ -59,8 +59,9 @@ bool lspExtractVariable(const char *text, const LspSelection *selection,
   StrBuf *out =
       lspByteEditsAdd(edits, statement->range.start, statement->range.start);
 
-  sb_appendf(out, "%slet %s: %s = ", statement->needsBraces ? "{ " : "", name,
-             typeToString(type));
+  sb_append(out, statement->needsBraces ? "{ let " : "let ");
+  *nameAt = statement->range.start + (int)out->len;
+  sb_appendf(out, "%s: %s = ", name, typeToString(type));
 
   if (isWholeStatement(text, selection)) {
     if (text[skipBlanks(text, selected.end)] != ';')
