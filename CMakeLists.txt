@@ -73,6 +73,15 @@ add_custom_command(
     COMMENT "Generating hovers.c"
 )
 
+# Several targets compile these files. Without one target that makes them first,
+# a parallel build writes the same file more than once at the same time.
+add_custom_target(generated_sources
+    DEPENDS
+        ${VERSION_C}
+        ${STDLIB_C}
+        ${HOVERS_C}
+)
+
 # -----------------------------------------------------------------------------
 # Shared source list
 # -----------------------------------------------------------------------------
@@ -219,6 +228,8 @@ endif()
 # -----------------------------------------------------------------------------
 
 function(configure_kirby_target TARGET_NAME)
+
+    add_dependencies(${TARGET_NAME} generated_sources)
 
     target_include_directories(${TARGET_NAME}
         PUBLIC
