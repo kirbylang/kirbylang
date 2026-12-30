@@ -8,6 +8,7 @@
 #include "../src/parser.h"
 #include "../src/scanner.h"
 #include "../src/source_error.h"
+#include "../src/strbuf.h"
 #include "../src/type_info.h"
 #include "../src/typecheck.h"
 #include "stdlib_source.h"
@@ -1910,6 +1911,78 @@ static void testEveryNameIsRecorded(void) {
   assert(unrecordedNames(BOX_OFFICE) == 0);
 }
 
+// Compares the cases that the matches of `source` leave out, each on a line
+static void assertCases(const char *source, const char *expected) {
+  TypeInfo info;
+  int count = 0;
+  bool hadError = false;
+  Span end = {0};
+  StrBuf actual;
+
+  typeInfoInit(&info);
+  sb_init(&actual);
+  sourceErrorSetSink(ignoreError, NULL);
+
+  AstNode **ast = parse(source, 1, &count, &hadError, &end);
+
+  typchkSessionBegin();
+  typchkCheckProgramWithInfo(ast, count, &info);
+  sourceErrorSetSink(NULL, NULL);
+
+  for (int i = 0; i < info.matchCount; i++) {
+    for (int j = 0; j < info.matches[i].missingCount; j++)
+      sb_appendf(&actual, "%s\n", info.matches[i].missing[j]);
+  }
+
+  if (strcmp(actual.data, expected) != 0)
+    fprintf(stderr, "expected:\n%sactual:\n%s", expected, actual.data);
+
+  assert(strcmp(actual.data, expected) == 0);
+
+  astFreeAll();
+  free(ast);
+  sb_free(&actual);
+  finish(&info);
+}
+
+static void testAMatchThatCoversEverythingHasNoEntry(void) {
+  assertCases("fun price(is_iced: bool): i64 = match (is_iced) {\n"
+              "  true => 4,\n"
+              "  false => 3,\n"
+              "};\n",
+              "");
+}
+
+static void testAMatchHasAnEntryForWhatItLeavesOut(void) {
+  assertCases("enum Size { Small, Medium, Large }\n"
+              "fun price(size: Size): i64 = match (size) { Size::Medium => 4 "
+              "};\n",
+              "Size::Small\nSize::Large\n");
+}
+
+static void testAMatchWithNoArmsHasAnEntryThoughItDoesNotParse(void) {
+  assertCases("enum Size { Small, Cup(i64), Custom { ml: i64, name: string } "
+              "}\n"
+              "fun price(size: Size): i64 = match (size) {};\n",
+              "Size::Small\nSize::Cup(_)\nSize::Custom { ml: _, name: _ }\n");
+}
+
+static void testAMissingVariantOfAGenericEnumHasNoTypeArguments(void) {
+  assertCases("enum Refill[Item] { Full(Item), Empty }\n"
+              "fun price(refill: Refill[i64]): i64 = match (refill) {\n"
+              "  Refill::Full(ml) => ml,\n"
+              "};\n",
+              "Refill::Empty\n");
+}
+
+static void testAMissingStructOfAnythingIsAWildcard(void) {
+  assertCases("struct Cup { pub ml: i64; pub name: string; }\n"
+              "fun price(cup: Cup): i64 = match (cup) {\n"
+              "  Cup { ml: 0, name } => 0,\n"
+              "};\n",
+              "_\n");
+}
+
 int main(void) {
   testInitIsEmpty();
   testAddGivesNextPosition();
@@ -1993,5 +2066,10 @@ int main(void) {
   testATopLevelNameIsVisibleInAnotherFile();
   testABlockCheckedTwiceHasEachNameOnce();
   testEveryNameIsRecorded();
+  testAMatchThatCoversEverythingHasNoEntry();
+  testAMatchHasAnEntryForWhatItLeavesOut();
+  testAMatchWithNoArmsHasAnEntryThoughItDoesNotParse();
+  testAMissingVariantOfAGenericEnumHasNoTypeArguments();
+  testAMissingStructOfAnythingIsAWildcard();
   return 0;
 }

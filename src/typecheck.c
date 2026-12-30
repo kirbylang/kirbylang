@@ -8902,9 +8902,10 @@ static bool typchkWitnessNamesNothing(const MatchWitness *witness) {
 }
 
 // Writes a missing value as a pattern would, with `_` for a part that no arm
-// names
+// names. A message names the type of a variant in full, as in
+// `Option[i64]::None`, which is not how a pattern is written.
 static void typchkWriteWitness(StrBuf *sb, Type *type,
-                               const MatchWitness *witness) {
+                               const MatchWitness *witness, bool isPattern) {
   if (witness->kind == MATCH_WITNESS_ANY) {
     sb_append(sb, "_");
   } else if (witness->kind == MATCH_WITNESS_BOOL) {
@@ -8912,8 +8913,14 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
   } else if (witness->kind == MATCH_WITNESS_VARIANT) {
     InternedName variant = typeEnumData(type)->variants[witness->variant];
 
-    sb_appendf(sb, "%s::%.*s", typeToStringUnbound(type), variant.length,
-               internedNameChars(variant));
+    InternedName name = typeDeclaredName(type);
+
+    if (isPattern)
+      sb_appendf(sb, "%.*s", name.length, internedNameChars(name));
+    else
+      sb_append(sb, typeToStringUnbound(type));
+
+    sb_appendf(sb, "::%.*s", variant.length, internedNameChars(variant));
 
     if (witness->fieldCount > 0) {
       const VariantValues *values =
@@ -8930,7 +8937,7 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
           sb_appendf(sb, "%.*s: ", valueName.length, valueName.start);
         }
 
-        typchkWriteWitness(sb, values->types[i], witness->fields[i]);
+        typchkWriteWitness(sb, values->types[i], witness->fields[i], isPattern);
       }
 
       sb_append(sb, values->names != NULL ? " }" : ")");
@@ -8942,7 +8949,8 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
       if (i > 0)
         sb_append(sb, ", ");
 
-      typchkWriteWitness(sb, type->as.tuple.itemTypes[i], witness->fields[i]);
+      typchkWriteWitness(sb, type->as.tuple.itemTypes[i], witness->fields[i],
+                         isPattern);
     }
 
     sb_append(sb, witness->fieldCount == 1 ? ",)" : ")");
@@ -8956,7 +8964,7 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
       if (i > 0)
         sb_append(sb, ", ");
 
-      typchkWriteWitness(sb, elementType, witness->fields[i]);
+      typchkWriteWitness(sb, elementType, witness->fields[i], isPattern);
     }
 
     if (witness->open)
@@ -8976,21 +8984,62 @@ static void typchkWriteWitness(StrBuf *sb, Type *type,
                  internedNameChars(field));
       typchkWriteWitness(sb,
                          typeStructFieldLookup(type, typchkNameToken(field)),
-                         witness->fields[i]);
+                         witness->fields[i], isPattern);
     }
 
     sb_append(sb, " }");
   }
 }
 
+// The most missing cases that are recorded for a match
+#define MAX_RECORDED_CASES 256
+
+typedef struct {
+  Type *valueType;
+  InfoMatch match;
+} MissingCases;
+
+static void typchkAddMissingCase(const MatchWitness *witness, void *context) {
+  MissingCases *cases = (MissingCases *)context;
+  InfoMatch *match = &cases->match;
+  StrBuf text;
+
+  sb_init(&text);
+
+  if (typchkWitnessNamesNothing(witness))
+    sb_append(&text, "_");
+  else
+    typchkWriteWitness(&text, cases->valueType, witness, /*isPattern=*/true);
+
+  match->missing[match->missingCount++] = text.data;
+}
+
+// Records what the match leaves out, for a tool that writes the missing arms
+static void typchkRecordMissingCases(TypeEnv *env, AstNode *node,
+                                     Type *valueType, const MatchShape *shape,
+                                     const MatchPattern *const *patterns) {
+  MissingCases cases = {.valueType = valueType, .match = {.span = node->span}};
+
+  cases.match.missing = (char **)calloc(MAX_RECORDED_CASES, sizeof(char *));
+
+  if (matchForEachMissing(shape, patterns, node->as.match_.armCount,
+                          MAX_RECORDED_CASES, typchkAddMissingCase, &cases) &&
+      cases.match.missingCount > 0)
+    typeInfoAddMatch(env->_info, cases.match);
+  else
+    free(cases.match.missing);
+}
+
 // Reports the arms that can never run and a value that no arm takes. Nothing
 // is checked when a pattern is unsupported or has the wrong type, since that
 // is reported on its own. `patternOk` says which arm patterns had no error.
-static void typchkCheckMatchCoverage(AstNode *node, Type *valueType,
-                                     const bool *patternOk) {
+static void typchkCheckMatchCoverage(TypeEnv *env, AstNode *node,
+                                     Type *valueType, const bool *patternOk) {
   MatchNode *m = &node->as.match_;
+  // The parser reports a match with no arms, which is still recorded
+  bool isEmpty = m->armCount == 0;
 
-  if (valueType == NULL || node->broken)
+  if (valueType == NULL || (node->broken && !isEmpty))
     return;
 
   MatchScratch scratch = {0};
@@ -9008,7 +9057,10 @@ static void typchkCheckMatchCoverage(AstNode *node, Type *valueType,
                                                 &scratch, &patterns[i]);
   }
 
-  if (supported) {
+  if (supported && env->_info != NULL)
+    typchkRecordMissingCases(env, node, valueType, shape, pointers);
+
+  if (supported && !isEmpty) {
     for (int i = 0; i < m->armCount; i++) {
       if (matchArmIsUseless(shape, pointers, i))
         typchkErrorAtNode(m->arms[i].pattern,
@@ -9027,7 +9079,7 @@ static void typchkCheckMatchCoverage(AstNode *node, Type *valueType,
       StrBuf missing;
 
       sb_init(&missing);
-      typchkWriteWitness(&missing, valueType, witness);
+      typchkWriteWitness(&missing, valueType, witness, /*isPattern=*/false);
       typchkErrorAtNodeFmt(node,
                            "This match doesn't cover %s. Add an arm for it or "
                            "a '_' arm.",
@@ -9116,7 +9168,7 @@ static Type *typchkInferMatch(TypeEnv *env, AstNode *node) {
     }
   }
 
-  typchkCheckMatchCoverage(node, valueType, patternOk);
+  typchkCheckMatchCoverage(env, node, valueType, patternOk);
 
   Type *result = NULL;
 

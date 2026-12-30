@@ -244,6 +244,31 @@ int typeInfoAddMember(TypeInfo *info, Span span, InternedName name,
   return info->memberCount - 1;
 }
 
+static void freeMissing(InfoMatch *match) {
+  for (int i = 0; i < match->missingCount; i++)
+    free(match->missing[i]);
+
+  free(match->missing);
+}
+
+int typeInfoAddMatch(TypeInfo *info, InfoMatch match) {
+  int found = indexFind(&info->matchIndex, match.span, 0);
+
+  if (found >= 0) {
+    freeMissing(&info->matches[found]);
+    info->matches[found] = match;
+    return found;
+  }
+
+  info->matches = (InfoMatch *)growTable(
+      info->matches, info->matchCount, &info->matchCapacity, sizeof(InfoMatch));
+  info->matches[info->matchCount] = match;
+  indexAdd(&info->matchIndex, match.span, 0);
+  info->matchCount++;
+
+  return info->matchCount - 1;
+}
+
 // Adds a scope that has no entry with `span` and `key` yet
 static int addScope(TypeInfo *info, InfoScope scope, int key) {
   info->scopes = (InfoScope *)growTable(
@@ -420,6 +445,12 @@ void typeInfoFree(TypeInfo *info) {
   indexFree(&info->useIndex);
   free(info->members);
   indexFree(&info->memberIndex);
+
+  for (int i = 0; i < info->matchCount; i++)
+    freeMissing(&info->matches[i]);
+
+  free(info->matches);
+  indexFree(&info->matchIndex);
   free(info->scopes);
   indexFree(&info->scopeIndex);
   free(info->scopeNames);

@@ -532,6 +532,116 @@ static void test_a_chain_is_covered_by_a_link_of_anything_and_an_end(void) {
   assert(missingOf(&chainShape, arms, 2) == NULL);
 }
 
+typedef struct {
+  MatchWitness first;
+  MatchWitness second;
+  int count;
+} Missing;
+
+// Keeps what the tests look at of the first two missing values
+static void keepMissing(const MatchWitness *witness, void *context) {
+  Missing *missing = context;
+
+  if (missing->count == 0) {
+    missing->first = *witness;
+  } else if (missing->count == 1) {
+    missing->second = *witness;
+  }
+
+  missing->count++;
+}
+
+static void keepVariant(const MatchWitness *witness, void *context) {
+  int *next = context;
+
+  assert(witness->kind == MATCH_WITNESS_VARIANT);
+  assert(witness->variant == *next);
+  (*next)++;
+}
+
+static void test_each_missing_of_a_bool_with_only_true_is_false(void) {
+  const MatchPattern *arms[] = {&yes};
+  Missing missing = {0};
+
+  assert(matchForEachMissing(&boolShape, arms, 1, 256, keepMissing, &missing));
+
+  assert(missing.count == 1);
+  assert(missing.first.kind == MATCH_WITNESS_BOOL);
+  assert(missing.first.boolean == false);
+}
+
+static void test_each_missing_of_a_bool_with_no_arms_starts_with_true(void) {
+  Missing missing = {0};
+
+  assert(matchForEachMissing(&boolShape, NULL, 0, 256, keepMissing, &missing));
+
+  assert(missing.count == 2);
+  assert(missing.first.boolean == true);
+  assert(missing.second.boolean == false);
+}
+
+static void test_each_missing_of_an_enum_with_no_arms_is_in_order(void) {
+  int next = 0;
+
+  assert(matchForEachMissing(&variantsShape, NULL, 0, 256, keepVariant, &next));
+
+  assert(next == 3);
+}
+
+static void checkPairPart(const MatchWitness *witness, void *context) {
+  int *count = context;
+
+  // First what is missing whatever the second part is, then the rest
+  assert(witness->kind == MATCH_WITNESS_PRODUCT);
+  assert(witness->fields[0]->boolean == (*count == 1));
+  assert(witness->fields[1]->kind ==
+         (*count == 0 ? MATCH_WITNESS_ANY : MATCH_WITNESS_BOOL));
+  (*count)++;
+}
+
+static void test_each_missing_of_a_pair_covers_the_rest_together(void) {
+  MatchPattern yesYes = pair(&yes, &yes);
+  const MatchPattern *arms[] = {&yesYes};
+  int count = 0;
+
+  assert(matchForEachMissing(&pairShape, arms, 1, 256, checkPairPart, &count));
+
+  assert(count == 2);
+}
+
+static void test_each_missing_of_numbers_is_one_wildcard(void) {
+  MatchPattern one = integer(1);
+  const MatchPattern *arms[] = {&one};
+  Missing missing = {0};
+
+  assert(matchForEachMissing(&openShape, arms, 1, 256, keepMissing, &missing));
+
+  assert(missing.count == 1);
+  assert(missing.first.kind == MATCH_WITNESS_ANY);
+}
+
+static void test_each_missing_after_an_empty_list_is_any_longer_list(void) {
+  MatchPattern empty = list(NULL, 0, false);
+  const MatchPattern *arms[] = {&empty};
+  Missing missing = {0};
+
+  assert(matchForEachMissing(&listShape, arms, 1, 256, keepMissing, &missing));
+
+  assert(missing.count == 1);
+  assert(missing.first.kind == MATCH_WITNESS_LIST);
+  assert(missing.first.fieldCount == 1);
+  assert(missing.first.open);
+}
+
+static void test_more_missing_than_the_limit_gives_none(void) {
+  const MatchShape sizes = {.kind = MATCH_SHAPE_VARIANTS, .variantCount = 257};
+  Missing missing = {0};
+
+  assert(!matchForEachMissing(&sizes, NULL, 0, 256, keepMissing, &missing));
+
+  assert(missing.count == 0);
+}
+
 int main(void) {
   test_bool_with_only_true_misses_false();
   test_bool_with_only_false_misses_true();
@@ -573,6 +683,13 @@ int main(void) {
   test_a_variant_with_other_values_is_not_useless();
   test_a_variant_that_holds_its_own_enum_names_the_missing_end();
   test_a_chain_is_covered_by_a_link_of_anything_and_an_end();
+  test_each_missing_of_a_bool_with_only_true_is_false();
+  test_each_missing_of_a_bool_with_no_arms_starts_with_true();
+  test_each_missing_of_an_enum_with_no_arms_is_in_order();
+  test_each_missing_of_a_pair_covers_the_rest_together();
+  test_each_missing_of_numbers_is_one_wildcard();
+  test_each_missing_after_an_empty_list_is_any_longer_list();
+  test_more_missing_than_the_limit_gives_none();
 
   printf("All match check tests passed\n");
   return 0;
