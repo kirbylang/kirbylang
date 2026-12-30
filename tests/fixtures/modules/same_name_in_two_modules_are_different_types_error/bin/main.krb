@@ -1,0 +1,6 @@
+use shop::cart;
+use shop::tax;
+
+fun main(): unit {
+    @println(cart::total(tax::Line { rate: 7 }));
+}

@@ -62,6 +62,7 @@ typedef enum {
   NODE_MATCH,
   NODE_PATTERN_LITERAL, // a number, string or bool in a pattern
   NODE_PATTERN_VARIANT, // a variant of an enum in a pattern
+  NODE_USE,             // `use shop::cart;`
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -941,6 +942,26 @@ void arrayNodeDataInit(ArrayNodeData *and);
 void arrayNodeDataWrite(ArrayNodeData *and, AstNode *item);
 void arrayNodeDataFree(ArrayNodeData *and);
 
+// One name of a `use` line, as `format as show`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // The name after `as`, or `name` again when there is none
+  Token alias;
+  Span aliasSpan;
+} UseItem;
+
+// `use shop::money::{Money, format as show};`
+typedef struct {
+  // What comes before the names, as `shop::money`. Its length is 0 when nothing
+  // does, as in `use shop;`
+  Token path;
+  Span pathSpan;
+  bool hasBraces;
+  UseItem *items;
+  int itemCount;
+} UseNode;
+
 struct AstNode {
   NodeKind kind;
   Span span;
@@ -999,6 +1020,7 @@ struct AstNode {
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
     MatchNode match_;
+    UseNode use;
   } as;
 };
 

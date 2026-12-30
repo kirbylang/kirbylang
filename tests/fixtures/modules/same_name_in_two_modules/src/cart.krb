@@ -1,0 +1,3 @@
+pub struct Line { pub price: i64; }
+
+pub fun total(line: Line): i64 = line.price;

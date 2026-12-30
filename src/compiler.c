@@ -2973,6 +2973,9 @@ static void compileStmtNode(AstNode *node) {
   int localsBefore = current->localCount;
 
   switch (node->kind) {
+  case NODE_USE:
+    break;
+
   case NODE_EXPR_STMT:
     compileExpr(node->as.exprStmt.expr);
     emitByte(OP_POP);

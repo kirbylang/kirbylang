@@ -1,0 +1,6 @@
+use shop::cart;
+use shop::cart::discount::half;
+
+fun main(): unit {
+    @println(half(cart::total()));
+}

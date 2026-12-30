@@ -1,0 +1,8 @@
+== <script> ==
+0000    1 OP_CONSTANT         1 '2'
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::RATE'
+0004    2 OP_UNIT
+0005    | OP_RETURN
+[bin/main.krb:1:11] Error at 'cart': There is no file src/cart.krb.
+[bin/main.krb:2:11] Error at 'orders': There is no file src/orders.krb.
+[bin/main.krb:3:18] Error at 'Coin': 'Coin' is not in src/money.krb, and there is no file src/money/Coin.krb.

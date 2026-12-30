@@ -1,0 +1,5 @@
+use shop::cart::discount;
+
+fun main(): unit {
+    @println(discount::half(10));
+}

@@ -12636,6 +12636,30 @@ static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
   stringSetFree(&lambdaGlobals);
 }
 
+// Records what each name of a `use` line refers to
+static void typchkRecordUseLine(TypeEnv *env, const UseNode *use) {
+  if (env->_info == NULL)
+    return;
+
+  for (int i = 0; i < use->itemCount; i++) {
+    const UseItem *item = &use->items[i];
+
+    // The name of a module, or one that is not known
+    if (item->name.decl == NULL)
+      continue;
+
+    if (item->name.decl->kind == DECL_VALUE) {
+      typchkRecordUse(env, item->nameSpan, item->name);
+      continue;
+    }
+
+    Type *trait = typchkTypeEnvLookupTrait(env, item->name);
+    typchkRecordUseOfDef(env, item->nameSpan,
+                         trait != NULL ? typeTraitDef(trait)
+                                       : typchkTypeNameDef(env, item->name));
+  }
+}
+
 // Checks one unit. The traits the standard library declares are builtin, so a
 // later unit can't declare one with the same name.
 static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
@@ -12914,6 +12938,10 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
 
     case NODE_VAR_DECL:
     case NODE_PATTERN_DECL:
+      break;
+
+    case NODE_USE:
+      typchkRecordUseLine(env, &node->as.use);
       break;
 
     default:

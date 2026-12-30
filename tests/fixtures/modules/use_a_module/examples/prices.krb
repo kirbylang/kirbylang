@@ -1,0 +1,5 @@
+use shop::money::Money;
+
+fun main(): unit {
+    @println(Money.new(300).get_cents());
+}

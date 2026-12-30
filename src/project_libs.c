@@ -9,7 +9,9 @@
 #include "compile_source.h"
 #include "compiled_unit.h"
 #include "error_position.h"
+#include "modules.h"
 #include "parser.h"
+#include "project_files.h"
 #include "project_libs.h"
 #include "source_error.h"
 
@@ -157,7 +159,7 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
     texts[found] = text;
     sources[found++] = (Source){.text = text,
                                 .name = isPath ? path : entries[i].path,
-                                .prefix = entries[i].prefix,
+                                .module = entries[i].prefix,
                                 .kind = SOURCE_LIBRARY_FILE};
   }
 
@@ -176,6 +178,121 @@ static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
   free(texts);
   free(sources);
   return ok;
+}
+
+/* The position of the file at `path` among the project's files, or -1. */
+static int fileIndex(const ProjectFiles *files, const char *root,
+                     const char *path) {
+  for (int i = 0; i < files->count; i++) {
+    char *location = projectPath(root, files->items[i].path);
+    bool same = isSameFile(path, location);
+    free(location);
+
+    if (same)
+      return i;
+  }
+
+  return -1;
+}
+
+/* Compiles every file of the project's src together. Returns false on a problem
+ * other than an error in one of them. */
+static bool compileFiles(const FileSource *fileSource, SourceFileSet *files,
+                         const char *root, const char *path,
+                         const ProjectFiles *found, bool checkBroken,
+                         ProjectLibs *libs, ProjectError *error,
+                         TypeInfo *info) {
+  char **texts = calloc((size_t)found->count + 1, sizeof(char *));
+  Source *sources = calloc((size_t)found->count + 1, sizeof(Source));
+  bool ok = true;
+
+  if (texts == NULL || sources == NULL) {
+    fprintf(stderr, "Not enough memory to load the project.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; ok && i < found->count; i++) {
+    const ProjectFile *file = &found->items[i];
+    const char *name = i == libs->pathIndex ? path : file->path;
+    char *location = projectPath(root, file->path);
+
+    texts[i] =
+        fileSourceRead(fileSource, i == libs->pathIndex ? path : location);
+    free(location);
+    ok = texts[i] != NULL;
+
+    if (!ok)
+      failAt(error, EXIT_CODE_OS_ERR, "Could not open \"%s\".", file->path);
+
+    sources[i] = (Source){.text = texts[i],
+                          .name = name,
+                          .module = file->module,
+                          .isProjectFile = true,
+                          .kind = SOURCE_LIBRARY_FILE};
+  }
+
+  if (ok) {
+    libs->firstFileId = files->count;
+
+    // Each error says which file it is in
+    if (!compileSources(sources, found->count, files, /*typecheck=*/true, info,
+                        checkBroken, &libs->units)) {
+      fail(error, EXIT_CODE_COMPILER_ERR, "");
+      libs->hasErrors = true;
+    }
+  }
+
+  for (int i = 0; i < found->count; i++)
+    free(texts[i]);
+
+  free(texts);
+  free(sources);
+  return ok;
+}
+
+typedef enum {
+  MODULES_NOT_USED,
+  MODULES_COMPILED,
+  MODULES_FAILED,
+} ModulesResult;
+
+/* Compiles the project's modules when the file at `path` uses them or is one of
+ * them. */
+static ModulesResult
+compileModules(const FileSource *fileSource, SourceFileSet *files,
+               const char *root, const char *path, bool pathMayBeLib,
+               bool checkBroken, const KirbyProject *project, ProjectLibs *libs,
+               ProjectError *error, TypeInfo *info) {
+  char *source = fileSourceRead(fileSource, path);
+  bool isUser = source != NULL && sourceUsesProject(source);
+  bool mayBeModule = pathMayBeLib && project->name != NULL &&
+                     libIndex(project->libs, project->libCount, root, path) ==
+                         project->libCount;
+
+  free(source);
+
+  if (!isUser && !mayBeModule)
+    return MODULES_NOT_USED;
+
+  if (!projectCheckName(project, error))
+    return isUser ? MODULES_FAILED : MODULES_NOT_USED;
+
+  ProjectFiles found;
+  ModulesResult result = MODULES_FAILED;
+
+  if (projectFilesFind(fileSource, root, project->name, &found, error)) {
+    libs->pathIndex = mayBeModule ? fileIndex(&found, root, path) : -1;
+
+    if (!isUser && libs->pathIndex < 0)
+      result = MODULES_NOT_USED;
+    else if (compileFiles(fileSource, files, root, path, &found, checkBroken,
+                          libs, error, info) &&
+             (!libs->hasErrors || libs->pathIndex >= 0))
+      result = MODULES_COMPILED;
+  }
+
+  projectFilesFree(&found);
+  return result;
 }
 
 bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
@@ -198,6 +315,8 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
   bool hasProject = fileSourceExists(fileSource, projectFile);
   free(projectFile);
 
+  modulesSetProject(hasProject, NULL);
+
   if (!hasProject) {
     if (forced) {
       fail(error, EXIT_CODE_OS_ERR,
@@ -214,6 +333,20 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
 
   if (!projectLoad(fileSource, root, &project, error))
     return false;
+
+  modulesSetProject(true, project.name);
+
+  switch (compileModules(fileSource, files, root, path, pathMayBeLib,
+                         checkBroken, &project, libs, error, info)) {
+  case MODULES_NOT_USED:
+    break;
+  case MODULES_COMPILED:
+    libs->project = project;
+    return true;
+  case MODULES_FAILED:
+    projectFree(&project);
+    return false;
+  }
 
   bool isProgram = isProjectProgram(&project, root, path);
   ProjectLib defaultLib = {.path = PROJECT_DEFAULT_LIB};
@@ -251,8 +384,10 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
   if (!compileEntries(fileSource, files, root, path, entries, count,
                       isLib && checkBroken, libs, error, info)) {
     // The errors of the file itself are the answer about it
-    if (isLib && error->exitCode == EXIT_CODE_COMPILER_ERR)
+    if (isLib && error->exitCode == EXIT_CODE_COMPILER_ERR) {
+      libs->hasErrors = true;
       return true;
+    }
 
     projectLibsFree(libs);
     return false;

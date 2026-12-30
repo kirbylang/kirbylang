@@ -468,6 +468,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
 
   switch (node->kind) {
   case NODE_ERROR:
+  case NODE_USE:
   case NODE_LITERAL:
   case NODE_SELF:
   case NODE_BREAK:

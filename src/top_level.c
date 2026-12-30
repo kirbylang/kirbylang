@@ -27,6 +27,7 @@ static bool isDeclaration(const AstNode *node) {
   case NODE_ENUM:
   case NODE_VAR_DECL:
   case NODE_PATTERN_DECL:
+  case NODE_USE:
     return true;
   default:
     return false;

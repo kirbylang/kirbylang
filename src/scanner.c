@@ -355,6 +355,8 @@ static TokenType identifierType(Scanner *scanner) {
       }
     }
     break;
+  case 'u':
+    return checkKeyword(scanner, 1, 2, "se", TOKEN_USE);
   case 'v':
     return checkKeyword(scanner, 1, 2, "ar", TOKEN_VAR);
   case 'w':

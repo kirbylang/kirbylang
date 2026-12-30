@@ -651,6 +651,21 @@ static void test_a_library_reports_the_errors_of_the_others(void) {
   assert(error.message[0] == '\0');
 }
 
+static void test_a_file_outside_a_project_uses_a_module_error(void) {
+  FakeFile list[] = {
+      {"notes.krb", "use shop::cart;\nfun main(): unit {}\n"},
+  };
+  FakeFolder folder = {.files = list, .count = 1};
+  ProjectError error = {0};
+  Reported reported;
+
+  assert(!check(&folder, NULL, "notes.krb", false, &error, &reported));
+  assert(reported.count == 1);
+  assert(strcmp(reported.message,
+                "Unknown project 'shop'. There is no kirby.project.toml at or "
+                "above the file or the current folder.") == 0);
+}
+
 static void test_a_file_outside_the_libraries_is_checked_on_its_own(void) {
   FakeFile list[] = {
       {"kirby.project.toml", "libs = [\"till.krb\"]\n"},
@@ -882,6 +897,7 @@ int main(void) {
   test_a_library_can_use_a_name_from_a_later_library();
   test_a_library_reports_the_errors_of_the_others();
   test_a_file_outside_the_libraries_is_checked_on_its_own();
+  test_a_file_outside_a_project_uses_a_module_error();
 
   printf("All check program tests passed\n");
   test_a_method_call_in_a_branch_has_the_branch_as_its_parent();

@@ -114,6 +114,7 @@ struct AstNode {
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
     MatchNode match_;
+    UseNode use;
   } as;
 };
 ```
@@ -603,6 +604,8 @@ typedef struct {
    * pattern is checked.
    */
   int *positions;
+  // Whether it is written in an arm of a match, or in a `let`
+  bool isInArm;
 } PatternVariantNode;
 ```
 
@@ -1053,6 +1056,30 @@ typedef struct {
    */
   NumberKind target;
 } CastNode;
+```
+
+### Use Lines
+
+```c
+// One name of a `use` line, as `format as show`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // The name after `as`, or `name` again when there is none
+  Token alias;
+  Span aliasSpan;
+} UseItem;
+
+// `use shop::money::{Money, format as show};`
+typedef struct {
+  // What comes before the names, as `shop::money`. Its length is 0 when nothing
+  // does, as in `use shop;`
+  Token path;
+  Span pathSpan;
+  bool hasBraces;
+  UseItem *items;
+  int itemCount;
+} UseNode;
 ```
 
 ### Interpolated Strings

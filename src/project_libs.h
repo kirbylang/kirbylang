@@ -16,13 +16,18 @@ typedef struct {
   int firstFileId;
   // The position of the file at `path` when it is itself a library, or -1
   int pathIndex;
+  // One of them has an error, so there are no units
+  bool hasErrors;
 } ProjectLibs;
 
 /**
- * Compiles the libraries for the program at `path`, after the standard
- * library, and registers their prefixes for the program. They are the files in
- * "libs", or src/lib.krb if there is one when "libs" isn't set. Files are
- * found from `root`, or the current directory when it is NULL, and read
+ * When a `use` line of the program at `path` names the project, compiles every
+ * file in the project's src folder, and no libraries.
+ *
+ * Otherwise compiles the libraries for the program at `path`, after the
+ * standard library, and registers their prefixes for the program. They are the
+ * files in "libs", or src/lib.krb if there is one when "libs" isn't set. Files
+ * are found from `root`, or the current directory when it is NULL, and read
  * through `fileSource`. Each library is added to `files`. Errors in a library
  * go to stderr, or to the source error sink.
  *

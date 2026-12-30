@@ -1,0 +1,9 @@
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn shop::cart::total>
+0002    | OP_DEFINE_GLOBAL    0 'shop::cart::total'
+0004    2 OP_UNIT
+0005    | OP_RETURN
+== shop::cart::total ==
+0000    1 OP_CONSTANT         0 '10'
+0002    | OP_RETURN
+[bin/main.krb:3:5] Error at 'total': 'total' is also the name of a 'use' line. Give that one another name with 'as'.

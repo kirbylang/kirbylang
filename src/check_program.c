@@ -78,7 +78,7 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
         ok = checkFile(fileSource, &files, path, kind, error, checkBroken, info,
                        reader, context);
       } else {
-        ok = libs.units.count > 0;
+        ok = !libs.hasErrors;
         error->exitCode = EXIT_CODE_COMPILER_ERR;
         error->message[0] = '\0';
 

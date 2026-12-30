@@ -946,6 +946,31 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "]");
     break;
   }
+
+  case NODE_USE:
+    sb_append(sb, "(use");
+
+    if (node->as.use.path.length > 0) {
+      sb_append(sb, " ");
+      sb_append_token(sb, node->as.use.path);
+    }
+
+    for (int i = 0; i < node->as.use.itemCount; i++) {
+      const UseItem *item = &node->as.use.items[i];
+
+      sb_append(sb, " (");
+      sb_append_token(sb, item->name);
+
+      if (item->alias.start != item->name.start) {
+        sb_append(sb, " as ");
+        sb_append_token(sb, item->alias);
+      }
+
+      sb_append(sb, ")");
+    }
+
+    sb_append(sb, ")");
+    break;
   }
 
   if (node->isPublic)

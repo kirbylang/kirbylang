@@ -23,7 +23,8 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
                                     const char *prefix, bool typecheck,
                                     TypeInfo *info, bool checkBroken) {
-  Source only = {source, sourceName, prefix, kind};
+  Source only = {
+      .text = source, .name = sourceName, .module = prefix, .kind = kind};
   CompiledUnits units;
 
   compileSources(&only, 1, files, typecheck, info, checkBroken, &units);
@@ -62,7 +63,7 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
     bool hadError = false;
     int fileId = fileSetAdd(files, source->name);
 
-    fileSetSetPrefix(files, fileId, source->prefix);
+    fileSetSetPrefix(files, fileId, source->module);
     result->ast = (source->kind == SOURCE_STDLIB ? parseStdlib : parse)(
         source->text, fileId, &result->count, &hadError, &result->end);
     ok = ok && !hadError;
@@ -74,7 +75,10 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
 static NamesResult worse(NamesResult a, NamesResult b) { return a > b ? a : b; }
 
 static Module *moduleOf(const Source *source) {
-  return source->prefix != NULL ? moduleAt(source->prefix) : moduleUnnamed();
+  if (source->isProjectFile)
+    return moduleOfFile(source->module, source->name);
+
+  return source->module != NULL ? moduleAt(source->module) : moduleUnnamed();
 }
 
 // Declares the names of every source before looking any up
@@ -95,7 +99,8 @@ static NamesResult applyNames(const Source *sources, int count,
   for (int i = 0; i < count; i++) {
     if (sources[i].kind != SOURCE_STDLIB)
       result = worse(result, modulesResolve(moduleOf(&sources[i]),
-                                            parsed[i].ast, parsed[i].count));
+                                            parsed[i].ast, parsed[i].count,
+                                            sources[i].kind == SOURCE_SNIPPET));
   }
 
   return result;
@@ -131,6 +136,9 @@ typedef enum {
 } SourcePart;
 
 static bool isInPart(const AstNode *node, SourcePart part) {
+  if (node->kind == NODE_USE)
+    return false;
+
   bool isType = node->kind == NODE_STRUCT || node->kind == NODE_ENUM;
   return part == PART_ALL || isType == (part == PART_TYPES);
 }

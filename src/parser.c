@@ -64,6 +64,8 @@ typedef struct {
    * primitive type.
    */
   bool isStdlib;
+  // Whether anything but a `use` line was read at the top level
+  bool hasDeclaration;
   // Set while reading the parameters after `impl`, where a `;` means the array
   // target was written without them
   bool inImplParams;
@@ -293,6 +295,7 @@ static void synchronize(Parser *p) {
     case TOKEN_IMPL:
     case TOKEN_TRAIT:
     case TOKEN_TYPE:
+    case TOKEN_USE:
     case TOKEN_FUN:
     case TOKEN_VAR:
     case TOKEN_LET:
@@ -329,6 +332,7 @@ static bool endsUnclosedBody(Parser *p, int indent) {
   case TOKEN_IMPL:
   case TOKEN_TRAIT:
   case TOKEN_TYPE:
+  case TOKEN_USE:
   case TOKEN_PUB:
     return true;
   case TOKEN_FUN:
@@ -406,6 +410,7 @@ static bool startsStatement(Parser *p) {
   case TOKEN_IMPL:
   case TOKEN_TRAIT:
   case TOKEN_TYPE:
+  case TOKEN_USE:
   case TOKEN_VAR:
   case TOKEN_LET:
   case TOKEN_PUB:
@@ -1375,6 +1380,7 @@ static ParseRule rules[] = {
     [TOKEN_ELSE] = {NULL, NULL, PREC_NONE},
     [TOKEN_ENUM] = {NULL, NULL, PREC_NONE},
     [TOKEN_MATCH] = {matchExpr, NULL, PREC_NONE},
+    [TOKEN_USE] = {NULL, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_FOR] = {NULL, NULL, PREC_NONE},
     [TOKEN_FUN] = {lambda, NULL, PREC_NONE},
@@ -3620,6 +3626,81 @@ static AstNode *enumDeclaration(Parser *p) {
   return node;
 }
 
+// The last name of a path without braces, or one name in them
+static UseItem useItem(Parser *p, Token name) {
+  UseItem item = {.name = name,
+                  .nameSpan = token_span(p, &name),
+                  .alias = name,
+                  .aliasSpan = token_span(p, &name)};
+
+  if (match(p, TOKEN_AS)) {
+    item.alias = consumeDeclarationName(p, "Expect a name after 'as'.");
+    item.aliasSpan = token_span(p, &item.alias);
+  }
+
+  return item;
+}
+
+static AstNode *useDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
+
+  if (p->blockDepth > 0)
+    parse_error(p, "A 'use' line goes at the top of a file, not in a block.");
+  else if (p->hasDeclaration)
+    parse_error(p, "A 'use' line goes before every declaration.");
+
+  Token path = {0};
+  Token name = consumeName(p, "Expect a module's path after 'use'.");
+  UseItem itemBuf[256];
+  int count = 0;
+  bool hasBraces = false;
+
+  while (match(p, TOKEN_COLON_COLON)) {
+    path = path.length == 0 ? name : joinPath(path, name);
+
+    if (match(p, TOKEN_LEFT_BRACE)) {
+      hasBraces = true;
+      break;
+    }
+
+    name = consumeMemberName(p, "Expect a name after '::'.");
+  }
+
+  if (hasBraces) {
+    if (check(p, TOKEN_RIGHT_BRACE))
+      error_at_current(p, "Expect a name between '{' and '}'.");
+
+    while (!check(p, TOKEN_RIGHT_BRACE) && !is_at_end(p)) {
+      if (count >= 255) {
+        error_at_current(p, "Can't have more than 255 names in one 'use'.");
+        break;
+      }
+
+      Token item = consumeName(p, "Expect a name.");
+      itemBuf[count++] = useItem(p, item);
+
+      if (!match(p, TOKEN_COMMA))
+        break;
+    }
+
+    consume(p, TOKEN_RIGHT_BRACE, "Expect '}' after the names.");
+  } else {
+    itemBuf[count++] = useItem(p, name);
+  }
+
+  consume(p, TOKEN_SEMICOLON, "Expect ';' after 'use'.");
+
+  AstNode *node = new_node(p, NODE_USE, start);
+  node->as.use.path = path;
+  node->as.use.pathSpan = path.length > 0 ? token_span(p, &path) : (Span){0};
+  node->as.use.hasBraces = hasBraces;
+  node->as.use.itemCount = count;
+  node->as.use.items =
+      (UseItem *)astAllocRaw(((size_t)count + 1) * sizeof(UseItem));
+  memcpy(node->as.use.items, itemBuf, (size_t)count * sizeof(UseItem));
+  return node;
+}
+
 // Whether a declaration that starts with this token can be marked `pub`
 static bool canBePublic(TokenType type) {
   switch (type) {
@@ -3659,7 +3740,9 @@ static AstNode *declaration(Parser *p) {
                         "declarations and can only appear at the top level.");
   }
 
-  if (match(p, TOKEN_STRUCT)) {
+  if (match(p, TOKEN_USE)) {
+    node = useDeclaration(p);
+  } else if (match(p, TOKEN_STRUCT)) {
     node = structDeclaration(p);
   } else if (match(p, TOKEN_ENUM)) {
     node = enumDeclaration(p);
@@ -3684,6 +3767,9 @@ static AstNode *declaration(Parser *p) {
   } else {
     node = statement(p);
   }
+
+  if (node->kind != NODE_USE && p->blockDepth == 0)
+    p->hasDeclaration = true;
 
   if (isPublic) {
     node->isPublic = true;
@@ -3723,6 +3809,7 @@ static void initParser(Parser *parser, const char *source, int fileId,
   parser->lineColumn = 0;
   parser->previousLineColumn = 0;
   parser->isStdlib = false;
+  parser->hasDeclaration = false;
   parser->inImplParams = false;
   parser->inArmPattern = false;
   advance(parser);
@@ -3736,6 +3823,7 @@ static bool mayBeInsideABody(const AstNode *node) {
   case NODE_TRAIT:
   case NODE_TYPE_ALIAS:
   case NODE_ENUM:
+  case NODE_USE:
     return false;
   default:
     return true;

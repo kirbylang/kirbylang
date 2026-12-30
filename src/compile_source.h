@@ -47,7 +47,8 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
 typedef struct {
   const char *text;
   const char *name;   // names the source in errors
-  const char *prefix; // NULL when its names are global
+  const char *module; // the module's path, or NULL when its names are global
+  bool isProjectFile; // in the project's src, and not one of its "libs"
   SourceKind kind;
 } Source;
 

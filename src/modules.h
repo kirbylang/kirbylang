@@ -10,7 +10,8 @@
  * of a top-level name gets the Decl it refers to. The text of a name is never
  * changed.
  *
- * For now a module is what the project file gives a prefix to in "libs".
+ * A module is a file in the src folder of a project, or what the project file
+ * gives a prefix to in "libs".
  */
 typedef struct Module Module;
 
@@ -23,6 +24,14 @@ bool moduleIsValidPath(const char *path);
 
 // The module with this path, which is added the first time
 Module *moduleAt(const char *path);
+
+// The module that a file of a project is, with the project's name first in
+// `path`. A file has to have a `use` line for it to use its names.
+Module *moduleOfFile(const char *path, const char *file);
+
+// Says whether the file that is checked belongs to a project, and the project's
+// name, or NULL when it has none
+void modulesSetProject(bool exists, const char *name);
 
 // The module of the program and of the files that have no prefix. Every file
 // can use its names.
@@ -46,9 +55,11 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count);
  * with it is declared. A name that the parser took for a variant can turn out
  * to be in a module, and its node is changed to match. Reports a name that
  * nothing declares. When more than one kind of problem is reported, the result
- * is the last one in `NamesResult`.
+ * is the last one in `NamesResult`. `isSnippet` is for a line of the REPL,
+ * which can repeat a `use`.
  */
-NamesResult modulesResolve(Module *module, AstNode **ast, int count);
+NamesResult modulesResolve(Module *module, AstNode **ast, int count,
+                           bool isSnippet);
 
 // Forgets every module and what they declare
 void modulesEnd(void);

@@ -626,6 +626,7 @@ static void visit(DefiniteAssignmentPass *daa, AstNode *node) {
   case NODE_ENUM:
   case NODE_TRAIT: // methods are signatures with no body
   case NODE_TYPE:
+  case NODE_USE:
   case NODE_TYPE_ALIAS:
   case NODE_TYPE_FUNCTION:
   case NODE_TYPE_LIST:

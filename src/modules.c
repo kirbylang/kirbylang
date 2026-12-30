@@ -1,3 +1,4 @@
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -6,6 +7,7 @@
 #include "lexer.h"
 #include "modules.h"
 #include "native.h"
+#include "strbuf.h"
 #include "typecheck.h"
 
 typedef struct {
@@ -13,6 +15,15 @@ typedef struct {
   int count;
   int capacity;
 } Tokens;
+
+// A name from a `use` line
+typedef struct {
+  char *name;
+  // What it means: a declaration or a module, and the other is NULL. A name
+  // that means both has two entries
+  Decl *decl;
+  Module *module;
+} Import;
 
 struct Module {
   // The module that comes before it in its path, or NULL
@@ -23,6 +34,13 @@ struct Module {
   Decl **decls;
   int declCount;
   int declCapacity;
+  Import *imports;
+  int importCount;
+  int importCapacity;
+  // The project's file it is, or NULL for a folder without one
+  char *file;
+  // Whether only a file with a `use` line for it can name it
+  bool needsUse;
 };
 
 // Every module of the session
@@ -31,6 +49,12 @@ static struct {
   int count;
   int capacity;
 } modules;
+
+// The project of the file that is being checked
+static struct {
+  bool exists;
+  char *name; // NULL when it has none
+} project;
 
 typedef struct {
   Module *module;
@@ -41,6 +65,8 @@ typedef struct {
   NamesResult result;
   // Inside a misplaced statement, whose names may be locals of a body
   int unnamed;
+  // Whether the session can have run the same `use` line before
+  bool isSnippet;
 } Walker;
 
 static void *checkAllocated(void *allocated) {
@@ -153,6 +179,14 @@ static Module *addModule(Module *parent, const char *path, size_t length) {
   return module;
 }
 
+static char *copyOf(const char *chars, size_t length) {
+  char *copy = checkAllocated(malloc(length + 1));
+
+  memcpy(copy, chars, length);
+  copy[length] = '\0';
+  return copy;
+}
+
 Module *moduleUnnamed(void) {
   for (int i = 0; i < modules.count; i++) {
     if (modules.items[i]->path == NULL)
@@ -178,6 +212,24 @@ Module *moduleAt(const char *path) {
   }
 
   return module;
+}
+
+Module *moduleOfFile(const char *path, const char *file) {
+  Module *module = moduleAt(path);
+
+  if (module->file == NULL)
+    module->file = copyOf(file, strlen(file));
+
+  for (Module *part = module; part != NULL; part = part->parent)
+    part->needsUse = true;
+
+  return module;
+}
+
+void modulesSetProject(bool exists, const char *name) {
+  free(project.name);
+  project.exists = exists;
+  project.name = name != NULL ? copyOf(name, strlen(name)) : NULL;
 }
 
 static bool isBlank(char c) {
@@ -206,6 +258,11 @@ static bool splitPath(const Token *path, Token *before, Token *last) {
       last->length--;
     }
 
+    for (const char *c = path->start; c < last->start; c++) {
+      last->column = *c == '\n' ? 0 : last->column + 1;
+      last->line += *c == '\n';
+    }
+
     return true;
   }
 
@@ -229,15 +286,30 @@ static Module *childNamed(Module *parent, const Token *name) {
   return NULL;
 }
 
-// The module that `path` names in the source, or NULL
-static Module *moduleWritten(const Token *path) {
+static bool isNamed(const Import *import, const Token *name) {
+  return strlen(import->name) == (size_t)name->length &&
+         memcmp(import->name, name->start, (size_t)name->length) == 0;
+}
+
+// The module that `path` names in the source, or NULL. A path starts with a
+// name from a `use` line.
+static Module *moduleWritten(Walker *w, const Token *path) {
   Token before;
   Token last;
 
-  if (!splitPath(path, &before, &last))
-    return childNamed(NULL, path);
+  if (!splitPath(path, &before, &last)) {
+    for (int i = 0; i < w->module->importCount; i++) {
+      const Import *import = &w->module->imports[i];
 
-  Module *parent = moduleWritten(&before);
+      if (import->module != NULL && isNamed(import, path))
+        return import->module;
+    }
+
+    Module *root = childNamed(NULL, path);
+    return root != NULL && !root->needsUse ? root : NULL;
+  }
+
+  Module *parent = moduleWritten(w, &before);
   return parent != NULL ? childNamed(parent, &last) : NULL;
 }
 
@@ -260,6 +332,15 @@ static Decl *declIn(const Module *module, DeclKind kind, const Token *name) {
 // What `name`, written without a `::`, means where it is not a local
 static Decl *lookUp(Walker *w, DeclKind kind, const Token *name) {
   Decl *decl = declIn(w->module, kind, name);
+
+  for (int i = 0; decl == NULL && i < w->module->importCount; i++) {
+    const Import *import = &w->module->imports[i];
+
+    if (import->decl != NULL && import->decl->kind == kind &&
+        isNamed(import, name))
+      decl = import->decl;
+  }
+
   return decl != NULL ? decl : declIn(moduleUnnamed(), kind, name);
 }
 
@@ -269,6 +350,18 @@ static bool isTypeInScope(Walker *w, const Token *name) {
   return containsToken(&w->typeLocals, name) ||
          lookUp(w, DECL_TYPE, name) != NULL ||
          typchkTypeEnvLookupDeclared(env, *name) != NULL;
+}
+
+// Whether a path is written in full, which only a `use` line can do
+static bool startsWithProject(const Token *path) {
+  Token first = *path;
+  Token before;
+  Token last;
+
+  while (splitPath(&first, &before, &last))
+    first = before;
+
+  return project.name != NULL && tokenTextEquals(&first, project.name);
 }
 
 // Reports a path that means nothing. The later checks can still run: they say
@@ -299,13 +392,17 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
     return;
   }
 
-  Module *module = moduleWritten(&before);
+  Module *module = moduleWritten(w, &before);
 
   if (module == NULL) {
-    reportPath(w, kind, name,
-               isTypeInScope(w, &before) ? "'%.*s' is a type, not a module."
-                                         : "Unknown module '%.*s'.",
-               &before, &last);
+    const char *format = "Unknown module '%.*s'.";
+
+    if (isTypeInScope(w, &before))
+      format = "'%.*s' is a type, not a module.";
+    else if (startsWithProject(&before))
+      format = "Add 'use %.*s;' at the top of the file to use '%.*s'.";
+
+    reportPath(w, kind, name, format, &before, &last);
     return;
   }
 
@@ -317,6 +414,11 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
 
   if (name->decl == NULL)
     reportPath(w, kind, name, "Module '%.*s' has no '%.*s'.", &before, &last);
+}
+
+// Whether `owner`, before a `::`, is a module that has no `use` line
+static bool isMissingUse(Walker *w, const Token *owner) {
+  return startsWithProject(owner) && !isTypeInScope(w, owner);
 }
 
 static bool isPath(const Token *name) {
@@ -336,13 +438,13 @@ static bool isModule(Walker *w, const Token *owner) {
         lookUp(w, DECL_TYPE, owner) != NULL)
       return false;
   } else {
-    Module *parent = moduleWritten(&before);
+    Module *parent = moduleWritten(w, &before);
 
     if (parent != NULL && declIn(parent, DECL_TYPE, &last) != NULL)
       return false;
   }
 
-  return moduleWritten(owner) != NULL;
+  return moduleWritten(w, owner) != NULL;
 }
 
 static bool isNative(const Token *name) {
@@ -603,7 +705,7 @@ static void walkAssignTarget(Walker *w, Token *name) {
   Token before;
   Token last;
 
-  if (splitPath(name, &before, &last) && moduleWritten(&before) == NULL) {
+  if (splitPath(name, &before, &last) && moduleWritten(w, &before) == NULL) {
     typchkErrorAtToken(name, "Invalid assignment target.");
     w->result = NAMES_INVALID;
   } else if (name->start[0] != '@') {
@@ -635,7 +737,14 @@ static void walkVariant(Walker *w, AstNode *node) {
   VariantNode *variant = &node->as.variant;
 
   if (!isModule(w, &variant->owner)) {
-    useType(w, &variant->owner);
+    if (isMissingUse(w, &variant->owner)) {
+      Token path = wholePath(variant);
+      usePath(w, DECL_VALUE, &path);
+      node->kind = NODE_ERROR;
+    } else {
+      useType(w, &variant->owner);
+    }
+
     return;
   }
 
@@ -688,6 +797,8 @@ static void walkNode(Walker *w, AstNode *node) {
   // No default, so the compiler warns when a new kind of node is missing
   switch (node->kind) {
   case NODE_ERROR:
+  // The `use` lines are read before the rest
+  case NODE_USE:
   case NODE_LITERAL:
   case NODE_SELF:
   case NODE_BREAK:
@@ -978,8 +1089,210 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
   return w.result;
 }
 
-NamesResult modulesResolve(Module *module, AstNode **ast, int count) {
-  Walker w = {.module = module};
+// The error is about the line and not about a use of a name, so the names it
+// would bring in are not reported as missing as well
+static void reportUse(Walker *w, const Token *name, const char *format, ...) {
+  char message[512];
+  va_list args;
+
+  va_start(args, format);
+  vsnprintf(message, sizeof message, format, args);
+  va_end(args);
+  typchkErrorAtToken((Token *)name, message);
+  w->result = NAMES_INVALID;
+}
+
+// The file that `name` in the module at `path` would be
+static void reportMissingModule(Walker *w, const Token *name,
+                                const Module *parent) {
+  const char *inProject = strstr(parent->path, "::");
+  StrBuf file;
+
+  sb_init(&file);
+  sb_append(&file, "src");
+
+  for (const char *c = inProject; c != NULL && *c != '\0'; c++) {
+    if (c[0] == ':' && c[1] == ':') {
+      sb_append(&file, "/");
+      c++;
+    } else {
+      sb_append_bytes(&file, c, 1);
+    }
+  }
+
+  if (parent->file != NULL)
+    reportUse(w, name, "'%.*s' is not in %s, and there is no file %s/%.*s.krb.",
+              name->length, name->start, parent->file, file.data, name->length,
+              name->start);
+  else
+    reportUse(w, name, "There is no file %s/%.*s.krb.", file.data, name->length,
+              name->start);
+
+  sb_free(&file);
+}
+
+// The module that starts the path of a `use` line, or NULL when there is none,
+// which is reported
+static Module *rootOfUse(Walker *w, const Token *name) {
+  Module *root = childNamed(NULL, name);
+
+  if (root != NULL && root->needsUse)
+    return root;
+
+  if (w->isSnippet)
+    reportUse(w, name,
+              "Unknown project '%.*s'. The REPL and 'krb exec' can only use "
+              "'std'.",
+              name->length, name->start);
+  else if (!project.exists)
+    reportUse(w, name,
+              "Unknown project '%.*s'. There is no kirby.project.toml at or "
+              "above the file or the current folder.",
+              name->length, name->start);
+  else if (project.name != NULL && tokenTextEquals(name, project.name))
+    reportUse(w, name, "The project has no files in src.");
+  else
+    reportUse(w, name, "Unknown project '%.*s'. This project is '%s'.",
+              name->length, name->start,
+              project.name != NULL ? project.name : "");
+
+  return NULL;
+}
+
+static Module *moduleOfUse(Walker *w, const Token *path) {
+  Token before;
+  Token last;
+
+  if (!splitPath(path, &before, &last))
+    return rootOfUse(w, path);
+
+  Module *parent = moduleOfUse(w, &before);
+
+  if (parent == NULL)
+    return NULL;
+
+  Module *module = childNamed(parent, &last);
+
+  if (module == NULL)
+    reportMissingModule(w, &last, parent);
+
+  return module;
+}
+
+static void addImport(Module *module, const Token *name, Decl *decl,
+                      Module *imported) {
+  if (module->importCount == module->importCapacity)
+    module->imports =
+        grow(module->imports, &module->importCapacity, sizeof(Import));
+
+  module->imports[module->importCount++] =
+      (Import){.name = copyOf(name->start, (size_t)name->length),
+               .decl = decl,
+               .module = imported};
+}
+
+// Reports a name that the file has another meaning for
+static bool isNameTaken(Walker *w, const Token *name, const Decl *value,
+                        const Decl *type, const Module *module) {
+  for (int i = 0; i < w->module->importCount; i++) {
+    const Import *import = &w->module->imports[i];
+
+    if (!isNamed(import, name))
+      continue;
+
+    // A session can repeat a line
+    if ((import->decl != NULL &&
+         (import->decl == value || import->decl == type)) ||
+        (import->module != NULL && import->module == module)) {
+      if (w->isSnippet)
+        return true;
+    }
+
+    reportUse(w, name,
+              "'%.*s' is already used from another line. Give one of them "
+              "another name with 'as'.",
+              name->length, name->start);
+    return true;
+  }
+
+  Decl *own = declIn(w->module, DECL_VALUE, name);
+
+  if (own == NULL)
+    own = declIn(w->module, DECL_TYPE, name);
+
+  if (own == NULL)
+    return false;
+
+  Token declared = {.start = own->fullName + own->fullLength - name->length,
+                    .type = TOKEN_IDENTIFIER,
+                    .file = (unsigned)(own->nameSpan.fileId + 1) & 0xffff,
+                    .length = name->length,
+                    .line = own->nameSpan.startLine,
+                    .column = own->nameSpan.startColumn};
+  reportUse(w, &declared,
+            "'%.*s' is also the name of a 'use' line. Give that one another "
+            "name with 'as'.",
+            name->length, name->start);
+  return true;
+}
+
+static void useItem(Walker *w, Module *parent, UseItem *item) {
+  // A missing name, which the parser reported
+  if (item->name.length == 0 || item->alias.length == 0)
+    return;
+
+  Module *module = parent != NULL ? childNamed(parent, &item->name)
+                                  : rootOfUse(w, &item->name);
+  Decl *value = parent != NULL ? declIn(parent, DECL_VALUE, &item->name) : NULL;
+  Decl *type = parent != NULL ? declIn(parent, DECL_TYPE, &item->name) : NULL;
+
+  if (module == NULL && value == NULL && type == NULL) {
+    if (parent != NULL)
+      reportMissingModule(w, &item->name, parent);
+
+    return;
+  }
+
+  item->name.decl = value != NULL ? value : type;
+
+  if (isNameTaken(w, &item->alias, value, type, module))
+    return;
+
+  if (module != NULL)
+    addImport(w->module, &item->alias, NULL, module);
+
+  if (value != NULL)
+    addImport(w->module, &item->alias, value, NULL);
+
+  if (type != NULL)
+    addImport(w->module, &item->alias, type, NULL);
+}
+
+static void readUseLines(Walker *w, AstNode **ast, int count) {
+  for (int i = 0; i < count; i++) {
+    if (ast[i]->kind != NODE_USE)
+      continue;
+
+    UseNode *use = &ast[i]->as.use;
+    Module *parent = NULL;
+
+    if (use->path.length > 0) {
+      parent = moduleOfUse(w, &use->path);
+
+      if (parent == NULL)
+        continue;
+    }
+
+    for (int j = 0; j < use->itemCount; j++)
+      useItem(w, parent, &use->items[j]);
+  }
+}
+
+NamesResult modulesResolve(Module *module, AstNode **ast, int count,
+                           bool isSnippet) {
+  Walker w = {.module = module, .isSnippet = isSnippet};
+
+  readUseLines(&w, ast, count);
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
@@ -1012,7 +1325,12 @@ void modulesEnd(void) {
       free(module->decls[j]);
     }
 
+    for (int j = 0; j < module->importCount; j++)
+      free(module->imports[j].name);
+
+    free(module->imports);
     free(module->decls);
+    free(module->file);
     free(module->path);
     free(module);
   }
@@ -1021,4 +1339,5 @@ void modulesEnd(void) {
   modules.items = NULL;
   modules.count = 0;
   modules.capacity = 0;
+  modulesSetProject(false, NULL);
 }

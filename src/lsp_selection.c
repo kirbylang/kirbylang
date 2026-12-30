@@ -583,6 +583,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
 
   switch (node->kind) {
   case NODE_ERROR:
+  case NODE_USE:
   case NODE_STRUCT:
   case NODE_ENUM:
   // Its methods have no bodies

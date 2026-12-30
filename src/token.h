@@ -70,6 +70,7 @@ typedef enum {
   TOKEN_CONST,
   TOKEN_ENUM,
   TOKEN_MATCH,
+  TOKEN_USE,
 
   TOKEN_ERROR,
   TOKEN_EOF,

@@ -138,6 +138,7 @@ set(KIRBY_FRONTEND_SOURCES
     src/check_program.c
     src/file_source.c
     src/project.c
+    src/project_files.c
     src/project_libs.c
 )
 
@@ -947,10 +948,31 @@ if(BUILD_TESTS)
         COMMAND kirby-project-unit-test
     )
 
+    add_executable(kirby-project-files-unit-test
+        unit/project_files.c
+        src/project_files.c
+        src/project.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-project-files-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-project-files-unit-test)
+    enable_coverage(kirby-project-files-unit-test)
+
+    add_test(
+        NAME kirby-project-files-unit-test
+        COMMAND kirby-project-files-unit-test
+    )
+
     add_executable(kirby-project-libs-unit-test
         unit/project_libs.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_libs.c
         src/file_source.c
     )
 
@@ -971,7 +993,8 @@ if(BUILD_TESTS)
         unit/check_program.c
         src/check_program.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_libs.c
         src/file_source.c
     )
 
@@ -1013,7 +1036,8 @@ if(BUILD_TESTS)
         src/lsp_collect_errors.c
         src/check_program.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_libs.c
         src/file_source.c
     )
 
@@ -1035,7 +1059,8 @@ if(BUILD_TESTS)
         src/lsp_outline.c
         src/lsp_text_range.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_libs.c
         src/file_source.c
     )
 

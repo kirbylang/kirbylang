@@ -1,0 +1,38 @@
+use shop::shapes;
+
+struct Board {
+    pub points: shapes::Points;
+}
+
+impl shapes::Area for Board {
+    fun area(self): i64 = self.points.len();
+}
+
+impl shapes::Source[i64] for Board {
+    fun next(self): i64 = 4;
+}
+
+fun area_of[T: shapes::Area](thing: T): i64 = thing.area();
+
+fun size(shape: shapes::Shape): i64 {
+    match (shape) {
+        shapes::Shape::Circle(radius) => radius,
+        shapes::Shape::Rect { width, height } => width * height,
+        shapes::Shape::Empty => 0,
+    }
+}
+
+fun main(): unit {
+    let shapes::Point { x, y } = shapes::Point { x: 1, y: 2 };
+    let board = Board { points: [shapes::ORIGIN, shapes::Point { x: x, y: y }] };
+
+    shapes::moves = shapes::moves + 1;
+
+    @println(area_of(board));
+    @println(shapes::Area.area(board));
+    @println(shapes::Source::[i64].next(board));
+    @println(size(shapes::Shape::Circle(5)));
+    @println(size(shapes::Shape::Rect { width: 2, height: 3 }));
+    @println(size(shapes::Shape::Empty));
+    @println(shapes::moves);
+}

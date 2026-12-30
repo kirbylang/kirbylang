@@ -147,6 +147,16 @@ capture "$BIN" build nope.krb -o nope
 check "leaves no output" "no" "$([[ -e nope ]] && echo yes || echo no)"
 
 echo
+echo "Building a project with modules"
+mkdir -p orders/src orders/bin
+printf 'name = "orders"\n' >orders/kirby.project.toml
+printf 'pub fun total(): i64 = 12;\n' >orders/src/cart.krb
+printf 'use orders::cart;\nfun main(): unit { @println(cart::total()); }\n' >orders/bin/main.krb
+"$BIN" build orders/bin/main.krb -o orders-app 2>/dev/null
+rm -r orders
+out="$(./orders-app 2>/dev/null)"
+check "runs without the sources" "12" "$out"
+
 echo "Building a project with a library"
 
 mkdir -p shop/bin shop/src shop/tools

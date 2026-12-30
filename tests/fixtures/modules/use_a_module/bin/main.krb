@@ -1,0 +1,7 @@
+use shop::money;
+use shop::money::{Money, format};
+
+fun main(): unit {
+    @println(format(Money.new(250)));
+    @println(money::format(Money.new(100)));
+}

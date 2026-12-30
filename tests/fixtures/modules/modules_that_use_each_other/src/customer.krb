@@ -1,0 +1,11 @@
+use shop::order;
+use shop::order::Order;
+
+pub struct Customer {
+    pub name: string;
+    pub orders: [Order];
+}
+
+impl Customer {
+    pub fun after(self, from: i64): i64 = order::count_down(from - 1);
+}

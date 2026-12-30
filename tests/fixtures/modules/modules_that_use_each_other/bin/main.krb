@@ -1,0 +1,11 @@
+use shop::customer::Customer;
+use shop::order::{Order, count_down};
+
+fun main(): unit {
+    let ana = Customer { name: "Ana", orders: [] };
+    let order = Order { total: 12, buyer: Option::Some(ana) };
+    ana.orders.push(order);
+
+    @println(ana.orders.len());
+    @println(count_down(3));
+}
