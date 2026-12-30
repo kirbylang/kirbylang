@@ -4,11 +4,11 @@
 
 - Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page
   - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
+  - A top-level name is private to its module, unless it is marked `pub`
   - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
   - **Breaking:** `use`, `module` and `super` are reserved words
   - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
   - New AST nodes: `NODE_USE`, `NODE_MODULE`
-- A top-level declaration can be marked `pub`
 - **Breaking:** Calls to `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string` are now type checked. A wrong number or type of arguments is a compile error, in place of a runtime error, and their results have a type, so a `match` arm that prints returns `unit`
 - Type check the body of a function, method or lambda when its signature has a type error, such as an unknown type or a missing return type. Before, the body was skipped, so type errors in it were reported only after the signature was fixed
   - Also type check the methods of an `impl` of an unknown type or trait

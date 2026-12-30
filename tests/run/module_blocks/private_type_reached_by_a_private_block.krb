@@ -1,0 +1,12 @@
+struct Receipt {
+    pub total: i64;
+}
+
+module printer {
+    // Only this file can use the block, and it can name the type
+    pub fun print(receipt: super::Receipt): unit = @println(receipt.total);
+}
+
+fun main(): unit {
+    printer::print(Receipt { total: 4 });
+}

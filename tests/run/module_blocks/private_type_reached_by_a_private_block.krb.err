@@ -1,0 +1,28 @@
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn printer::print>
+0002    | OP_DEFINE_GLOBAL    0 'printer::print'
+0004   10 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    1 OP_STRUCT           4 'Receipt'
+0010    | OP_DEFINE_GLOBAL    4 'Receipt'
+0012    | OP_GET_GLOBAL       4 'Receipt'
+0014    2 OP_FIELD            5 'total' public immutable
+0018    3 OP_POP
+0019   13 OP_UNIT
+0020    | OP_RETURN
+== printer::print ==
+0000    7 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_PROPERTY     1 'total'
+0006    | OP_CALL             1
+0008    | OP_RETURN
+== main ==
+0000   11 OP_GET_GLOBAL       0 'printer::print'
+0002    | OP_GET_GLOBAL       1 'Receipt'
+0004    | OP_CONSTANT         2 'total'
+0006    | OP_CONSTANT         3 '4'
+0008    | OP_STRUCT_INIT      1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013   12 OP_UNIT
+0014    | OP_RETURN

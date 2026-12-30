@@ -1,0 +1,29 @@
+struct Receipt {
+    pub total: i64;
+}
+
+trait Priced {
+    fun price(self): i64;
+}
+
+pub fun print_receipt(receipt: Receipt): unit = @println(receipt.total);
+
+pub fun cheapest[T: Priced](items: [T]): Option[T] = Option::None;
+
+pub struct Order {
+    pub receipt: Receipt;
+    last: Receipt;
+}
+
+pub enum Paper {
+    Printed(Receipt),
+}
+
+pub type Receipts = [Receipt];
+
+impl Order {
+    pub fun again(self): Receipt = self.receipt;
+    fun previous(self): Receipt = self.last;
+}
+
+fun inside(receipt: Receipt): i64 = receipt.total;

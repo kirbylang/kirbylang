@@ -65,6 +65,34 @@ use shop::money::{format as show};   // show
   of them another name with `as`.
 - A trait's methods can be called without a `use` line for the trait.
 
+## Public and private
+
+A declaration can only be used in its own module, unless it is marked `pub`.
+
+```kirby
+// src/money.krb
+pub fun format(cents: i64): string = $"{symbol()}{cents}";
+
+fun symbol(): string = "$";
+```
+
+```kirby
+// bin/main.krb
+use shop::money;
+
+fun main(): unit {
+    @println(money::format(250));
+    @println(money::symbol()); // Error: 'symbol' is private to src/money.krb.
+}
+```
+
+- `pub` goes in front of `fun`, `struct`, `enum`, `trait`, `type`, `let`, `var`
+  and `module`.
+- The variants of a `pub` enum and the methods of a `pub` trait are public. Fields
+  and methods have a `pub` of their own.
+- A `pub` declaration can't have a private type in its signature, as other modules
+  could not name it.
+
 ## Modules inside a file
 
 A `module` block is a module of its own, inside the file or block it is written
@@ -92,7 +120,10 @@ use shop::cart::discount::{Coupon, apply};
 
 - It holds what a file can hold: `use` lines first, then declarations and other
   `module` blocks. It can't be in a function.
-- The file around it reaches it by its name, with no `use` line.
+- The file around it reaches it by its name, with no `use` line, and sees only what
+  is `pub` in it.
+- The block sees the private names around it. To use a name in it from another
+  file, every `module` on the way has to be `pub`.
 - `super` is the module around the block. It can be repeated, as in
   `super::super::round`, and can't go up past the top of the file.
 - `self` is the module the code is in, as in `self::round`.

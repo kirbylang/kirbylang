@@ -1,6 +1,7 @@
 #ifndef kirby_decl_h
 #define kirby_decl_h
 
+#include <stdbool.h>
 #include <string.h>
 
 #include "span.h"
@@ -19,6 +20,9 @@ typedef struct Decl {
   // The module that declares it
   struct Module *module;
   DeclKind kind;
+  // Whether every module can use it. Otherwise only its own module can, and the
+  // `module` blocks inside that
+  bool isPublic;
   // The name with its module in front, such as `shop::cart::total`. Programs
   // find globals by it.
   char *fullName;

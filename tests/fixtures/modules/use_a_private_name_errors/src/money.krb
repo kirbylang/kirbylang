@@ -1,0 +1,5 @@
+struct Coin {}
+
+let RATE = 2;
+
+fun symbol(): string = "$";

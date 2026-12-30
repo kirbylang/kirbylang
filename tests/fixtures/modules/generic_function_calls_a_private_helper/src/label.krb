@@ -1,0 +1,3 @@
+pub fun framed[T: Display](item: T): string = add_frame($"{item}");
+
+fun add_frame(text: string): string = $"[{text}]";

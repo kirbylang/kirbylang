@@ -46,6 +46,8 @@ struct Module {
   // Declared by a line of a session that had an error, so nothing can name it.
   // It is kept, as types can still refer to it
   bool isForgotten;
+  // Whether a block is marked `pub`. Every file can be used
+  bool isPublic;
 };
 
 // Every module of the session
@@ -72,6 +74,10 @@ typedef struct {
   int unnamed;
   // Whether the session can have run the same `use` line before
   bool isSnippet;
+  // The declaration that is being declared is marked `pub`
+  bool isPublic;
+  // The `pub` declaration whose signature is being walked, or NULL
+  const Decl *exposedBy;
 } Walker;
 
 static void *checkAllocated(void *allocated) {
@@ -298,6 +304,36 @@ static Module *moduleAround(Module *module) {
   return module->isBlock ? module->parent : NULL;
 }
 
+// Whether `module` is `outer`, or a block somewhere inside it
+static bool isInside(const Module *module, const Module *outer) {
+  while (module != outer && module->isBlock)
+    module = module->parent;
+
+  return module == outer;
+}
+
+// Whether every file sees all the names of the module. The files in "libs" have
+// nothing to hide
+static bool hidesNothing(const Module *module) {
+  return module->path != NULL && !module->needsUse && !module->isBlock;
+}
+
+static bool canUse(const Walker *w, const Decl *decl) {
+  return decl->isPublic || hidesNothing(decl->module) ||
+         isInside(w->module, decl->module);
+}
+
+// The block around `module`, or `module` itself, that this file can't use, or
+// NULL
+static const Module *hiddenModule(const Walker *w, const Module *module) {
+  for (; module->isBlock; module = module->parent) {
+    if (!module->isPublic && !isInside(w->module, module->parent))
+      return module;
+  }
+
+  return NULL;
+}
+
 static bool isNamed(const Import *import, const Token *name) {
   return strlen(import->name) == (size_t)name->length &&
          memcmp(import->name, name->start, (size_t)name->length) == 0;
@@ -424,6 +460,55 @@ static void reportPath(Walker *w, DeclKind kind, Token *name,
     name->length = 0;
 }
 
+static void reportPrivate(Walker *w, const Token *at, const char *name,
+                          int length, const Module *owner) {
+  if (owner->file != NULL)
+    typchkErrorAtTokenFmt((Token *)at, "'%.*s' is private to %s.", length, name,
+                          owner->file);
+  else if (owner->path != NULL)
+    typchkErrorAtTokenFmt((Token *)at, "'%.*s' is private to the module '%s'.",
+                          length, name, owner->path);
+  else
+    typchkErrorAtTokenFmt((Token *)at, "'%.*s' is private to its file.", length,
+                          name);
+
+  if (w->result == NAMES_OK)
+    w->result = NAMES_UNDEFINED;
+}
+
+// The part of a module's path or a declaration's full name that is its own
+static const char *ownName(const char *path) {
+  const char *own = path;
+
+  for (const char *c = path; *c != '\0'; c++) {
+    if (c[0] == ':' && c[1] == ':')
+      own = c + 2;
+  }
+
+  return own;
+}
+
+// Reports a module or a declaration in it that this file can't use. `decl` can
+// be NULL. Returns true if there is one
+static bool reportIfHidden(Walker *w, const Token *at, const Module *module,
+                           const Decl *decl) {
+  const Module *hidden = hiddenModule(w, module);
+
+  if (hidden != NULL) {
+    const char *own = ownName(hidden->path);
+    reportPrivate(w, at, own, (int)strlen(own), hidden->parent);
+    return true;
+  }
+
+  if (decl != NULL && !canUse(w, decl)) {
+    const char *own = ownName(decl->fullName);
+    reportPrivate(w, at, own, (int)strlen(own), decl->module);
+    return true;
+  }
+
+  return false;
+}
+
 // Reports a `super` that goes up past the top of the file, and returns true if
 // there is one
 static bool hasBadSuper(Walker *w, const Token *path) {
@@ -536,11 +621,15 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
   if (name->decl == NULL && kind == DECL_VALUE)
     name->decl = declIn(module, DECL_TYPE, &last);
 
-  if (name->decl == NULL)
-    reportPath(w, kind, name,
-               module->path != NULL ? "Module '%.*s' has no '%.*s'."
-                                    : "The file has no '%.*s'.",
-               module->path != NULL ? &before : &last, &last);
+  if (name->decl != NULL) {
+    reportIfHidden(w, name, module, name->decl);
+    return;
+  }
+
+  reportPath(w, kind, name,
+             module->path != NULL ? "Module '%.*s' has no '%.*s'."
+                                  : "The file has no '%.*s'.",
+             module->path != NULL ? &before : &last, &last);
 }
 
 // Whether `owner`, before a `::`, is a module that has no `use` line
@@ -620,6 +709,42 @@ static void reportUndefined(Walker *w, const Token *name) {
     w->result = NAMES_UNDEFINED;
 }
 
+// The modules that can use a declaration are this one and the blocks in it, or
+// every one for NULL
+static const Module *reachOf(const Decl *decl) {
+  if (!decl->isPublic)
+    return decl->module;
+
+  for (const Module *module = decl->module; module->isBlock;
+       module = module->parent) {
+    if (!module->isPublic)
+      return module->parent;
+  }
+
+  return NULL;
+}
+
+// Reports a type in the signature of a `pub` declaration that some users of the
+// declaration can't name
+static void checkExposed(Walker *w, const Token *name) {
+  if (w->exposedBy == NULL || name->decl == NULL ||
+      hidesNothing(name->decl->module))
+    return;
+
+  const Module *typeReach = reachOf(name->decl);
+  const Module *reach = reachOf(w->exposedBy);
+
+  if (typeReach == NULL || (reach != NULL && isInside(reach, typeReach)))
+    return;
+
+  const char *type = ownName(name->decl->fullName);
+  typchkErrorAtTokenFmt((Token *)name, "'%s' is private, but '%s' is 'pub'.",
+                        type, ownName(w->exposedBy->fullName));
+
+  if (w->result == NAMES_OK)
+    w->result = NAMES_UNDEFINED;
+}
+
 static void useType(Walker *w, Token *name) {
   if (containsToken(&w->typeLocals, name))
     return;
@@ -631,6 +756,8 @@ static void useType(Walker *w, Token *name) {
 
   if (name->decl == NULL && name->length > 0 && !isStandard(name))
     reportOuterName(w, DECL_TYPE, name);
+
+  checkExposed(w, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -678,7 +805,7 @@ static void declareTypeLocals(Walker *w, Token *names, int count) {
     addToken(&w->typeLocals, names[i]);
 }
 
-static void addDecl(Module *module, DeclKind kind, Token *name) {
+static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
   Decl *decl = checkAllocated(calloc(1, sizeof(Decl)));
   const char *path = module->path != NULL ? module->path : "";
   const char *separator = module->path != NULL ? "::" : "";
@@ -686,6 +813,7 @@ static void addDecl(Module *module, DeclKind kind, Token *name) {
 
   decl->module = module;
   decl->kind = kind;
+  decl->isPublic = isPublic;
   decl->fullName = checkAllocated(malloc(length + 1));
   decl->fullLength = (int)length;
   decl->nameSpan = spanOfStart(name->line, name->column);
@@ -705,7 +833,7 @@ static void declareType(Walker *w, Token *name) {
   if (typchkIsBuiltinTypeName(name))
     return;
 
-  addDecl(w->module, DECL_TYPE, name);
+  addDecl(w->module, DECL_TYPE, w->isPublic, name);
 
   // `cart::Name` would be a variant and a name of the module
   Module *parent = w->module->path != NULL ? w->module : NULL;
@@ -870,6 +998,8 @@ static void walkFunction(Walker *w, FunctionNode *fn) {
     walk(w, fn->paramTypes[i]);
 
   walk(w, fn->returnType);
+
+  w->exposedBy = NULL;
 
   for (int i = 0; i < fn->arity; i++)
     declareValueLocal(w, &fn->params[i]);
@@ -1100,8 +1230,12 @@ static void walkNode(Walker *w, AstNode *node) {
     declareTypeLocals(w, struct_->genericParams, struct_->genericParamCount);
     walkBounds(w, struct_->genericBounds, struct_->genericParamCount);
 
-    for (int i = 0; i < struct_->fieldCount; i++)
+    const Decl *exposedBy = w->exposedBy;
+
+    for (int i = 0; i < struct_->fieldCount; i++) {
+      w->exposedBy = struct_->fields[i].isPublic ? exposedBy : NULL;
       walk(w, struct_->fields[i].declaredType);
+    }
 
     break;
   }
@@ -1124,8 +1258,13 @@ static void walkNode(Walker *w, AstNode *node) {
 
     walkAll(w, impl->traitArgs, impl->traitArgCount);
 
-    for (int i = 0; i < impl->methodCount; i++)
+    const Decl *target = impl->targetName.decl;
+    bool isExposed = !impl->hasTraitName && target != NULL && target->isPublic;
+
+    for (int i = 0; i < impl->methodCount; i++) {
+      w->exposedBy = isExposed && impl->methods[i]->isPublic ? target : NULL;
       walkFunction(w, impl->methods[i]);
+    }
 
     break;
   }
@@ -1136,8 +1275,12 @@ static void walkNode(Walker *w, AstNode *node) {
     if (trait_->hasSupertrait)
       useType(w, &trait_->supertrait);
 
-    for (int i = 0; i < trait_->methodCount; i++)
+    const Decl *exposedBy = w->exposedBy;
+
+    for (int i = 0; i < trait_->methodCount; i++) {
+      w->exposedBy = exposedBy;
       walkFunction(w, trait_->methods[i]);
+    }
 
     break;
   }
@@ -1228,6 +1371,7 @@ static void forEachDeclaration(Walker *w, AstNode **ast, int count,
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
+    w->isPublic = node->isPublic;
 
     switch (node->kind) {
     case NODE_FUNCTION:
@@ -1264,7 +1408,7 @@ static void declareName(Walker *w, Token *name, bool isType) {
   if (isType)
     declareType(w, name);
   else
-    addDecl(w->module, DECL_VALUE, name);
+    addDecl(w->module, DECL_VALUE, w->isPublic, name);
 }
 
 NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
@@ -1277,6 +1421,9 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
 
     ModuleNode *block = &ast[i]->as.module;
     declareModule(&w, block);
+
+    if (block->module != NULL)
+      block->module->isPublic = ast[i]->isPublic;
 
     if (block->module != NULL) {
       NamesResult inside =
@@ -1382,6 +1529,8 @@ static Module *relativeModuleOfUse(Walker *w, const Token *path) {
 
   if (module == NULL)
     reportMissingInBlock(w, &last, parent);
+  else if (reportIfHidden(w, &last, module, NULL))
+    return NULL;
 
   return module;
 }
@@ -1405,6 +1554,8 @@ static Module *moduleOfUse(Walker *w, const Token *path) {
 
   if (module == NULL)
     reportMissingModule(w, &last, parent);
+  else if (reportIfHidden(w, &last, module, NULL))
+    return NULL;
 
   return module;
 }
@@ -1487,6 +1638,20 @@ static void useItem(Walker *w, Module *parent, UseItem *item) {
 
   item->name.decl = value != NULL ? value : type;
 
+  bool canUseModule = module != NULL && hiddenModule(w, module) == NULL;
+  bool canUseValue = value != NULL && canUse(w, value);
+  bool canUseType = type != NULL && canUse(w, type);
+
+  if (canUseModule || canUseValue || canUseType) {
+    module = canUseModule ? module : NULL;
+    value = canUseValue ? value : NULL;
+    type = canUseType ? type : NULL;
+  } else {
+    // Still brought in, so that its uses are not reported too
+    reportIfHidden(w, &item->name, module != NULL ? module : parent,
+                   item->name.decl);
+  }
+
   if (isNameTaken(w, &item->alias, value, type, module))
     return;
 
@@ -1520,6 +1685,26 @@ static void readUseLines(Walker *w, AstNode **ast, int count) {
   }
 }
 
+// The declaration of a top-level node that has a signature, or NULL
+static const Decl *declOfNode(const AstNode *node) {
+  switch (node->kind) {
+  case NODE_FUNCTION:
+    return node->as.function.name.decl;
+  case NODE_STRUCT:
+    return node->as.struct_.name.decl;
+  case NODE_ENUM:
+    return node->as.enum_.name.decl;
+  case NODE_TRAIT:
+    return node->as.trait_.name.decl;
+  case NODE_TYPE_ALIAS:
+    return node->as.typeAlias.name.decl;
+  case NODE_VAR_DECL:
+    return node->as.varDecl.name.decl;
+  default:
+    return NULL;
+  }
+}
+
 NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet) {
   Walker w = {.module = module, .isSnippet = isSnippet};
@@ -1528,6 +1713,8 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
+
+    w.exposedBy = node->isPublic ? declOfNode(node) : NULL;
 
     if (node->kind == NODE_MODULE) {
       ModuleNode *block = &node->as.module;
@@ -1542,6 +1729,7 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
       walkFunction(&w, &node->as.function);
     } else if (node->kind == NODE_VAR_DECL) {
       walk(&w, node->as.varDecl.declaredType);
+      w.exposedBy = NULL;
       walk(&w, node->as.varDecl.initializer);
     } else if (node->kind == NODE_PATTERN_DECL) {
       walk(&w, node->as.patternDecl.initializer);
