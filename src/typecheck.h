@@ -28,6 +28,24 @@ void typchkSessionEnd(void);
 // is no session. It holds what the checked units declared.
 TypeEnv *typchkSessionEnv(void);
 
+// How many names of each kind a session holds
+typedef struct {
+  int declared;
+  int functions;
+  int aliases;
+  int genericAliases;
+  int traits;
+  int primitiveMethods;
+  int primitiveTraitImpls;
+  int variables;
+} SessionNames;
+
+SessionNames typchkSessionNames(void);
+
+// Forgets the names the session was given after `names` was taken. Methods
+// added to a type that is kept stay.
+void typchkSessionForgetNamesAfter(SessionNames names);
+
 TypeEnv *typchkTypeEnvCreate(void);
 void typchkTypeEnvDestroy(TypeEnv *env);
 

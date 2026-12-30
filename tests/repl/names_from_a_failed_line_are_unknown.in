@@ -1,0 +1,2 @@
+struct Order { pub total: i64; } let label: string = 5;
+@println(Order { total: 12 }.total);

@@ -1,0 +1,6 @@
+> fun greeting(): string { "Hello" }
+> fun greeting(): i64 { 42 }
+> let text: string = greeting();
+> @println(text);
+Hello
+> 

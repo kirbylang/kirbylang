@@ -734,6 +734,36 @@ void typchkSessionEnd(void) {
 
 TypeEnv *typchkSessionEnv(void) { return sessionEnv; }
 
+SessionNames typchkSessionNames(void) {
+  if (sessionEnv == NULL)
+    return (SessionNames){0};
+
+  return (SessionNames){
+      .declared = sessionEnv->declaredCount,
+      .functions = sessionEnv->functionCount,
+      .aliases = sessionEnv->aliasCount,
+      .genericAliases = sessionEnv->genericAliasCount,
+      .traits = sessionEnv->traitCount,
+      .primitiveMethods = sessionEnv->primitiveMethodCount,
+      .primitiveTraitImpls = sessionEnv->primitiveTraitImplCount,
+      .variables = sessionEnv->scopes[0].count,
+  };
+}
+
+void typchkSessionForgetNamesAfter(SessionNames names) {
+  if (sessionEnv == NULL)
+    return;
+
+  sessionEnv->declaredCount = names.declared;
+  sessionEnv->functionCount = names.functions;
+  sessionEnv->aliasCount = names.aliases;
+  sessionEnv->genericAliasCount = names.genericAliases;
+  sessionEnv->traitCount = names.traits;
+  sessionEnv->primitiveMethodCount = names.primitiveMethods;
+  sessionEnv->primitiveTraitImplCount = names.primitiveTraitImpls;
+  sessionEnv->scopes[0].count = names.variables;
+}
+
 TypeEnv *typchkTypeEnvCreate(void) {
   TypeEnv *env = (TypeEnv *)malloc(sizeof(TypeEnv));
   memset(env, 0, sizeof(TypeEnv));

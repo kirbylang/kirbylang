@@ -22,6 +22,7 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
   int fileId = fileSetAdd(files, sourceName);
   fileSetSetPrefix(files, fileId, prefix);
 
+  SessionNames namesBefore = typchkSessionNames();
   int count = 0;
   bool hadError = false;
   Span end = {0};
@@ -64,6 +65,10 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
   }
 
   CompiledUnit *unit = hadError ? NULL : compile(ast, count, end, sourceName);
+
+  // The next snippet of the session can't use what a failed one declared
+  if (unit == NULL && kind == SOURCE_SNIPPET)
+    typchkSessionForgetNamesAfter(namesBefore);
 
   astFreeAll();
   free(ast);
