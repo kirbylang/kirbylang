@@ -4,6 +4,7 @@
 
 #include "common.h"
 #include "lsp_check_info.h"
+#include "lsp_names.h"
 #include "lsp_signature.h"
 #include "lsp_type_text.h"
 #include "scanner.h"
@@ -219,36 +220,6 @@ static int defOfNameAt(const TypeInfo *info, int fileId, int end) {
   return -1;
 }
 
-// The declaration of parameter `index` of the function at position `function`,
-// counting without `self`, or NULL
-static const InfoDef *paramOf(const TypeInfo *info, int function, int index) {
-  const InfoDef *found = NULL;
-  int after = -1;
-
-  for (int step = 0; step <= index; step++) {
-    found = NULL;
-
-    for (int i = 0; i < info->defCount; i++) {
-      const InfoDef *def = &info->defs[i];
-
-      if (def->kind == DEF_PARAMETER && def->parent.table == INFO_DEF &&
-          def->parent.index == function &&
-          !internedNameEqualsToken(def->name, tokenFromCString("self")) &&
-          def->nameSpan.startOffset > after &&
-          (found == NULL ||
-           def->nameSpan.startOffset < found->nameSpan.startOffset))
-        found = def;
-    }
-
-    if (found == NULL)
-      return NULL;
-
-    after = found->nameSpan.startOffset;
-  }
-
-  return found;
-}
-
 // `type` when all of it is known, or else the declared one
 static Type *shownType(Type *type, Type *declared) {
   bool isKnown = type != NULL && typeIsFullyKnown(type);
@@ -322,7 +293,7 @@ static void appendFunction(Builder *builder, const TypeInfo *info, int def,
   }
 
   for (int i = 0; i < count; i++) {
-    const InfoDef *param = def >= 0 ? paramOf(info, def, i) : NULL;
+    const InfoDef *param = def >= 0 ? lspParamOf(info, def, i) : NULL;
 
     beginParam(builder);
 

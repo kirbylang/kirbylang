@@ -980,7 +980,7 @@ static cJSON *addDocumentEdit(cJSON *documentChanges, const char *uri,
 
 /* The changes as a WorkspaceEdit */
 static cJSON *workspaceEditJson(Server *server, const LspDocument *open,
-                                const LspRenameEdits *edits) {
+                                const LspFileEdits *edits) {
   cJSON *result = checkAllocation(cJSON_CreateObject());
   bool versioned = server->takesDocumentChanges;
   cJSON *files = checkAllocation(
@@ -989,7 +989,7 @@ static cJSON *workspaceEditJson(Server *server, const LspDocument *open,
   cJSON *list = NULL;
 
   for (int i = 0; i < edits->count; i++) {
-    const LspRenameEdit *edit = &edits->items[i];
+    const LspFileEdit *edit = &edits->items[i];
 
     if (i == 0 || strcmp(edit->path, edits->items[i - 1].path) != 0) {
       char *uri = referenceUri(server, open, edit->path);
@@ -1040,7 +1040,7 @@ static void renameRequest(Server *server, const cJSON *id,
   char *root = projectFindRoot(&source, open->path);
   LspRenameQuery query = {&source, root != NULL ? root : server->root,
                           open->path, open->text, position};
-  LspRenameEdits edits = {0};
+  LspFileEdits edits = {0};
   char *refusal = NULL;
   bool renamed = lspRename(&query, newName, &edits, &refusal);
 
@@ -1054,7 +1054,7 @@ static void renameRequest(Server *server, const cJSON *id,
   sendResult(server, id,
              renamed ? workspaceEditJson(server, open, &edits)
                      : cJSON_CreateNull());
-  lspRenameEditsFree(&edits);
+  lspFileEditsFree(&edits);
 }
 
 /* An entry as a DocumentSymbol, without the entries listed under it */

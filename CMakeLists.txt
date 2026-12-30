@@ -144,8 +144,11 @@ set(KIRBY_LSP_SOURCES
     src/lsp_file_uri.c
     src/lsp_completion.c
     src/lsp_cursor.c
+    src/lsp_edit.c
     src/lsp_hover.c
+    src/lsp_names.c
     src/lsp_outline.c
+    src/lsp_overlay.c
     src/lsp_references.c
     src/lsp_rename.c
     src/lsp_signature.c
