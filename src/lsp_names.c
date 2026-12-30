@@ -43,6 +43,19 @@ Type *lspTypeOfExpression(const TypeInfo *info, int fileId, Span span) {
   return NULL;
 }
 
+Type *lspTypeNamedAt(const TypeInfo *info, int fileId, Span span) {
+  for (int i = 0; i < info->useCount; i++) {
+    const InfoUse *use = &info->uses[i];
+
+    if (use->span.fileId == fileId &&
+        use->span.startOffset == span.startOffset &&
+        use->span.endOffset == span.endOffset)
+      return info->defs[use->def].type;
+  }
+
+  return NULL;
+}
+
 const InfoDef *lspParamOf(const TypeInfo *info, int function, int index) {
   const InfoDef *found = NULL;
   int after = -1;

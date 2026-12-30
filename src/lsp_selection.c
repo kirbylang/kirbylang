@@ -7,6 +7,7 @@
 #include "lsp_selection.h"
 #include "parser.h"
 #include "project_libs.h"
+#include "scanner.h"
 #include "source_error.h"
 
 typedef struct {
@@ -20,7 +21,8 @@ typedef struct {
   LspByteRange functionRange;
   // The function or method that is not in another one, or NULL
   const FunctionNode *outerFunction;
-  bool isInMethod;
+  // The `impl` of the method, or NULL
+  const AstNode *impl;
   // The bodies of the loops, of which those of the function are the ones from
   // `functionLoops`
   LspByteRanges loops;
@@ -159,6 +161,26 @@ static bool alwaysReturns(const AstNode *node) {
   }
 }
 
+static LspImpl implOf(const char *text, const AstNode *node) {
+  const ImplNode *impl = &node->as.impl;
+  LspImpl result = {.range = rangeOf(node->span),
+                    .targetName = rangeOf(impl->targetNameSpan),
+                    .isOfTrait = impl->hasTraitName};
+  Scanner scanner;
+
+  result.target.start = result.targetName.start;
+  initScanner(&scanner, text + result.target.start);
+
+  Token token = scanToken(&scanner);
+
+  while (token.type != TOKEN_LEFT_BRACE && token.type != TOKEN_EOF) {
+    result.target.end = (int)(token.start - text) + token.length;
+    token = scanToken(&scanner);
+  }
+
+  return result;
+}
+
 static int firstStatementOf(const FunctionNode *function) {
   const BlockNode *body = &function->body;
 
@@ -239,9 +261,12 @@ static void visitBlock(Walk *walk, const BlockNode *block) {
       .range = range,
       .reachEnd = isBody && isLast,
       .alwaysReturn = canAlwaysReturn,
-      .areInMethod = walk->isInMethod,
+      .areInMethod = walk->impl != NULL,
       .function = walk->functionRange,
       .firstStatement = outer != NULL ? firstStatementOf(outer) : -1};
+
+  if (walk->impl != NULL)
+    statements->impl = implOf(walk->text, walk->impl);
 
   if (isValueSelected)
     statements->value = rangeOf(block->value->span);
@@ -308,15 +333,17 @@ static void walkLoopBody(Walk *walk, const AstNode *body) {
   walk->loops.count--;
 }
 
-static void walkMethods(Walk *walk, FunctionNode *const *methods, int count) {
-  walk->isInMethod = true;
+static void walkImpl(Walk *walk, const AstNode *node) {
+  const ImplNode *impl = &node->as.impl;
 
-  for (int i = 0; i < count; i++) {
-    walk->declaration = rangeOf(astFunctionSpan(methods[i]));
-    walkFunction(walk, methods[i]);
+  walk->impl = node;
+
+  for (int i = 0; i < impl->methodCount; i++) {
+    walk->declaration = rangeOf(astFunctionSpan(impl->methods[i]));
+    walkFunction(walk, impl->methods[i]);
   }
 
-  walk->isInMethod = false;
+  walk->impl = NULL;
 }
 
 // An `if` after an `else` is part of the first one: a statement can't go
@@ -408,6 +435,8 @@ static void walkNode(Walk *walk, const AstNode *node) {
   case NODE_ERROR:
   case NODE_STRUCT:
   case NODE_ENUM:
+  // Its methods have no bodies
+  case NODE_TRAIT:
   case NODE_TYPE:
   case NODE_TYPE_ALIAS:
   case NODE_TYPE_FUNCTION:
@@ -571,10 +600,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
     walkNode(walk, node->as.return_.value);
     break;
   case NODE_IMPL:
-    walkMethods(walk, node->as.impl.methods, node->as.impl.methodCount);
-    break;
-  case NODE_TRAIT:
-    walkMethods(walk, node->as.trait_.methods, node->as.trait_.methodCount);
+    walkImpl(walk, node);
     break;
   }
 }

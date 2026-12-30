@@ -19,6 +19,9 @@ const char *lspNameInFile(const char *prefix, const InfoDef *def, int *length);
 // The type of the expression at `span` of the file `fileId`, or NULL
 Type *lspTypeOfExpression(const TypeInfo *info, int fileId, Span span);
 
+// The type that the name at `span` of the file `fileId` refers to, or NULL
+Type *lspTypeNamedAt(const TypeInfo *info, int fileId, Span span);
+
 /**
  * The declaration of parameter `index` of the function at position `function`
  * of `info->defs`, counting without `self`, or NULL.

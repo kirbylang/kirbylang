@@ -1406,6 +1406,355 @@ static void testAnEarlyReturnAtTheEndOfAnInnerBlockIsNotOffered(void) {
                                        "}\n");
 }
 
+static void testSelfMakesAPrivateMethod(void) {
+  assertChange("Extract method",
+               "struct Order { price: i64; cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self, tip: i64): i64 {\n"
+               "    «let subtotal = self.price * self.cups;»\n"
+               "    return subtotal + tip;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n",
+               "struct Order { price: i64; cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self, tip: i64): i64 {\n"
+               "    let subtotal = self.extracted();\n"
+               "    return subtotal + tip;\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(self): i64 {\n"
+               "    let subtotal = self.price * self.cups;\n"
+               "\n"
+               "    return subtotal;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n");
+}
+
+static void testAMethodWithoutSelfMakesAStaticMethod(void) {
+  assertChange("Extract method",
+               "struct Till { cents: i64; }\n"
+               "\n"
+               "impl Till {\n"
+               "  pub fun open(float: i64): Till {\n"
+               "    «let cents = float * 100;»\n"
+               "    return Till { cents };\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n",
+               "struct Till { cents: i64; }\n"
+               "\n"
+               "impl Till {\n"
+               "  pub fun open(float: i64): Till {\n"
+               "    let cents = Self.extracted(float);\n"
+               "    return Till { cents };\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(float: i64): i64 {\n"
+               "    let cents = float * 100;\n"
+               "\n"
+               "    return cents;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n");
+}
+
+static void testATraitsImplGetsItsMethodInAnImplOfTheType(void) {
+  assertChange("Extract method",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Display for Order {\n"
+               "  fun to_string(self): string {\n"
+               "    «let label = $\"{self.cups} cups\";»\n"
+               "    return label;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Display for Order {\n"
+               "  fun to_string(self): string {\n"
+               "    let label = self.extracted();\n"
+               "    return label;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "impl Order {\n"
+               "  fun extracted(self): string {\n"
+               "    let label = $\"{self.cups} cups\";\n"
+               "\n"
+               "    return label;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n");
+}
+
+static void testAMethodOfAGenericStruct(void) {
+  assertChange("Extract method",
+               "struct Shelf[Item] { items: [Item]; }\n"
+               "\n"
+               "impl Shelf[Item] {\n"
+               "  pub fun describe(self): string {\n"
+               "    «let count = self.items.len();»\n"
+               "    return $\"{count} items\";\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n",
+               "struct Shelf[Item] { items: [Item]; }\n"
+               "\n"
+               "impl Shelf[Item] {\n"
+               "  pub fun describe(self): string {\n"
+               "    let count = self.extracted();\n"
+               "    return $\"{count} items\";\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(self): i64 {\n"
+               "    let count = self.items.len();\n"
+               "\n"
+               "    return count;\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(\"ready\"); }\n");
+}
+
+static void
+testAMethodOfAGenericTraitsImplLeavesOutTheParametersAfterImpl(void) {
+  assertChange("Extract method",
+               "struct Shelf[Item] { items: [Item]; }\n"
+               "\n"
+               "impl[Item] Display for Shelf[Item] {\n"
+               "  fun to_string(self): string {\n"
+               "    «let count = self.items.len();»\n"
+               "    return $\"{count} items\";\n"
+               "  }\n"
+               "}\n",
+               "struct Shelf[Item] { items: [Item]; }\n"
+               "\n"
+               "impl[Item] Display for Shelf[Item] {\n"
+               "  fun to_string(self): string {\n"
+               "    let count = self.extracted();\n"
+               "    return $\"{count} items\";\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "impl Shelf[Item] {\n"
+               "  fun extracted(self): i64 {\n"
+               "    let count = self.items.len();\n"
+               "\n"
+               "    return count;\n"
+               "  }\n"
+               "}\n");
+}
+
+static void testANameThatAnotherMethodHasGetsANumber(void) {
+  assertChange("Extract method",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 {\n"
+               "    «return self.cups * 4;»\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(): i64 = 3;\n"
+               "}\n",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 {\n"
+               "    return self.extracted2();\n"
+               "  }\n"
+               "\n"
+               "  fun extracted2(self): i64 {\n"
+               "    return self.cups * 4;\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(): i64 = 3;\n"
+               "}\n");
+}
+
+static void testANameThatOnlyAFunctionHasIsFreeForAMethod(void) {
+  assertChange("Extract method",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "fun extracted(): i64 = 3;\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 {\n"
+               "    «let total = self.cups * extracted();»\n"
+               "    return total;\n"
+               "  }\n"
+               "}\n",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "fun extracted(): i64 = 3;\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 {\n"
+               "    let total = self.extracted();\n"
+               "    return total;\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(self): i64 {\n"
+               "    let total = self.cups * extracted();\n"
+               "\n"
+               "    return total;\n"
+               "  }\n"
+               "}\n");
+}
+
+static void
+testTheTypeParametersOfTheMethodAreCopiedAndThoseOfTheImplAreNot(void) {
+  assertChange(
+      "Extract method",
+      "struct Shelf[Item] { items: [Item]; }\n"
+      "\n"
+      "impl Shelf[Item] {\n"
+      "  pub fun label[Note: Display](self, first: Item, note: Note): string "
+      "{\n"
+      "    «let kept = first;\n"
+      "    let text = note.to_string();»\n"
+      "    return text;\n"
+      "  }\n"
+      "}\n",
+      "struct Shelf[Item] { items: [Item]; }\n"
+      "\n"
+      "impl Shelf[Item] {\n"
+      "  pub fun label[Note: Display](self, first: Item, note: Note): string "
+      "{\n"
+      "    let text = Self.extracted(first, note);\n"
+      "    return text;\n"
+      "  }\n"
+      "\n"
+      "  fun extracted[Note: Display](first: Item, note: Note): string {\n"
+      "    let kept = first;\n"
+      "    let text = note.to_string();\n"
+      "\n"
+      "    return text;\n"
+      "  }\n"
+      "}\n");
+}
+
+static void testALambdaInTheSelectionCanUseSelf(void) {
+  assertChange("Extract method",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun serve(self): unit {\n"
+               "    «let show = fun () { @println(self.cups); };\n"
+               "    show();»\n"
+               "  }\n"
+               "}\n",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun serve(self): unit {\n"
+               "    self.extracted();\n"
+               "  }\n"
+               "\n"
+               "  fun extracted(self): unit {\n"
+               "    let show = fun () { @println(self.cups); };\n"
+               "    show();\n"
+               "  }\n"
+               "}\n");
+}
+
+static void testAMethodWhoseBodyIsWrittenWithAnEqualsSign(void) {
+  assertChange("Extract method",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 = {\n"
+               "    «let total = self.cups * 4;»\n"
+               "    total\n"
+               "  };\n"
+               "}\n",
+               "struct Order { cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 = {\n"
+               "    let total = self.extracted();\n"
+               "    total\n"
+               "  };\n"
+               "\n"
+               "  fun extracted(self): i64 {\n"
+               "    let total = self.cups * 4;\n"
+               "\n"
+               "    return total;\n"
+               "  }\n"
+               "}\n");
+}
+
+static void testATraitsImplForABuiltInTypeIsNotOffered(void) {
+  assertNotOffered("Extract method", "trait Priced { fun price(self): i64; }\n"
+                                     "\n"
+                                     "impl Priced for i64 {\n"
+                                     "  fun price(self): i64 {\n"
+                                     "    «let price = self * 4;»\n"
+                                     "    return price;\n"
+                                     "  }\n"
+                                     "}\n");
+}
+
+static void testAFieldTakesTheNameOfAMethodToo(void) {
+  assertChange("Extract method",
+               "struct Order { cups: i64; extracted: bool; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 {\n"
+               "    «return self.cups * 4;»\n"
+               "  }\n"
+               "}\n",
+               "struct Order { cups: i64; extracted: bool; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun total(self): i64 {\n"
+               "    return self.extracted2();\n"
+               "  }\n"
+               "\n"
+               "  fun extracted2(self): i64 {\n"
+               "    return self.cups * 4;\n"
+               "  }\n"
+               "}\n");
+}
+
+static void testAMethodOnTheLineOfItsImpl(void) {
+  assertChange(
+      "Extract method",
+      "struct Order { cups: i64; }\n"
+      "\n"
+      "impl Order { pub fun total(self): i64 { «return self.cups * 4;» } }\n",
+      "struct Order { cups: i64; }\n"
+      "\n"
+      "impl Order { pub fun total(self): i64 { return self.extracted(); }\n"
+      "\n"
+      "  fun extracted(self): i64 {\n"
+      "    return self.cups * 4;\n"
+      "  } }\n");
+}
+
+static void testLinesThatNeedABoundOfOnlyTheTraitsImplIsNotOffered(void) {
+  assertNotOffered("Extract method",
+                   "struct Shelf[Item] { item: Item; }\n"
+                   "\n"
+                   "impl[Item: Display] Display for Shelf[Item] {\n"
+                   "  fun to_string(self): string {\n"
+                   "    «let label = self.item.to_string();»\n"
+                   "    return label;\n"
+                   "  }\n"
+                   "}\n");
+}
+
 int main(void) {
   testTheLetGoesOnTheLineBeforeTheStatement();
   testANumberKeepsTheTypeItHad();
@@ -1494,6 +1843,21 @@ int main(void) {
   testTheLinesOfAStringAreNotIndentedAgain();
   testAFunctionThatCallsItselfIsNotAParameter();
   testAnEarlyReturnAtTheEndOfAnInnerBlockIsNotOffered();
+
+  testSelfMakesAPrivateMethod();
+  testAMethodWithoutSelfMakesAStaticMethod();
+  testATraitsImplGetsItsMethodInAnImplOfTheType();
+  testAMethodOfAGenericStruct();
+  testAMethodOfAGenericTraitsImplLeavesOutTheParametersAfterImpl();
+  testANameThatAnotherMethodHasGetsANumber();
+  testANameThatOnlyAFunctionHasIsFreeForAMethod();
+  testTheTypeParametersOfTheMethodAreCopiedAndThoseOfTheImplAreNot();
+  testALambdaInTheSelectionCanUseSelf();
+  testAMethodWhoseBodyIsWrittenWithAnEqualsSign();
+  testATraitsImplForABuiltInTypeIsNotOffered();
+  testAFieldTakesTheNameOfAMethodToo();
+  testAMethodOnTheLineOfItsImpl();
+  testLinesThatNeedABoundOfOnlyTheTraitsImplIsNotOffered();
 
   return 0;
 }

@@ -6,6 +6,7 @@
 #include "lsp_extract_function.h"
 #include "lsp_names.h"
 #include "scanner.h"
+#include "typecheck.h"
 
 // A variable that the statements share with the code around them
 typedef struct {
@@ -23,6 +24,8 @@ typedef struct {
   const TypeInfo *info;
   int fileId;
   const char *prefix;
+  // The statements use `self`
+  bool usesSelf;
   // The type of the value that the statements end with. NULL when there is none
   // or it is `unit`, which nothing needs.
   Type *valueType;
@@ -149,6 +152,19 @@ static bool addShared(Extraction *extraction, int def) {
   return true;
 }
 
+static bool isUsedInside(const Extraction *extraction, int def) {
+  const TypeInfo *info = extraction->info;
+  LspByteRange range = extraction->selection->statements.range;
+
+  for (int i = 0; i < info->useCount; i++) {
+    if (info->uses[i].def == def &&
+        contains(range, info->uses[i].span.startOffset))
+      return true;
+  }
+
+  return false;
+}
+
 static bool findShared(Extraction *extraction) {
   const TypeInfo *info = extraction->info;
   LspByteRange declaration = extraction->selection->declaration;
@@ -159,10 +175,14 @@ static bool findShared(Extraction *extraction) {
     bool isVariable = def->kind == DEF_VARIABLE || def->kind == DEF_PARAMETER ||
                       def->kind == DEF_FUNCTION;
 
-    if (isVariable && def->nameSpan.fileId == extraction->fileId &&
-        contains(declaration, def->nameSpan.startOffset) &&
-        def->nameSpan.startOffset < end && !lspIsTopLevel(info, i) &&
-        !addShared(extraction, i))
+    if (!isVariable || def->nameSpan.fileId != extraction->fileId ||
+        !contains(declaration, def->nameSpan.startOffset) ||
+        def->nameSpan.startOffset >= end || lspIsTopLevel(info, i))
+      continue;
+
+    if (internedNameEqualsToken(def->name, tokenFromCString("self")))
+      extraction->usesSelf = isUsedInside(extraction, i);
+    else if (!addShared(extraction, i))
       return false;
   }
 
@@ -335,6 +355,18 @@ static LspByteRange indentationOf(const char *text, int offset) {
   return blanks;
 }
 
+// Adds the indentation of the declaration around the statements. A method on
+// the line of its `impl` gets that of a method on the next line.
+static void appendIndentation(StrBuf *out, const Extraction *extraction) {
+  int start = extraction->selection->declaration.start;
+  LspByteRange blanks = indentationOf(extraction->text, start);
+
+  appendRange(out, extraction->text, blanks);
+
+  if (extraction->selection->statements.areInMethod && blanks.end != start)
+    sb_append(out, "  ");
+}
+
 // Adds what a body is indented with in the declaration around the statements
 static void appendBodyIndentation(StrBuf *out, const Extraction *extraction) {
   const LspSelection *selection = extraction->selection;
@@ -352,7 +384,7 @@ static void appendBodyIndentation(StrBuf *out, const Extraction *extraction) {
     }
   }
 
-  appendRange(out, text, outer);
+  appendIndentation(out, extraction);
   sb_append(out, "  ");
 }
 
@@ -437,10 +469,10 @@ static bool appendFunction(StrBuf *out, const Extraction *extraction,
   StrBuf signature;
   StrBuf mentioned;
   StrBuf indentation;
-  const char *separator = "";
+  const char *separator = extraction->usesSelf ? ", " : "";
 
   sb_init(&signature);
-  sb_append(&signature, "(");
+  sb_append(&signature, extraction->usesSelf ? "(self" : "(");
 
   for (int i = 0; i < extraction->sharedCount; i++) {
     const Shared *shared = &extraction->shared[i];
@@ -468,6 +500,7 @@ static bool appendFunction(StrBuf *out, const Extraction *extraction,
   sb_init(&indentation);
   appendBodyIndentation(&indentation, extraction);
 
+  appendIndentation(out, extraction);
   sb_appendf(out, "fun %s", name);
   appendTypeParameters(out, extraction, mentioned.data);
   sb_appendf(out, "%s {\n", signature.data);
@@ -484,7 +517,9 @@ static bool appendFunction(StrBuf *out, const Extraction *extraction,
     sb_append(out, ";");
   }
 
-  sb_append(out, "\n}");
+  sb_append(out, "\n");
+  appendIndentation(out, extraction);
+  sb_append(out, "}");
   sb_free(&indentation);
   sb_free(&mentioned);
   sb_free(&signature);
@@ -586,6 +621,9 @@ static void appendCall(StrBuf *out, const Extraction *extraction,
   else if (extraction->returnedCount > 0)
     appendTargets(out, &assignments, extraction);
 
+  if (statements->areInMethod)
+    sb_append(out, extraction->usesSelf ? "self." : "Self.");
+
   *nameAt = (int)out->len;
   sb_appendf(out, "%s(", name);
 
@@ -624,8 +662,76 @@ static bool canMove(const LspStatements *statements) {
   // A `return` would only leave the new function
   bool isLastToRun = statements->alwaysReturn || statements->reachEnd;
 
-  return !statements->areInMethod && !statements->leaveLoop &&
-         (!statements->canReturn || isLastToRun);
+  return !statements->leaveLoop && (!statements->canReturn || isLastToRun);
+}
+
+typedef struct {
+  const char *name;
+  bool isTaken;
+} MemberSearch;
+
+static void matchMember(InternedName name, const Member *member,
+                        void *context) {
+  (void)member;
+  MemberSearch *search = context;
+
+  if (internedNameEqualsToken(name, tokenFromCString(search->name)))
+    search->isTaken = true;
+}
+
+// `extracted`, or `extracted2` and up when the type of the `impl` has a member
+// called that. The caller frees the result.
+static char *freeMethodName(const Extraction *extraction) {
+  LspByteRange target = extraction->selection->statements.impl.targetName;
+  Span span = {.startOffset = target.start, .endOffset = target.end};
+  Type *type = lspTypeNamedAt(extraction->info, extraction->fileId, span);
+  const Type *inside =
+      type != NULL && typeIsDeclared(type) ? typeDeclaration(type) : type;
+  StrBuf name;
+
+  sb_init(&name);
+  sb_append(&name, "extracted");
+
+  for (int number = 2; type != NULL; number++) {
+    MemberSearch search = {.name = name.data};
+
+    typchkForEachMember(typchkSessionEnv(), type, inside, matchMember, &search);
+    typchkForEachStaticMember(typchkSessionEnv(), type, inside, matchMember,
+                              &search);
+
+    if (!search.isTaken)
+      break;
+
+    name.len = 0;
+    sb_appendf(&name, "extracted%d", number);
+  }
+
+  return name.data;
+}
+
+// Adds the new function where it goes in the text
+static void placeFunction(LspByteEdits *edits, const Extraction *extraction,
+                          const char *function) {
+  const LspSelection *selection = extraction->selection;
+  const LspImpl *impl = &selection->statements.impl;
+  const char *text = extraction->text;
+  bool needsImpl = selection->statements.areInMethod && impl->isOfTrait;
+  int place =
+      placeAfter(text, needsImpl ? impl->range : selection->declaration);
+  StrBuf *out = lspByteEditsAdd(edits, place, place);
+
+  sb_append(out, "\n\n");
+
+  if (needsImpl) {
+    sb_append(out, "impl ");
+    appendRange(out, text, impl->target);
+    sb_append(out, " {\n");
+  }
+
+  sb_append(out, function);
+
+  if (needsImpl)
+    sb_append(out, "\n}");
 }
 
 bool lspExtractFunction(const char *text, const LspSelection *selection,
@@ -652,20 +758,22 @@ bool lspExtractFunction(const char *text, const LspSelection *selection,
   bool isPossible =
       canMove(statements) && findShared(&extraction) &&
       (extraction.valueType == NULL || extraction.returnedCount == 0);
-  char *name = lspFreeName(info, fileId, prefix, selection->declaration.start,
-                           selection->declaration.end, "extracted");
+  char *name =
+      statements->areInMethod
+          ? freeMethodName(&extraction)
+          : lspFreeName(info, fileId, prefix, selection->declaration.start,
+                        selection->declaration.end, "extracted");
 
   sb_init(&function);
   isPossible = isPossible && appendFunction(&function, &extraction, name);
 
   if (isPossible) {
-    int place = placeAfter(text, selection->declaration);
     StrBuf *call =
         lspByteEditsAdd(edits, statements->range.start, statements->range.end);
 
     appendCall(call, &extraction, name, nameAt);
     *nameAt += statements->range.start;
-    sb_appendf(lspByteEditsAdd(edits, place, place), "\n\n%s", function.data);
+    placeFunction(edits, &extraction, function.data);
   }
 
   sb_free(&function);

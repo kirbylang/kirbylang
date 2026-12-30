@@ -42,6 +42,16 @@ typedef struct {
   int count;
 } LspByteRanges;
 
+// The `impl` around a method
+typedef struct {
+  LspByteRange range;
+  // The name of the type it is for, and that type as it is written, as in
+  // `Shelf[Item]`
+  LspByteRange targetName;
+  LspByteRange target;
+  bool isOfTrait;
+} LspImpl;
+
 // The statements that a selection covers, which could be the body of a function
 // instead
 typedef struct {
@@ -56,8 +66,9 @@ typedef struct {
   bool alwaysReturn;
   // A `break` or `continue` leaves a loop that starts before them
   bool leaveLoop;
-  // They are in an `impl` or a trait
+  // They are in a method, of `impl`
   bool areInMethod;
+  LspImpl impl;
   // The function or lambda they are in, and its return type as it is written.
   // Empty when there is none.
   LspByteRange function;

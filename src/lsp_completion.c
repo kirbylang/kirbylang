@@ -110,26 +110,12 @@ static void addMember(InternedName name, const Member *member, void *context) {
     addMethod(context, name, member->type);
 }
 
-// The type that the name at `span` of the file `fileId` refers to, or NULL
-static Type *typeNamedAt(const TypeInfo *info, int fileId, Span span) {
-  for (int i = 0; i < info->useCount; i++) {
-    const InfoUse *use = &info->uses[i];
-
-    if (use->span.fileId == fileId &&
-        use->span.startOffset == span.startOffset &&
-        use->span.endOffset == span.endOffset)
-      return info->defs[use->def].type;
-  }
-
-  return NULL;
-}
-
 // The type the impl around the cursor is for, or NULL
 static Type *implTarget(const Request *request) {
   Span target = request->cursor->implTarget;
 
   return target.endOffset > target.startOffset
-             ? typeNamedAt(request->info, request->fileId, target)
+             ? lspTypeNamedAt(request->info, request->fileId, target)
              : NULL;
 }
 

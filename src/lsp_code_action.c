@@ -106,7 +106,10 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
   const char *text = request->query->text;
   const LspSelection *selection = request->selection;
   Plan variable = {.title = "Extract variable", .kind = LSP_ACTION_EXTRACT};
-  Plan function = {.title = "Extract function", .kind = LSP_ACTION_EXTRACT};
+  Plan function = {.title = selection->statements.areInMethod
+                                ? "Extract method"
+                                : "Extract function",
+                   .kind = LSP_ACTION_EXTRACT};
 
   if (selection->isExpression &&
       lspExtractVariable(text, selection, info, fileId, prefix, &variable.edits,
