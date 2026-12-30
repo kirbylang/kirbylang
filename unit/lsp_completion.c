@@ -672,6 +672,128 @@ static void testNothingForANewNameInADestructuringLet(void) {
   assertSome("fun main(): unit { let (|, cup) = (1, 2); }\n", NULL, "");
 }
 
+static void testTheFieldsOfALiteral(void) {
+  assertSome("struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+             "fun main(): unit { let cup = Cup { | }; }\n",
+             NULL,
+             "field size: i64\n"
+             "field tea: string\n"
+             "field lid: bool\n");
+}
+
+static void testAWrittenFieldIsNotSuggestedAgain(void) {
+  assertSome("struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+             "fun main(): unit { let cup = Cup { size: 1, | }; }\n",
+             NULL,
+             "field tea: string\n"
+             "field lid: bool\n");
+}
+
+static void testFieldsWrittenAfterTheCursorAreNotSuggested(void) {
+  assertSome("struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+             "fun main(): unit {\n"
+             "  let cup = Cup {\n"
+             "    |\n"
+             "    tea: \"mint\",\n"
+             "    lid: true,\n"
+             "  };\n"
+             "}\n",
+             NULL, "field size: i64\n");
+}
+
+static void testAFieldWrittenAsAShorthandIsNotSuggestedAgain(void) {
+  assertSome(
+      "struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+      "fun main(): unit { let tea = \"mint\"; let cup = Cup { tea, | }; }\n",
+      NULL,
+      "field size: i64\n"
+      "field lid: bool\n");
+}
+
+static void testAFieldOfANestedLiteralIsNotWrittenInTheOuterOne(void) {
+  assertSome(
+      "struct Saucer { pub size: i64; }\n"
+      "struct Set { pub saucer: Saucer; pub size: i64; }\n"
+      "fun main(): unit { let set = Set { saucer: Saucer { size: 1 }, | }; }\n",
+      NULL, "field size: i64\n");
+}
+
+static void testTheFieldsOfALiteralThatIsNotClosed(void) {
+  assertSome("struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+             "fun main(): unit { let cup = Cup { size: 1, |\n",
+             NULL,
+             "field tea: string\n"
+             "field lid: bool\n");
+}
+
+static void testTheValueOfAFieldIsAnExpression(void) {
+  assertSome("struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+             "fun main(): unit { let sugar = 1; let cup = Cup { size: | }; }\n",
+             " tea sugar ", "variable sugar: i64\n");
+}
+
+static void testTheFieldsOfAGenericStruct(void) {
+  assertSome("fun main(): unit { let gift = Box { | }; }\n", NULL,
+             "field content: Item\n");
+}
+
+static void testTheFieldsBehindAnAlias(void) {
+  assertSome("type Text = Box[string];\n"
+             "fun main(): unit { let gift = Text { | }; }\n",
+             NULL, "field content: string\n");
+}
+
+static void testTheFieldsOfAVariant(void) {
+  assertSome("enum Shape { Dot, Rect { width: f64, tall: bool } }\n"
+             "fun main(): unit { let shape = Shape::Rect { | }; }\n",
+             NULL,
+             "field width: f64\n"
+             "field tall: bool\n");
+}
+
+static void testNoFieldsOfAVariantWithoutNames(void) {
+  assertSome("enum Shape { Dot, Rect { width: f64, tall: bool } }\n"
+             "fun main(): unit { let shape = Shape::Dot { | }; }\n",
+             NULL, "");
+}
+
+static void testTheFieldsOfAPattern(void) {
+  assertSome("struct Cup { pub size: i64; pub tea: string; pub lid: bool; }\n"
+             "fun main(): unit { let Cup { size, | } = Cup { size: 1, tea: "
+             "\"\", lid: true }; }\n",
+             NULL,
+             "field tea: string\n"
+             "field lid: bool\n");
+}
+
+static void testTheFieldsOfAVariantPattern(void) {
+  assertSome("enum Shape { Dot, Rect { width: f64, tall: bool } }\n"
+             "fun draw(shape: Shape): unit { match (shape) { Shape::Rect { "
+             "width, | } => {} } }\n",
+             NULL, "field tall: bool\n");
+}
+
+static void testAPrivateFieldOutsideTheImplIsNotSuggested(void) {
+  assertSome("fun main(): unit { let tea = Tea { | }; }\n", NULL,
+             "field name: string\n");
+}
+
+static void testAPrivateFieldInsideTheImplIsSuggested(void) {
+  assertSome("impl Tea { pub fun mix(self): Tea { Tea { | } } }\n", NULL,
+             "field name: string\n"
+             "field grams: i64\n");
+}
+
+static void testTheFieldsOfSelf(void) {
+  assertSome("impl Tea { pub fun mix(self): Tea { Self { | } } }\n", NULL,
+             "field name: string\n"
+             "field grams: i64\n");
+}
+
+static void testNoFieldsOfAnUnknownStruct(void) {
+  assertSome("fun main(): unit { let coffee = Coffee { | }; }\n", NULL, "");
+}
+
 // Asks at every place of a program, whole and cut off there, as it is while it
 // is typed
 static void testEveryPlaceHasAnAnswer(void) {
@@ -804,6 +926,23 @@ int main(void) {
   testNothingForTheNameOfANewField();
   testNothingForTheNameOfANewVariant();
   testNothingForANewNameInADestructuringLet();
+  testTheFieldsOfALiteral();
+  testAWrittenFieldIsNotSuggestedAgain();
+  testFieldsWrittenAfterTheCursorAreNotSuggested();
+  testAFieldWrittenAsAShorthandIsNotSuggestedAgain();
+  testAFieldOfANestedLiteralIsNotWrittenInTheOuterOne();
+  testTheFieldsOfALiteralThatIsNotClosed();
+  testTheValueOfAFieldIsAnExpression();
+  testTheFieldsOfAGenericStruct();
+  testTheFieldsBehindAnAlias();
+  testTheFieldsOfAVariant();
+  testNoFieldsOfAVariantWithoutNames();
+  testTheFieldsOfAPattern();
+  testTheFieldsOfAVariantPattern();
+  testAPrivateFieldOutsideTheImplIsNotSuggested();
+  testAPrivateFieldInsideTheImplIsSuggested();
+  testTheFieldsOfSelf();
+  testNoFieldsOfAnUnknownStruct();
   testEveryPlaceHasAnAnswer();
   return 0;
 }

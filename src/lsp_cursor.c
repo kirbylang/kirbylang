@@ -104,6 +104,14 @@ static bool isMarked(const Walk *walk, Span name) {
   return name.startOffset == walk->start && name.endOffset == walk->end;
 }
 
+static char *copyOf(const char *chars, int length) {
+  char *copy = checkAllocated(malloc((size_t)length + 1));
+
+  memcpy(copy, chars, (size_t)length);
+  copy[length] = '\0';
+  return copy;
+}
+
 // Records the place. `before` is copied, as it does not outlive the tree. It
 // has a length of 0 when there is no such name.
 static void found(Walk *walk, CursorPlace place, const char *before,
@@ -114,11 +122,8 @@ static void found(Walk *walk, CursorPlace place, const char *before,
   cursor->implTarget = walk->implTarget;
   cursor->isInFunction = walk->inFunction;
 
-  if (beforeLength > 0) {
-    cursor->before = checkAllocated(malloc((size_t)beforeLength + 1));
-    memcpy(cursor->before, before, (size_t)beforeLength);
-    cursor->before[beforeLength] = '\0';
-  }
+  if (beforeLength > 0)
+    cursor->before = copyOf(before, beforeLength);
 }
 
 static void foundMember(Walk *walk, const AstNode *receiver) {
@@ -152,6 +157,77 @@ static bool visitName(Walk *walk, const Token *name, Span span,
   found(walk, CURSOR_NAME, name->start, prefixLength - 2);
   walk->cursor->names = names;
   return prefixLength == 0;
+}
+
+// Finds the fields that are written in the braces of a literal or a pattern,
+// which starts at the byte `start`. They are read from the tokens, because the
+// parser leaves out what comes after a field that is only half typed.
+static void findWrittenFields(Walk *walk, int start) {
+  LspCursor *cursor = walk->cursor;
+  Scanner scanner;
+  TokenType previous = TOKEN_EOF;
+  int depth = 0;
+
+  initScanner(&scanner, cursor->marked + start);
+
+  Token token = scanToken(&scanner);
+
+  while (token.type != TOKEN_EOF) {
+    Token next = scanToken(&scanner);
+    bool isFirst = previous == TOKEN_LEFT_BRACE || previous == TOKEN_COMMA;
+    bool isAlone = next.type == TOKEN_COMMA || next.type == TOKEN_RIGHT_BRACE;
+
+    if (depth == 1 && token.type == TOKEN_IDENTIFIER &&
+        token.start != cursor->marked + walk->start &&
+        (next.type == TOKEN_COLON || (isFirst && isAlone))) {
+      cursor->written = checkAllocated(
+          realloc(cursor->written,
+                  sizeof(char *) * (size_t)(cursor->writtenCount + 1)));
+      cursor->written[cursor->writtenCount++] =
+          copyOf(token.start, token.length);
+    }
+
+    switch (token.type) {
+    case TOKEN_LEFT_BRACE:
+    case TOKEN_LEFT_PAREN:
+    case TOKEN_LEFT_BRACKET:
+      depth++;
+      break;
+    case TOKEN_RIGHT_BRACE:
+    case TOKEN_RIGHT_PAREN:
+    case TOKEN_RIGHT_BRACKET:
+      depth--;
+
+      if (depth == 0)
+        return;
+
+      break;
+    default:
+      break;
+    }
+
+    previous = token.type;
+    token = next;
+  }
+}
+
+// Looks at the name of a field in the braces of `node`, a literal or a pattern
+// of the struct called `owner`, or of `variant` when that is not NULL
+static void visitFieldName(Walk *walk, const AstNode *node, const Token *owner,
+                           const AstNode *variant, Span name) {
+  if (!isMarked(walk, name))
+    return;
+
+  if (variant != NULL)
+    owner = &variant->as.variant.owner;
+
+  found(walk, CURSOR_FIELD, owner->start, owner->length);
+
+  if (variant != NULL)
+    walk->cursor->variant =
+        copyOf(variant->as.variant.name.start, variant->as.variant.name.length);
+
+  findWrittenFields(walk, node->span.startOffset);
 }
 
 static void addKeyword(Walk *walk, const char *keyword) {
@@ -508,9 +584,14 @@ static void walkNode(Walk *walk, const AstNode *node) {
                 CURSOR_TYPES);
 
     walkNode(walk, node->as.structInit.variant);
-    for (int i = 0; i < node->as.structInit.fieldCount; i++)
-      walkField(walk, node->as.structInit.fields[i].nameSpan,
-                node->as.structInit.fields[i].value);
+
+    for (int i = 0; i < node->as.structInit.fieldCount; i++) {
+      const StructInitFieldNode *field = &node->as.structInit.fields[i];
+
+      visitFieldName(walk, node, &node->as.structInit.name,
+                     node->as.structInit.variant, field->nameSpan);
+      walkField(walk, field->nameSpan, field->value);
+    }
     break;
   case NODE_IMPL:
     walkImpl(walk, &node->as.impl);
@@ -583,9 +664,14 @@ static void walkNode(Walk *walk, const AstNode *node) {
   case NODE_PATTERN_STRUCT:
     visitName(walk, &node->as.patternStruct.name,
               node->as.patternStruct.nameSpan, CURSOR_TYPES);
-    for (int i = 0; i < node->as.patternStruct.fieldCount; i++)
-      walkField(walk, node->as.patternStruct.fields[i].nameSpan,
-                node->as.patternStruct.fields[i].pattern);
+
+    for (int i = 0; i < node->as.patternStruct.fieldCount; i++) {
+      const PatternFieldNode *field = &node->as.patternStruct.fields[i];
+
+      visitFieldName(walk, node, &node->as.patternStruct.name, NULL,
+                     field->nameSpan);
+      walkField(walk, field->nameSpan, field->pattern);
+    }
     break;
   case NODE_PATTERN_TUPLE:
     walkAll(walk, node->as.patternTuple.items, node->as.patternTuple.count);
@@ -599,11 +685,17 @@ static void walkNode(Walk *walk, const AstNode *node) {
                    CURSOR_TYPES);
 
     for (int i = 0; i < node->as.patternVariant.itemCount; i++) {
-      if (node->as.patternVariant.isNamed)
-        walkField(walk, node->as.patternVariant.itemNameSpans[i],
-                  node->as.patternVariant.items[i]);
-      else
-        walkNode(walk, node->as.patternVariant.items[i]);
+      const AstNode *item = node->as.patternVariant.items[i];
+
+      if (!node->as.patternVariant.isNamed) {
+        walkNode(walk, item);
+        continue;
+      }
+
+      Span name = node->as.patternVariant.itemNameSpans[i];
+
+      visitFieldName(walk, node, NULL, node->as.patternVariant.variant, name);
+      walkField(walk, name, item);
     }
     break;
   case NODE_MATCH:
@@ -660,5 +752,11 @@ LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
 void lspCursorFree(LspCursor *cursor) {
   free(cursor->marked);
   free(cursor->before);
+  free(cursor->variant);
+
+  for (int i = 0; i < cursor->writtenCount; i++)
+    free(cursor->written[i]);
+
+  free(cursor->written);
   *cursor = (LspCursor){0};
 }

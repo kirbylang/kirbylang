@@ -502,6 +502,62 @@ static void addAfterColons(const Request *request) {
   addPrefixedNames(request);
 }
 
+// Adds a field, unless the literal or the pattern has it already
+static void addField(const Request *request, InternedName name, Type *type) {
+  const LspCursor *cursor = request->cursor;
+
+  for (int i = 0; i < cursor->writtenCount; i++) {
+    if (internedNameEqualsToken(name, tokenFromCString(cursor->written[i])))
+      return;
+  }
+
+  addCompletion(request->completions, internedNameChars(name),
+                (size_t)name.length, LSP_COMPLETION_FIELD,
+                textOf(typeToString(type)));
+}
+
+static void addVariantFields(const Request *request, Type *type) {
+  int variant =
+      typeEnumVariantIndex(type, tokenFromCString(request->cursor->variant));
+
+  if (variant < 0 || !typeEnumHasValues(type))
+    return;
+
+  const VariantValues *values = typeEnumVariantValuesAt(type, variant);
+
+  for (int i = 0; values->names != NULL && i < values->count; i++)
+    addField(request, values->names[i], values->types[i]);
+}
+
+static void addFields(const Request *request) {
+  Type *type = findType(request, request->cursor->before);
+
+  if (type == NULL)
+    return;
+
+  if (request->cursor->variant != NULL) {
+    if (typeIsEnum(type))
+      addVariantFields(request, type);
+
+    return;
+  }
+
+  if (type->kind != TYPE_STRUCT)
+    return;
+
+  Type *declaration = typeStructDeclaration(type);
+  const StructData *data = typeStructData(declaration);
+  bool isInside = insideImplOf(request) == declaration;
+
+  for (int i = 0; i < data->fieldCount; i++) {
+    Token name = internedNameToToken(data->fields[i].name);
+
+    if (isInside || typeStructFieldIsPublic(type, name))
+      addField(request, data->fields[i].name,
+               typeStructFieldLookup(type, name));
+  }
+}
+
 // Fills in the suggestions. The types are only valid while the check's session
 // is open, so their text is made here.
 static void collect(const TypeInfo *info, int fileId,
@@ -523,6 +579,9 @@ static void collect(const TypeInfo *info, int fileId,
     break;
   case CURSOR_NAME:
     addNames(request);
+    break;
+  case CURSOR_FIELD:
+    addFields(request);
     break;
   }
 }

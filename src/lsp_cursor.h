@@ -15,6 +15,8 @@ typedef enum {
   CURSOR_VARIANT,
   // A name or a keyword, or a name after a library prefix such as `pricing::`
   CURSOR_NAME,
+  // The name of a field, in a literal or a pattern of a struct or of a variant
+  CURSOR_FIELD,
 } CursorPlace;
 
 // The names that fit a place, which can be joined with `|`
@@ -51,6 +53,12 @@ typedef struct {
   // one name, for CURSOR_VARIANT the name before the `::`, and for CURSOR_NAME
   // the prefix without its last `::`. NULL when there is no such name.
   char *before;
+  // For CURSOR_FIELD, where `before` is the struct or the enum: the variant, or
+  // NULL for a struct
+  char *variant;
+  // For CURSOR_FIELD: the names of the fields that are written already
+  char **written;
+  int writtenCount;
   // For CURSOR_VARIANT and CURSOR_NAME. Can be 0 where only a keyword fits.
   CursorNames names;
   // For CURSOR_NAME: the keywords that fit
