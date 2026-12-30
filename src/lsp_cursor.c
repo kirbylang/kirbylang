@@ -12,13 +12,35 @@
 
 #define MARKER "kirbyCompletionMarker"
 
+// Where a name that is a whole expression is written, which decides the
+// keywords that can be there instead
+typedef enum {
+  POSITION_EXPRESSION,
+  // The branch of an `if`, the body of a loop or an arm of a match
+  POSITION_BRANCH,
+  POSITION_STATEMENT,
+  // A statement after an `if` that has no `else`
+  POSITION_AFTER_IF,
+  POSITION_TOP_LEVEL,
+} Position;
+
 typedef struct {
   LspCursor *cursor;
   // The word that holds the made-up name, in the marked text
   int start;
   int end;
+  // The kind of token before the word
+  TokenType previous;
   // See LspCursor.implTarget
   Span implTarget;
+  bool inImplOrTrait;
+  bool inFunction;
+  bool inLoop;
+  // In the pattern of a match arm, where a name can be a type's
+  bool inArm;
+  // These say something about the next node only
+  Position position;
+  bool allowsNever;
 } Walk;
 
 static void *checkAllocated(void *allocated) {
@@ -31,7 +53,11 @@ static void *checkAllocated(void *allocated) {
 }
 
 // The names an expression can start with
-#define ANY_NAME (CURSOR_VALUES | CURSOR_TYPES | CURSOR_TRAITS)
+#define ANY_NAME                                                               \
+  (CURSOR_VALUES | CURSOR_TYPES | CURSOR_TRAITS | CURSOR_BUILTIN_TYPES)
+
+// The names of types
+#define TYPE_NAMES (CURSOR_TYPES | CURSOR_TYPE_PARAMS | CURSOR_BUILTIN_TYPES)
 
 // `text` with the made-up name at `offset`
 static char *markedText(const char *text, int offset) {
@@ -48,9 +74,9 @@ static char *markedText(const char *text, int offset) {
 // Finds the name in the marked text that holds the byte `offset`. False when
 // something else does, such as a comment or a string, or when the name touches
 // a number, as in `1kirbyCompletionMarker`.
-static bool findWord(const char *marked, int offset, int *start, int *end) {
+static bool findWord(const char *marked, int offset, Walk *walk) {
   Scanner scanner;
-  Token previous = {0};
+  Token previous = {.type = TOKEN_EOF};
 
   initScanner(&scanner, marked);
 
@@ -62,8 +88,9 @@ static bool findWord(const char *marked, int offset, int *start, int *end) {
       return false;
 
     if (offset < tokenStart + token.length) {
-      *start = tokenStart;
-      *end = tokenStart + token.length;
+      walk->start = tokenStart;
+      walk->end = tokenStart + token.length;
+      walk->previous = previous.type;
       return token.type == TOKEN_IDENTIFIER &&
              !(previous.type == TOKEN_NUMBER &&
                previous.start + previous.length == token.start);
@@ -85,6 +112,7 @@ static void found(Walk *walk, CursorPlace place, const char *before,
 
   cursor->place = place;
   cursor->implTarget = walk->implTarget;
+  cursor->isInFunction = walk->inFunction;
 
   if (beforeLength > 0) {
     cursor->before = checkAllocated(malloc((size_t)beforeLength + 1));
@@ -111,17 +139,128 @@ static void visitVariant(Walk *walk, const VariantNode *variant,
 }
 
 // Looks at a name written at `span`, where the names in `names` fit. The parser
-// makes one token of a prefix and the name after it.
-static void visitName(Walk *walk, const Token *name, Span span,
+// makes one token of a prefix and the name after it. True when it is the word
+// at the cursor and has no prefix, so a keyword can be there too.
+static bool visitName(Walk *walk, const Token *name, Span span,
                       CursorNames names) {
   int prefixLength = name->length - (walk->end - walk->start);
 
-  // The prefix ends with its `::`
-  if (span.endOffset != walk->end || prefixLength <= 2)
-    return;
+  if (span.endOffset != walk->end || prefixLength < 0)
+    return false;
 
+  // The prefix ends with its `::`
   found(walk, CURSOR_NAME, name->start, prefixLength - 2);
   walk->cursor->names = names;
+  return prefixLength == 0;
+}
+
+static void addKeyword(Walk *walk, const char *keyword) {
+  LspCursor *cursor = walk->cursor;
+
+  if (cursor->keywordCount < CURSOR_MAX_KEYWORDS)
+    cursor->keywords[cursor->keywordCount++] = keyword;
+}
+
+static void addJumpKeywords(Walk *walk) {
+  addKeyword(walk, "return");
+
+  if (walk->inLoop) {
+    addKeyword(walk, "break");
+    addKeyword(walk, "continue");
+  }
+}
+
+static void addExpressionKeywords(Walk *walk, Position position) {
+  addKeyword(walk, "if");
+  addKeyword(walk, "match");
+  addKeyword(walk, "fun");
+  addKeyword(walk, "true");
+  addKeyword(walk, "false");
+
+  if (position == POSITION_EXPRESSION)
+    return;
+
+  addJumpKeywords(walk);
+
+  if (position == POSITION_BRANCH)
+    return;
+
+  addKeyword(walk, "let");
+  addKeyword(walk, "var");
+  addKeyword(walk, "while");
+  addKeyword(walk, "for");
+
+  if (position == POSITION_AFTER_IF)
+    addKeyword(walk, "else");
+}
+
+static void addTopLevelKeywords(Walk *walk) {
+  addKeyword(walk, "fun");
+  addKeyword(walk, "struct");
+  addKeyword(walk, "enum");
+  addKeyword(walk, "trait");
+  addKeyword(walk, "impl");
+  addKeyword(walk, "type");
+  addKeyword(walk, "let");
+  addKeyword(walk, "var");
+}
+
+static void visitVariable(Walk *walk, const VariableNode *variable,
+                          Position position) {
+  bool isTopLevel = position == POSITION_TOP_LEVEL;
+
+  if (!visitName(walk, &variable->name, variable->nameSpan,
+                 isTopLevel ? 0 : ANY_NAME))
+    return;
+
+  if (isTopLevel)
+    addTopLevelKeywords(walk);
+  else
+    addExpressionKeywords(walk, position);
+}
+
+static void visitType(Walk *walk, const TypeNode *type, bool allowsNever) {
+  if (!visitName(walk, &type->name, type->nameSpan, TYPE_NAMES))
+    return;
+
+  addKeyword(walk, "fun");
+
+  if (allowsNever)
+    addKeyword(walk, "never");
+
+  if (walk->inImplOrTrait)
+    addKeyword(walk, "Self");
+}
+
+typedef struct {
+  const char *text;
+  TokenType type;
+} Keyword;
+
+static const Keyword FIELD_KEYWORDS[] = {{"let", TOKEN_LET},
+                                         {"var", TOKEN_VAR}};
+static const Keyword METHOD_KEYWORDS[] = {{"fun", TOKEN_FUN}};
+
+// Looks at the name of a field or a method, whose declaration starts with one
+// of `count` keywords. Until one is written, the parser takes the word for the
+// name.
+static void visitMemberName(Walk *walk, Span name, bool canBePublic,
+                            const Keyword *keywords, int count) {
+  if (!isMarked(walk, name))
+    return;
+
+  for (int i = 0; i < count; i++) {
+    if (walk->previous == keywords[i].type)
+      return;
+  }
+
+  found(walk, CURSOR_NAME, NULL, 0);
+
+  if (canBePublic && walk->previous != TOKEN_PUB)
+    addKeyword(walk, "pub");
+
+  for (int i = 0; i < count; i++)
+    addKeyword(walk, keywords[i].text);
 }
 
 static void walkNode(Walk *walk, const AstNode *node);
@@ -144,17 +283,74 @@ static void walkBounds(Walk *walk, const GenericBounds *bounds, int count) {
   }
 }
 
+// Walks a node where `position` is what a name alone would be
+static void walkAt(Walk *walk, const AstNode *node, Position position) {
+  walk->position = position;
+  walkNode(walk, node);
+  walk->position = POSITION_EXPRESSION;
+}
+
+// Walks a type that a function returns, which can be `never`
+static void walkReturnType(Walk *walk, const AstNode *type) {
+  walk->allowsNever = true;
+  walkNode(walk, type);
+  walk->allowsNever = false;
+}
+
+// Whether `else` can follow the statement
+static bool endsWithoutElse(const AstNode *statement) {
+  while (statement != NULL && statement->kind == NODE_IF) {
+    if (statement->as.if_.elseBranch == NULL)
+      return true;
+
+    statement = statement->as.if_.elseBranch;
+  }
+
+  return false;
+}
+
 static void walkBlock(Walk *walk, const BlockNode *block) {
-  walkAll(walk, block->stmts, block->count);
-  walkNode(walk, block->value);
+  const AstNode *previous = NULL;
+
+  for (int i = 0; i <= block->count; i++) {
+    const AstNode *statement =
+        i < block->count ? block->stmts[i] : block->value;
+
+    walkAt(walk, statement,
+           endsWithoutElse(previous) ? POSITION_AFTER_IF : POSITION_STATEMENT);
+    previous = statement;
+  }
+}
+
+static void walkLoopBody(Walk *walk, const AstNode *body) {
+  bool wasInLoop = walk->inLoop;
+
+  walk->inLoop = true;
+  walkAt(walk, body, POSITION_BRANCH);
+  walk->inLoop = wasInLoop;
 }
 
 static void walkFunction(Walk *walk, const FunctionNode *function) {
+  bool wasInFunction = walk->inFunction;
+  bool wasInLoop = walk->inLoop;
+
+  walk->inFunction = true;
+  walk->inLoop = false;
   walkBounds(walk, function->genericBounds, function->genericParamCount);
   walkAll(walk, function->paramTypes, function->arity);
-  walkNode(walk, function->returnType);
+  walkReturnType(walk, function->returnType);
   walkNode(walk, function->exprBody);
   walkBlock(walk, &function->body);
+
+  walk->inFunction = wasInFunction;
+  walk->inLoop = wasInLoop;
+}
+
+// Walks a field of a literal or a pattern. Its name alone, as in `Tea { name
+// }`, is also a node with the same span, which is no place for any other name.
+static void walkField(Walk *walk, Span name, const AstNode *value) {
+  if (!isMarked(walk, name))
+    walkNode(walk, value);
 }
 
 static void walkImpl(Walk *walk, const ImplNode *impl) {
@@ -167,18 +363,30 @@ static void walkImpl(Walk *walk, const ImplNode *impl) {
   if (impl->targetKind == IMPL_TARGET_NAME) {
     // Until `for` is written, the name can still become a trait's
     visitName(walk, &impl->targetName, impl->targetNameSpan,
-              impl->hasTraitName ? CURSOR_TYPES : CURSOR_TYPES | CURSOR_TRAITS);
+              impl->hasTraitName ? CURSOR_TYPES | CURSOR_BUILTIN_TYPES
+                                 : CURSOR_TYPES | CURSOR_TRAITS);
     walk->implTarget = impl->targetNameSpan;
   }
 
-  for (int i = 0; i < impl->methodCount; i++)
-    walkFunction(walk, impl->methods[i]);
+  walk->inImplOrTrait = true;
 
+  for (int i = 0; i < impl->methodCount; i++) {
+    visitMemberName(walk, impl->methods[i]->nameSpan, true, METHOD_KEYWORDS, 1);
+    walkFunction(walk, impl->methods[i]);
+  }
+
+  walk->inImplOrTrait = false;
   walk->implTarget = (Span){0};
 }
 
 // Has no default case, so the compiler warns about a new kind of node
 static void walkNode(Walk *walk, const AstNode *node) {
+  Position position = walk->position;
+  bool allowsNever = walk->allowsNever;
+
+  walk->position = POSITION_EXPRESSION;
+  walk->allowsNever = false;
+
   if (node == NULL)
     return;
 
@@ -193,15 +401,18 @@ static void walkNode(Walk *walk, const AstNode *node) {
   case NODE_COUNT:
     break;
   case NODE_VARIABLE:
-    visitName(walk, &node->as.variable.name, node->as.variable.nameSpan,
-              ANY_NAME);
+    visitVariable(walk, &node->as.variable, position);
     walkAll(walk, node->as.variable.typeArgs, node->as.variable.typeArgCount);
     break;
   case NODE_VARIANT:
     visitVariant(walk, &node->as.variant, ANY_NAME);
     break;
   case NODE_PATTERN_NAME:
-    visitName(walk, &node->as.patternName.name, node->span, CURSOR_TYPES);
+    if (walk->inArm &&
+        visitName(walk, &node->as.patternName.name, node->span, CURSOR_TYPES)) {
+      addKeyword(walk, "true");
+      addKeyword(walk, "false");
+    }
     break;
   case NODE_UNARY:
     walkNode(walk, node->as.unary.operand);
@@ -251,7 +462,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
     walkNode(walk, node->as.indexSet.value);
     break;
   case NODE_EXPR_STMT:
-    walkNode(walk, node->as.exprStmt.expr);
+    walkAt(walk, node->as.exprStmt.expr, position);
     break;
   case NODE_VAR_DECL:
     walkNode(walk, node->as.varDecl.declaredType);
@@ -262,18 +473,18 @@ static void walkNode(Walk *walk, const AstNode *node) {
     break;
   case NODE_IF:
     walkNode(walk, node->as.if_.condition);
-    walkNode(walk, node->as.if_.thenBranch);
-    walkNode(walk, node->as.if_.elseBranch);
+    walkAt(walk, node->as.if_.thenBranch, POSITION_BRANCH);
+    walkAt(walk, node->as.if_.elseBranch, POSITION_BRANCH);
     break;
   case NODE_WHILE:
     walkNode(walk, node->as.while_.condition);
-    walkNode(walk, node->as.while_.body);
+    walkLoopBody(walk, node->as.while_.body);
     break;
   case NODE_FOR:
     walkNode(walk, node->as.for_.init);
     walkNode(walk, node->as.for_.condition);
     walkNode(walk, node->as.for_.increment);
-    walkNode(walk, node->as.for_.body);
+    walkLoopBody(walk, node->as.for_.body);
     break;
   case NODE_RETURN:
     walkNode(walk, node->as.return_.value);
@@ -284,8 +495,12 @@ static void walkNode(Walk *walk, const AstNode *node) {
   case NODE_STRUCT:
     walkBounds(walk, node->as.struct_.genericBounds,
                node->as.struct_.genericParamCount);
-    for (int i = 0; i < node->as.struct_.fieldCount; i++)
+
+    for (int i = 0; i < node->as.struct_.fieldCount; i++) {
+      visitMemberName(walk, node->as.struct_.fields[i].nameSpan, true,
+                      FIELD_KEYWORDS, 2);
       walkNode(walk, node->as.struct_.fields[i].declaredType);
+    }
     break;
   case NODE_STRUCT_INIT:
     if (node->as.structInit.variant == NULL)
@@ -294,7 +509,8 @@ static void walkNode(Walk *walk, const AstNode *node) {
 
     walkNode(walk, node->as.structInit.variant);
     for (int i = 0; i < node->as.structInit.fieldCount; i++)
-      walkNode(walk, node->as.structInit.fields[i].value);
+      walkField(walk, node->as.structInit.fields[i].nameSpan,
+                node->as.structInit.fields[i].value);
     break;
   case NODE_IMPL:
     walkImpl(walk, &node->as.impl);
@@ -304,15 +520,21 @@ static void walkNode(Walk *walk, const AstNode *node) {
       visitName(walk, &node->as.trait_.supertrait,
                 node->as.trait_.supertraitSpan, CURSOR_TRAITS);
 
-    for (int i = 0; i < node->as.trait_.methodCount; i++)
+    walk->inImplOrTrait = true;
+
+    for (int i = 0; i < node->as.trait_.methodCount; i++) {
+      visitMemberName(walk, node->as.trait_.methods[i]->nameSpan, false,
+                      METHOD_KEYWORDS, 1);
       walkFunction(walk, node->as.trait_.methods[i]);
+    }
+
+    walk->inImplOrTrait = false;
     break;
   case NODE_ARRAY:
     walkAll(walk, node->as.array.items, node->as.array.count);
     break;
   case NODE_TYPE:
-    visitName(walk, &node->as.type_.name, node->as.type_.nameSpan,
-              CURSOR_TYPES);
+    visitType(walk, &node->as.type_, allowsNever);
     walkAll(walk, node->as.type_.genericArgs, node->as.type_.genericArgCount);
     break;
   case NODE_TYPE_ALIAS:
@@ -323,7 +545,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
   case NODE_TYPE_FUNCTION:
     walkAll(walk, node->as.typeFunction.paramTypes,
             node->as.typeFunction.paramCount);
-    walkNode(walk, node->as.typeFunction.returnType);
+    walkReturnType(walk, node->as.typeFunction.returnType);
     break;
   case NODE_TYPE_LIST:
     walkNode(walk, node->as.typeList.elementType);
@@ -362,7 +584,8 @@ static void walkNode(Walk *walk, const AstNode *node) {
     visitName(walk, &node->as.patternStruct.name,
               node->as.patternStruct.nameSpan, CURSOR_TYPES);
     for (int i = 0; i < node->as.patternStruct.fieldCount; i++)
-      walkNode(walk, node->as.patternStruct.fields[i].pattern);
+      walkField(walk, node->as.patternStruct.fields[i].nameSpan,
+                node->as.patternStruct.fields[i].pattern);
     break;
   case NODE_PATTERN_TUPLE:
     walkAll(walk, node->as.patternTuple.items, node->as.patternTuple.count);
@@ -375,14 +598,21 @@ static void walkNode(Walk *walk, const AstNode *node) {
       visitVariant(walk, &node->as.patternVariant.variant->as.variant,
                    CURSOR_TYPES);
 
-    walkAll(walk, node->as.patternVariant.items,
-            node->as.patternVariant.itemCount);
+    for (int i = 0; i < node->as.patternVariant.itemCount; i++) {
+      if (node->as.patternVariant.isNamed)
+        walkField(walk, node->as.patternVariant.itemNameSpans[i],
+                  node->as.patternVariant.items[i]);
+      else
+        walkNode(walk, node->as.patternVariant.items[i]);
+    }
     break;
   case NODE_MATCH:
     walkNode(walk, node->as.match_.value);
     for (int i = 0; i < node->as.match_.armCount; i++) {
+      walk->inArm = true;
       walkNode(walk, node->as.match_.arms[i].pattern);
-      walkNode(walk, node->as.match_.arms[i].body);
+      walk->inArm = false;
+      walkAt(walk, node->as.match_.arms[i].body, POSITION_BRANCH);
     }
     break;
   }
@@ -396,7 +626,7 @@ LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
                       .wordEnd = offset};
   Walk walk = {.cursor = &cursor};
 
-  if (!findWord(cursor.marked, offset, &walk.start, &walk.end))
+  if (!findWord(cursor.marked, offset, &walk))
     return cursor;
 
   cursor.wordStart = walk.start;
@@ -413,7 +643,13 @@ LspCursor lspCursorAt(const FileSource *fileSource, const char *root,
   AstNode **ast = parse(cursor.marked, 0, &count, &hadError, &end);
   sourceErrorSetMuted(false);
 
-  walkAll(&walk, ast, count);
+  // With a brace missing or extra, the statements of a body can be read as top
+  // level ones. Those are indented.
+  for (int i = 0; i < count; i++)
+    walkAt(&walk, ast[i],
+           ast[i]->misplaced && ast[i]->span.startColumn > 0
+               ? POSITION_STATEMENT
+               : POSITION_TOP_LEVEL);
 
   astFreeAll();
   free(ast);

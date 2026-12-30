@@ -15,17 +15,22 @@ typedef enum {
   // The next part of a library prefix
   LSP_COMPLETION_MODULE = 9,
   LSP_COMPLETION_ENUM = 13,
+  LSP_COMPLETION_KEYWORD = 14,
   LSP_COMPLETION_ENUM_MEMBER = 20,
-  // A struct or a type alias
+  // A struct, a type alias or a built-in type
   LSP_COMPLETION_STRUCT = 22,
+  LSP_COMPLETION_TYPE_PARAMETER = 25,
 } LspCompletionKind;
 
 typedef struct {
   char *label;
   LspCompletionKind kind;
   // Its type, or for a name that is not a value its declaration, as a hover
-  // writes them. A variant has its values, such as `Round(f64)`.
+  // writes them. A variant has its values, such as `Round(f64)`. NULL for a
+  // keyword.
   char *detail;
+  // hoverDocFor() has a text for the label
+  bool isDescribed;
 } LspCompletion;
 
 typedef struct {

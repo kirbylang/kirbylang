@@ -9,6 +9,7 @@
 
 #include "../lib/cjson/cJSON.h"
 #include "common.h"
+#include "hover_docs.h"
 #include "lsp.h"
 #include "lsp_collect_errors.h"
 #include "lsp_completion.h"
@@ -50,9 +51,10 @@ typedef struct {
   /* The client can ask the user whether a suggestion replaces the whole word or
    * only the part before the cursor */
   bool takesInsertReplace;
-  /* The client knows what to show for a suggestion of this kind */
+  /* The client knows what to show for a suggestion of these kinds */
   bool knowsStructKind;
   bool knowsEnumMemberKind;
+  bool knowsTypeParameterKind;
 } Server;
 
 typedef enum {
@@ -322,6 +324,8 @@ static cJSON *initializeResult(const Server *server) {
   cJSON *triggers =
       checkAllocation(cJSON_AddArrayToObject(completion, "triggerCharacters"));
 
+  checkAllocation(cJSON_AddBoolToObject(completion, "resolveProvider", true));
+
   /* Editors ask by themselves only for letters */
   addString(triggers, ".");
   addString(triggers, ":");
@@ -506,10 +510,12 @@ static cJSON *hoverResult(Server *server, const cJSON *params) {
   return result;
 }
 
-/* The number to send for a kind: a class for a struct and an enum for a variant
- * when the client does not know those */
+/* The number to send for a kind: a class for a struct or a type parameter, and
+ * an enum for a variant, when the client does not know those */
 static int completionKindNumber(const Server *server, LspCompletionKind kind) {
-  if (kind == LSP_COMPLETION_STRUCT && !server->knowsStructKind)
+  if ((kind == LSP_COMPLETION_STRUCT && !server->knowsStructKind) ||
+      (kind == LSP_COMPLETION_TYPE_PARAMETER &&
+       !server->knowsTypeParameterKind))
     return 7;
 
   if (kind == LSP_COMPLETION_ENUM_MEMBER && !server->knowsEnumMemberKind)
@@ -538,7 +544,13 @@ static cJSON *completionItemJson(const Server *server,
   checkAllocation(cJSON_AddStringToObject(json, "label", item->label));
   checkAllocation(cJSON_AddNumberToObject(
       json, "kind", completionKindNumber(server, item->kind)));
-  checkAllocation(cJSON_AddStringToObject(json, "detail", item->detail));
+
+  if (item->detail != NULL)
+    checkAllocation(cJSON_AddStringToObject(json, "detail", item->detail));
+
+  /* Comes back in completionItem/resolve */
+  if (item->isDescribed)
+    checkAllocation(cJSON_AddStringToObject(json, "data", item->label));
 
   cJSON *edit = checkAllocation(cJSON_AddObjectToObject(json, "textEdit"));
 
@@ -587,6 +599,28 @@ static cJSON *completionResult(Server *server, const cJSON *params) {
 
   lspCompletionsFree(&completions);
   return result;
+}
+
+/* The answer to completionItem/resolve: the suggestion with its description.
+ * The editor asks when it shows one, so the list does not hold them all. */
+static cJSON *resolvedCompletion(const cJSON *params) {
+  const char *name = stringField(params, "data");
+  const char *text = name != NULL ? hoverDocFor(name, (int)strlen(name)) : NULL;
+  cJSON *item = params != NULL
+                    ? checkAllocation(cJSON_Duplicate(params, /*recurse=*/true))
+                    : cJSON_CreateNull();
+
+  if (text == NULL)
+    return item;
+
+  cJSON_DeleteItemFromObjectCaseSensitive(item, "documentation");
+
+  cJSON *documentation =
+      checkAllocation(cJSON_AddObjectToObject(item, "documentation"));
+
+  checkAllocation(cJSON_AddStringToObject(documentation, "kind", "markdown"));
+  checkAllocation(cJSON_AddStringToObject(documentation, "value", text));
+  return item;
 }
 
 /* The URI of the file a declaration is in, which the caller frees, or NULL if
@@ -996,6 +1030,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
           knowsCompletionKind(params, LSP_COMPLETION_STRUCT);
       server->knowsEnumMemberKind =
           knowsCompletionKind(params, LSP_COMPLETION_ENUM_MEMBER);
+      server->knowsTypeParameterKind =
+          knowsCompletionKind(params, LSP_COMPLETION_TYPE_PARAMETER);
       sendResult(server, id, initializeResult(server));
     }
   } else if (!server->initialized) {
@@ -1006,6 +1042,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendResult(server, id, cJSON_CreateNull());
   } else if (strcmp(method, "textDocument/completion") == 0) {
     sendResult(server, id, completionResult(server, params));
+  } else if (strcmp(method, "completionItem/resolve") == 0) {
+    sendResult(server, id, resolvedCompletion(params));
   } else if (strcmp(method, "textDocument/hover") == 0) {
     sendResult(server, id, hoverResult(server, params));
   } else if (strcmp(method, "textDocument/definition") == 0) {

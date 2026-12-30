@@ -13,7 +13,7 @@ typedef enum {
   CURSOR_MEMBER,
   // After `::`: a variant of the enum before it, or a name with that prefix
   CURSOR_VARIANT,
-  // A name after a library prefix, as after `pricing::`
+  // A name or a keyword, or a name after a library prefix such as `pricing::`
   CURSOR_NAME,
 } CursorPlace;
 
@@ -23,7 +23,12 @@ typedef enum {
   // Structs, enums and type aliases
   CURSOR_TYPES = 2,
   CURSOR_TRAITS = 4,
+  CURSOR_TYPE_PARAMS = 8,
+  // Such as `string` and `i64`
+  CURSOR_BUILTIN_TYPES = 16,
 } CursorNames;
+
+#define CURSOR_MAX_KEYWORDS 16
 
 /**
  * The place of a cursor in code that is being typed. Such code often reads as
@@ -44,10 +49,15 @@ typedef struct {
   Span receiver;
   // What is written before the word: for CURSOR_MEMBER the receiver when it is
   // one name, for CURSOR_VARIANT the name before the `::`, and for CURSOR_NAME
-  // the prefix without its last `::`. NULL otherwise.
+  // the prefix without its last `::`. NULL when there is no such name.
   char *before;
-  // For CURSOR_VARIANT and CURSOR_NAME
+  // For CURSOR_VARIANT and CURSOR_NAME. Can be 0 where only a keyword fits.
   CursorNames names;
+  // For CURSOR_NAME: the keywords that fit
+  const char *keywords[CURSOR_MAX_KEYWORDS];
+  int keywordCount;
+  // False in a value at the top level, which can't use its own name
+  bool isInFunction;
   // The name of the type that the impl around the cursor is for. It is empty
   // when there is none.
   Span implTarget;

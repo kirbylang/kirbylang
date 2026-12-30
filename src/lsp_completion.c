@@ -3,11 +3,15 @@
 #include <string.h>
 
 #include "common.h"
+#include "hover_docs.h"
 #include "lsp_check_info.h"
 #include "lsp_completion.h"
 #include "lsp_cursor.h"
 #include "lsp_type_text.h"
 #include "typecheck.h"
+
+// The standard library is the first file of every check
+#define STDLIB_FILE_ID 0
 
 // A file with another text, over the files as they are
 typedef struct {
@@ -62,17 +66,17 @@ static char **overlayList(void *data, const char *folder, int *count) {
   return fileSourceList(((Overlay *)data)->under, folder, count);
 }
 
-// Adds a suggestion, unless there is one with its name. Takes ownership of what
-// `detail` holds.
-static void addCompletion(LspCompletions *completions, const char *name,
-                          size_t length, LspCompletionKind kind,
-                          StrBuf detail) {
+// Adds a suggestion and returns it, or NULL when there is one with its name.
+// Takes ownership of what `detail` holds.
+static LspCompletion *addCompletion(LspCompletions *completions,
+                                    const char *name, size_t length,
+                                    LspCompletionKind kind, StrBuf detail) {
   for (int i = 0; i < completions->count; i++) {
     const char *label = completions->items[i].label;
 
     if (strlen(label) == length && memcmp(label, name, length) == 0) {
       sb_free(&detail);
-      return;
+      return NULL;
     }
   }
 
@@ -84,9 +88,14 @@ static void addCompletion(LspCompletions *completions, const char *name,
                 sizeof(LspCompletion) * (size_t)completions->capacity));
   }
 
-  lspHideUnknownTypes(&detail);
-  completions->items[completions->count++] = (LspCompletion){
+  if (detail.data != NULL)
+    lspHideUnknownTypes(&detail);
+
+  LspCompletion *added = &completions->items[completions->count++];
+
+  *added = (LspCompletion){
       .label = copyOf(name, length), .kind = kind, .detail = detail.data};
+  return added;
 }
 
 static StrBuf textOf(const char *text) {
@@ -160,10 +169,11 @@ static int namesOfKind(DefKind kind) {
     return CURSOR_TYPES;
   case DEF_TRAIT:
     return CURSOR_TRAITS;
+  case DEF_GENERIC_PARAM:
+    return CURSOR_TYPE_PARAMS;
   case DEF_VARIANT:
   case DEF_FIELD:
   case DEF_METHOD:
-  case DEF_GENERIC_PARAM:
   case DEF_BUILTIN:
     return 0;
   }
@@ -337,6 +347,8 @@ static LspCompletionKind kindOf(const InfoDef *def) {
     return LSP_COMPLETION_ENUM;
   case DEF_TRAIT:
     return LSP_COMPLETION_INTERFACE;
+  case DEF_GENERIC_PARAM:
+    return LSP_COMPLETION_TYPE_PARAMETER;
   default:
     return LSP_COMPLETION_VARIABLE;
   }
@@ -354,7 +366,26 @@ static void addDeclared(const Request *request, const InfoDef *def,
   else
     lspAppendDeclaration(&detail, request->info, def);
 
-  addCompletion(request->completions, name, length, kindOf(def), detail);
+  LspCompletion *added =
+      addCompletion(request->completions, name, length, kindOf(def), detail);
+
+  // A program's own names have no description, even one a library calls
+  // `Option`
+  if (added != NULL)
+    added->isDescribed = def->nameSpan.fileId == STDLIB_FILE_ID &&
+                         hoverDocFor(name, (int)length) != NULL;
+}
+
+// Adds the prefix that ends at `end`, of which the part from `part` on is what
+// the cursor's place still needs
+static void addPrefixPart(const Request *request, const char *start,
+                          const char *part, const char *end) {
+  StrBuf detail;
+
+  sb_init(&detail);
+  sb_appendf(&detail, "prefix %.*s", (int)(end - start), start);
+  addCompletion(request->completions, part, (size_t)(end - part),
+                LSP_COMPLETION_MODULE, detail);
 }
 
 // Adds a name that starts with the prefix before the cursor. A longer prefix is
@@ -381,18 +412,85 @@ static void addPrefixedName(const TypeInfo *info, int def, void *context) {
     return;
   }
 
-  StrBuf detail;
-
-  sb_init(&detail);
-  sb_appendf(&detail, "prefix %.*s", (int)(colon - chars), chars);
-  addCompletion(request->completions, rest, (size_t)(colon - rest),
-                LSP_COMPLETION_MODULE, detail);
+  addPrefixPart(request, chars, rest, colon);
 }
 
 static void addPrefixedNames(const Request *request) {
   typeInfoForEachVisibleName(request->info, request->fileId,
                              request->cursor->wordStart, addPrefixedName,
                              (void *)request);
+}
+
+// Whether the cursor is in the value of the top level variable `def`, which
+// can't use its own name. A function inside it can.
+static bool isOwnValue(const Request *request, const InfoDef *def) {
+  int offset = request->cursor->wordStart;
+
+  return !request->cursor->isInFunction && def->kind == DEF_VARIABLE &&
+         def->wholeSpan.fileId == request->fileId &&
+         def->wholeSpan.startOffset <= offset &&
+         offset < def->wholeSpan.endOffset;
+}
+
+static void addVisibleName(const TypeInfo *info, int def, void *context) {
+  const Request *request = context;
+  const InfoDef *found = &info->defs[def];
+  int length;
+  const char *name = nameInFile(request, found, &length);
+  const char *colon = memchr(name, ':', (size_t)length);
+  bool isLength = found->kind == DEF_GENERIC_PARAM && found->type != NULL &&
+                  found->type->as.genericParam.isLength;
+
+  if ((namesOfKind(found->kind) & (int)request->cursor->names) == 0 ||
+      isLength || isOwnValue(request, found) || (length == 1 && name[0] == '_'))
+    return;
+
+  // A library's names are written after its prefix
+  if (colon != NULL)
+    addPrefixPart(request, name, name, colon);
+  else
+    addDeclared(request, found, name, (size_t)length);
+}
+
+static void addBuiltinType(const Request *request, const char *name) {
+  StrBuf detail;
+
+  sb_init(&detail);
+  sb_appendf(&detail, "builtin type %s", name);
+  addCompletion(request->completions, name, strlen(name), LSP_COMPLETION_STRUCT,
+                detail);
+}
+
+static void addNames(const Request *request) {
+  const LspCursor *cursor = request->cursor;
+
+  if (cursor->before != NULL) {
+    addPrefixedNames(request);
+    return;
+  }
+
+  typeInfoForEachVisibleName(request->info, request->fileId, cursor->wordStart,
+                             addVisibleName, (void *)request);
+
+  if (cursor->names & CURSOR_BUILTIN_TYPES) {
+    addBuiltinType(request, "bool");
+    addBuiltinType(request, "string");
+    addBuiltinType(request, "unit");
+
+    for (int i = 0; i < NUMBER_KIND_COUNT; i++)
+      addBuiltinType(request, numberKindInfo((NumberKind)i)->name);
+  }
+
+  for (int i = 0; i < cursor->keywordCount; i++) {
+    const char *keyword = cursor->keywords[i];
+    int length = (int)strlen(keyword);
+    LspCompletion *added =
+        addCompletion(request->completions, keyword, (size_t)length,
+                      LSP_COMPLETION_KEYWORD, (StrBuf){0});
+
+    if (added != NULL)
+      added->isDescribed = hoverDocFor(keyword, length) != NULL;
+  }
 }
 
 static void addAfterColons(const Request *request) {
@@ -424,7 +522,7 @@ static void collect(const TypeInfo *info, int fileId,
     addAfterColons(request);
     break;
   case CURSOR_NAME:
-    addPrefixedNames(request);
+    addNames(request);
     break;
   }
 }
