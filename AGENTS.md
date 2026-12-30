@@ -94,9 +94,13 @@ Other important files:
 - `lsp.c` and the other `lsp_*.c` files: the language server, `krb lsp`. It
   answers hover (`lsp_hover.c`), go to definition (`lsp_definition.c`), the
   outline (`lsp_outline.c`), find references (`lsp_references.c`), rename
-  (`lsp_rename.c`), completion (`lsp_completion.c`) and parameter hints
-  (`lsp_signature.c`) for the open documents (`lsp_documents.c`). For
-  completion, `lsp_cursor.c` finds what can be written at the cursor. A
+  (`lsp_rename.c`), completion (`lsp_completion.c`), parameter hints
+  (`lsp_signature.c`) and code actions (`lsp_code_action.c`) for the open
+  documents (`lsp_documents.c`). For completion, `lsp_cursor.c` finds what can
+  be written at the cursor. The code actions are extract variable
+  (`lsp_extract_variable.c`), extract function or method
+  (`lsp_extract_function.c`) and fill in missing arms or fields
+  (`lsp_fill_in.c`). `lsp_selection.c` finds what the selection covers. A
   definition in the standard library points at a copy of it that
   `lsp_stdlib_cache.c` writes to a cache folder:
   `KRB_LSP_CACHE_DIR`, else `$XDG_CACHE_HOME/kirby`, else the user's cache
