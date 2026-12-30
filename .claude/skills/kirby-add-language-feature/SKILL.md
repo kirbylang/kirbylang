@@ -79,6 +79,10 @@ countOperand, perCount}`. The compiler uses it to track stack height, so
      declares names, and walk a new kind of node in `src/lsp_cursor.c`, which
      says what can be written in each place. A new keyword is added there too.
      Add a test to `unit/lsp_completion.c`.
+   - For code actions, walk a new kind of node in `src/lsp_selection.c`, which
+     finds the expression, statements or braces that a selection covers. Add a
+     test to `unit/lsp_code_action.c` that extracts code written with the new
+     syntax.
    - Add a `tests/lsp/` test that renames a name written with the new syntax.
      The expected edits must cover every place.
    - If one written name can mean two declarations, as in `Point { x }`, check
