@@ -794,6 +794,27 @@ static void testNoFieldsOfAnUnknownStruct(void) {
   assertSome("fun main(): unit { let coffee = Coffee { | }; }\n", NULL, "");
 }
 
+static void testALambdaInACallWithoutItsLastArgument(void) {
+  assertAll("fun total(teas: [Tea]): unit {\n"
+            "  teas.reduce(fun (total, tea, _, _) { tea.| }\n"
+            "}\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testALambdaInAClosedCallWithoutItsLastArgument(void) {
+  assertAll("fun total(teas: [Tea]): unit {\n"
+            "  teas.reduce(fun (total, tea, _, _) { tea.| });\n"
+            "}\n",
+            TEA_FROM_OUTSIDE);
+}
+
+static void testALambdaTakesItsTypesFromTheArgumentBeforeIt(void) {
+  assertAll("fun apply[Item](item: Item, step: fun (Item) => Item, times: "
+            "i64): Item = item;\n"
+            "fun main(): unit { apply(pour(1), fun (tea) { tea.| }) }\n",
+            TEA_FROM_OUTSIDE);
+}
+
 // Asks at every place of a program, whole and cut off there, as it is while it
 // is typed
 static void testEveryPlaceHasAnAnswer(void) {
@@ -943,6 +964,9 @@ int main(void) {
   testAPrivateFieldInsideTheImplIsSuggested();
   testTheFieldsOfSelf();
   testNoFieldsOfAnUnknownStruct();
+  testALambdaInACallWithoutItsLastArgument();
+  testALambdaInAClosedCallWithoutItsLastArgument();
+  testALambdaTakesItsTypesFromTheArgumentBeforeIt();
   testEveryPlaceHasAnAnswer();
   return 0;
 }

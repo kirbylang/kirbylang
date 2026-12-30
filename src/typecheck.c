@@ -5426,6 +5426,48 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
   return result;
 }
 
+// Records the types in the arguments of a call that has too few or too many,
+// and reports nothing about them. A lambda takes its parameters' types from the
+// parameter it is written for, as far as the arguments before it fill them.
+static void typchkRecordSkippedArgs(TypeEnv *env, Type *calleeType,
+                                    AstNode **args, int argCount,
+                                    const AstNode *checkedArg) {
+  if (env->_info == NULL)
+    return;
+
+  int genericCount = typeGenericParamCount(calleeType);
+  Type **bindings =
+      (Type **)typesAllocRaw((size_t)(genericCount + 1) * sizeof(Type *));
+  memset(bindings, 0, (size_t)(genericCount + 1) * sizeof(Type *));
+
+  for (int i = 0; i < argCount; i++) {
+    Type *param = i < calleeType->as.function.paramCount
+                      ? calleeType->as.function.paramTypes[i]
+                      : NULL;
+    Type *actual = args[i] == checkedArg ? env->_checkedArgType : NULL;
+
+    if (args[i] != checkedArg) {
+      bool isLambda = args[i]->kind == NODE_FUNCTION && param != NULL &&
+                      param->kind == TYPE_FN;
+
+      typchkMuteDepth++;
+
+      if (isLambda)
+        typchkCheckInto(env, args[i],
+                        typeEraseGenericParams(typeSubstituteGenericParams(
+                            param, bindings, genericCount)),
+                        &actual, NO_REASON);
+      else
+        actual = typchkInfer(env, args[i]);
+
+      typchkMuteDepth--;
+    }
+
+    if (genericCount > 0 && param != NULL && actual != NULL)
+      typeBindGenericParams(param, actual, bindings, genericCount);
+  }
+}
+
 static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
                                                 Type *calleeType,
                                                 AstNode **args, int argCount) {
@@ -5451,9 +5493,7 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
     Type *returns = calleeType->as.function.returnType;
 
     if (node->broken || (returns != NULL && returns->kind == TYPE_UNKNOWN)) {
-      for (int i = 0; i < argCount; i++)
-        if (args[i] != checkedArg)
-          typchkRecordSkipped(env, args[i]);
+      typchkRecordSkippedArgs(env, calleeType, args, argCount, checkedArg);
       return typeUnknown();
     }
 
@@ -5469,9 +5509,7 @@ static Type *typchkCheckCallAgainstFunctionType(TypeEnv *env, AstNode *node,
       typchkErrorAtTokenFmt(&c->paren, "Expected %d argument(s), got %d.",
                             expectedCount, argCount + value);
 
-    for (int i = 0; i < argCount; i++)
-      if (args[i] != checkedArg)
-        typchkRecordSkipped(env, args[i]);
+    typchkRecordSkippedArgs(env, calleeType, args, argCount, checkedArg);
 
     return NULL;
   }
