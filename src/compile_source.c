@@ -3,7 +3,6 @@
 #include "error_position.h"
 #include "namespaces.h"
 #include "parser.h"
-#include "resolved_impl_targets.h"
 #include "top_level.h"
 #include "typecheck.h"
 
@@ -22,11 +21,6 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
   errorSetSourceName(sourceName);
   int fileId = fileSetAdd(files, sourceName);
   fileSetSetPrefix(files, fileId, prefix);
-
-  // Entries recorded here are keyed by AstNode* identity, valid only for
-  // the AST this one call parses and (if it gets that far) compiles --
-  // see resolved_impl_targets.h.
-  resolvedImplTargetsReset();
 
   int count = 0;
   bool hadError = false;

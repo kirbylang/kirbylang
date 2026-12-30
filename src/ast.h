@@ -676,6 +676,10 @@ typedef struct {
   Token targetName;
   // The name alone, for a struct or enum target.
   Span targetNameSpan;
+  /** The struct or enum the impl is for, set by the type checker. It differs
+   * from `targetName` when that is a type alias. NULL for every other target.
+   */
+  struct Type *targetType;
   /**
    * arena-allocated array of bare generic parameter name tokens, e.g. the
    * `T` in `impl Box[T]` or `impl[T] [T]`. A struct impl has as many as the

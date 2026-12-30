@@ -115,7 +115,6 @@ set(KIRBY_SOURCES
     src/packaged_program.c
     src/parser.c
     src/random.c
-    src/resolved_impl_targets.c
     src/scanner.c
     src/strbuf.c
     src/source_error.c

@@ -10,7 +10,6 @@
 #include "match_check.h"
 #include "native_signatures.h"
 #include "object.h"
-#include "resolved_impl_targets.h"
 #include "source_error.h"
 #include "stringset.h"
 #include "type_info.h"
@@ -11222,7 +11221,7 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
     return;
   }
 
-  resolvedImplTargetsRecord(node, typeDeclaredName(targetType));
+  impl->targetType = targetType;
 
   int declaredCount = typeDeclaredGenericParamCount(targetType);
 
@@ -11826,7 +11825,7 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
     return;
   }
 
-  resolvedImplTargetsRecord(node, typeDeclaredName(declaredType));
+  impl->targetType = declaredType;
 
   int declaredCount = typeDeclaredGenericParamCount(declaredType);
 
