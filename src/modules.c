@@ -88,6 +88,21 @@ static bool hasNextSegment(const TokenStream *ts, int index) {
          touches(&ts->tokens[index + 1], &ts->tokens[index + 2]);
 }
 
+bool moduleIsValidName(const char *name) {
+  if (name[0] < 'a' || name[0] > 'z')
+    return false;
+
+  for (const char *c = name; *c != '\0'; c++) {
+    if (!(*c >= 'a' && *c <= 'z') && !(*c >= '0' && *c <= '9') && *c != '_')
+      return false;
+  }
+
+  TokenStream tokens = lex(name);
+  bool isReserved = tokens.tokens[0].type != TOKEN_IDENTIFIER;
+  tsFree(&tokens);
+  return !isReserved;
+}
+
 bool moduleIsValidPath(const char *path) {
   TokenStream ts = lex(path);
   int index = 0;

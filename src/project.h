@@ -16,6 +16,7 @@ typedef struct {
 } ProjectLib;
 
 typedef struct {
+  char *name; // the first part of the project's module names, or NULL
   char *bin;
   char *examples;
   ProjectLib *libs; // NULL when "libs" isn't set
@@ -39,6 +40,20 @@ typedef struct {
  */
 bool projectLoad(const FileSource *fileSource, const char *root,
                  KirbyProject *project, ProjectError *error);
+
+// Returns false and fills `error` if the project has no "name", or one that
+// can't start a module's name
+bool projectCheckName(const KirbyProject *project, ProjectError *error);
+
+/**
+ * The name for a project in the folder at `path`, which the caller frees: the
+ * folder's own name, with `_` in place of what a name can't hold. NULL when
+ * that does not give a name.
+ */
+char *projectNameForFolder(const char *path);
+
+// projectNameForFolder() for the current folder
+char *projectNameForCurrentFolder(void);
 
 // Returns false and fills `error` if "libs" holds something that isn't a lib
 bool projectCheckLibs(const KirbyProject *project, ProjectError *error);

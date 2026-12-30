@@ -14,6 +14,10 @@
  */
 typedef struct Module Module;
 
+// True for a name that a project or a file can give a module: lower case
+// letters, digits and `_`, and not a reserved word
+bool moduleIsValidName(const char *name);
+
 // True for names joined by "::", such as "logger" or "app::logger"
 bool moduleIsValidPath(const char *path);
 

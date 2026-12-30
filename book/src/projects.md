@@ -14,6 +14,7 @@ krb init
 This creates the project config file: `kirby.project.toml`.
 
 ```toml
+name = "my_project"
 # bin = "bin/main.krb"
 # examples = "examples"
 # libs = ["src/lib.krb"]
@@ -26,15 +27,24 @@ The project's config file
 Remove the `#` in front of a setting to use it.
 
 ```toml
+name = "my_project"
 bin = "bin/main.krb"
 examples = "examples"
 libs = ["src/lib.krb"]
 ```
 
+`name` starts with a lower case letter and has only lower case letters, digits
+and `_`. `krb init` takes it from the folder. It can't be `std`, which is the
+standard library.
+
 `krb config` prints the file, and `krb config <key>` prints one setting. A file
 that isn't valid TOML is an error for every other command that reads it.
 
 ```shell
+krb config name
+
+# my_project
+
 krb config bin
 
 # bin/main.krb

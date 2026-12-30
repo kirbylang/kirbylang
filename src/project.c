@@ -209,6 +209,67 @@ static void readLibs(const toml_table_t *table, KirbyProject *project) {
   }
 }
 
+static bool isValidProjectName(const char *name) {
+  // `std` is the standard library
+  return moduleIsValidName(name) && strcmp(name, "std") != 0;
+}
+
+bool projectCheckName(const KirbyProject *project, ProjectError *error) {
+  error->exitCode = EXIT_CODE_COMPILER_ERR;
+
+  if (project->name == NULL) {
+    snprintf(error->message, sizeof error->message,
+             "The project has no name. Add one to kirby.project.toml, such as "
+             "name = \"shop\".");
+    return false;
+  }
+
+  if (!isValidProjectName(project->name)) {
+    snprintf(error->message, sizeof error->message,
+             "\"%s\" in kirby.project.toml can't be a project's name. A name "
+             "starts with a lower case letter and has only lower case letters, "
+             "digits and '_'. It can't be \"std\" or a reserved word.",
+             project->name);
+    return false;
+  }
+
+  return true;
+}
+
+char *projectNameForFolder(const char *path) {
+  const char *slash = strrchr(path, '/');
+  const char *folder = slash != NULL ? slash + 1 : path;
+  char *name = checkedMalloc(strlen(folder) + 1);
+  size_t length = 0;
+
+  for (const char *c = folder; *c != '\0'; c++) {
+    char lower = *c >= 'A' && *c <= 'Z' ? (char)(*c - 'A' + 'a') : *c;
+    bool fits =
+        (lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9');
+
+    name[length++] = fits ? lower : '_';
+  }
+
+  name[length] = '\0';
+
+  if (isValidProjectName(name))
+    return name;
+
+  free(name);
+  return NULL;
+}
+
+char *projectNameForCurrentFolder(void) {
+  char *folder = realpath(".", NULL);
+
+  if (folder == NULL)
+    return NULL;
+
+  char *name = projectNameForFolder(folder);
+  free(folder);
+  return name;
+}
+
 bool projectCheckLibs(const KirbyProject *project, ProjectError *error) {
   error->exitCode = EXIT_CODE_COMPILER_ERR;
 
@@ -259,6 +320,11 @@ bool projectLoad(const FileSource *fileSource, const char *root,
     return false;
   }
 
+  toml_value_t name = toml_table_string(table, "name");
+
+  if (name.ok)
+    project->name = name.u.s;
+
   toml_value_t bin_value = toml_table_string(table, "bin");
 
   if (bin_value.ok) {
@@ -278,6 +344,7 @@ bool projectLoad(const FileSource *fileSource, const char *root,
 }
 
 void projectFree(KirbyProject *project) {
+  free(project->name);
   free(project->bin);
   free(project->examples);
 

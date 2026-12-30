@@ -1,3 +1,6 @@
+# The first part of the names of the modules in src
+name = "example_project"
+
 # Default Kirby file to run
 bin = "bin/main.krb"
 

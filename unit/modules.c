@@ -33,7 +33,24 @@ static void test_a_keyword_is_not_a_prefix(void) {
   assert(!moduleIsValidPath("Self"));
 }
 
+static void test_a_module_is_named_in_lower_case(void) {
+  assert(moduleIsValidName("cart"));
+  assert(moduleIsValidName("cart_2"));
+  assert(!moduleIsValidName("Cart"));
+  assert(!moduleIsValidName("2cart"));
+  assert(!moduleIsValidName("_cart"));
+  assert(!moduleIsValidName("my-cart"));
+  assert(!moduleIsValidName(""));
+}
+
+static void test_a_reserved_word_is_not_a_module_name(void) {
+  assert(!moduleIsValidName("match"));
+  assert(!moduleIsValidName("enum"));
+}
+
 int main(void) {
+  test_a_module_is_named_in_lower_case();
+  test_a_reserved_word_is_not_a_module_name();
   test_a_prefix_is_one_name_or_several_joined_by_colons();
   test_text_that_is_not_names_is_not_a_prefix();
   test_a_prefix_has_no_spaces();

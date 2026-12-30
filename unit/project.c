@@ -121,6 +121,27 @@ static void test_bin_examples_and_libs_are_read(void) {
   projectFree(&project);
 }
 
+static bool folderGivesName(const char *folder, const char *expected) {
+  char *name = projectNameForFolder(folder);
+  bool same = expected == NULL ? name == NULL
+                               : name != NULL && strcmp(name, expected) == 0;
+  free(name);
+  return same;
+}
+
+static void test_a_new_project_is_named_after_its_folder(void) {
+  assert(folderGivesName("/home/ana/shop", "shop"));
+  assert(folderGivesName("/home/ana/Tea House", "tea_house"));
+  assert(folderGivesName("/home/ana/till-2", "till_2"));
+}
+
+static void test_some_folders_give_no_project_name(void) {
+  assert(folderGivesName("/home/ana/2fast", NULL));
+  assert(folderGivesName("/home/ana/std", NULL));
+  assert(folderGivesName("/home/ana/match", NULL));
+  assert(folderGivesName("/", NULL));
+}
+
 static void test_a_project_file_that_is_not_toml_fails_with_a_message(void) {
   FakeFile list[] = {{"kirby.project.toml", "bin = = \n"}};
   FakeFolder folder = {.files = list, .count = 1};
@@ -370,6 +391,8 @@ static void test_there_is_no_root_when_there_is_no_project(void) {
 }
 
 int main(void) {
+  test_a_new_project_is_named_after_its_folder();
+  test_some_folders_give_no_project_name();
   test_a_folder_without_a_project_file_has_an_empty_project();
   test_the_project_file_is_read_from_the_project_folder();
   test_bin_examples_and_libs_are_read();

@@ -60,7 +60,7 @@ const char *help_message =
     "                         defaults to \"examples\")\n"
     "  config                 Print config in 'kirby.project.toml'\n"
     "  config [key]           Print config by key\n"
-    "                         Supported: bin, examples, libs\n"
+    "                         Supported: name, bin, examples, libs\n"
     "  repl                   Start the interactive REPL\n"
     "  exec <source>          Run source code given as a string\n"
     "  compile [-p] <path>    Compile a file without running it\n"
@@ -70,7 +70,8 @@ const char *help_message =
     "                         --runtime says otherwise\n"
     "  lex <path>             Print the tokens of a file\n"
     "  parse <path>           Print the AST of a file\n"
-    "  types <path>           Print the types, declarations and uses in a file\n"
+    "  types <path>           Print the types, declarations and uses in a "
+    "file\n"
     "  docs                   Open the documentation in a browser\n"
     "  lsp [--stdio]          Run the language server for editors\n"
     "\n"
@@ -87,6 +88,7 @@ const char *help_message =
     "krb example hello                 # runs examples/hello.krb\n"
     "krb docs                          # Open the Kirby docs\n"
     "krb config                        # print kirby.project.toml\n"
+    "krb config name                   # print 'name' kirby.project.toml\n"
     "krb config bin                    # print 'bin' kirby.project.toml\n"
     "krb config examples               # print 'examples' kirby.project.toml\n"
     "krb config libs                   # print 'libs' kirby.project.toml\n"
@@ -248,6 +250,12 @@ static int cmdInit(int argc, char *argv[]) {
   if (fp == NULL) {
     fprintf(stderr, "Error: Project already initialized\n");
   } else {
+    char *name = projectNameForCurrentFolder();
+
+    fprintf(fp, "%sname = \"%s\"\n", name != NULL ? "" : "# ",
+            name != NULL ? name : "my_project");
+    free(name);
+
     fprintf(fp, "# bin = \"bin/main.krb\"\n");
     fprintf(fp, "# examples = \"examples\"\n");
     fprintf(fp, "# libs = [\"src/lib.krb\"]\n");
@@ -655,6 +663,17 @@ static int cmdConfig(int argc, char *argv[]) {
     case 3: {
       char *arg = argv[2];
       KirbyProject krb_project = loadProject(root);
+
+      if (strcmp(arg, "name") == 0) {
+        ProjectError error;
+
+        if (projectCheckName(&krb_project, &error)) {
+          printf("%s\n", krb_project.name);
+        } else {
+          fprintf(stderr, "%s\n", error.message);
+          exitCode = krb_project.name != NULL ? error.exitCode : 0;
+        }
+      }
 
       if (strcmp(arg, "bin") == 0) {
         if (krb_project.bin == NULL) {
