@@ -16,6 +16,9 @@
 6:31-6:37 'Meters' use 1:5-1:11
 6:40-6:46 'double' expr : fun (i64) => i64
 6:40-6:46 'double' use 3:4-3:10
+8:2-8:10 '@println' expr : fun (i64) => unit
+8:2-8:10 '@println' use stdlib:1435:11-1435:19
+8:2-8:22 '@print...re(3))' expr : unit
 8:11-8:18 'measure' expr : fun (i64) => i64
 8:11-8:18 'measure' use 6:6-6:13
 8:11-8:21 'measure(3)' expr : i64

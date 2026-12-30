@@ -11,6 +11,7 @@
 8:15-8:35 'Counte...t: 1 }' expr : Counter
 8:25-8:30 'count' use 2:10-2:15
 8:32-8:33 '1' expr : i64
+10:2-12:3 'match ...),   }' expr : unit
 10:9-10:15 'visits' expr : Counter
 10:9-10:15 'visits' use 8:6-8:12
 11:4-11:9 'Tally' use 5:5-5:10
@@ -18,5 +19,8 @@
 11:12-11:17 'count' pat : i64
 11:12-11:17 'count' def variable whole 11:12-11:17 : i64
 11:12-11:17 'count' use 2:10-2:15
+11:23-11:31 '@println' expr : fun (i64) => unit
+11:23-11:31 '@println' use stdlib:1435:11-1435:19
+11:23-11:38 '@println(count)' expr : unit
 11:32-11:37 'count' expr : i64
 11:32-11:37 'count' use 11:12-11:17

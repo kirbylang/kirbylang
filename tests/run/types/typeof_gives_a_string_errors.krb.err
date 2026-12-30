@@ -1,0 +1,1 @@
+[./tests/run/types/typeof_gives_a_string_errors.krb:4:21] Error: Expected i64, got string.

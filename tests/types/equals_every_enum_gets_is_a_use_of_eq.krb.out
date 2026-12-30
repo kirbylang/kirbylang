@@ -8,6 +8,9 @@
 8:15-8:19 'Seat' use 2:5-2:9
 8:15-8:26 'Seat::Floor' expr : Seat
 8:21-8:26 'Floor' use 3:2-3:7
+9:2-9:10 '@println' expr : fun (bool) => unit
+9:2-9:10 '@println' use stdlib:1435:11-1435:19
+9:2-9:40 '@print...cony))' expr : unit
 9:11-9:17 'chosen' expr : Seat
 9:11-9:17 'chosen' use 8:6-8:12
 9:11-9:24 'chosen.equals' expr : fun (Seat) => bool

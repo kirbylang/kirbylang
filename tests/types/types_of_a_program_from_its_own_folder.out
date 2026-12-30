@@ -1,6 +1,9 @@
 0:4-0:8 'main' def function whole 0:0-2:1 : fun () => unit
 0:12-0:16 'unit' use builtin
 0:17-2:1 '{   @p...")); }' expr : unit
+1:2-1:10 '@println' expr : fun (string) => unit
+1:2-1:10 '@println' use stdlib:1435:11-1435:19
+1:2-1:28 '@print...hop"))' expr : unit
 1:11-1:19 'greeting' expr : fun (string) => string
 1:11-1:19 'greeting' use src/greeting.krb:0:4-0:12
 1:11-1:27 'greeti...shop")' expr : string

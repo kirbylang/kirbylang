@@ -2,6 +2,8 @@
 
 ## Next
 
+- **Breaking:** Calls to `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string` are now type checked. A wrong number or type of arguments is a compile error, in place of a runtime error, and their results have a type, so a `match` arm that prints returns `unit`
+- Fix passing a native that takes any integer, such as `@argv` or `@str_slice`, to a generic function, which was reported as a wrong type
 - Fix a function or lambda not type checking a top-level `let` or `var` declared below it
   - **Breaking**: a global lambda can no longer use a lambda declared below it that has neither a written type nor a written return type
 - Fix a top-level `let` or `fun` being reassigned from code compiled before it

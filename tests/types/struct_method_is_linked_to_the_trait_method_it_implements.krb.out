@@ -18,6 +18,9 @@
 14:4-14:8 'main' def function whole 14:0-16:1 : fun () => unit
 14:12-14:16 'unit' use builtin
 14:17-16:1 '{   @p...})); }' expr : unit
+15:2-15:10 '@println' expr : fun (i64) => unit
+15:2-15:10 '@println' use stdlib:1435:11-1435:19
+15:2-15:43 '@print...50 }))' expr : unit
 15:11-15:17 'Priced' use 2:6-2:12
 15:11-15:42 'Priced... 50 })' expr : i64
 15:18-15:23 'price' use 3:6-3:11

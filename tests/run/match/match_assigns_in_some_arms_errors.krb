@@ -4,9 +4,9 @@ fun main(): unit {
     let statusCode = 301;
 
     match (statusCode) {
-        200 => message = "ok",
-        301 => @println("moved"),
-        _ => message = "failed",
+        200 => { message = "ok"; }
+        301 => { @println("moved"); }
+        _ => { message = "failed"; }
     };
 
     @println(message);

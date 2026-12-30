@@ -19,6 +19,9 @@
 13:15-13:26 'OrderStatus' use 1:5-1:16
 13:15-13:35 'OrderS...hipped' expr : OrderStatus
 13:28-13:35 'Shipped' use 3:2-3:9
+15:2-15:10 '@println' expr : fun (bool) => unit
+15:2-15:10 '@println' use stdlib:1435:11-1435:19
+15:2-15:28 '@print...one())' expr : unit
 15:11-15:17 'status' expr : OrderStatus
 15:11-15:17 'status' use 13:6-13:12
 15:11-15:25 'status.is_done' expr : fun () => bool

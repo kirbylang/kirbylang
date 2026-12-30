@@ -1,18 +1,1 @@
-== <script> ==
-0000    1 OP_CLOSURE          1 <fn main>
-0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    2 OP_UNIT
-0005    | OP_RETURN
-== main ==
-0000    1 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@bool_to_string'
-0004    | OP_GET_GLOBAL       2 '@typeof'
-0006    | OP_CONSTANT         3 '3'
-0008    | OP_CALL             1
-0010    | OP_CALL             1
-0012    | OP_CALL             1
-0014    | OP_POP
-0015    | OP_UNIT
-0016    | OP_RETURN
-function @bool_to_string expects argument 1 to be a boolean value.
-[./tests/run/native_functions/native_fn_bool_to_string_call_runtime_type_mismatch.krb:1:29] in main()
+[./tests/run/native_functions/native_fn_bool_to_string_call_runtime_type_mismatch.krb:1:45] Error: Expected bool, got string. Argument 1 of '@bool_to_string' takes bool.

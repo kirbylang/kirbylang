@@ -12,6 +12,9 @@
 7:26-7:33 'balance' expr : i64
 7:26-7:33 'balance' use 6:6-6:13
 7:26-7:33 'balance' use 2:10-2:17
+9:2-9:10 '@println' expr : fun (i64) => unit
+9:2-9:10 '@println' use stdlib:1435:11-1435:19
+9:2-9:27 '@print...lance)' expr : unit
 9:11-9:18 'savings' expr : Account
 9:11-9:18 'savings' use 7:6-7:13
 9:11-9:26 'savings.balance' expr : i64

@@ -11,6 +11,9 @@
 8:15-8:33 'Tally ...t: 1 }' expr : Counter
 8:23-8:28 'count' use 2:10-2:15
 8:30-8:31 '1' expr : i64
+10:2-10:10 '@println' expr : fun (i64) => unit
+10:2-10:10 '@println' use stdlib:1435:11-1435:19
+10:2-10:24 '@print...count)' expr : unit
 10:11-10:17 'visits' expr : Counter
 10:11-10:17 'visits' use 8:6-8:12
 10:11-10:23 'visits.count' expr : i64

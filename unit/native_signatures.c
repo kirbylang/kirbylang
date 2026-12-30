@@ -10,14 +10,6 @@
 #include "../src/typecheck.h"
 #include "../src/types.h"
 
-// Natives that take a value of any type. A generic parameter can describe
-// them, but they aren't signed yet. The print natives also have their own
-// Display check.
-static const char *awaitingAnyTypeSignature[] = {
-    "@typeof",    "@is",    "@is_number", "@is_function", "@is_bool",
-    "@is_string", "@print", "@println",   "@eprint",      "@eprintln",
-};
-
 static bool listContains(const char *const *names, int count,
                          const char *name) {
   for (int i = 0; i < count; i++) {
@@ -25,13 +17,6 @@ static bool listContains(const char *const *names, int count,
       return true;
   }
   return false;
-}
-
-static bool isDeferred(const char *name) {
-  int anyTypeCount = (int)(sizeof(awaitingAnyTypeSignature) /
-                           sizeof(*awaitingAnyTypeSignature));
-
-  return listContains(awaitingAnyTypeSignature, anyTypeCount, name);
 }
 
 // The names the standard library declares with `native`
@@ -71,15 +56,14 @@ static bool isDefinedNative(const char *name) {
   return false;
 }
 
-// A native with neither a declaration nor a place on a deferred list is an
-// undecided native. Failing here is the prompt to decide.
-static void test_every_native_is_declared_or_deliberately_deferred(void) {
+// The checker knows a native by its declaration, so a call to one without would
+// not be checked
+static void test_every_native_is_declared(void) {
   for (int i = 0; i < nativeDefinitionCount; i++) {
     const char *name = nativeDefinitions[i].name;
 
-    if (isDeclared(name) == isDeferred(name)) {
-      fprintf(stderr, "native '%s' needs a declaration or a deferred list\n",
-              name);
+    if (!isDeclared(name)) {
+      fprintf(stderr, "native '%s' needs a declaration\n", name);
       assert(false);
     }
   }
@@ -172,12 +156,13 @@ static void test_declared_natives_have_their_types(void) {
   expectNativeType("@write_string_to_file",
                    "fun (string, string) => Result[unit, string]");
   expectNativeType("@str_slice", "fun (string, integer, integer) => string");
+  expectNativeType("@println", "fun (T) => unit");
+  expectNativeType("@typeof", "fun (T) => string");
+  expectNativeType("@is", "fun (T, string) => bool");
   expectNativeType("@arr_concat", "fun ([T; N], [T; M]) => [T]");
 
   assert(typchkTypeEnvLookupFunction(typchkSessionEnv(),
                                      tokenFromCString("@len")) == NULL);
-  assert(typchkTypeEnvLookupFunction(typchkSessionEnv(),
-                                     tokenFromCString("@typeof")) == NULL);
 
   typchkSessionEnd();
 }
@@ -211,7 +196,7 @@ static void test_a_user_function_does_not_collide_with_a_native(void) {
 int main(void) {
   readDeclaredNatives();
 
-  test_every_native_is_declared_or_deliberately_deferred();
+  test_every_native_is_declared();
   test_every_declaration_names_a_real_native_once();
   test_every_native_name_is_snake_case();
   test_declared_natives_have_their_types();
