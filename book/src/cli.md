@@ -37,9 +37,45 @@ expression when the pointer is over it, and goes from a use of one of these to
 where it is declared. It also shows an outline of a file, finds every place in a
 project that uses a name, and renames a name in all of them.
 
+It also suggests what you can write next as you type, and shows the parameters of
+the function you are calling.
+
 A rename is refused, with the reason, when it would not compile or would change
 what a name means, when a file of the project has an error, and for names from
 the standard library.
+
+### Parentheses In Suggestions
+
+By default, choosing a suggested function or method writes only its name:
+
+```kirby
+add
+```
+
+Turn on `kirby.completion.addParentheses` to write the parentheses too, with the
+cursor between them, ready for the first argument:
+
+```kirby
+add()
+```
+
+If the function takes no arguments, the cursor goes after the parentheses.
+
+In VS Code, open the settings, search for `kirby` and tick **Kirby › Completion:
+Add Parentheses**. Or add this line to `settings.json`:
+
+```json
+"kirby.completion.addParentheses": true
+```
+
+It takes effect right away.
+
+In another editor, add this to the initialization options in its settings for
+`krb lsp`, then restart the server:
+
+```json
+{ "completion": { "addParentheses": true } }
+```
 
 ## Run A File
 
