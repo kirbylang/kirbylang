@@ -656,7 +656,7 @@ struct TypeEnv {
   // The byte offset from which the names of the pattern being checked can be
   // used
   int _patternVisibleFrom;
-  // The signature a generic call filled in, kept for the callee's entry
+  // The signature the last generic call filled in, or NULL
   Type *_filledCallee;
   // Owner of the primitive impl block being checked, NULL outside one
   const char *_currentPrimitiveOwner;
@@ -4455,7 +4455,6 @@ static void typchkCheckNativeConstantArgs(AstNode *node) {
   }
 }
 
-// Infer the type of a call expression
 // Is this @print, @println, @eprint, or @eprintln?
 static bool isPrintNative(Token *name) {
   static const char *printNatives[] = {"@print", "@println", "@eprint",
@@ -4468,6 +4467,30 @@ static bool isPrintNative(Token *name) {
   }
 
   return false;
+}
+
+// Decides how a call of a print native writes its argument, which has the type
+// `type`. Reports an enum that has no text.
+static void typchkPlanPrint(TypeEnv *env, CallNode *call, Type *type) {
+  if (type == NULL)
+    return;
+
+  // A list, array or tuple is written by the print function itself, with its
+  // items' Display text where they have one
+  if (!typchkIsListOrArray(type) && type->kind != TYPE_TUPLE &&
+      typeImplementsDisplay(env, type)) {
+    call->argUsesDisplay = true;
+    return;
+  }
+
+  // The compiler writes the parts that have a Display impl
+  call->argDisplayPlan = typchkDisplayPlan(env, type);
+
+  if (call->argDisplayPlan == NULL && typeIsEnum(type))
+    typchkErrorAtNodeFmt(call->args[0],
+                         "Can't print %s. An enum needs to implement "
+                         "Display to be printed.",
+                         typeToStringUnbound(type));
 }
 
 // Whether a plain integer receiver could take its type from this argument.
@@ -4953,34 +4976,13 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
     if (calleeType == NULL) {
       typchkRequireGlobalType(env, *name);
 
-      // A native with no declaration has no entry
+      // A variable whose type is not known
       if (typchkIsBound(env, *name))
         typchkRecordCallee(env, c->callee, NULL);
 
-      // Unable to resolve called function (possible a native function)
-      // Run typchkInfer over args to report any type errors they might contain
-      for (int i = 0; i < c->argCount; i++) {
-        Type *argType = typchkInfer(env, c->args[i]);
-
-        if (i != 0 || !isPrintNative(name))
-          continue;
-
-        // A list, array or tuple is written by the print function itself, with
-        // its items' Display text where they have one
-        if (argType != NULL && !typchkIsListOrArray(argType) &&
-            argType->kind != TYPE_TUPLE &&
-            typeImplementsDisplay(env, argType)) {
-          c->argUsesDisplay = true;
-        } else if (argType != NULL && (c->argDisplayPlan = typchkDisplayPlan(
-                                           env, argType)) != NULL) {
-          // The compiler writes the parts that have a Display impl
-        } else if (typeIsEnum(argType)) {
-          typchkErrorAtNodeFmt(c->args[i],
-                               "Can't print %s. An enum needs to implement "
-                               "Display to be printed.",
-                               typeToStringUnbound(argType));
-        }
-      }
+      // The arguments can still have type errors of their own
+      for (int i = 0; i < c->argCount; i++)
+        typchkInfer(env, c->args[i]);
 
       return NULL;
     }
@@ -4989,13 +4991,16 @@ static Type *typchkInferCallType(TypeEnv *env, AstNode *node) {
     env->_filledCallee = NULL;
     Type *returnType = typchkCheckCallAgainstFunctionType(env, node, calleeType,
                                                           c->args, c->argCount);
-    typchkRecordCallee(env, c->callee,
-                       env->_filledCallee != NULL ? env->_filledCallee
-                                                  : calleeType);
+    Type *filled = env->_filledCallee;
+    typchkRecordCallee(env, c->callee, filled != NULL ? filled : calleeType);
 
-    if (returnType != NULL)
+    if (returnType != NULL) {
       // Used to validate args passed native functions like `@sqrt`
       typchkCheckNativeConstantArgs(node);
+
+      if (filled != NULL && isPrintNative(name))
+        typchkPlanPrint(env, c, filled->as.function.paramTypes[0]);
+    }
 
     return returnType;
   }
@@ -5117,12 +5122,12 @@ static bool typchkUnifyValue(TypeEnv *env, AstNode *arg, Type *pattern,
         ok = false;
     }
 
-    typchkLeaveExpr(
-        env, entry,
-        ok ? typeSubstituteGenericParams(
-                 pattern, typchkOpenBindings(bindings, genericCount),
-                 genericCount)
-           : NULL);
+    typchkLeaveExpr(env, entry,
+                    ok ? typeSubstituteGenericParams(
+                             pattern,
+                             typchkOpenBindings(bindings, genericCount),
+                             genericCount)
+                       : NULL);
     return ok;
   }
 
@@ -5398,9 +5403,8 @@ static Type *typchkCheckGenericCall(TypeEnv *env, AstNode *node,
     return NULL;
   }
 
-  if (env->_info != NULL)
-    env->_filledCallee = typeEraseGenericParams(
-        typeSubstituteGenericParams(calleeType, bindings, genericCount));
+  env->_filledCallee = typeEraseGenericParams(
+      typeSubstituteGenericParams(calleeType, bindings, genericCount));
 
   Type *result = typeEraseGenericParams(typeSubstituteGenericParams(
       calleeType->as.function.returnType, bindings, genericCount));

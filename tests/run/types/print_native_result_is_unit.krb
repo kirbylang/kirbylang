@@ -1,0 +1,9 @@
+// A print native gives `unit`, so it can end a function that returns it
+
+fun greet(name: string): unit = @println($"Hello, {name}");
+
+fun main(): unit {
+    let nothing: unit = greet("Ana");
+
+    @println(nothing);
+}

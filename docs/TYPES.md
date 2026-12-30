@@ -1385,12 +1385,11 @@ Only the standard library can declare `const` parameters of a function or
 struct. A program can declare one on an impl for an array, as in
 `impl[T, const N] Describe for [T; N]`, but can't use its value in the body.
 
-A native whose type can't be spelled yet has no declaration, and calls to it
-are checked at runtime instead. That covers `@typeof`, the `@is*` family and
-the print natives, which take a value of any type. `@argv(index)` has a
-declaration: it takes an integer and returns an `Option[string]`. So does
-`@prompt(message)`, which returns `None` when the input has ended before
-anything was read. `@stdin()` returns a `string`, empty when nothing was sent.
+A native that takes a value of any type, such as `@typeof`, `@is` or `@println`,
+has a type parameter for it, as in `native fun @println[T](value: T): unit;`.
+`@argv(index)` takes an integer and returns an `Option[string]`.
+`@prompt(message)` returns `None` when the input has ended before anything was
+read. `@stdin()` returns a `string`, empty when nothing was sent.
 A native that can fail returns an `Option` or a `Result` rather than stopping
 the program, as in `@parse_int(text): Result[i64, string]`.
 

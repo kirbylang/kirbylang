@@ -52,14 +52,9 @@ other name. The example below adds `@str_reverse(s)`.
      `native fun @arr_copy[T, const N](array: [T; N]): [T; N];`
    - `number` (any number kind) and `integer` (any integer kind) can only be
      used in a native declaration.
-   - If the type cannot be written yet, do not declare it. Instead add the
-     name to a list at the top of `unit/native_signatures.c`:
-     `awaitingAnyTypeSignature` (takes a value of any type) or
-     `awaitingOptionType` (sometimes returns nothing). The unit test checks
-     that every native is either declared or on a list, but not both.
-   - With a declaration, wrong argument counts and types fail at compile time
-     (exit `65`). Without one they fail at run time (exit `70`). The `.err`
-     and `.exit` snapshots show which one happened.
+   - A native that takes a value of any type has a type parameter for it:
+     `native fun @typeof[T](value: T): string;`
+   - Wrong argument counts and types fail at compile time (exit `65`).
    - A limit on a constant argument that the type can't express (such as
      "non-negative") goes in `nativeArgConstraints[]` in
      `src/native_signatures.c`.

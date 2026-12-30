@@ -1,17 +1,1 @@
-== <script> ==
-0000    1 OP_CLOSURE          1 <fn main>
-0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    2 OP_UNIT
-0005    | OP_RETURN
-== main ==
-0000    1 OP_GET_GLOBAL       0 '@println'
-0002    | OP_GET_GLOBAL       1 '@typeof'
-0004    | OP_CONSTANT         2 '1'
-0006    | OP_CONSTANT         3 '2'
-0008    | OP_CALL             2
-0010    | OP_CALL             1
-0012    | OP_POP
-0013    | OP_UNIT
-0014    | OP_RETURN
-function @typeof expects 1 argument(s) but got 2 instead.
-[./tests/run/native_functions/native_fn_typeof_call_too_many_args.krb:1:29] in main()
+[./tests/run/native_functions/native_fn_typeof_call_too_many_args.krb:1:41] Error at ')': '@typeof' expects 1 argument(s), got 2.

@@ -41,5 +41,8 @@
 18:29-18:33 'next' use 2:6-2:10
 18:34-18:41 'machine' expr : TicketMachine
 18:34-18:41 'machine' use 17:6-17:13
+20:2-20:10 '@println' expr : fun (i64) => unit
+20:2-20:10 '@println' use stdlib:1435:11-1435:19
+20:2-20:18 '@print...icket)' expr : unit
 20:11-20:17 'ticket' expr : i64
 20:11-20:17 'ticket' use 18:6-18:12

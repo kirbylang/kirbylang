@@ -205,7 +205,9 @@ static bool itemTypeAccepts(const Type *expected, const Type *actual) {
 }
 
 bool typeAccepts(const Type *expected, const Type *actual) {
-  if (expected == NULL || actual == NULL)
+  // The same type always fits, which the types that match any number need: they
+  // are not a number themselves
+  if (expected == NULL || actual == NULL || expected == actual)
     return true;
 
   if (expected->kind == TYPE_UNKNOWN || actual->kind == TYPE_UNKNOWN)

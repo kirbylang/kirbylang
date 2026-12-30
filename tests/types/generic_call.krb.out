@@ -14,5 +14,8 @@
 2:27-2:29 'id' use 0:4-0:6
 2:27-2:32 'id(1)' expr : i64
 2:30-2:31 '1' expr : i64
+2:34-2:42 '@println' expr : fun (i64) => unit
+2:34-2:42 '@println' use stdlib:1435:11-1435:19
+2:34-2:45 '@println(n)' expr : unit
 2:43-2:44 'n' expr : i64
 2:43-2:44 'n' use 2:23-2:24

@@ -1,0 +1,13 @@
+// Printing gives `unit`, and assigning gives the assigned value
+
+fun main(): unit {
+    var message = "";
+    let status_code = 301;
+
+    match (status_code) {
+        200 => message = "ok",
+        _ => @println("moved"),
+    };
+
+    @println(message);
+}

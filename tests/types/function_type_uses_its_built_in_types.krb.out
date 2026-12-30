@@ -13,6 +13,9 @@
 3:11-3:17 'amount' use 2:44-2:50
 3:11-3:21 'amount > 0' expr : bool
 3:20-3:21 '0' expr : i64
+6:2-6:10 '@println' expr : fun (bool) => unit
+6:2-6:10 '@println' use stdlib:1435:11-1435:19
+6:2-6:26 '@print...ve(5))' expr : unit
 6:11-6:22 'is_positive' expr : fun (i64) => bool
 6:11-6:22 'is_positive' use 2:6-2:17
 6:11-6:25 'is_positive(5)' expr : bool
