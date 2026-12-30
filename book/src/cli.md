@@ -1,5 +1,7 @@
 # CLI
 
+![GitHub Release](https://img.shields.io/github/v/release/kirbylang/kirbylang)
+
 ## Binaries
 
 | File          | Description                                         |

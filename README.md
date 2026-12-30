@@ -1,6 +1,7 @@
 <div>
 <img src="https://github.com/kirbylang/kirbylang/actions/workflows/ci.yml/badge.svg" />
 <img src="https://github.com/kirbylang/kirbylang/actions/workflows/release.yml/badge.svg" />
+<img alt="GitHub Release" src="https://img.shields.io/github/v/release/kirbylang/kirbylang">
 <img src="https://github.com/kirbylang/kirbylang/actions/workflows/docs.yml/badge.svg" />
 </div>
 
