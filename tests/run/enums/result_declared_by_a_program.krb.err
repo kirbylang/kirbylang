@@ -1,0 +1,58 @@
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    2 OP_ENUM             2 'self::Result'
+0006    | OP_DEFINE_GLOBAL    2 'self::Result'
+0008    5 OP_CLOSURE          3 <fn installMethods>
+0010    | OP_CALL             0
+0012    | OP_POP
+0013   16 OP_UNIT
+0014    | OP_RETURN
+== main ==
+0000    8 OP_GET_GLOBAL       0 'self::Result'
+0002    | OP_CONSTANT         1 'full'
+0004    | OP_NEW_VARIANT      0 'Failure' (1 values)
+0009   10 OP_GET_LOCAL        1
+0011   11 OP_GET_LOCAL        2
+0013    | OP_TEST_VARIANT     0 'Failure'
+0017    | OP_JUMP_IF_FALSE   17 -> 36
+0020    | OP_POP
+0021    | OP_GET_LOCAL        2
+0023    | OP_GET_VARIANT_VALUE    0
+0025    | OP_GET_GLOBAL       3 '@println'
+0027    | OP_GET_LOCAL        3
+0029    | OP_CALL             1
+0031    | OP_CLOSE_BLOCK_EXPR    1
+0033    | OP_JUMP            33 -> 64
+0036    | OP_POP
+0037   12 OP_GET_LOCAL        2
+0039    | OP_TEST_VARIANT     1 'Success'
+0043    | OP_JUMP_IF_FALSE   43 -> 62
+0046    | OP_POP
+0047    | OP_GET_LOCAL        2
+0049    | OP_GET_VARIANT_VALUE    0
+0051    | OP_GET_GLOBAL       3 '@println'
+0053    | OP_GET_LOCAL        3
+0055    | OP_CALL             1
+0057    | OP_CLOSE_BLOCK_EXPR    1
+0059    | OP_JUMP            59 -> 64
+0062    | OP_POP
+0063   10 OP_NO_MATCH
+0064   13 OP_CLOSE_BLOCK_EXPR    1
+0066   10 OP_POP
+0067   14 OP_GET_GLOBAL       3 '@println'
+0069    | OP_GET_GLOBAL       5 '@parse_int'
+0071    | OP_CONSTANT         6 'x'
+0073    | OP_CALL             1
+0075    | OP_INVOKE        (0 args)    7 'is_err'
+0078    | OP_CALL             1
+0080    | OP_POP
+0081   15 OP_UNIT
+0082    | OP_RETURN
+== installMethods ==
+0000    2 OP_GET_GLOBAL       0 'self::Result'
+0002    3 OP_VARIANT          1 'Failure' (1 values)
+0005    4 OP_VARIANT          2 'Success' (1 values)
+0008    5 OP_POP
+0009    | OP_UNIT
+0010    | OP_RETURN

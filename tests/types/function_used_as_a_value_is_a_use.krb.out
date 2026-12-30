@@ -16,7 +16,7 @@
 4:18-4:26 'with_tax' expr : fun (i64) => i64
 4:18-4:26 'with_tax' use 1:4-1:12
 6:2-6:10 '@println' expr : fun (i64) => unit
-6:2-6:10 '@println' use stdlib:1435:11-1435:19
+6:2-6:10 '@println' use stdlib:1448:11-1448:19
 6:2-6:26 '@print...(100))' expr : unit
 6:11-6:20 'apply_tax' expr : fun (i64) => i64
 6:11-6:20 'apply_tax' use 4:6-4:15

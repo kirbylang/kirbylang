@@ -1,1 +1,0 @@
-[./tests/run/enums/option_redeclared_errors.krb:2:6] Error at 'Option': Already declared in this scope.

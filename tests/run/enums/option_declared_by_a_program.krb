@@ -1,0 +1,19 @@
+// A program's own Option wins over the standard library's, which natives still
+// give
+enum Option[T] {
+  Nothing,
+  Just(T),
+}
+
+fun pick(open: bool): Option[i64] = if (open) Option::Just(3) else Option::Nothing;
+
+fun main(): unit {
+  let picked = match (pick(true)) {
+    Option::Just(value) => value,
+    Option::Nothing => 0,
+  };
+
+  @println(picked);
+  let numbers: [i64] = [1, 2];
+  @println(numbers.index_of(2));
+}

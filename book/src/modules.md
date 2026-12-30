@@ -136,6 +136,37 @@ use shop::cart::discount::{Coupon, apply};
 
 A program can have `module` blocks too. Only its own file can use them.
 
+## The standard library
+
+The standard library is the project `std`.
+
+| Module         | Holds                                          |
+| -------------- | ---------------------------------------------- |
+| `std::option`  | `Option`                                       |
+| `std::result`  | `Result`                                       |
+| `std::ops`     | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Neg`       |
+| `std::cmp`     | `Eq`, `Ord`                                    |
+| `std::display` | `Display`                                      |
+| `std::default` | `Default`                                      |
+| `std::date`    | `Date`                                         |
+| `std::list`    | `ReducerFn`, and the methods of lists and arrays |
+
+`Option`, `Result` and the traits are in every file, without a `use` line. They are
+the names of the module `std::prelude`. The others need one:
+
+```kirby
+use std::date::Date;
+
+fun main(): unit {
+    @println(Date.new(0)); // 1970-01-01 00:00:00
+}
+```
+
+A file can declare any of these names itself. Its own then wins in that file, and
+the standard one still has its full name, such as `use std::option::Option as Maybe;`.
+
+Native functions such as `@println` belong to no module.
+
 ## What is loaded
 
 When a program has a `use` line for the project, `krb` loads every file in `src`.

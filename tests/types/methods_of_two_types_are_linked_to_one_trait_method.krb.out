@@ -18,7 +18,7 @@
 14:12-14:16 'unit' use builtin
 14:17-16:1 '{   @p...()); }' expr : unit
 15:2-15:10 '@println' expr : fun (i64) => unit
-15:2-15:10 '@println' use stdlib:1435:11-1435:19
+15:2-15:10 '@println' use stdlib:1448:11-1448:19
 15:2-15:38 '@print...ice())' expr : unit
 15:11-15:14 '250' expr : i64
 15:11-15:20 '250.price' expr : fun () => i64

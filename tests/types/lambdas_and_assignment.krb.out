@@ -34,7 +34,7 @@
 6:8-6:13 'label' def variable whole 6:4-6:22 : string
 6:16-6:21 '"big"' expr : string
 7:4-7:12 '@println' expr : fun (string) => unit
-7:4-7:12 '@println' use stdlib:1435:11-1435:19
+7:4-7:12 '@println' use stdlib:1448:11-1448:19
 7:4-7:19 '@println(label)' expr : unit
 7:13-7:18 'label' expr : string
 7:13-7:18 'label' use 6:8-6:13

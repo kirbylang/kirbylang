@@ -6,7 +6,7 @@
 1:40-1:47 'samples' use 1:18-1:25
 1:40-1:51 'samples.len' expr : fun () => i64
 1:40-1:53 'samples.len()' expr : i64
-1:48-1:51 'len' use stdlib:858:12-858:15
+1:48-1:51 'len' use stdlib:870:16-870:19
 3:4-3:8 'main' def function whole 3:0-3:19 : fun () => unit
 3:12-3:16 'unit' use builtin
 3:17-3:19 '{}' expr : unit

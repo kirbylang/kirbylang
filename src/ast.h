@@ -1042,6 +1042,13 @@ struct AstNode {
   } as;
 };
 
+/**
+ * Puts what each `module` block declares in the place of the block, after the
+ * names are looked up. Takes the list that parse() gave and returns a new one,
+ * which the caller frees.
+ */
+AstNode **astOpenBlocks(AstNode **ast, int *count);
+
 // Calls `visit` with each name a pattern declares, in the order written.
 void astPatternForEachName(const AstNode *pattern,
                            void (*visit)(const Token *name, void *context),

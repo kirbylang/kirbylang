@@ -15,12 +15,12 @@
 2:42-2:43 '3' expr : i64
 2:45-2:46 '4' expr : i64
 4:2-4:10 '@println' expr : fun (string) => unit
-4:2-4:10 '@println' use stdlib:1435:11-1435:19
+4:2-4:10 '@println' use stdlib:1448:11-1448:19
 4:2-4:17 '@println(label)' expr : unit
 4:11-4:16 'label' expr : string
 4:11-4:16 'label' use 2:7-2:12
 5:2-5:10 '@println' expr : fun (i64) => unit
-5:2-5:10 '@println' use stdlib:1435:11-1435:19
+5:2-5:10 '@println' use stdlib:1448:11-1448:19
 5:2-5:26 '@print...eight)' expr : unit
 5:11-5:16 'width' expr : i64
 5:11-5:16 'width' use 2:15-2:20

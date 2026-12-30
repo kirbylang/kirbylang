@@ -1,1 +1,0 @@
-[./tests/run/enums/result_redeclared_errors.krb:2:6] Error at 'Result': Already declared in this scope.

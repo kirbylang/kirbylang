@@ -1,7 +1,8 @@
 # Standard Library
 
 The standard library is written in Kirby, in `stdlib/stdlib.krb`, and is part of
-the `krb` binary. Everything here is available in every file. The functions
+the `krb` binary. It is split into [modules](../modules.md#the-standard-library).
+`Option`, `Result` and the traits are available in every file. The functions
 written in C are listed under [builtin functions](./builtin-functions.md).
 
 ## Traits
@@ -51,9 +52,12 @@ this table, but not these builtin ones.
 
 ## Date
 
-`Date` is a date and time in UTC. It implements `Display`, `Eq` and `Ord`.
+`Date` is a date and time in UTC. It is in `std::date`, so a file that uses it starts
+with `use std::date::Date;`. It implements `Display`, `Eq` and `Ord`.
 
 ```kirby
+use std::date::Date;
+
 fun main(): unit {
     let date = Date.from_parts(2024, 3, 5, 1, 2, 3);
 

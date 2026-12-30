@@ -1,3 +1,5 @@
+use std::date::Date;
+
 fun main(): unit { let date = Date.new(1791273061);
 
 @println(date.get_year());

@@ -20,7 +20,7 @@
 11:12-11:17 'count' def variable whole 11:12-11:17 : i64
 11:12-11:17 'count' use 2:10-2:15
 11:23-11:31 '@println' expr : fun (i64) => unit
-11:23-11:31 '@println' use stdlib:1435:11-1435:19
+11:23-11:31 '@println' use stdlib:1448:11-1448:19
 11:23-11:38 '@println(count)' expr : unit
 11:32-11:37 'count' expr : i64
 11:32-11:37 'count' use 11:12-11:17

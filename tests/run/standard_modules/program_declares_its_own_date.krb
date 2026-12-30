@@ -1,0 +1,7 @@
+struct Date {
+    pub day: i64;
+}
+
+fun main(): unit {
+    @println(Date { day: 4 }.day);
+}

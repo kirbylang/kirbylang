@@ -471,7 +471,9 @@ enum Option[T] {
 }
 ```
 
-A program can't declare its own `Option`: that is `Already declared in this scope.`
+A program can declare its own `Option`, which then wins in that file. The standard
+one is a different type, and natives still give it.
+
 `??` takes the value out of an `Option[T]`. The left side is an `Option[T]` and
 the right side is the fallback, a `T`. The result is a `T`: the value when the
 left side is `Some`, and the fallback when it is `None`. The fallback is only run
@@ -524,8 +526,8 @@ Both type parameters have to be known to build a variant. `Result::Ok(200)` with
 type to take them from is `Can't tell the type arguments of 'Result'.`, because
 the error type isn't in the value, and the same goes for `Result::Err("lost")`
 and the value type. A function's return type, a variable's type or a parameter's
-type tells them. A program can't declare its own `Result`: that is `Already declared
-in this scope.`
+type tells them. A program can declare its own `Result`, which then wins in that
+file.
 
 The error type has to implement `Display`, so that `unwrap` and `expect` can show
 it. `Result[i64, Failure]` with a `Failure` that has no `Display` is `Failure
@@ -901,8 +903,9 @@ no matter which impl was loaded first.
 
 The builtin traits, which are always in scope, are `Display`, `Eq`, `Ord`, `Default`, and the operator traits `Add`, `Sub`, `Mul`, `Div`, `Mod` and `Neg`.
 
-Their declarations are in the standard library, so a file can't declare them
-again.
+They are declared in the standard library. A file can declare a trait with the
+same name, which then wins in that file. The operators keep using the standard
+one.
 
 ##### Eq
 

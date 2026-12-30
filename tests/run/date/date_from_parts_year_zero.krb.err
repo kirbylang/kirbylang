@@ -1,10 +1,10 @@
 == <script> ==
-0000    1 OP_CLOSURE          1 <fn main>
+0000    3 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    2 OP_UNIT
+0004    4 OP_UNIT
 0005    | OP_RETURN
 == main ==
-0000    1 OP_GET_GLOBAL       0 'Date'
+0000    3 OP_GET_GLOBAL       0 'std::date::Date'
 0002    | OP_CONSTANT         2 '0'
 0004    | OP_CONSTANT         3 '1'
 0006    | OP_CONSTANT         3 '1'
@@ -16,5 +16,5 @@
 0018    | OP_UNIT
 0019    | OP_RETURN
 assertion failed: Year must be between 1-9999: 0
-[stdlib/stdlib.krb:105:9] in from_parts()
-[./tests/run/date/date_from_parts_year_zero.krb:1:25] in main()
+[stdlib/stdlib.krb:115:13] in from_parts()
+[./tests/run/date/date_from_parts_year_zero.krb:3:25] in main()

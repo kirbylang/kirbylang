@@ -1,3 +1,5 @@
+use std::date::Date;
+
 // A struct's private method keeps its name when a trait impl loaded later has a
 // method with the same name.
 //

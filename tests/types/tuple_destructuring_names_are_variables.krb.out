@@ -10,12 +10,12 @@
 2:25-2:31 '"Emma"' expr : string
 2:33-2:34 '3' expr : i64
 4:2-4:10 '@println' expr : fun (string) => unit
-4:2-4:10 '@println' use stdlib:1435:11-1435:19
+4:2-4:10 '@println' use stdlib:1448:11-1448:19
 4:2-4:17 '@println(title)' expr : unit
 4:11-4:16 'title' expr : string
 4:11-4:16 'title' use 2:7-2:12
 5:2-5:10 '@println' expr : fun (i64) => unit
-5:2-5:10 '@println' use stdlib:1435:11-1435:19
+5:2-5:10 '@println' use stdlib:1448:11-1448:19
 5:2-5:18 '@print...opies)' expr : unit
 5:11-5:17 'copies' expr : i64
 5:11-5:17 'copies' use 2:14-2:20

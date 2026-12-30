@@ -1020,3 +1020,44 @@ void astPatternForEachName(const AstNode *pattern,
     break;
   }
 }
+
+static int countWithBlocks(AstNode **ast, int count) {
+  int total = 0;
+
+  for (int i = 0; i < count; i++)
+    total += ast[i]->kind == NODE_MODULE
+                 ? countWithBlocks(ast[i]->as.module.items,
+                                   ast[i]->as.module.itemCount)
+                 : 1;
+
+  return total;
+}
+
+static int addWithBlocks(AstNode **ast, int count, AstNode **out) {
+  int added = 0;
+
+  for (int i = 0; i < count; i++) {
+    if (ast[i]->kind == NODE_MODULE)
+      added += addWithBlocks(ast[i]->as.module.items,
+                             ast[i]->as.module.itemCount, out + added);
+    else
+      out[added++] = ast[i];
+  }
+
+  return added;
+}
+
+AstNode **astOpenBlocks(AstNode **ast, int *count) {
+  int total = countWithBlocks(ast, *count);
+  AstNode **all = (AstNode **)malloc(((size_t)total + 1) * sizeof(AstNode *));
+
+  if (all == NULL) {
+    fprintf(stderr, "Out of memory reading module blocks.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  addWithBlocks(ast, *count, all);
+  free(ast);
+  *count = total;
+  return all;
+}

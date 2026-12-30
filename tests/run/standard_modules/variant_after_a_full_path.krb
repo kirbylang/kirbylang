@@ -1,0 +1,11 @@
+// A variant can be written with the whole path of its enum
+use std;
+
+fun main(): unit {
+    let size: Option[i64] = std::option::Option::Some(4);
+
+    @println(match (size) {
+        std::option::Option::Some(count) => count,
+        std::option::Option::None => 0,
+    });
+}

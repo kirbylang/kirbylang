@@ -1,0 +1,3 @@
+use std::date::Date;
+use std::date::Date;
+@println(Date.new(0));

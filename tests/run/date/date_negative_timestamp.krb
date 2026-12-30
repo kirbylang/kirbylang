@@ -1,2 +1,4 @@
+use std::date::Date;
+
 fun main(): unit { @println(Date.new(-1));
 @println(Date.new(-10000)); }

@@ -1,1 +1,3 @@
+use std::date::Date;
+
 fun main(): unit { Date.from_parts(2026, 10, 1, 0, 0, -1); }

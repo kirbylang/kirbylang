@@ -1,253 +1,264 @@
-trait Display {
-    fun to_string(self): string;
+pub module display {
+    pub trait Display {
+        fun to_string(self): string;
+    }
 }
 
-trait Eq {
-    fun equals(self, other: Self): bool;
+pub module cmp {
+    pub trait Eq {
+        fun equals(self, other: Self): bool;
+    }
+
+    pub trait Ord: Eq {
+        fun cmp(self, other: Self): i64;
+    }
 }
 
-trait Ord: Eq {
-    fun cmp(self, other: Self): i64;
-}
-    
-trait Default {
-    fun default(): Self;
+pub module default {
+    pub trait Default {
+        fun default(): Self;
+    }
 }
 
-trait Add {
-    fun add(self, other: Self): Self;
+// The traits behind the operators
+pub module ops {
+    pub trait Add {
+        fun add(self, other: Self): Self;
+    }
+
+    pub trait Sub {
+        fun sub(self, other: Self): Self;
+    }
+
+    pub trait Mul {
+        fun mul(self, other: Self): Self;
+    }
+
+    pub trait Div {
+        fun div(self, other: Self): Self;
+    }
+
+    pub trait Mod {
+        fun mod(self, other: Self): Self;
+    }
+
+    pub trait Neg {
+        fun neg(self): Self;
+    }
 }
 
-trait Sub {
-    fun sub(self, other: Self): Self;
-}
+pub module date {
+    // UTC Date Time
+    pub struct Date {
+        // Unix timestamp, in whole seconds
+        timestamp: i64;
 
-trait Mul {
-    fun mul(self, other: Self): Self;
-}
+        year: i64;
+        month: i64;
+        day: i64;
+        hour: i64;
+        minute: i64;
+        second: i64;
+    }
 
-trait Div {
-    fun div(self, other: Self): Self;
-}
+    impl Date {
+        // Create date from a unix timestamp
+        pub fun new(timestamp: i64): Self {
+            var days = Self.floor_div(timestamp, 86400);
+            let sod = timestamp - days * 86400;
 
-trait Mod {
-    fun mod(self, other: Self): Self;
-}
+            let hour = sod / 3600;
+            let minute = (sod % 3600) / 60;
+            let second = sod % 60;
 
-trait Neg {
-    fun neg(self): Self;
-}
+            var year = 1970;
 
-// UTC Date Time
-struct Date {
-    // Unix timestamp, in whole seconds
-    timestamp: i64;
+            while (true) {
+                let ydays = if (Self.is_leap(year)) 366 else 365;
 
-    year: i64;
-    month: i64;
-    day: i64;
-    hour: i64;
-    minute: i64;
-    second: i64;
-}
+                if (days < ydays) {
+                    break;
+                }
 
-impl Date {
-    // Create date from a unix timestamp
-    pub fun new(timestamp: i64): Self {
-        var days = Self.floor_div(timestamp, 86400);
-        let sod = timestamp - days * 86400;
-
-        let hour = sod / 3600;
-        let minute = (sod % 3600) / 60;
-        let second = sod % 60;
-
-        var year = 1970;
-
-        while (true) {
-            let ydays = if (Self.is_leap(year)) 366 else 365;
-
-            if (days < ydays) {
-                break;
+                days = days - ydays;
+                year = year + 1;
             }
 
-            days = days - ydays;
-            year = year + 1;
-        }
+            var month = 1;
 
-        var month = 1;
+            while (true) {
+                let mdays = Self.days_in_month(year, month);
 
-        while (true) {
-            let mdays = Self.days_in_month(year, month);
+                if (days < mdays) {
+                    break;
+                }
 
-            if (days < mdays) {
-                break;
+                days = days - mdays;
+                month = month + 1;
             }
 
-            days = days - mdays;
-            month = month + 1;
+            Self {
+                timestamp: timestamp,
+                year: year,
+                month: month,
+                day: days + 1,
+                hour: hour,
+                minute: minute,
+                second: second,
+            }
         }
 
-        Self {
-            timestamp: timestamp,
-            year: year,
-            month: month,
-            day: days + 1,
-            hour: hour,
-            minute: minute,
-            second: second,
-        }
-    }
-    
-    pub fun now(): Self =
-        Self.new(@now());
+        pub fun now(): Self =
+            Self.new(@now());
 
-    pub fun from_parts(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64): Self {
-        @assert(year >= 1 and year <= 9999, $"Year must be between 1-9999: {@number_to_string(year)}");
-        
-        let days_in_month = Self.days_in_month(year, month);
+        pub fun from_parts(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64): Self {
+            @assert(year >= 1 and year <= 9999, $"Year must be between 1-9999: {@number_to_string(year)}");
 
-        @assert(day >= 1 and day <= days_in_month, $"Day must be between 1-{days_in_month}: {@number_to_string(day)}");
-        @assert(hour >= 0 and hour <= 23, $"Hour must be between 0-23: {@number_to_string(hour)}");
-        @assert(minute >= 0 and minute <= 59, $"Minute must be between 0-59: {@number_to_string(minute)}");
-        @assert(second >= 0 and second <= 59, $"Second must be between 0-59: {@number_to_string(second)}");
+            let days_in_month = Self.days_in_month(year, month);
 
-        Self.new(Self.parts_to_timestamp(year, month, day, hour, minute, second))
-    }
-    
-    pub fun from(value: string): Self {
-        let parts: [string] = @str_split(value, " ");
-        
-        @assert(@list_len(parts) == 2, $"invalid input string. expected 2 parts but got {@number_to_string(@list_len(parts))}");
-        
-        let date_part: string = parts[0];
-        let time_part: string = parts[1];
+            @assert(day >= 1 and day <= days_in_month, $"Day must be between 1-{days_in_month}: {@number_to_string(day)}");
+            @assert(hour >= 0 and hour <= 23, $"Hour must be between 0-23: {@number_to_string(hour)}");
+            @assert(minute >= 0 and minute <= 59, $"Minute must be between 0-59: {@number_to_string(minute)}");
+            @assert(second >= 0 and second <= 59, $"Second must be between 0-59: {@number_to_string(second)}");
 
-        @println($"DEBUG: date_part: {date_part}; time_part: {time_part}");
-
-        let date_parts = @str_split(date_part, "-");
-
-        @assert(@list_len(date_parts) == 3, $"invalid input string. expected 3 date parts but got {@number_to_string(@list_len(date_parts))}");
-
-        let year_str: string = date_parts[0];
-        let year = @parse_int(year_str).unwrap();
-
-        let month_str: string = date_parts[1];
-        let month = @parse_int(month_str).unwrap();
-
-        let day_str: string = date_parts[2];
-        let day = @parse_int(day_str).unwrap();
-
-        let time_parts = @str_split(time_part, ":");
-
-        let time_parts_str: string = @list_join(time_parts, ", ");
-
-        @assert(@list_len(time_parts) == 3,
-            $"invalid input string. expected 3 time parts but got {@number_to_string(@list_len(time_parts))}: '{time_parts_str}'");
-
-        let hour_str: string = time_parts[0];
-        let hour = @parse_int(hour_str).unwrap();
-
-        let minute_str: string = time_parts[1];
-        let minute = @parse_int(minute_str).unwrap();
-
-        let second_str: string = time_parts[2];
-        let second = @parse_int(second_str).unwrap();
-        
-        Self.from_parts(year, month, day, hour, minute, second)
-    }
-
-    pub fun get_timestamp(self): i64 = self.timestamp;
-    pub fun get_year(self): i64 = self.year;
-    pub fun get_month(self): i64 = self.month;
-    pub fun get_day(self): i64 = self.day;
-    pub fun get_hour(self): i64 = self.hour;
-    pub fun get_minute(self): i64 = self.minute;
-    pub fun get_second(self): i64 = self.second;
-
-    fun is_leap(year: i64): bool {
-        year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
-    }
-
-    fun is_valid_month(month: i64): bool = month >= 1 and month <= 12;
-
-    fun days_in_month(year: i64, month: i64): i64 {
-        @assert(Self.is_valid_month(month), $"Month must be between 1-12: {@number_to_string(month)}");
-
-        let lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-        
-        if (month == 2 and Self.is_leap(year)) {
-            return 29;
+            Self.new(Self.parts_to_timestamp(year, month, day, hour, minute, second))
         }
 
-        lengths[month - 1]
-    }
+        pub fun from(value: string): Self {
+            let parts: [string] = @str_split(value, " ");
 
-    fun parts_to_timestamp(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64): i64 {
-        let days = Self.days_from_civil(year, month, day);
+            @assert(@list_len(parts) == 2, $"invalid input string. expected 2 parts but got {@number_to_string(@list_len(parts))}");
 
-        days * 86400 + hour * 3600 + minute * 60 + second
-    }
+            let date_part: string = parts[0];
+            let time_part: string = parts[1];
 
-    // Days since 1970-01-01 for a year of 1 or more
-    fun days_from_civil(year: i64, month: i64, day: i64): i64 {
-        year = year - if (month <= 2) 1 else 0;
-        
-        let era = year / 400;
+            @println($"DEBUG: date_part: {date_part}; time_part: {time_part}");
 
-        // Year Of Era [0, 399]
-        let yoe = year - era * 400; 
-        
-        // Day Of Year [0, 365]
-        let doy = {
-            let month_adjustment = if (month > 2) month - 3 else month + 9;
-            
-            (153 * month_adjustment + 2) / 5 + day - 1
-        };
-        
-        // Day Of Era [0, 146096]
-        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-        
-        era * 146097 + doe - 719468
-    }
+            let date_parts = @str_split(date_part, "-");
 
-    // Division that rounds down, so a timestamp before 1970 lands on the day
-    // before rather than rounding toward 1970
-    fun floor_div(a: i64, b: i64): i64 {
-        let quotient = a / b;
+            @assert(@list_len(date_parts) == 3, $"invalid input string. expected 3 date parts but got {@number_to_string(@list_len(date_parts))}");
 
-        if (a % b != 0 and (a < 0) != (b < 0)) quotient - 1 else quotient
-    }
+            let year_str: string = date_parts[0];
+            let year = @parse_int(year_str).unwrap();
 
-    fun pad_zeros(num: i64, length: i64): string {
-        var str = @number_to_string(num);
+            let month_str: string = date_parts[1];
+            let month = @parse_int(month_str).unwrap();
 
-        while (@str_len(str) < length) {
-            str = "0" + str;
+            let day_str: string = date_parts[2];
+            let day = @parse_int(day_str).unwrap();
+
+            let time_parts = @str_split(time_part, ":");
+
+            let time_parts_str: string = @list_join(time_parts, ", ");
+
+            @assert(@list_len(time_parts) == 3,
+                $"invalid input string. expected 3 time parts but got {@number_to_string(@list_len(time_parts))}: '{time_parts_str}'");
+
+            let hour_str: string = time_parts[0];
+            let hour = @parse_int(hour_str).unwrap();
+
+            let minute_str: string = time_parts[1];
+            let minute = @parse_int(minute_str).unwrap();
+
+            let second_str: string = time_parts[2];
+            let second = @parse_int(second_str).unwrap();
+
+            Self.from_parts(year, month, day, hour, minute, second)
         }
 
-        str
+        pub fun get_timestamp(self): i64 = self.timestamp;
+        pub fun get_year(self): i64 = self.year;
+        pub fun get_month(self): i64 = self.month;
+        pub fun get_day(self): i64 = self.day;
+        pub fun get_hour(self): i64 = self.hour;
+        pub fun get_minute(self): i64 = self.minute;
+        pub fun get_second(self): i64 = self.second;
+
+        fun is_leap(year: i64): bool {
+            year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+        }
+
+        fun is_valid_month(month: i64): bool = month >= 1 and month <= 12;
+
+        fun days_in_month(year: i64, month: i64): i64 {
+            @assert(Self.is_valid_month(month), $"Month must be between 1-12: {@number_to_string(month)}");
+
+            let lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+            if (month == 2 and Self.is_leap(year)) {
+                return 29;
+            }
+
+            lengths[month - 1]
+        }
+
+        fun parts_to_timestamp(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64): i64 {
+            let days = Self.days_from_civil(year, month, day);
+
+            days * 86400 + hour * 3600 + minute * 60 + second
+        }
+
+        // Days since 1970-01-01 for a year of 1 or more
+        fun days_from_civil(year: i64, month: i64, day: i64): i64 {
+            year = year - if (month <= 2) 1 else 0;
+
+            let era = year / 400;
+
+            // Year Of Era [0, 399]
+            let yoe = year - era * 400; 
+
+            // Day Of Year [0, 365]
+            let doy = {
+                let month_adjustment = if (month > 2) month - 3 else month + 9;
+
+                (153 * month_adjustment + 2) / 5 + day - 1
+            };
+
+            // Day Of Era [0, 146096]
+            let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+
+            era * 146097 + doe - 719468
+        }
+
+        // Division that rounds down, so a timestamp before 1970 lands on the day
+        // before rather than rounding toward 1970
+        fun floor_div(a: i64, b: i64): i64 {
+            let quotient = a / b;
+
+            if (a % b != 0 and (a < 0) != (b < 0)) quotient - 1 else quotient
+        }
+
+        fun pad_zeros(num: i64, length: i64): string {
+            var str = @number_to_string(num);
+
+            while (@str_len(str) < length) {
+                str = "0" + str;
+            }
+
+            str
+        }
     }
-}
 
-impl Display for Date {
-    fun to_string(self): string { 
-        let month = Date.pad_zeros(self.month, 2);
-        let day = Date.pad_zeros(self.day, 2);
-        let hour = Date.pad_zeros(self.hour, 2);
-        let minute = Date.pad_zeros(self.minute, 2);
-        let second = Date.pad_zeros(self.second, 2);
+    impl Display for Date {
+        fun to_string(self): string { 
+            let month = Date.pad_zeros(self.month, 2);
+            let day = Date.pad_zeros(self.day, 2);
+            let hour = Date.pad_zeros(self.hour, 2);
+            let minute = Date.pad_zeros(self.minute, 2);
+            let second = Date.pad_zeros(self.second, 2);
 
-        $"{self.year}-{month}-{day} {hour}:{minute}:{second}"
+            $"{self.year}-{month}-{day} {hour}:{minute}:{second}"
+        }
     }
-}
 
-impl Ord for Date {
-    fun cmp(self, other: Self): i64 = self.timestamp - other.timestamp;
-}
+    impl Ord for Date {
+        fun cmp(self, other: Self): i64 = self.timestamp - other.timestamp;
+    }
 
 
-impl Eq for Date {
-    fun equals(self, other: Self): bool = self.timestamp == other.timestamp;
+    impl Eq for Date {
+        fun equals(self, other: Self): bool = self.timestamp == other.timestamp;
+    }
 }
 
 impl string {
@@ -854,237 +865,239 @@ impl Default for unit {
     fun default(): Self = ();
 }
 
-impl[T] [T] {
-    // Number of items
-    pub fun len(self): i64 = @list_len(self);
+pub module list {
+    impl[T] [T] {
+        // Number of items
+        pub fun len(self): i64 = @list_len(self);
 
-    pub fun is_empty(self): bool = @list_is_empty(self);
+        pub fun is_empty(self): bool = @list_is_empty(self);
 
-    // Adds an item at the end
-    pub fun push(self, item: T): unit = @list_push(self, item);
+        // Adds an item at the end
+        pub fun push(self, item: T): unit = @list_push(self, item);
 
-    // Removes and returns the last item, or `None` for an empty list
-    pub fun pop(self): Option[T] = @list_pop(self);
+        // Removes and returns the last item, or `None` for an empty list
+        pub fun pop(self): Option[T] = @list_pop(self);
 
-    // Puts an item at `index`, moving the items after it up
-    pub fun insert(self, index: i64, item: T): unit = @list_insert(self, index, item);
+        // Puts an item at `index`, moving the items after it up
+        pub fun insert(self, index: i64, item: T): unit = @list_insert(self, index, item);
 
-    // Removes and returns the item at `index`
-    pub fun remove(self, index: i64): T = @list_remove(self, index);
+        // Removes and returns the item at `index`
+        pub fun remove(self, index: i64): T = @list_remove(self, index);
 
-    pub fun clear(self): unit = @list_clear(self);
+        pub fun clear(self): unit = @list_clear(self);
 
-    // A new list with the same items
-    pub fun copy(self): [T] = @list_copy(self);
+        // A new list with the same items
+        pub fun copy(self): [T] = @list_copy(self);
 
-    // A new list with the items in the opposite order
-    pub fun reverse(self): [T] = @list_reverse(self);
+        // A new list with the items in the opposite order
+        pub fun reverse(self): [T] = @list_reverse(self);
 
-    // A new list with the items from `start` up to, not including, `end`
-    pub fun slice(self, start: i64, end: i64): [T] = @list_slice(self, start, end);
+        // A new list with the items from `start` up to, not including, `end`
+        pub fun slice(self, start: i64, end: i64): [T] = @list_slice(self, start, end);
 
-    // A new list with the items of `self`, then the items of `other`
-    pub fun concat(self, other: [T]): [T] = @list_concat(self, other);
+        // A new list with the items of `self`, then the items of `other`
+        pub fun concat(self, other: [T]): [T] = @list_concat(self, other);
 
-    pub fun filter(self, filter: fun (T) => bool): [T] {
-        let results: [T] = [];
+        pub fun filter(self, filter: fun (T) => bool): [T] {
+            let results: [T] = [];
 
-        for (var i = 0; i < self.len(); i = i + 1) {
-            let item = self[i];
+            for (var i = 0; i < self.len(); i = i + 1) {
+                let item = self[i];
 
-            let passes = filter(item);
+                let passes = filter(item);
 
-            if (passes) {
-                results.push(item);
+                if (passes) {
+                    results.push(item);
+                }
             }
+
+            results
         }
 
-        results
+        pub fun find(self, filter: fun (T) => bool): Option[T] {
+            let filtered = self.filter(filter);
+
+            if (filtered.is_empty()) {
+                return Option::None;
+            }
+
+            Option::Some(filtered[0])
+        }
+
+        // Apply a function over the value to get a new instance
+        pub fun map[U](self, fn: fun (T) => U): [U] {
+            let result: [U] = [];
+
+            for (var i = 0; i < self.len(); i = i + 1) {
+                result.push(fn(self[i]));
+            }
+
+            result
+        }
+
+        // Run a reducer function on each item in a list
+        pub fun reduce[U](self, reducer: ReducerFn[T, U], initial_value: U): U {
+            var acc: U = initial_value;
+
+            for (var i = 0; i < self.len(); i = i + 1) {
+                let item = self[i];
+
+                acc = reducer(acc, item, i, self);
+            }
+
+            acc
+        }
     }
 
-    pub fun find(self, filter: fun (T) => bool): Option[T] {
-        let filtered = self.filter(filter);
+    impl[T: Display] [T] {
+        // The items as text, with `separator` between them
+        pub fun join(self, separator: string): string {
+            var text = "";
 
-        if (filtered.is_empty()) {
+            for (var i = 0; i < self.len(); i = i + 1) {
+                if (i > 0) {
+                    text = text + separator;
+                }
+
+                text = text + self[i].to_string();
+            }
+
+            return text;
+        }
+    }
+
+    impl[T: Display] Display for [T] {
+        fun to_string(self): string = "[" + self.join(", ") + "]";
+    }
+
+    impl[T: Eq] [T] {
+        // Whether an item equals `item`
+        pub fun contains(self, item: T): bool = self.index_of(item).is_some();
+
+        // The index of the first item equal to `item`, or `None`
+        pub fun index_of(self, item: T): Option[i64] {
+            for (var i = 0; i < self.len(); i = i + 1) {
+                if (self[i] == item) {
+                    return Option::Some(i);
+                }
+            }
+
             return Option::None;
         }
-
-        Option::Some(filtered[0])
     }
 
-    // Apply a function over the value to get a new instance
-    pub fun map[U](self, fn: fun (T) => U): [U] {
-        let result: [U] = [];
-        
-        for (var i = 0; i < self.len(); i = i + 1) {
-            result.push(fn(self[i]));
-        }
-
-        result
-    }
-
-    // Run a reducer function on each item in a list
-    pub fun reduce[U](self, reducer: ReducerFn[T, U], initial_value: U): U {
-        var acc: U = initial_value;
-
-        for (var i = 0; i < self.len(); i = i + 1) {
-            let item = self[i];
-
-            acc = reducer(acc, item, i, self);
-        }
-
-        acc
-    }
-}
-
-impl[T: Display] [T] {
-    // The items as text, with `separator` between them
-    pub fun join(self, separator: string): string {
-        var text = "";
-
-        for (var i = 0; i < self.len(); i = i + 1) {
-            if (i > 0) {
-                text = text + separator;
+    impl[T: Eq] Eq for [T] {
+        fun equals(self, other: Self): bool {
+            if (self.len() != other.len()) {
+                return false;
             }
 
-            text = text + self[i].to_string();
-        }
-
-        return text;
-    }
-}
-
-impl[T: Display] Display for [T] {
-    fun to_string(self): string = "[" + self.join(", ") + "]";
-}
-
-impl[T: Eq] [T] {
-    // Whether an item equals `item`
-    pub fun contains(self, item: T): bool = self.index_of(item).is_some();
-
-    // The index of the first item equal to `item`, or `None`
-    pub fun index_of(self, item: T): Option[i64] {
-        for (var i = 0; i < self.len(); i = i + 1) {
-            if (self[i] == item) {
-                return Option::Some(i);
+            for (var i = 0; i < self.len(); i = i + 1) {
+                if (self[i] != other[i]) {
+                    return false;
+                }
             }
+
+            return true;
         }
-
-        return Option::None;
     }
-}
 
-impl[T: Eq] Eq for [T] {
-    fun equals(self, other: Self): bool {
-        if (self.len() != other.len()) {
+    // Items are compared in order. When one list is a start of the other, the
+    // shorter one is less.
+    impl[T: Ord] Ord for [T] {
+        fun cmp(self, other: Self): i64 {
+            for (var i = 0; i < self.len() && i < other.len(); i = i + 1) {
+                let order = self[i].cmp(other[i]);
+
+                if (order != 0) {
+                    return order;
+                }
+            }
+
+            return self.len().cmp(other.len());
+        }
+    }
+
+    pub type ReducerFn[T, U] = fun (U, T, i64, [T]) => U;
+
+    impl[T, const N] [T; N] {
+        // Number of items
+        pub fun len(self): i64 = @arr_len(self);
+
+        // A new array with the same items
+        pub fun copy(self): [T; N] = @arr_copy(self);
+
+        // A new array with the items in the opposite order
+        pub fun reverse(self): [T; N] = @arr_reverse(self);
+
+        // A list with the items from `start` up to, not including, `end`
+        pub fun slice(self, start: i64, end: i64): [T] = @arr_slice(self, start, end);
+
+        // A list with the items of `self`, then the items of `other`
+        pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
+
+        // A list with the same items
+        pub fun to_list(self): [T] = @arr_to_list(self);
+    }
+
+    impl[T: Display, const N] [T; N] {
+        // The items as text, with `separator` between them
+        pub fun join(self, separator: string): string {
+            var text = "";
+
+            for (var i = 0; i < self.len(); i = i + 1) {
+                if (i > 0) {
+                    text = text + separator;
+                }
+
+                text = text + self[i].to_string();
+            }
+
+            return text;
+        }
+    }
+
+    impl[T: Display, const N] Display for [T; N] {
+        fun to_string(self): string = "[" + self.join(", ") + "]";
+    }
+
+    impl[T: Eq, const N] [T; N] {
+        // Whether an item equals `item`
+        pub fun contains(self, item: T): bool {
+            for (var i = 0; i < self.len(); i = i + 1) {
+                if (self[i] == item) {
+                    return true;
+                }
+            }
+
             return false;
         }
-
-        for (var i = 0; i < self.len(); i = i + 1) {
-            if (self[i] != other[i]) {
-                return false;
-            }
-        }
-
-        return true;
     }
-}
 
-// Items are compared in order. When one list is a start of the other, the
-// shorter one is less.
-impl[T: Ord] Ord for [T] {
-    fun cmp(self, other: Self): i64 {
-        for (var i = 0; i < self.len() && i < other.len(); i = i + 1) {
-            let order = self[i].cmp(other[i]);
-
-            if (order != 0) {
-                return order;
+    impl[T: Eq, const N] Eq for [T; N] {
+        fun equals(self, other: Self): bool {
+            for (var i = 0; i < self.len(); i = i + 1) {
+                if (self[i] != other[i]) {
+                    return false;
+                }
             }
-        }
 
-        return self.len().cmp(other.len());
+            return true;
+        }
     }
-}
 
-type ReducerFn[T, U] = fun (U, T, i64, [T]) => U;
+    impl[T: Ord, const N] Ord for [T; N] {
+        fun cmp(self, other: Self): i64 {
+            for (var i = 0; i < self.len(); i = i + 1) {
+                let order = self[i].cmp(other[i]);
 
-impl[T, const N] [T; N] {
-    // Number of items
-    pub fun len(self): i64 = @arr_len(self);
-
-    // A new array with the same items
-    pub fun copy(self): [T; N] = @arr_copy(self);
-
-    // A new array with the items in the opposite order
-    pub fun reverse(self): [T; N] = @arr_reverse(self);
-
-    // A list with the items from `start` up to, not including, `end`
-    pub fun slice(self, start: i64, end: i64): [T] = @arr_slice(self, start, end);
-
-    // A list with the items of `self`, then the items of `other`
-    pub fun concat[const M](self, other: [T; M]): [T] = @arr_concat(self, other);
-
-    // A list with the same items
-    pub fun to_list(self): [T] = @arr_to_list(self);
-}
-
-impl[T: Display, const N] [T; N] {
-    // The items as text, with `separator` between them
-    pub fun join(self, separator: string): string {
-        var text = "";
-
-        for (var i = 0; i < self.len(); i = i + 1) {
-            if (i > 0) {
-                text = text + separator;
+                if (order != 0) {
+                    return order;
+                }
             }
 
-            text = text + self[i].to_string();
+            return 0;
         }
-
-        return text;
-    }
-}
-
-impl[T: Display, const N] Display for [T; N] {
-    fun to_string(self): string = "[" + self.join(", ") + "]";
-}
-
-impl[T: Eq, const N] [T; N] {
-    // Whether an item equals `item`
-    pub fun contains(self, item: T): bool {
-        for (var i = 0; i < self.len(); i = i + 1) {
-            if (self[i] == item) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-}
-
-impl[T: Eq, const N] Eq for [T; N] {
-    fun equals(self, other: Self): bool {
-        for (var i = 0; i < self.len(); i = i + 1) {
-            if (self[i] != other[i]) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-}
-
-impl[T: Ord, const N] Ord for [T; N] {
-    fun cmp(self, other: Self): i64 {
-        for (var i = 0; i < self.len(); i = i + 1) {
-            let order = self[i].cmp(other[i]);
-
-            if (order != 0) {
-                return order;
-            }
-        }
-
-        return 0;
     }
 }
 
@@ -1464,157 +1477,160 @@ native fun @typeof[T](value: T): string;
 native fun @version(): string;
 native fun @write_string_to_file(path: string, contents: string): Result[unit, string];
 
-// A value that may be missing
-enum Option[T] {
-    None,
-    Some(T),
-}
+pub module option {
+    // A value that may be missing
+    pub enum Option[T] {
+        None,
+        Some(T),
+    }
 
-impl Option[T] {
-    pub fun is_none(self): bool =
-        match (self) {
-            Option::None => true,
-            Option::Some(_) => false,
-        };
-    
-    pub fun is_some(self): bool =
-        match (self) {
-            Option::Some(_) => true,
-            Option::None => false,
-        };
+    impl Option[T] {
+        pub fun is_none(self): bool =
+            match (self) {
+                Option::None => true,
+                Option::Some(_) => false,
+            };
 
-    pub fun unwrap(self): T =
-        match (self) {
-            Option::Some(value) => value,
-            Option::None => @panic("Trying to unwrap Option::None"),
-        };
-    
-    pub fun expect(self, message: string): T =
-        match (self) {
-            Option::Some(value) => value,
-            Option::None => @panic(message),
-        };
+        pub fun is_some(self): bool =
+            match (self) {
+                Option::Some(_) => true,
+                Option::None => false,
+            };
 
-    pub fun unwrap_or(self, default: T): T =
-        match (self) {
-            Option::Some(value) => value,
-            Option::None => default,
-        };
+        pub fun unwrap(self): T =
+            match (self) {
+                Option::Some(value) => value,
+                Option::None => @panic("Trying to unwrap Option::None"),
+            };
 
-    pub fun unwrap_or_else(self, fn: fun () => T): T =
-        match (self) {
-            Option::Some(value) => value,
-            Option::None => fn(),
-        };
+        pub fun expect(self, message: string): T =
+            match (self) {
+                Option::Some(value) => value,
+                Option::None => @panic(message),
+            };
 
-    pub fun map[U](self, fn: fun (T) => U): Option[U] =
-        match (self) {
-            Option::Some(value) => Option::Some(fn(value)),
-            Option::None => {
-                let none: Option[U] = Option::None;
+        pub fun unwrap_or(self, default: T): T =
+            match (self) {
+                Option::Some(value) => value,
+                Option::None => default,
+            };
 
-                none
-            },
-        };
-}
+        pub fun unwrap_or_else(self, fn: fun () => T): T =
+            match (self) {
+                Option::Some(value) => value,
+                Option::None => fn(),
+            };
 
-impl[T: Display] Display for Option[T] {
-    fun to_string(self): string =
-        match (self) {
-            Option::Some(value) => $"Some({value.to_string()})",
-            Option::None => "None",
-        };
-}
+        pub fun map[U](self, fn: fun (T) => U): Option[U] =
+            match (self) {
+                Option::Some(value) => Option::Some(fn(value)),
+                Option::None => {
+                    let none: Option[U] = Option::None;
 
-
-// The outcome of something that can fail: an error, or the value it made
-enum Result[T, E: Display] {
-    Err(E),
-    Ok(T),
-}
-
-impl Result[T, E] {
-    pub fun is_ok(self): bool =
-        match (self) {
-            Result::Ok(_) => true,
-            Result::Err(_) => false,
-        };
-    
-    pub fun is_err(self): bool =
-        match (self) {
-            Result::Err(_) => true,
-            Result::Ok(_) => false,
-        };
-
-    pub fun unwrap(self): T =
-        match (self) {
-            Result::Ok(value) => value,
-            Result::Err(err) => @panic($"Trying to unwrap Result::Err: {err}"),
-        };
-
-    pub fun unwrap_err(self): E =
-        match (self) {
-            Result::Err(err) => err,
-            Result::Ok(_) => @panic("Trying to unwrap error on Result::Ok"),
-        };
-
-    pub fun expect(self, message: string): T =
-        match (self) {
-            Result::Ok(value) => value,
-            Result::Err(error) => @panic($"{message}: {error.to_string()}"),
-        };
-
-    pub fun expect_err(self, message: string): E =
-        match (self) {
-            Result::Err(error) => error,
-            Result::Ok(_) => @panic(message),
-        };
-
-    pub fun unwrap_or(self, default: T): T =
-        match (self) {
-            Result::Ok(value) => value,
-            Result::Err(_) => default,
-        };
-
-    pub fun unwrap_or_else(self, fn: fun (E) => T): T =
-        match (self) {
-            Result::Ok(value) => value,
-            Result::Err(error) => fn(error),
-        };
-
-    pub fun map[U](self, fn: fun (T) => U): Result[U, E] =
-        match (self) {
-            Result::Ok(value) => Result::Ok(fn(value)),
-            Result::Err(error) => Result::Err(error),
-        };
-
-    pub fun map_err[F: Display](self, fn: fun (E) => F): Result[T, F] =
-        match (self) {
-            Result::Ok(value) => Result::Ok(value),
-            Result::Err(error) => Result::Err(fn(error)),
-        };
-}
-
-impl[T: Display, E: Display] Display for Result[T, E] {
-    fun to_string(self): string =
-        match (self) {
-            Result::Ok(value) => $"Ok({value.to_string()})",
-            Result::Err(error) => $"Err({error.to_string()})",
-        };
-}
-
-impl[T: Eq, E: Eq] Eq for Result[T, E] {
-    fun equals(self, other: Self): bool =
-        match (self) {
-            Result::Ok(value) =>
-                match (other) {
-                    Result::Ok(other_value) => value == other_value,
-                    Result::Err(_) => false,
+                    none
                 },
-            Result::Err(error) =>
-                match (other) {
-                    Result::Err(other_error) => error == other_error,
-                    Result::Ok(_) => false,
-                },
-        };
+            };
+    }
+
+    impl[T: Display] Display for Option[T] {
+        fun to_string(self): string =
+            match (self) {
+                Option::Some(value) => $"Some({value.to_string()})",
+                Option::None => "None",
+            };
+    }
+}
+
+pub module result {
+    // The outcome of something that can fail: an error, or the value it made
+    pub enum Result[T, E: Display] {
+        Err(E),
+        Ok(T),
+    }
+
+    impl Result[T, E] {
+        pub fun is_ok(self): bool =
+            match (self) {
+                Result::Ok(_) => true,
+                Result::Err(_) => false,
+            };
+
+        pub fun is_err(self): bool =
+            match (self) {
+                Result::Err(_) => true,
+                Result::Ok(_) => false,
+            };
+
+        pub fun unwrap(self): T =
+            match (self) {
+                Result::Ok(value) => value,
+                Result::Err(err) => @panic($"Trying to unwrap Result::Err: {err}"),
+            };
+
+        pub fun unwrap_err(self): E =
+            match (self) {
+                Result::Err(err) => err,
+                Result::Ok(_) => @panic("Trying to unwrap error on Result::Ok"),
+            };
+
+        pub fun expect(self, message: string): T =
+            match (self) {
+                Result::Ok(value) => value,
+                Result::Err(error) => @panic($"{message}: {error.to_string()}"),
+            };
+
+        pub fun expect_err(self, message: string): E =
+            match (self) {
+                Result::Err(error) => error,
+                Result::Ok(_) => @panic(message),
+            };
+
+        pub fun unwrap_or(self, default: T): T =
+            match (self) {
+                Result::Ok(value) => value,
+                Result::Err(_) => default,
+            };
+
+        pub fun unwrap_or_else(self, fn: fun (E) => T): T =
+            match (self) {
+                Result::Ok(value) => value,
+                Result::Err(error) => fn(error),
+            };
+
+        pub fun map[U](self, fn: fun (T) => U): Result[U, E] =
+            match (self) {
+                Result::Ok(value) => Result::Ok(fn(value)),
+                Result::Err(error) => Result::Err(error),
+            };
+
+        pub fun map_err[F: Display](self, fn: fun (E) => F): Result[T, F] =
+            match (self) {
+                Result::Ok(value) => Result::Ok(value),
+                Result::Err(error) => Result::Err(fn(error)),
+            };
+    }
+
+    impl[T: Display, E: Display] Display for Result[T, E] {
+        fun to_string(self): string =
+            match (self) {
+                Result::Ok(value) => $"Ok({value.to_string()})",
+                Result::Err(error) => $"Err({error.to_string()})",
+            };
+    }
+
+    impl[T: Eq, E: Eq] Eq for Result[T, E] {
+        fun equals(self, other: Self): bool =
+            match (self) {
+                Result::Ok(value) =>
+                    match (other) {
+                        Result::Ok(other_value) => value == other_value,
+                        Result::Err(_) => false,
+                    },
+                Result::Err(error) =>
+                    match (other) {
+                        Result::Err(other_error) => error == other_error,
+                        Result::Ok(_) => false,
+                    },
+            };
+    }
 }

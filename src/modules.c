@@ -225,6 +225,32 @@ Module *moduleAt(const char *path) {
   return module;
 }
 
+#define STANDARD "std"
+#define PRELUDE "std::prelude"
+
+// The names every file has without a `use` line. They are declared in the
+// modules of the standard library.
+static const char *const PRELUDE_NAMES[] = {
+    "Option", "Result", "Display", "Default", "Eq",  "Ord",
+    "Add",    "Sub",    "Mul",     "Div",     "Mod", "Neg",
+};
+
+static bool isPreludeName(const Token *name) {
+  for (size_t i = 0; i < sizeof PRELUDE_NAMES / sizeof PRELUDE_NAMES[0]; i++) {
+    if (tokenTextEquals(name, PRELUDE_NAMES[i]))
+      return true;
+  }
+
+  return false;
+}
+
+static bool isStandardModule(const Module *module) {
+  while (module->parent != NULL)
+    module = module->parent;
+
+  return module->path != NULL && strcmp(module->path, STANDARD) == 0;
+}
+
 Module *moduleOfFile(const char *path, const char *file) {
   Module *module = moduleAt(path);
 
@@ -385,16 +411,16 @@ static Module *moduleWritten(Walker *w, const Token *path) {
                                          : childNamed(parent, &last);
 }
 
+static const char *nameOf(const Decl *decl) {
+  return decl->fullName + decl->fullLength - decl->nameLength;
+}
+
 static Decl *declIn(const Module *module, DeclKind kind, const Token *name) {
   for (int i = 0; i < module->declCount; i++) {
     Decl *decl = module->decls[i];
-    const char *own = decl->fullName + decl->fullLength - name->length;
 
-    // The name itself is what comes after the module's path
-    if (decl->kind == kind &&
-        decl->fullLength - name->length ==
-            (module->path != NULL ? (int)strlen(module->path) + 2 : 0) &&
-        memcmp(own, name->start, (size_t)name->length) == 0)
+    if (decl->kind == kind && decl->nameLength == name->length &&
+        memcmp(nameOf(decl), name->start, (size_t)name->length) == 0)
       return decl;
   }
 
@@ -416,6 +442,11 @@ static Decl *lookUp(Walker *w, DeclKind kind, const Token *name) {
   // A block names what is around it with `super`
   if (decl == NULL && !w->module->isBlock)
     decl = declIn(moduleUnnamed(), kind, name);
+
+  Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
+
+  if (decl == NULL && prelude != NULL)
+    decl = declIn(prelude, kind, name);
 
   return decl;
 }
@@ -450,7 +481,8 @@ static bool startsWithProject(const Token *path) {
   while (splitPath(&first, &before, &last))
     first = before;
 
-  return project.name != NULL && tokenTextEquals(&first, project.name);
+  return tokenTextEquals(&first, STANDARD) ||
+         (project.name != NULL && tokenTextEquals(&first, project.name));
 }
 
 // Reports a path that means nothing. The later checks can still run: they say
@@ -509,7 +541,7 @@ static bool reportIfHidden(Walker *w, const Token *at, const Module *module,
   }
 
   if (decl != NULL && !canUse(w, decl)) {
-    const char *own = ownName(decl->fullName);
+    const char *own = nameOf(decl);
     reportPrivate(w, at, own, (int)strlen(own), decl->module);
     return true;
   }
@@ -645,11 +677,12 @@ static bool isMissingUse(Walker *w, const Token *owner) {
   Token before;
   Token last;
 
-  // `super` alone is a module that is not there
-  if (!splitPath(owner, &before, &last) && tokenTextEquals(owner, "super"))
-    return true;
+  if (splitPath(owner, &before, &last))
+    return startsWithProject(owner) && moduleWritten(w, &before) == NULL;
 
-  return startsWithProject(owner) && !isTypeInScope(w, owner);
+  // `super` alone is a module that is not there
+  return tokenTextEquals(owner, "super") ||
+         (startsWithProject(owner) && !isTypeInScope(w, owner));
 }
 
 static bool isPath(const Token *name) {
@@ -706,6 +739,27 @@ static bool isTypeNameVariable(const AstNode *node) {
   return node->kind == NODE_VARIABLE && isTypeName(&node->as.variable.name);
 }
 
+// Reports a name of the standard library that needs a `use` line, and returns
+// true if it is one
+static bool reportStandardName(Walker *w, DeclKind kind, Token *name) {
+  for (int i = 0; i < modules.count; i++) {
+    const Module *module = modules.items[i];
+    const Decl *decl =
+        isStandardModule(module) ? declIn(module, DECL_TYPE, name) : NULL;
+
+    if (decl == NULL || !decl->isPublic)
+      continue;
+
+    Token path = tokenFromCString(module->path);
+    reportPath(w, kind, name,
+               "Add 'use %.*s::%.*s;' at the top of the file to use it.", &path,
+               name);
+    return true;
+  }
+
+  return false;
+}
+
 static void reportUndefined(Walker *w, const Token *name) {
   if (w->unnamed > 0)
     return;
@@ -745,9 +799,9 @@ static void checkExposed(Walker *w, const Token *name) {
   if (typeReach == NULL || (reach != NULL && isInside(reach, typeReach)))
     return;
 
-  const char *type = ownName(name->decl->fullName);
+  const char *type = nameOf(name->decl);
   typchkErrorAtTokenFmt((Token *)name, "'%s' is private, but '%s' is 'pub'.",
-                        type, ownName(w->exposedBy->fullName));
+                        type, nameOf(w->exposedBy));
 
   if (w->result == NAMES_OK)
     w->result = NAMES_UNDEFINED;
@@ -762,8 +816,9 @@ static void useType(Walker *w, Token *name) {
   else
     name->decl = lookUp(w, DECL_TYPE, name);
 
-  if (name->decl == NULL && name->length > 0 && !isStandard(name))
-    reportOuterName(w, DECL_TYPE, name);
+  if (name->decl == NULL && name->length > 0 && !isStandard(name) &&
+      !reportOuterName(w, DECL_TYPE, name))
+    reportStandardName(w, DECL_TYPE, name);
 
   checkExposed(w, name);
 }
@@ -785,7 +840,8 @@ static void useValue(Walker *w, Token *name) {
     name->decl = lookUp(w, DECL_TYPE, name);
 
   if (name->decl == NULL && !isStandard(name) &&
-      !reportOuterName(w, DECL_VALUE, name))
+      !reportOuterName(w, DECL_VALUE, name) &&
+      !reportStandardName(w, DECL_VALUE, name))
     reportUndefined(w, name);
 }
 
@@ -813,27 +869,49 @@ static void declareTypeLocals(Walker *w, Token *names, int count) {
     addToken(&w->typeLocals, names[i]);
 }
 
-static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
-  Decl *decl = checkAllocated(calloc(1, sizeof(Decl)));
-  const char *path = module->path != NULL ? module->path : "";
-  const char *separator = module->path != NULL ? "::" : "";
-  size_t length = strlen(path) + strlen(separator) + (size_t)name->length;
-
-  decl->module = module;
-  decl->kind = kind;
-  decl->isPublic = isPublic;
-  decl->fullName = checkAllocated(malloc(length + 1));
-  decl->fullLength = (int)length;
-  decl->nameSpan = spanOfStart(name->line, name->column);
-  decl->nameSpan.fileId = (int)name->file - 1;
-  snprintf(decl->fullName, length + 1, "%s%s%.*s", path, separator,
-           name->length, name->start);
-
+static void addToModule(Module *module, Decl *decl) {
   if (module->declCount == module->declCapacity)
     module->decls = grow(module->decls, &module->declCapacity, sizeof(Decl *));
 
   module->decls[module->declCount++] = decl;
+}
+
+static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
+  Decl *decl = checkAllocated(calloc(1, sizeof(Decl)));
+  bool isInPrelude = isStandardModule(module) && isPreludeName(name);
+  const char *path = module->path;
+
+  if (isInPrelude)
+    path = NULL;
+  else if (path == NULL && isPreludeName(name))
+    path = "self";
+
+  StrBuf full;
+  sb_init(&full);
+
+  if (path != NULL)
+    sb_appendf(&full, "%s::", path);
+
+  sb_append_bytes(&full, name->start, (size_t)name->length);
+
+  decl->module = module;
+  decl->kind = kind;
+  decl->isPublic = isPublic;
+  decl->fullLength = (int)full.len;
+  decl->fullName = copyOf(full.data != NULL ? full.data : "", full.len);
+  decl->nameLength = name->length;
+  decl->nameSpan = spanOfStart(name->line, name->column);
+  decl->nameSpan.fileId = (int)name->file - 1;
+  sb_free(&full);
+
+  addToModule(module, decl);
   name->decl = decl;
+
+  if (isInPrelude) {
+    Module *prelude = moduleAt(PRELUDE);
+    prelude->needsUse = true;
+    addToModule(prelude, decl);
+  }
 }
 
 static void declareType(Walker *w, Token *name) {
@@ -876,7 +954,7 @@ static void declareModule(Walker *w, ModuleNode *node) {
   else if (declIn(w->module, DECL_TYPE, &node->name) != NULL)
     reportUse(w, &node->name, "'%.*s' is also the name of a type.",
               node->name.length, node->name.start);
-  else if (isProgram && (tokenTextEquals(&node->name, "std") ||
+  else if (isProgram && (tokenTextEquals(&node->name, STANDARD) ||
                          (project.name != NULL &&
                           tokenTextEquals(&node->name, project.name))))
     reportUse(w, &node->name,
@@ -893,11 +971,6 @@ static void declareModule(Walker *w, ModuleNode *node) {
   node->module = addModule(w->module, path.data, strlen(path.data));
   node->module->isBlock = true;
   sb_free(&path);
-}
-
-static bool isBuiltinTrait(const Token *name) {
-  Type *trait = typchkTypeEnvLookupTrait(typchkSessionEnv(), *name);
-  return trait != NULL && typeTraitIsBuiltin(trait);
 }
 
 static void walk(Walker *w, AstNode *node);
@@ -1383,7 +1456,9 @@ static void forEachDeclaration(Walker *w, AstNode **ast, int count,
 
     switch (node->kind) {
     case NODE_FUNCTION:
-      declare(w, &node->as.function.name, false);
+      // The names of natives are the same everywhere
+      if (!node->as.function.isNative)
+        declare(w, &node->as.function.name, false);
       break;
     case NODE_VAR_DECL:
       declare(w, &node->as.varDecl.name, false);
@@ -1399,9 +1474,7 @@ static void forEachDeclaration(Walker *w, AstNode **ast, int count,
       declare(w, &node->as.enum_.name, true);
       break;
     case NODE_TRAIT:
-      // Left alone, so the type checker rejects redeclaring a built-in trait
-      if (!isBuiltinTrait(&node->as.trait_.name))
-        declare(w, &node->as.trait_.name, true);
+      declare(w, &node->as.trait_.name, true);
       break;
     case NODE_TYPE_ALIAS:
       declare(w, &node->as.typeAlias.name, true);
@@ -1446,6 +1519,12 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
 // The file that `name` in the module at `path` would be
 static void reportMissingModule(Walker *w, const Token *name,
                                 const Module *parent) {
+  if (isStandardModule(parent)) {
+    reportUse(w, name, "Module '%s' has no '%.*s'.", parent->path, name->length,
+              name->start);
+    return;
+  }
+
   const char *inProject = strstr(parent->path, "::");
   StrBuf file;
 
@@ -1612,7 +1691,7 @@ static bool isNameTaken(Walker *w, const Token *name, const Decl *value,
   if (own == NULL)
     return false;
 
-  Token declared = {.start = own->fullName + own->fullLength - name->length,
+  Token declared = {.start = nameOf(own),
                     .type = TOKEN_IDENTIFIER,
                     .file = (unsigned)(own->nameSpan.fileId + 1) & 0xffff,
                     .length = name->length,
@@ -1777,8 +1856,14 @@ void modulesEnd(void) {
     Module *module = modules.items[i];
 
     for (int j = 0; j < module->declCount; j++) {
-      free(module->decls[j]->fullName);
-      free(module->decls[j]);
+      Decl *decl = module->decls[j];
+
+      // The prelude only has the names of other modules
+      if (module->path != NULL && strcmp(module->path, PRELUDE) == 0)
+        continue;
+
+      free(decl->fullName);
+      free(decl);
     }
 
     for (int j = 0; j < module->importCount; j++)

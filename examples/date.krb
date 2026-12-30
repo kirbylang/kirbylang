@@ -1,3 +1,5 @@
+use std::date::Date;
+
 fun main(): unit {
   let now = Date.now();
 

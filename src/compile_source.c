@@ -75,6 +75,9 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
 static NamesResult worse(NamesResult a, NamesResult b) { return a > b ? a : b; }
 
 static Module *moduleOf(const Source *source) {
+  if (source->kind == SOURCE_STDLIB)
+    return moduleOfFile("std", source->name);
+
   if (source->isProjectFile)
     return moduleOfFile(source->module, source->name);
 
@@ -91,56 +94,17 @@ static NamesResult applyNames(const Source *sources, int count,
     moduleOf(&sources[i]);
 
   for (int i = 0; i < count; i++) {
-    if (sources[i].kind != SOURCE_STDLIB)
-      result = worse(result, modulesDeclare(moduleOf(&sources[i]),
-                                            parsed[i].ast, parsed[i].count));
+    result = worse(result, modulesDeclare(moduleOf(&sources[i]), parsed[i].ast,
+                                          parsed[i].count));
   }
 
   for (int i = 0; i < count; i++) {
-    if (sources[i].kind != SOURCE_STDLIB)
-      result = worse(result, modulesResolve(moduleOf(&sources[i]),
-                                            parsed[i].ast, parsed[i].count,
-                                            sources[i].kind == SOURCE_SNIPPET));
+    result = worse(result, modulesResolve(moduleOf(&sources[i]), parsed[i].ast,
+                                          parsed[i].count,
+                                          sources[i].kind == SOURCE_SNIPPET));
   }
 
   return result;
-}
-
-static int countWithBlocks(AstNode **ast, int count) {
-  int total = 0;
-
-  for (int i = 0; i < count; i++)
-    total += ast[i]->kind == NODE_MODULE
-                 ? countWithBlocks(ast[i]->as.module.items,
-                                   ast[i]->as.module.itemCount)
-                 : 1;
-
-  return total;
-}
-
-static int addWithBlocks(AstNode **ast, int count, AstNode **out) {
-  int added = 0;
-
-  for (int i = 0; i < count; i++) {
-    if (ast[i]->kind == NODE_MODULE)
-      added += addWithBlocks(ast[i]->as.module.items,
-                             ast[i]->as.module.itemCount, out + added);
-    else
-      out[added++] = ast[i];
-  }
-
-  return added;
-}
-
-// Puts what each `module` block declares in the place of the block. Every name
-// says which module it is from by now
-static void openBlocks(ParsedSource *parsed) {
-  AstNode **all = allocate((size_t)countWithBlocks(parsed->ast, parsed->count),
-                           sizeof(AstNode *));
-
-  parsed->count = addWithBlocks(parsed->ast, parsed->count, all);
-  free(parsed->ast);
-  parsed->ast = all;
 }
 
 // Checks the declarations of all sources as if they were one file
@@ -262,7 +226,7 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   ok = ok && names == NAMES_OK;
 
   for (int i = 0; i < count; i++)
-    openBlocks(&parsed[i]);
+    parsed[i].ast = astOpenBlocks(parsed[i].ast, &parsed[i].count);
 
   // Only files are held to declarations. The type checker still runs after a
   // top-level error, for the same reason

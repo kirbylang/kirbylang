@@ -11,7 +11,7 @@
 7:25-7:29 'self' use 7:12-7:16
 7:25-7:33 'self.len' expr : fun () => i64
 7:25-7:35 'self.len()' expr : i64
-7:30-7:33 'len' use stdlib:858:12-858:15
+7:30-7:33 'len' use stdlib:870:16-870:19
 10:5-10:9 'Item' def generic parameter whole 10:5-10:9 : Item
 10:17-10:18 'N' def generic parameter whole 10:17-10:18 : N
 10:20-10:27 'Counted' use 2:6-2:13
@@ -24,7 +24,7 @@
 11:25-11:29 'self' use 11:12-11:16
 11:25-11:33 'self.len' expr : fun () => i64
 11:25-11:35 'self.len()' expr : i64
-11:30-11:33 'len' use stdlib:1012:12-1012:15
+11:30-11:33 'len' use stdlib:1024:16-1024:19
 14:5-14:10 'First' def generic parameter whole 14:5-14:10 : First
 14:12-14:18 'Second' def generic parameter whole 14:12-14:18 : Second
 14:20-14:27 'Counted' use 2:6-2:13
@@ -38,7 +38,7 @@
 18:12-18:16 'unit' use builtin
 18:17-20:1 '{   @p...()); }' expr : unit
 19:2-19:10 '@println' expr : fun (i64) => unit
-19:2-19:10 '@println' use stdlib:1435:11-1435:19
+19:2-19:10 '@println' use stdlib:1448:11-1448:19
 19:2-19:32 '@print...unt())' expr : unit
 19:11-19:23 '("mint", 25)' expr : (string, i64)
 19:11-19:29 '("mint....count' expr : fun () => i64

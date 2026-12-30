@@ -1,13 +1,13 @@
 == <script> ==
-0000    3 OP_CLOSURE          1 <fn main>
+0000    5 OP_CLOSURE          1 <fn main>
 0002    | OP_DEFINE_GLOBAL    0 'main'
-0004    6 OP_UNIT
+0004    8 OP_UNIT
 0005    | OP_RETURN
 == main ==
-0000    3 OP_GET_GLOBAL       0 'Date'
+0000    5 OP_GET_GLOBAL       0 'std::date::Date'
 0002    | OP_CONSTANT         2 '2026-02-30 00:00:00'
 0004    | OP_INVOKE        (1 args)    1 'from'
-0007    5 OP_GET_GLOBAL       3 '@println'
+0007    7 OP_GET_GLOBAL       3 '@println'
 0009    | OP_GET_LOCAL        1
 0011    | OP_INVOKE        (0 args)    4 'Display.to_string'
 0014    | OP_CALL             1
@@ -15,6 +15,6 @@
 0017    | OP_UNIT
 0018    | OP_RETURN
 assertion failed: Day must be between 1-28: 30
-[stdlib/stdlib.krb:109:9] in from_parts()
-[stdlib/stdlib.krb:156:14] in from()
-[./tests/run/date/date_from_feb_30.krb:3:38] in main()
+[stdlib/stdlib.krb:119:13] in from_parts()
+[stdlib/stdlib.krb:166:18] in from()
+[./tests/run/date/date_from_feb_30.krb:5:38] in main()

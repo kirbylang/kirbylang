@@ -1,0 +1,27 @@
+// A program can declare a trait with the name of a standard one. `==` still
+// needs the standard one, which is in std::cmp
+use std::cmp;
+
+trait Eq {
+    fun equals_exactly(self, other: Self): bool;
+}
+
+struct Tea {
+    pub grams: i64;
+}
+
+impl Eq for Tea {
+    fun equals_exactly(self, other: Self): bool = self.grams == other.grams;
+}
+
+impl cmp::Eq for Tea {
+    fun equals(self, other: Self): bool = true;
+}
+
+fun main(): unit {
+    let green = Tea { grams: 10 };
+    let black = Tea { grams: 20 };
+
+    @println(green.equals_exactly(black));
+    @println(green == black);
+}

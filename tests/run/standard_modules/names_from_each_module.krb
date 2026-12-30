@@ -1,0 +1,29 @@
+use std::cmp::{Eq, Ord};
+use std::date::Date;
+use std::default::Default;
+use std::display::Display;
+use std::list::ReducerFn;
+use std::ops;
+use std::option::Option;
+use std::prelude;
+use std::result::Result;
+
+struct Grams {
+    pub count: i64;
+}
+
+impl ops::Add for Grams {
+    fun add(self, other: Self): Self = Grams { count: self.count + other.count };
+}
+
+impl prelude::Display for Grams {
+    fun to_string(self): string = $"{self.count}g";
+}
+
+fun total(numbers: [i64], add: ReducerFn[i64, i64]): i64 = numbers.reduce(add, 0);
+
+fun main(): unit {
+    @println(Grams { count: 2 } + Grams { count: 3 });
+    @println(total([1, 2, 3], fun (sum, number, index, all) { sum + number }));
+    @println(Date.new(0));
+}
