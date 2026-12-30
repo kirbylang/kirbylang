@@ -1,1 +1,1 @@
-[./tests/run/structs/struct_pub_default_is_private.krb:17:12] Error at 'token': Field 'token' is private to 'Config'.
+[./tests/run/structs/struct_pub_default_is_private.krb:19:12] Error at 'token': Field 'token' is private to settings.

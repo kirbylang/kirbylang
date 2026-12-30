@@ -127,18 +127,20 @@ static void assertAll(const char *source, const char *expected) {
   assertSome(source, NULL, expected);
 }
 
-static const char *const TEA_FROM_OUTSIDE = "field name: string\n"
-                                            "method brew: fun () => i64\n"
-                                            "method price: fun () => i64\n";
+static const char *const TEA_IN_ITS_FILE = "field name: string\n"
+                                           "field grams: i64\n"
+                                           "method brew: fun () => i64\n"
+                                           "method weigh: fun () => i64\n"
+                                           "method price: fun () => i64\n";
 
 static void testAStruct(void) {
   assertAll("fun main(): unit {\n  let tea = pour(1);\n  tea.|\n}\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAHalfTypedNameDoesNotFilterTheList(void) {
   assertAll("fun main(): unit { let tea = pour(1); tea.na|; }",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testADotAtTheEndOfALineIsNotJoinedToTheNextLine(void) {
@@ -147,12 +149,12 @@ static void testADotAtTheEndOfALineIsNotJoinedToTheNextLine(void) {
             "  tea.|\n"
             "  pour(2);\n"
             "}\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAnAssignedMember(void) {
   assertAll("fun main(): unit { let tea = pour(1); tea.|na = \"Assam\"; }",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testPrivateMembersInsideTheImpl(void) {
@@ -175,10 +177,18 @@ static void testPrivateMembersInsideAnImplOfAnAlias(void) {
              " grams ", "field grams: i64\n");
 }
 
-static void testNoPrivateMembersInsideTheImplOfAnotherType(void) {
+static void testPrivateMembersInsideTheImplOfAnotherType(void) {
   assertSome("struct Cup { pub tea: Tea; }\n"
              "impl Cup { pub fun sip(self): unit { self.tea.| } }",
-             " name grams ", "field name: string\n");
+             " name grams ",
+             "field name: string\n"
+             "field grams: i64\n");
+}
+
+static void testNoPrivateMembersOfATypeInAModuleBlock(void) {
+  assertAll("module mugs { pub struct Mug { pub size: i64; glaze: string; } }\n"
+            "fun wash(mug: mugs::Mug): unit { mug.| }",
+            "field size: i64\n");
 }
 
 static void testSelfInAnImplOfATrait(void) {
@@ -237,21 +247,21 @@ static void testATypeParameterWithASupertraitAndTwoBounds(void) {
 }
 
 static void testTheResultOfACall(void) {
-  assertAll("fun main(): unit { pour(1).| }", TEA_FROM_OUTSIDE);
+  assertAll("fun main(): unit { pour(1).| }", TEA_IN_ITS_FILE);
 }
 
 static void testAnItemOfAList(void) {
-  assertAll("fun pack(teas: [Tea]): unit { teas[0].| }", TEA_FROM_OUTSIDE);
+  assertAll("fun pack(teas: [Tea]): unit { teas[0].| }", TEA_IN_ITS_FILE);
 }
 
 static void testAValueInsideAString(void) {
   assertAll("fun main(): unit { let tea = pour(1); @println($\"{tea.|}\"); }",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAnArgumentOfAnUnfinishedCall(void) {
   assertAll("fun main(): unit { let tea = pour(1); pour(tea.|\n}",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testNothingForAValueWithAnUnknownType(void) {
@@ -351,7 +361,8 @@ static void testNothingAfterTheColonsOfAnUnknownName(void) {
 
 static void testTheStaticMethodsOfAStruct(void) {
   assertAll(POT "fun main(): unit { let pot = Pot.|; }",
-            "method small: fun () => Pot\n");
+            "method small: fun () => Pot\n"
+            "method broken: fun () => Pot\n");
 }
 
 static void testPrivateStaticMethodsInsideTheImpl(void) {
@@ -368,7 +379,8 @@ static void testTheStaticMethodsOfSelf(void) {
 
 static void testTheStaticMethodsBehindAnAlias(void) {
   assertAll(POT "type Kettle = Pot;\nfun main(): unit { Kettle.| }",
-            "method small: fun () => Pot\n");
+            "method small: fun () => Pot\n"
+            "method broken: fun () => Pot\n");
 }
 
 static void testTheStaticMethodsOfABuiltInType(void) {
@@ -798,55 +810,55 @@ static void testALambdaInACallWithoutItsLastArgument(void) {
   assertAll("fun total(teas: [Tea]): unit {\n"
             "  teas.reduce(fun (total, tea, _, _) { tea.| }\n"
             "}\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testALambdaInAClosedCallWithoutItsLastArgument(void) {
   assertAll("fun total(teas: [Tea]): unit {\n"
             "  teas.reduce(fun (total, tea, _, _) { tea.| });\n"
             "}\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testALambdaTakesItsTypesFromTheArgumentBeforeIt(void) {
   assertAll("fun apply[Item](item: Item, step: fun (Item) => Item, times: "
             "i64): Item = item;\n"
             "fun main(): unit { apply(pour(1), fun (tea) { tea.| }) }\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAFunctionWithAnUnknownParameterType(void) {
   assertAll("fun serve(cup: Mug): unit { let tea = pour(1); tea.| }\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAFunctionWithoutAReturnType(void) {
   assertAll("fun serve(cup: i64) { let tea = pour(1); tea.| }\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAMethodOfAnUnknownType(void) {
   assertAll(
       "impl Mug { pub fun serve(self): unit { let tea = pour(1); tea.| } }\n",
-      TEA_FROM_OUTSIDE);
+      TEA_IN_ITS_FILE);
 }
 
 static void testAMethodOfAnUnknownTrait(void) {
   assertAll("impl Served for Size { fun serve(self): unit { let tea = pour(1); "
             "tea.| } }\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testAMethodItsTraitDoesNotDeclare(void) {
   assertAll("impl Priced for Size { fun serve(self): unit { let tea = pour(1); "
             "tea.| } }\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testALambdaWithAnUnknownParameterType(void) {
   assertAll("fun main(): unit { let serve = fun (cup: Mug): unit { let tea = "
             "pour(1); tea.| }; }\n",
-            TEA_FROM_OUTSIDE);
+            TEA_IN_ITS_FILE);
 }
 
 static void testSelfInAMethodOfAnUnknownTrait(void) {
@@ -906,7 +918,8 @@ int main(void) {
   testPrivateMembersInsideTheImpl();
   testPrivateMembersInsideALambdaOfAMethod();
   testPrivateMembersInsideAnImplOfAnAlias();
-  testNoPrivateMembersInsideTheImplOfAnotherType();
+  testPrivateMembersInsideTheImplOfAnotherType();
+  testNoPrivateMembersOfATypeInAModuleBlock();
   testSelfInAnImplOfATrait();
   testAGenericStruct();
   testAnEnum();

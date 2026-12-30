@@ -102,7 +102,6 @@ static CompiledUnit *newSampleUnit(void) {
   addFn->arity = 2;
   addFn->upvalueCount = 2;
   addFn->isStatic = true;
-  addFn->isPublic = true;
   addFn->nameOffset = add;
   addFn->nameLength = 3;
   cuAddUpvalue(addFn, (CompiledUpvalue){.isLocal = true, .index = 0});
@@ -146,7 +145,6 @@ static void assertUnitsEqual(const CompiledUnit *a, const CompiledUnit *b) {
     assert(x->arity == y->arity);
     assert(x->upvalueCount == y->upvalueCount);
     assert(x->isStatic == y->isStatic);
-    assert(x->isPublic == y->isPublic);
     assert(x->nameOffset == y->nameOffset);
     assert(x->nameLength == y->nameLength);
 

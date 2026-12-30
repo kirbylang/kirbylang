@@ -1,0 +1,17 @@
+struct Parcel[Contents] {
+    contents: Contents;
+}
+
+impl Parcel[Contents] {
+    fun open(self): Contents = self.contents;
+}
+
+let atlas = Parcel { contents: "atlas" };
+
+fun first[Contents](parcels: [Parcel[Contents]]): Contents = parcels[0].contents;
+
+fun main(): unit {
+    @println(atlas.contents);
+    @println(atlas.open());
+    @println(first([Parcel { contents: 7 }]));
+}

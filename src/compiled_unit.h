@@ -93,7 +93,6 @@ typedef struct {
   // Function Modifiers
 
   bool isStatic;
-  bool isPublic;
 } CompiledFn;
 
 /**

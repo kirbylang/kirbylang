@@ -1,0 +1,17 @@
+struct Money {
+    cents: i64;
+}
+
+impl Money {
+    pub fun new(cents: i64): Self = Money { cents: cents };
+}
+
+module report {
+    impl super::Money {
+        pub fun double(self): i64 = self.cents * 2;
+    }
+}
+
+fun main(): unit {
+    @println(Money.new(4).double());
+}

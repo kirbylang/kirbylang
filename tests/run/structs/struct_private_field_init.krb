@@ -1,7 +1,9 @@
-struct Account {
-    balance: i64;
+module bank {
+    pub struct Account {
+        balance: i64;
+    }
 }
 
-var a = Account { balance: 100 };
+var a = bank::Account { balance: 100 };
 
 fun main(): unit {}

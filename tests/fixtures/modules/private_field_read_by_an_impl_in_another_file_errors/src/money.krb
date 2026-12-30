@@ -1,0 +1,11 @@
+pub struct Money {
+    cents: i64;
+}
+
+impl Money {
+    pub fun new(cents: i64): Self = Money { cents: cents };
+    pub fun get_cents(self): i64 = self.cents;
+    fun rounded(self): i64 = self.cents / 10 * 10;
+    fun zero(): Self = Money { cents: 0 };
+}
+

@@ -38,7 +38,6 @@ static void test_enum_takes_methods(void) {
   Value found;
   assert(tableGet(&enum_->methods, methodName, &found));
   assert(AS_OBJ(found) == AS_OBJ(closure));
-  assert(AS_CLOSURE(found)->owner == (Obj *)enum_);
 
   assert(declarationName((Obj *)enum_) == enumName);
   assert(declarationMethods((Obj *)enum_) == &enum_->methods);
@@ -61,7 +60,6 @@ static void test_struct_takes_methods(void) {
 
   Value found;
   assert(tableGet(&struct_->methods, methodName, &found));
-  assert(AS_CLOSURE(found)->owner == (Obj *)struct_);
 
   assert(declarationName((Obj *)struct_) == structName);
   assert(declarationMethods((Obj *)struct_) == &struct_->methods);
@@ -77,44 +75,6 @@ static void test_only_structs_and_enums_take_methods(void) {
 
   assert(!defineMethod(methodName, NULL));
 
-  freeVM();
-}
-
-// Code inside an enum's method sees that enum's private members, and not those
-// of a struct with the same name
-static void test_private_methods_belong_to_one_type(void) {
-  initVM(0, NULL);
-
-  ObjString *name = copyString(vm.gc, "A", 1);
-  pushOnStack(OBJ_VAL(name));
-  ObjEnum *enum_ = newEnum(vm.gc, name);
-  pushOnStack(OBJ_VAL(enum_));
-  ObjStruct *struct_ = newStruct(vm.gc, name);
-  pushOnStack(OBJ_VAL(struct_));
-
-  // At the top level no type is the owner
-  assert(canAccess((Obj *)enum_, true));
-  assert(!canAccess((Obj *)enum_, false));
-  assert(!canAccess((Obj *)struct_, false));
-
-  ObjFunction *function = newFunction(vm.gc);
-  pushOnStack(OBJ_VAL(function));
-  ObjClosure *closure = newClosure(vm.gc, function);
-  popFromStack();
-  pushOnStack(OBJ_VAL(closure));
-
-  closure->owner = (Obj *)enum_;
-  vm.frames[vm.frameCount++].closure = closure;
-
-  assert(canAccess((Obj *)enum_, false));
-  assert(!canAccess((Obj *)struct_, false));
-
-  closure->owner = (Obj *)struct_;
-
-  assert(canAccess((Obj *)struct_, false));
-  assert(!canAccess((Obj *)enum_, false));
-
-  vm.frameCount--;
   freeVM();
 }
 
@@ -304,7 +264,6 @@ int main(void) {
   test_enum_takes_methods();
   test_struct_takes_methods();
   test_only_structs_and_enums_take_methods();
-  test_private_methods_belong_to_one_type();
   test_collection_keeps_variants();
 
   printf("vm_enum: ok\n");

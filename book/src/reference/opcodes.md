@@ -64,6 +64,8 @@
 |  `59` | `OP_TEST_VARIANT`      | `index` (2 bytes), `name`          |          0 | The variant on top of the stack becomes `true` when it is the variant at `index`, otherwise `false`. `name` is as in `OP_GET_VARIANT`. |
 |  `60` | `OP_GET_VARIANT_VALUE` | `position`                         |          0 | The variant on top of the stack becomes the value it holds at `position`, counting from 0 in declared order.   |
 |  `61` | `OP_ENUM`              | `name`                             |         +1 | Pushes a new enum with no variants. The constant at `name` is its name. `OP_VARIANT` adds them.                |
+|  `62` | `OP_GET_METHOD`        | `index`                            |      -1 +1 | Like `OP_GET_PROPERTY`, for a method of a struct that also has a private field with the name.                  |
+|  `63` | `OP_INVOKE_METHOD`     | `index`, `argCount`                |  -(n+1) +1 | Like `OP_INVOKE`, for a method of a struct that also has a private field with the name.                        |
 
 **Stack** shows what an instruction pops and then pushes: `-2 +1` pops two values and pushes one, and `0` leaves the stack as it was. `n` is the instruction's count operand. The compiler tracks the stack height from the same information in `opInfos` in `src/opcode.c`, so the two must match.
 

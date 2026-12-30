@@ -1,9 +1,11 @@
-struct Greeter {}
+module greetings {
+    pub struct Greeter {}
 
-impl Greeter {
-    fun greet(self): string = "Hello";
+    impl Greeter {
+        fun greet(self): string = "Hello";
+    }
 }
 
-fun call_it(g: Greeter): string = g.greet();
+fun call_it(g: greetings::Greeter): string = g.greet();
 
-fun main(): unit { @println(call_it(Greeter {})); }
+fun main(): unit { @println(call_it(greetings::Greeter {})); }

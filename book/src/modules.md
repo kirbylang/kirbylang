@@ -89,7 +89,8 @@ fun main(): unit {
 - `pub` goes in front of `fun`, `struct`, `enum`, `trait`, `type`, `let`, `var`
   and `module`.
 - The variants of a `pub` enum and the methods of a `pub` trait are public. Fields
-  and methods have a `pub` of their own.
+  and methods have a `pub` of their own. Without it, any code in the module of the
+  struct can use them, and no other module can.
 - A `pub` declaration can't have a private type in its signature, as other modules
   could not name it.
 

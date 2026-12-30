@@ -1,1 +1,1 @@
-[./tests/run/structs/struct_init_shorthand_private_field.krb:7:25] Error at 'x': Field 'x' is private to 'Point'.
+[./tests/run/structs/struct_init_shorthand_private_field.krb:9:33] Error at 'x': Field 'x' is private to shapes.

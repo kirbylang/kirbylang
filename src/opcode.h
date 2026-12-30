@@ -40,7 +40,7 @@ typedef enum {
   OP_STRUCT,        // 30
   OP_STRUCT_INIT,   // 31; The struct's { field: value, } initializer
   OP_FIELD, // operands: name constant index, visibility flag (0 = private, 1 =
-            // public)
+            // public), which only the disassembly shows
   OP_GET_PROPERTY,     // 33
   OP_SET_PROPERTY,     // 34
   OP_METHOD,           // 35
@@ -82,6 +82,10 @@ typedef enum {
   OP_GET_VARIANT_VALUE, // 60; operand: position; a variant becomes the value
                         // it holds there
   OP_ENUM,              // 61; operand: name constant; pushes a new enum
+  OP_GET_METHOD,    // 62; operand: name constant. Like OP_GET_PROPERTY, for a
+                    // struct with a private field that has the same name
+  OP_INVOKE_METHOD, // 63; operands: name constant, argument count. Like
+                    // OP_INVOKE, for such a struct
   OP_COUNT,
 } OpCode;
 

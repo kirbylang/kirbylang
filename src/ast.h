@@ -328,6 +328,9 @@ typedef struct {
    * The name of the trait. NULL for every other get.
    */
   const char *viaTrait;
+  // Set by the type checker when the name means a method, and the struct also
+  // has a private field with that name
+  bool isMethodOverField;
 } GetNode;
 
 typedef struct {
@@ -984,6 +987,8 @@ struct AstNode {
   bool misplaced;
   // A top-level declaration that is marked `pub`
   bool isPublic;
+  // The module of a top-level declaration, set when its names are looked up
+  const struct Module *module;
   union {
     LiteralNode literal;
     UnaryNode unary;

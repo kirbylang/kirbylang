@@ -1,0 +1,5 @@
+[src/report.krb:4:38] Error at 'cents': Field 'cents' is private to src/money.krb.
+[src/report.krb:5:36] Error at 'rounded': Method 'rounded' is private to src/money.krb.
+[src/report.krb:6:37] Error at 'zero': Method 'zero' is private to src/money.krb.
+[src/report.krb:7:35] Error at 'cents': Field 'cents' is private to src/money.krb.
+[src/report.krb:9:21] Error at 'cents': Field 'cents' is private to src/money.krb.

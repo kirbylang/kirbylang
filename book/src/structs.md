@@ -69,38 +69,46 @@ See [struct patterns](#struct-patterns).
 
 ## Private Fields
 
-Fields without `pub` are private. Only the code in the struct's
-[`impl` block](#methods) can use them, including to give them their first value.
-This means other code can't create the struct by writing out its fields. The
+Fields without `pub` are private. Only the code in the struct's own
+[module](./modules.md) can use them, including to give them their first value. A
+file is a module, so the rest of the file the struct is in can use them too.
+
+Code in another module can't create the struct by writing out its fields. The
 struct needs to provide a function that does it.
 
 ```krb
-struct Account {
-    pub owner: string;
-    balance: i64;
-}
-
-impl Account {
-    pub fun open(owner: string): Self {
-        Self { owner: owner, balance: 0 }
+module bank {
+    pub struct Account {
+        pub owner: string;
+        balance: i64;
     }
 
-    pub fun get_balance(self): i64 {
-        self.balance
+    impl Account {
+        pub fun open(owner: string): Self {
+            Self { owner: owner, balance: 0 }
+        }
+
+        pub fun get_balance(self): i64 {
+            self.balance
+        }
     }
 }
 
 fun main(): unit {
-    let account = Account.open("Sam");
+    let account = bank::Account.open("Sam");
 
     @println(account.owner); // Sam
     @println(account.get_balance()); // 0
 }
 ```
 
-`open` is inside `impl Account`, so it can set `balance`. Inside that block,
-`Self` means `Account`. You call `open` on the struct's name,
-`Account.open("Sam")`, because you don't have an account yet.
+`open` is in the module `bank`, so it can set `balance`. `main` isn't, so
+`account.balance` is an error there. Inside `impl Account`, `Self` means
+`Account`. You call `open` on the struct's name, `bank::Account.open("Sam")`,
+because you don't have an account yet.
+
+A private field can have the same name as a method. Outside the struct's `impl`
+blocks, `account.balance` then means the method.
 
 ## Methods
 
@@ -124,7 +132,8 @@ impl Counter {
 }
 ```
 
-Methods are private by default. Use the `pub` keyword to make methods public.
+Methods are private by default: only the code in the same module can call them. Use
+the `pub` keyword to make methods public.
 
 A method whose first parameter is `self` is called on a value. A method without
 `self` is a static method, called on the struct's name. Inside an `impl`, `Self`

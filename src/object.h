@@ -121,7 +121,6 @@ typedef struct {
   // One name for each upvalue, or NULL
   ObjString **upvalueNames;
   bool isStatic;
-  bool isPublic;
 } ObjFunction;
 
 typedef struct {
@@ -129,12 +128,6 @@ typedef struct {
   ObjFunction *function;
   ObjUpvalue **upvalues;
   int upvalueCount;
-  /**
-   * The struct or enum this closure is allowed to see the private members of,
-   * or NULL for closures compiled outside any `impl` block. Set when the method
-   * is bound by OP_METHOD, and inherited by nested closures/lambdas.
-   */
-  Obj *owner;
 } ObjClosure;
 
 struct ObjVariant;
@@ -156,7 +149,6 @@ typedef struct ObjStruct {
   Table methods;
   Table fields;
   int fieldCount;
-  bool fieldPublic[256];
   bool fieldMutable[256];
 } ObjStruct;
 

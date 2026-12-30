@@ -24,7 +24,6 @@ static const char MAGIC[4] = {'K', 'R', 'B', 'C'};
 #define UPVALUE_BYTES_EACH 2
 
 #define FLAG_STATIC 0x01
-#define FLAG_PUBLIC 0x02
 
 // Encoding
 
@@ -132,8 +131,7 @@ static void encodeSpans(StrBuf *out, const SpanTable *spans) {
 static void encodeFunction(StrBuf *out, const CompiledFn *fn) {
   putI32(out, fn->arity);
   putI32(out, fn->upvalueCount);
-  putU8(out, (uint8_t)((fn->isStatic ? FLAG_STATIC : 0) |
-                       (fn->isPublic ? FLAG_PUBLIC : 0)));
+  putU8(out, fn->isStatic ? FLAG_STATIC : 0);
   putI32(out, fn->nameOffset);
   putI32(out, fn->nameLength);
 
@@ -420,7 +418,6 @@ static void readFunction(Reader *reader, const CompiledUnit *unit,
 
   uint8_t flags = readU8(reader);
   fn->isStatic = (flags & FLAG_STATIC) != 0;
-  fn->isPublic = (flags & FLAG_PUBLIC) != 0;
 
   fn->nameOffset = readI32(reader);
   fn->nameLength = readI32(reader);
@@ -429,8 +426,7 @@ static void readFunction(Reader *reader, const CompiledUnit *unit,
     return;
   }
 
-  if ((flags & ~(FLAG_STATIC | FLAG_PUBLIC)) != 0 || fn->arity < 0 ||
-      fn->upvalueCount < 0 ||
+  if ((flags & ~FLAG_STATIC) != 0 || fn->arity < 0 || fn->upvalueCount < 0 ||
       (fn->nameLength >= 0 &&
        !rangeInside(fn->nameOffset, fn->nameLength, unit->strings.arenaLen))) {
     fail(reader, UNIT_DECODE_INVALID);

@@ -1,0 +1,6 @@
+use shop::money::Money;
+
+impl Money {
+    pub fun double(self): i64 = self.times(2);
+    fun times(self, count: i64): i64 = self.get_cents() * count;
+}

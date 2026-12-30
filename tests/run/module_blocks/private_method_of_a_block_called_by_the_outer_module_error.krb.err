@@ -1,0 +1,1 @@
+[./tests/run/module_blocks/private_method_of_a_block_called_by_the_outer_module_error.krb:21:20] Error at 'rounded': Method 'rounded' is private to money.

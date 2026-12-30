@@ -1,0 +1,11 @@
+enum Season { Summer, Winter }
+
+impl Season {
+    fun coldest(): Season = Season::Winter;
+    fun is_warm(self): bool = self == Season::Summer;
+}
+
+fun main(): unit {
+    @println(Season::Summer.is_warm());
+    @println(Season.coldest().is_warm());
+}

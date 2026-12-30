@@ -41,10 +41,6 @@ ObjStruct *newStruct(GC *gc, ObjString *name) {
   initTable(&struct_->fields);
   struct_->fieldCount = 0;
 
-  for (int i = 0; i < 256; i++) {
-    struct_->fieldPublic[i] = false;
-  }
-
   return struct_;
 }
 
@@ -102,7 +98,6 @@ ObjClosure *newClosure(GC *gc, ObjFunction *function) {
   closure->function = function;
   closure->upvalues = upvalues;
   closure->upvalueCount = function->upvalueCount;
-  closure->owner = NULL;
   return closure;
 }
 
@@ -116,7 +111,6 @@ ObjFunction *newFunction(GC *gc) {
   function->localCount = 0;
   function->upvalueNames = NULL;
   function->isStatic = false;
-  function->isPublic = false;
   initChunk(&function->chunk);
   return function;
 }

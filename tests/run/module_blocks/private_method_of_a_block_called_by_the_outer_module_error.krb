@@ -1,0 +1,22 @@
+module money {
+    pub struct Money { pub cents: i64; }
+
+    impl Money {
+        fun rounded(self): i64 = self.cents / 100;
+    }
+
+    pub fun whole(money: Money): i64 = money.rounded();
+
+    pub module printing {
+        pub fun print(money: super::Money): unit {
+            @println(money.rounded());
+        }
+    }
+}
+
+fun main(): unit {
+    let price = money::Money { cents: 250 };
+    @println(money::whole(price));
+    money::printing::print(price);
+    @println(price.rounded());
+}

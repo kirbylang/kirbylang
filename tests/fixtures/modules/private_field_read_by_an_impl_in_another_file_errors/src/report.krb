@@ -1,0 +1,12 @@
+use shop::money::Money;
+
+impl Money {
+    pub fun double(self): i64 = self.cents * 2;
+    pub fun tens(self): i64 = self.rounded();
+    pub fun nothing(): Self = Money.zero();
+    pub fun one(): Self = Money { cents: 1 };
+    pub fun again(self): i64 {
+        let Money { cents } = self;
+        cents
+    }
+}

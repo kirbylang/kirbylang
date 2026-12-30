@@ -1,11 +1,13 @@
-enum Color { Red }
+module paint {
+    pub enum Color { Red }
 
-impl Color {
-    fun secret(self): i64 {
-        1
+    impl Color {
+        fun secret(self): i64 {
+            1
+        }
     }
 }
 
 fun main(): unit {
-    Color::Red.secret();
+    paint::Color::Red.secret();
 }

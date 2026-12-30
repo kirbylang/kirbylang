@@ -61,6 +61,11 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count);
 NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet);
 
+// Whether `module` is `outer`, or a `module` block inside it. This is the code
+// that can use the private fields and methods of `outer`. NULL stands for the
+// module of the program.
+bool moduleIsInside(const Module *module, const Module *outer);
+
 // How many modules there are, and `use`d names in the program
 typedef struct {
   int modules;
@@ -72,6 +77,14 @@ SessionModules modulesInSession(void);
 // Forgets what was added since `before`, for a line of a session that has an
 // error
 void modulesForgetAfter(SessionModules before);
+
+// Whether code in `module` can use what is private to `owner`: it is the same
+// module, or a `module` block inside it
+bool moduleSeesPrivate(const Module *module, const Module *owner);
+
+// The file of a module, or its path when it is a block. NULL when it has
+// neither. For errors.
+const char *modulePlace(const Module *module);
 
 // Forgets every module and what they declare
 void modulesEnd(void);

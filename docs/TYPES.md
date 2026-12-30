@@ -225,7 +225,9 @@ A tuple can be taken apart with a pattern, such as `let (a, b) = pair;`. See [De
 ### Structs
 
 Structs are referred to as a type by name. A field is declared with its name and
-type. It is private and immutable unless it is declared with `pub` and `var`.
+type. It is private and immutable unless it is declared with `pub` and `var`. Only
+code in the struct's module, or in a `module` block inside it, can use a private
+field. The same goes for a method without `pub`.
 
 A struct, enum, trait or type alias can't be named like a built-in type: `unit`,
 `never`, `bool`, `string` or a number type such as `i64`. A type parameter can.

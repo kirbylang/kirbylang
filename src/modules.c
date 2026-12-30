@@ -318,6 +318,14 @@ static bool hidesNothing(const Module *module) {
   return module->path != NULL && !module->needsUse && !module->isBlock;
 }
 
+bool moduleSeesPrivate(const Module *module, const Module *owner) {
+  return hidesNothing(owner) || isInside(module, owner);
+}
+
+const char *modulePlace(const Module *module) {
+  return module->file != NULL ? module->file : module->path;
+}
+
 static bool canUse(const Walker *w, const Decl *decl) {
   return decl->isPublic || hidesNothing(decl->module) ||
          isInside(w->module, decl->module);
@@ -1714,6 +1722,7 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
 
+    node->module = module;
     w.exposedBy = node->isPublic ? declOfNode(node) : NULL;
 
     if (node->kind == NODE_MODULE) {
@@ -1742,6 +1751,10 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
   free(w.typeLocals.items);
   free(w.valueLocals.items);
   return w.result;
+}
+
+bool moduleIsInside(const Module *module, const Module *outer) {
+  return module == NULL ? outer->path == NULL : isInside(module, outer);
 }
 
 SessionModules modulesInSession(void) {

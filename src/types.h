@@ -54,6 +54,9 @@ typedef struct {
   int def;
   // Set for fields. Methods keep this in the arrays beside them.
   bool isPublic;
+  // For a method, the module of the `impl` that has it, or NULL when it is not
+  // known. A field belongs to the module of its struct.
+  const struct Module *module;
 } TypeMember;
 
 // A whole number of any kind, as its sign and size
@@ -131,6 +134,8 @@ typedef struct {
 // What a struct type records. Read it with typeStructData.
 typedef struct {
   InternedName name;
+  // The module that declares it, or NULL when it is not known
+  const struct Module *module;
   // The position of the struct's declaration in a TypeInfo's `defs`, or -1.
   // See typeStructSetDef.
   int def;
@@ -148,6 +153,8 @@ typedef struct {
 // What an enum type records. Read it with typeEnumData.
 typedef struct {
   InternedName name;
+  // The module that declares it, or NULL when it is not known
+  const struct Module *module;
   // See typeStructSetDef.
   int def;
   TypeMethods methods;
@@ -620,6 +627,14 @@ int typeDeclaredStaticMethodDef(Type *type, Token methodName);
 int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
 // As typeDeclaredTraitMethodOf() finds it.
+// The module whose code can use the private field or method `name` of a struct
+// or an enum, or NULL when it is not known
+const struct Module *typeDeclaredMemberModule(Type *type, Token name,
+                                              bool isStatic);
+
+// The module that declares a struct or an enum, or NULL when it is not known
+const struct Module *typeDeclaredModule(Type *type);
+
 int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
                                  Token methodName, bool hasSelf);
 // The instance method of this name that `trait` gave the struct, or NULL

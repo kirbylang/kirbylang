@@ -1,11 +1,13 @@
-struct Parcel[Contents] {
-    pub recipient: string;
-    contents: Contents;
+module post {
+    pub struct Parcel[Contents] {
+        pub recipient: string;
+        contents: Contents;
+    }
 }
 
-fun pack_book(): Parcel[string] =
-    Parcel { recipient: "Ana", contents: "atlas" };
+fun pack_book(): post::Parcel[string] =
+    post::Parcel { recipient: "Ana", contents: "atlas" };
 
-fun open_parcel(parcel: Parcel[string]): string = parcel.contents;
+fun open_parcel(parcel: post::Parcel[string]): string = parcel.contents;
 
 fun main(): unit {}

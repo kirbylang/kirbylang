@@ -76,6 +76,8 @@ static const OpInfo opInfos[OP_COUNT] = {
     [OP_TEST_VARIANT] = {true, 3, 0, -1, 0},
     [OP_GET_VARIANT_VALUE] = {true, 1, 0, -1, 0},
     [OP_ENUM] = {true, 1, 1, -1, 0},
+    [OP_GET_METHOD] = {true, 1, 0, -1, 0},
+    [OP_INVOKE_METHOD] = {true, 2, 0, 1, -1},
 };
 
 const OpInfo *opInfo(OpCode op) {
