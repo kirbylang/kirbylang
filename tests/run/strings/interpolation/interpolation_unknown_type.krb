@@ -1,1 +1,7 @@
-fun main(): unit { @println($"type={@typeof(3)}"); }
+// A generic native used as a value has no single type, so neither has its result
+
+fun main(): unit {
+    let copy = @list_copy;
+
+    @println($"copied: {copy(["mint"])}");
+}

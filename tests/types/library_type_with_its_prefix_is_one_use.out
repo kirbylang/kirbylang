@@ -7,6 +7,9 @@
 2:30-2:59 'pricin... 450 }' expr : pricing::Price
 2:47-2:52 'cents' use src/pricing.krb:1:10-1:15
 2:54-2:57 '450' expr : i64
+4:2-4:10 '@println' expr : fun (i64) => unit
+4:2-4:10 '@println' use stdlib:1435:11-1435:19
+4:2-4:23 '@print...cents)' expr : unit
 4:11-4:16 'price' expr : pricing::Price
 4:11-4:16 'price' use 2:6-2:11
 4:11-4:22 'price.cents' expr : i64

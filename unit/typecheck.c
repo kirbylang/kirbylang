@@ -393,8 +393,8 @@ static void test_native_call_with_a_signature_is_checked(void) {
 
 static void test_native_call_without_a_signature_is_unchecked(void) {
   typchkResetError();
-  // `@typeof` has no signature, so the call is presumed native, not an error,
-  // and infers as "no opinion."
+  // Without the standard library `@typeof` has no signature, so the call is not
+  // an error, and its type is not known
   TypeEnv *env = checkProgram("var x = @typeof(1);");
   assert(!typchkHadError());
   assert(typchkTypeEnvLookup(env, tokenFromCString("x")) == NULL);

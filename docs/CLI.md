@@ -136,9 +136,7 @@ For a name declared in a library, the standard library or built in, the server
 also checks the other files of the project that could use it: the `bin` file, the
 files of the examples folder and the last library in `libs`, which loads all the
 others. A file that is open but not saved is read as the editor has it. No other
-file of the project is looked at. Nothing in the standard library is listed, and
-`@print` and the other natives that are not declared in Kirby have no
-references.
+file of the project is looked at. Nothing in the standard library is listed.
 
 Rename changes a name in all the places find references lists, and in the
 declaration. `pricing::Price` keeps its prefix. In `Point { x }`, a rename

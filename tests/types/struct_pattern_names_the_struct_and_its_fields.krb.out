@@ -20,7 +20,13 @@
 7:59-7:64 '"Ana"' expr : string
 7:66-7:73 'balance' use 3:10-3:17
 7:75-7:77 '50' expr : i64
+9:2-9:10 '@println' expr : fun (string) => unit
+9:2-9:10 '@println' use stdlib:1435:11-1435:19
+9:2-9:17 '@println(owner)' expr : unit
 9:11-9:16 'owner' expr : string
 9:11-9:16 'owner' use 7:16-7:21
+10:2-10:10 '@println' expr : fun (i64) => unit
+10:2-10:10 '@println' use stdlib:1435:11-1435:19
+10:2-10:17 '@println(funds)' expr : unit
 10:11-10:16 'funds' expr : i64
 10:11-10:16 'funds' use 7:32-7:37

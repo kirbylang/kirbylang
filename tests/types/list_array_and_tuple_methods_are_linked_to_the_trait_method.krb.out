@@ -37,6 +37,9 @@
 18:4-18:8 'main' def function whole 18:0-20:1 : fun () => unit
 18:12-18:16 'unit' use builtin
 18:17-20:1 '{   @p...()); }' expr : unit
+19:2-19:10 '@println' expr : fun (i64) => unit
+19:2-19:10 '@println' use stdlib:1435:11-1435:19
+19:2-19:32 '@print...unt())' expr : unit
 19:11-19:23 '("mint", 25)' expr : (string, i64)
 19:11-19:29 '("mint....count' expr : fun () => i64
 19:11-19:31 '("mint...ount()' expr : i64

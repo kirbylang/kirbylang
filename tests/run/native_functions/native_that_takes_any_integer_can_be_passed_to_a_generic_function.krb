@@ -1,0 +1,11 @@
+// `@argv` takes an index of any integer type, which no function a program
+// declares can do
+
+fun keep[Item](item: Item): Item = item;
+
+fun main(): unit {
+    let read_argument = keep(@argv);
+    let slice = keep(@str_slice);
+
+    @println(slice("green tea", 0, 5));
+}

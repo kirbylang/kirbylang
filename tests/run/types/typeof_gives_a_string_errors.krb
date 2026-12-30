@@ -1,0 +1,7 @@
+// `@typeof` gives the type's name as a string, whatever type its argument has
+
+fun main(): unit {
+    let kind: i64 = @typeof(3);
+
+    @println(kind);
+}

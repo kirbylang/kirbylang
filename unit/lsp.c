@@ -494,8 +494,8 @@ static void test_definition_of_a_stdlib_enum_is_in_the_cache_file(void) {
   char *path = lspStdlibCacheFile();
   char *uri = lspFileUriFromPath(path);
 
-  // `enum Option[T] {` is on line 1458 of the stdlib
-  assert(locationIs(definitionResult(&output), uri, 1457, 5, 11));
+  // `enum Option[T] {` is on line 1468 of the stdlib
+  assert(locationIs(definitionResult(&output), uri, 1467, 5, 11));
   free(uri);
   free(path);
   removeFolder(folder);

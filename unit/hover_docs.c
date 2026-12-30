@@ -8,23 +8,6 @@
 #include "../src/hover_docs.h"
 #include "../src/stdlib_source.h"
 
-// Natives that stdlib.krb does not declare
-static const char *const UNDECLARED_NATIVES[] = {
-    "@eprint",    "@eprintln",  "@is",    "@is_bool", "@is_function",
-    "@is_number", "@is_string", "@print", "@println", "@typeof",
-};
-
-static const int UNDECLARED_NATIVE_COUNT =
-    sizeof(UNDECLARED_NATIVES) / sizeof(UNDECLARED_NATIVES[0]);
-
-static bool isUndeclaredNative(const char *name) {
-  for (int i = 0; i < UNDECLARED_NATIVE_COUNT; i++)
-    if (strcmp(UNDECLARED_NATIVES[i], name) == 0)
-      return true;
-
-  return false;
-}
-
 static bool stdlibDeclaresNative(const char *name) {
   char declaration[128];
 
@@ -85,18 +68,10 @@ static void test_every_description_of_a_native_names_a_real_native(void) {
       continue;
 
     natives++;
-    assert(stdlibDeclaresNative(name) || isUndeclaredNative(name));
+    assert(stdlibDeclaresNative(name));
   }
 
   assert(natives > 0);
-}
-
-static void test_a_native_the_stdlib_lacks_is_not_declared_there(void) {
-  for (int i = 0; i < UNDECLARED_NATIVE_COUNT; i++) {
-    assert(!stdlibDeclaresNative(UNDECLARED_NATIVES[i]));
-    assert(hoverDocFor(UNDECLARED_NATIVES[i], strlen(UNDECLARED_NATIVES[i])) !=
-           NULL);
-  }
 }
 
 int main(void) {
@@ -105,7 +80,6 @@ int main(void) {
   test_an_unknown_name_has_no_description();
   test_every_native_the_stdlib_declares_has_a_description();
   test_every_description_of_a_native_names_a_real_native();
-  test_a_native_the_stdlib_lacks_is_not_declared_there();
   puts("All hover_docs tests passed");
   return 0;
 }

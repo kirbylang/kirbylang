@@ -21,6 +21,9 @@
 14:14-14:32 'Order ...e: 5 }' expr : Order
 14:22-14:27 'price' use 6:10-6:15
 14:29-14:30 '5' expr : i64
+16:2-16:10 '@println' expr : fun (i64) => unit
+16:2-16:10 '@println' use stdlib:1435:11-1435:19
+16:2-16:25 '@print...tal())' expr : unit
 16:11-16:16 'order' expr : Order
 16:11-16:16 'order' use 14:6-14:11
 16:11-16:22 'order.total' expr : fun () => i64

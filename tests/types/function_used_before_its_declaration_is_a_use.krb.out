@@ -1,6 +1,9 @@
 1:4-1:8 'main' def function whole 1:0-3:1 : fun () => unit
 1:12-1:16 'unit' use builtin
 1:17-3:1 '{   @p...0)); }' expr : unit
+2:2-2:10 '@println' expr : fun (i64) => unit
+2:2-2:10 '@println' use stdlib:1435:11-1435:19
+2:2-2:25 '@print...(100))' expr : unit
 2:11-2:19 'with_tax' expr : fun (i64) => i64
 2:11-2:19 'with_tax' use 5:4-5:12
 2:11-2:24 'with_tax(100)' expr : i64

@@ -10,6 +10,9 @@
 9:15-9:21 'Status' use 6:5-6:11
 9:15-9:30 'Status::Pending' expr : OrderStatus
 9:23-9:30 'Pending' use 2:2-2:9
+11:2-11:10 '@println' expr : fun (bool) => unit
+11:2-11:10 '@println' use stdlib:1435:11-1435:19
+11:2-11:37 '@print...ipped)' expr : unit
 11:11-11:17 'status' expr : OrderStatus
 11:11-11:17 'status' use 9:6-9:12
 11:11-11:36 'status...hipped' expr : bool

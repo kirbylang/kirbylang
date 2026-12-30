@@ -11,6 +11,9 @@
 9:4-9:8 'main' def function whole 9:0-11:1 : fun () => unit
 9:12-9:16 'unit' use builtin
 9:17-11:1 '{   @p...nt); }' expr : unit
+10:2-10:10 '@println' expr : fun (i64) => unit
+10:2-10:10 '@println' use stdlib:1435:11-1435:19
+10:2-10:36 '@print...count)' expr : unit
 10:11-10:18 'Counter' use 1:7-1:14
 10:11-10:27 'Counte...arting' expr : fun () => Counter
 10:11-10:29 'Counte...ting()' expr : Counter
