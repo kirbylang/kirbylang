@@ -2,6 +2,7 @@
 #define kirby_lsp_collect_errors_h
 
 #include "check_program.h"
+#include "lsp_check_stdlib.h"
 
 // One error from a check, with its own copy of the text
 typedef struct {

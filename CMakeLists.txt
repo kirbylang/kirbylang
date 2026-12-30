@@ -146,6 +146,7 @@ set(KIRBY_LSP_SOURCES
     src/hover_docs.c
     src/lsp.c
     src/lsp_check_info.c
+    src/lsp_check_stdlib.c
     src/lsp_code_action.c
     src/lsp_collect_errors.c
     src/lsp_definition.c
@@ -1008,6 +1009,7 @@ if(BUILD_TESTS)
 
     add_executable(kirby-lsp-collect-errors-unit-test
         unit/lsp_collect_errors.c
+        src/lsp_check_stdlib.c
         src/lsp_collect_errors.c
         src/check_program.c
         src/project.c

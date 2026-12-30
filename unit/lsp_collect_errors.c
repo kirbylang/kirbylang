@@ -5,6 +5,7 @@
 
 #include "../src/common.h"
 #include "../src/lsp_collect_errors.h"
+#include "../src/stdlib_source.h"
 #include "../src/token.h"
 
 typedef struct {
@@ -67,6 +68,45 @@ static void test_a_correct_file_has_no_errors(void) {
             "fun main(): unit {\n  let total: i64 = 3;\n}\n", &errors);
 
   assert(errors.count == 0);
+  lspCollectedErrorsFree(&errors);
+}
+
+static void test_the_standard_library_has_no_errors(void) {
+  LspCollectedErrors errors = {0};
+
+  checkOnly("/work/stdlib/stdlib.krb", KIRBY_STDLIB, &errors);
+  assert(errors.count == 0);
+
+  // The copy in the cache folder, which go to definition opens
+  checkOnly("/home/ana/.cache/kirby/stdlib-0.5.1.krb", KIRBY_STDLIB, &errors);
+  assert(errors.count == 0);
+
+  lspCollectedErrorsFree(&errors);
+}
+
+static void test_a_mistake_in_the_standard_library_is_an_error(void) {
+  LspCollectedErrors errors = {0};
+
+  checkOnly("/work/stdlib/stdlib.krb",
+            "native fun @clock(): f64;\n"
+            "impl i64 { pub fun double(self): string = self * 2; }\n",
+            &errors);
+
+  assert(errors.count == 1);
+  assert(errors.items[0].startLine == 1);
+  assert(strcmp(errors.items[0].message,
+                "Expected string, got i64. 'double' returns string.") == 0);
+  lspCollectedErrorsFree(&errors);
+}
+
+static void test_a_program_can_not_declare_natives(void) {
+  LspCollectedErrors errors = {0};
+
+  checkOnly("/work/src/stdlib.krb", "native fun @clock(): f64;\n", &errors);
+
+  assert(errors.count == 1);
+  assert(strcmp(errors.items[0].message,
+                "'native' is only allowed in the standard library.") == 0);
   lspCollectedErrorsFree(&errors);
 }
 
@@ -263,6 +303,9 @@ static void test_an_error_in_a_librarys_syntax_is_given_with_its_place(void) {
 
 int main(void) {
   test_a_correct_file_has_no_errors();
+  test_the_standard_library_has_no_errors();
+  test_a_mistake_in_the_standard_library_is_an_error();
+  test_a_program_can_not_declare_natives();
   test_a_type_error_has_its_place_and_message();
   test_an_error_over_several_lines_ends_on_the_last_one();
   test_an_undefined_name_is_marked_where_it_is_used();
