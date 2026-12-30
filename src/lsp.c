@@ -20,6 +20,7 @@
 #include "lsp_outline.h"
 #include "lsp_references.h"
 #include "lsp_rename.h"
+#include "lsp_signature.h"
 #include "lsp_stdlib_cache.h"
 #include "lsp_text_range.h"
 #include "project.h"
@@ -63,6 +64,8 @@ typedef struct {
   bool knowsStructKind;
   bool knowsEnumMemberKind;
   bool knowsTypeParameterKind;
+  /* The client finds a parameter by its place in the text of a signature */
+  bool takesLabelOffsets;
 } Server;
 
 typedef enum {
@@ -338,6 +341,19 @@ static cJSON *initializeResult(const Server *server) {
   addString(triggers, ".");
   addString(triggers, ":");
   addString(triggers, "@");
+
+  cJSON *signatures = checkAllocation(
+      cJSON_AddObjectToObject(capabilities, "signatureHelpProvider"));
+  cJSON *opening =
+      checkAllocation(cJSON_AddArrayToObject(signatures, "triggerCharacters"));
+  cJSON *updating = checkAllocation(
+      cJSON_AddArrayToObject(signatures, "retriggerCharacters"));
+
+  addString(opening, "(");
+  addString(opening, ",");
+  /* A signature that is shown goes away after its call */
+  addString(updating, ")");
+
   checkAllocation(
       cJSON_AddBoolToObject(capabilities, "referencesProvider", true));
 
@@ -445,6 +461,22 @@ static bool addsParentheses(const cJSON *params) {
 
   return cJSON_IsTrue(
       cJSON_GetObjectItemCaseSensitive(completion, "addParentheses"));
+}
+
+static bool takesLabelOffsets(const cJSON *params) {
+  const cJSON *capabilities =
+      cJSON_GetObjectItemCaseSensitive(params, "capabilities");
+  const cJSON *textDocument =
+      cJSON_GetObjectItemCaseSensitive(capabilities, "textDocument");
+  const cJSON *signatureHelp =
+      cJSON_GetObjectItemCaseSensitive(textDocument, "signatureHelp");
+  const cJSON *information =
+      cJSON_GetObjectItemCaseSensitive(signatureHelp, "signatureInformation");
+  const cJSON *parameter =
+      cJSON_GetObjectItemCaseSensitive(information, "parameterInformation");
+
+  return cJSON_IsTrue(
+      cJSON_GetObjectItemCaseSensitive(parameter, "labelOffsetSupport"));
 }
 
 /* The kinds an old client knows go up to Reference, so it lists newer ones */
@@ -654,6 +686,79 @@ static cJSON *resolvedCompletion(const cJSON *params) {
   checkAllocation(cJSON_AddStringToObject(documentation, "kind", "markdown"));
   checkAllocation(cJSON_AddStringToObject(documentation, "value", text));
   return item;
+}
+
+static cJSON *signatureParamJson(const Server *server,
+                                 const LspSignature *signature, int index) {
+  const LspSignatureParam *param = &signature->params[index];
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  if (server->takesLabelOffsets) {
+    int offsets[] = {param->start, param->end};
+
+    cJSON_AddItemToObject(json, "label",
+                          checkAllocation(cJSON_CreateIntArray(offsets, 2)));
+    return json;
+  }
+
+  StrBuf text;
+
+  sb_init(&text);
+  sb_append_bytes(&text, signature->label + param->start,
+                  (size_t)(param->end - param->start));
+  sb_append_bytes(&text, "", 1);
+  checkAllocation(cJSON_AddStringToObject(json, "label", text.data));
+  sb_free(&text);
+  return json;
+}
+
+/* The answer to textDocument/signatureHelp: the signature of the call around
+ * the position, or null */
+static cJSON *signatureResult(Server *server, const cJSON *params) {
+  const LspDocument *open;
+  LspTextPosition position;
+
+  if (!requestedPosition(server, params, &open, &position))
+    return cJSON_CreateNull();
+
+  const cJSON *context = cJSON_GetObjectItemCaseSensitive(params, "context");
+  bool wasTyped =
+      stringField(context, "triggerCharacter") != NULL &&
+      !cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(context, "isRetrigger"));
+  FileSource source = lspDocumentsFileSource(&server->documents);
+  char *root = projectFindRoot(&source, open->path);
+  LspSignatureQuery query = {.fileSource = &source,
+                             .root = root != NULL ? root : server->root,
+                             .path = open->path,
+                             .text = open->text,
+                             .position = position,
+                             .insideStrings = !wasTyped};
+  LspSignature signature;
+  bool found = lspSignature(&query, &signature);
+
+  free(root);
+
+  if (!found)
+    return cJSON_CreateNull();
+
+  cJSON *result = checkAllocation(cJSON_CreateObject());
+  cJSON *signatures =
+      checkAllocation(cJSON_AddArrayToObject(result, "signatures"));
+  cJSON *json = checkAllocation(cJSON_CreateObject());
+
+  cJSON_AddItemToArray(signatures, json);
+  checkAllocation(cJSON_AddStringToObject(json, "label", signature.label));
+
+  cJSON *list = checkAllocation(cJSON_AddArrayToObject(json, "parameters"));
+
+  for (int i = 0; i < signature.paramCount; i++)
+    cJSON_AddItemToArray(list, signatureParamJson(server, &signature, i));
+
+  checkAllocation(cJSON_AddNumberToObject(result, "activeSignature", 0));
+  checkAllocation(
+      cJSON_AddNumberToObject(result, "activeParameter", signature.active));
+  lspSignatureFree(&signature);
+  return result;
 }
 
 /* The URI of the file a declaration is in, which the caller frees, or NULL if
@@ -1063,6 +1168,7 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
       server->takesSnippets =
           supportsInCompletionItem(params, "snippetSupport");
       server->addsParentheses = addsParentheses(params);
+      server->takesLabelOffsets = takesLabelOffsets(params);
       server->knowsStructKind =
           knowsCompletionKind(params, LSP_COMPLETION_STRUCT);
       server->knowsEnumMemberKind =
@@ -1081,6 +1187,8 @@ static void handleRequest(Server *server, const cJSON *id, const char *method,
     sendResult(server, id, completionResult(server, params));
   } else if (strcmp(method, "completionItem/resolve") == 0) {
     sendResult(server, id, resolvedCompletion(params));
+  } else if (strcmp(method, "textDocument/signatureHelp") == 0) {
+    sendResult(server, id, signatureResult(server, params));
   } else if (strcmp(method, "textDocument/hover") == 0) {
     sendResult(server, id, hoverResult(server, params));
   } else if (strcmp(method, "textDocument/definition") == 0) {

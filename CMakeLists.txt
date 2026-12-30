@@ -148,6 +148,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_outline.c
     src/lsp_references.c
     src/lsp_rename.c
+    src/lsp_signature.c
     src/lsp_stdlib_cache.c
     src/lsp_text_range.c
     src/lsp_type_text.c
@@ -1046,6 +1047,25 @@ if(BUILD_TESTS)
     add_test(
         NAME kirby-lsp-completion-unit-test
         COMMAND kirby-lsp-completion-unit-test
+    )
+
+    add_executable(kirby-lsp-signature-unit-test
+        unit/lsp_signature.c
+        ${KIRBY_FRONTEND_SOURCES}
+        ${KIRBY_LSP_SOURCES}
+    )
+
+    target_link_libraries(kirby-lsp-signature-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-lsp-signature-unit-test)
+    enable_coverage(kirby-lsp-signature-unit-test)
+
+    add_test(
+        NAME kirby-lsp-signature-unit-test
+        COMMAND kirby-lsp-signature-unit-test
     )
 
     add_executable(kirby-lsp-text-range-unit-test

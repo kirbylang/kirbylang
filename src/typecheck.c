@@ -4606,6 +4606,12 @@ static bool typchkInferTraitCall(TypeEnv *env, AstNode *node, Type *expected,
 
   c->isTraitCall = true;
 
+  // Also when the call has a mistake, such as a missing value
+  typchkRecordUseOfDef(env, get->object->as.variable.nameSpan,
+                       typeTraitDef(trait));
+  typchkRecordUseOfDef(env, get->nameSpan,
+                       typeTraitInstanceMethodDef(trait, get->name));
+
   // The arguments written as `Source::[i64].next(value)`
   Type **given = NULL;
   int expectedArgs = typeTraitGenericParamCount(trait);
@@ -10501,7 +10507,7 @@ static void typchkResolveEnumValues(TypeEnv *env, AstNode *node) {
 static void typchkAddSignatureParamDefs(TypeEnv *env,
                                         const FunctionNode *method,
                                         Type *methodType, int methodDef) {
-  if (!method->isTraitSignature)
+  if (!method->isTraitSignature && !method->isNative)
     return;
 
   InfoRef outer = typchkEnterDef(env, methodDef);
@@ -11736,6 +11742,7 @@ static void typchkRegisterTopLevelFunctionSignature(TypeEnv *env,
                                  fn->nameSpan, node->span);
 
   if (fnType != NULL) {
+    typchkAddSignatureParamDefs(env, fn, fnType, def);
     fnType->as.function.isNative = fn->isNative;
     typchkTypeEnvRegisterFunction(env, fn->name, fnType);
     env->functions[env->functionCount - 1].def = def;
@@ -11787,8 +11794,10 @@ static void checkPrimitiveImplMethodBodies(TypeEnv *env, AstNode *node,
     if (registered == NULL || (!impl->hasTraitName && !method->hasSelf))
       continue;
 
+    InfoRef outer = typchkEnterDef(env, registered->def);
     typchkCheckGenericFunctionBody(env, method, registered->type,
                                    method->hasSelf ? primitive : NULL);
+    env->_infoParent = outer;
   }
 
   env->_currentImplSelfType = NULL;
