@@ -106,6 +106,43 @@ static NamesResult applyNames(const Source *sources, int count,
   return result;
 }
 
+static int countWithBlocks(AstNode **ast, int count) {
+  int total = 0;
+
+  for (int i = 0; i < count; i++)
+    total += ast[i]->kind == NODE_MODULE
+                 ? countWithBlocks(ast[i]->as.module.items,
+                                   ast[i]->as.module.itemCount)
+                 : 1;
+
+  return total;
+}
+
+static int addWithBlocks(AstNode **ast, int count, AstNode **out) {
+  int added = 0;
+
+  for (int i = 0; i < count; i++) {
+    if (ast[i]->kind == NODE_MODULE)
+      added += addWithBlocks(ast[i]->as.module.items,
+                             ast[i]->as.module.itemCount, out + added);
+    else
+      out[added++] = ast[i];
+  }
+
+  return added;
+}
+
+// Puts what each `module` block declares in the place of the block. Every name
+// says which module it is from by now
+static void openBlocks(ParsedSource *parsed) {
+  AstNode **all = allocate((size_t)countWithBlocks(parsed->ast, parsed->count),
+                           sizeof(AstNode *));
+
+  parsed->count = addWithBlocks(parsed->ast, parsed->count, all);
+  free(parsed->ast);
+  parsed->ast = all;
+}
+
 // Checks the declarations of all sources as if they were one file
 static bool checkTypes(const Source *sources, int count,
                        const ParsedSource *parsed, TypeInfo *info) {
@@ -207,6 +244,11 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   errorSetFiles(files);
 
   SessionNames namesBefore = typchkSessionNames();
+  SessionModules modulesBefore = {0};
+
+  if (sources[0].kind == SOURCE_SNIPPET)
+    modulesBefore = modulesInSession();
+
   ParsedSource *parsed = allocate((size_t)count, sizeof(ParsedSource));
   bool ok = parseAll(sources, count, files, parsed);
   NamesResult names =
@@ -218,6 +260,9 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   // An undefined name does not stop the later checks, so one run shows both
   // kinds of error
   ok = ok && names == NAMES_OK;
+
+  for (int i = 0; i < count; i++)
+    openBlocks(&parsed[i]);
 
   // Only files are held to declarations. The type checker still runs after a
   // top-level error, for the same reason
@@ -234,8 +279,10 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   ok = ok && compileAll(sources, count, parsed, units);
 
   // The next snippet of the session can't use what a failed one declared
-  if (!ok && sources[0].kind == SOURCE_SNIPPET)
+  if (!ok && sources[0].kind == SOURCE_SNIPPET) {
     typchkSessionForgetNamesAfter(namesBefore);
+    modulesForgetAfter(modulesBefore);
+  }
 
   astFreeAll();
 

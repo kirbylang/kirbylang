@@ -1,0 +1,13 @@
+let fee = 3;
+
+struct Order {
+    pub fee: i64;
+}
+
+impl Order {
+    pub fun fees(self): i64 = self.fee * 10 + self::fee;
+}
+
+fun main(): unit {
+    @println(Order { fee: 5 }.fees());
+}

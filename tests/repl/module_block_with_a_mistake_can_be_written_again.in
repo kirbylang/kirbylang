@@ -1,0 +1,4 @@
+module tea { pub fun cups(): i64 = missing; }
+module tea { pub fun cups(): i64 = 3; }
+use self::tea::cups;
+@println(cups() + tea::cups());

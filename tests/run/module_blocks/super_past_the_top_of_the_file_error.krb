@@ -1,0 +1,5 @@
+module cart {
+    pub fun total(): i64 = super::super::fee();
+}
+
+fun main(): unit {}

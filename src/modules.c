@@ -41,6 +41,11 @@ struct Module {
   char *file;
   // Whether only a file with a `use` line for it can name it
   bool needsUse;
+  // Whether it is a `module` block in its parent
+  bool isBlock;
+  // Declared by a line of a session that had an error, so nothing can name it.
+  // It is kept, as types can still refer to it
+  bool isForgotten;
 };
 
 // Every module of the session
@@ -273,10 +278,12 @@ static Module *childNamed(Module *parent, const Token *name) {
   for (int i = 0; i < modules.count; i++) {
     Module *module = modules.items[i];
 
-    if (module->path == NULL || module->parent != parent)
+    if (module->path == NULL || module->parent != parent || module->isForgotten)
       continue;
 
-    size_t skipped = parent != NULL ? strlen(parent->path) + 2 : 0;
+    // The module of a program has no path
+    size_t skipped =
+        parent != NULL && parent->path != NULL ? strlen(parent->path) + 2 : 0;
 
     if (strlen(module->path + skipped) == (size_t)name->length &&
         memcmp(module->path + skipped, name->start, (size_t)name->length) == 0)
@@ -284,6 +291,11 @@ static Module *childNamed(Module *parent, const Token *name) {
   }
 
   return NULL;
+}
+
+// The module around the block `name` goes up to with each `super`
+static Module *moduleAround(Module *module) {
+  return module->isBlock ? module->parent : NULL;
 }
 
 static bool isNamed(const Import *import, const Token *name) {
@@ -298,6 +310,17 @@ static Module *moduleWritten(Walker *w, const Token *path) {
   Token last;
 
   if (!splitPath(path, &before, &last)) {
+    if (tokenTextEquals(path, "self"))
+      return w->module;
+
+    if (tokenTextEquals(path, "super"))
+      return moduleAround(w->module);
+
+    Module *block = childNamed(w->module, path);
+
+    if (block != NULL && block->isBlock)
+      return block;
+
     for (int i = 0; i < w->module->importCount; i++) {
       const Import *import = &w->module->imports[i];
 
@@ -310,7 +333,12 @@ static Module *moduleWritten(Walker *w, const Token *path) {
   }
 
   Module *parent = moduleWritten(w, &before);
-  return parent != NULL ? childNamed(parent, &last) : NULL;
+
+  if (parent == NULL)
+    return NULL;
+
+  return tokenTextEquals(&last, "super") ? moduleAround(parent)
+                                         : childNamed(parent, &last);
 }
 
 static Decl *declIn(const Module *module, DeclKind kind, const Token *name) {
@@ -341,7 +369,11 @@ static Decl *lookUp(Walker *w, DeclKind kind, const Token *name) {
       decl = import->decl;
   }
 
-  return decl != NULL ? decl : declIn(moduleUnnamed(), kind, name);
+  // A block names what is around it with `super`
+  if (decl == NULL && !w->module->isBlock)
+    decl = declIn(moduleUnnamed(), kind, name);
+
+  return decl;
 }
 
 static bool isTypeInScope(Walker *w, const Token *name) {
@@ -350,6 +382,19 @@ static bool isTypeInScope(Walker *w, const Token *name) {
   return containsToken(&w->typeLocals, name) ||
          lookUp(w, DECL_TYPE, name) != NULL ||
          typchkTypeEnvLookupDeclared(env, *name) != NULL;
+}
+
+// The error is about the line and not about a use of a name, so the names it
+// would bring in are not reported as missing as well
+static void reportUse(Walker *w, const Token *name, const char *format, ...) {
+  char message[512];
+  va_list args;
+
+  va_start(args, format);
+  vsnprintf(message, sizeof message, format, args);
+  va_end(args);
+  typchkErrorAtToken((Token *)name, message);
+  w->result = NAMES_INVALID;
 }
 
 // Whether a path is written in full, which only a `use` line can do
@@ -379,6 +424,78 @@ static void reportPath(Walker *w, DeclKind kind, Token *name,
     name->length = 0;
 }
 
+// Reports a `super` that goes up past the top of the file, and returns true if
+// there is one
+static bool hasBadSuper(Walker *w, const Token *path) {
+  Token part = *path;
+  Token before;
+  Token last;
+  Token supers[64];
+  int count = 0;
+
+  while (splitPath(&part, &before, &last)) {
+    if (count < 64)
+      supers[count++] = last;
+
+    part = before;
+  }
+
+  Module *module = w->module;
+
+  if (tokenTextEquals(&part, "self") && count > 0)
+    part = supers[--count];
+
+  while (tokenTextEquals(&part, "super")) {
+    if (!module->isBlock) {
+      typchkErrorAtToken(&part,
+                         w->module->isBlock
+                             ? "This 'super' goes up past the top of the file."
+                             : "'super' can only be used in a 'module' block.");
+
+      if (w->result == NAMES_OK)
+        w->result = NAMES_UNDEFINED;
+
+      return true;
+    }
+
+    module = module->parent;
+
+    if (count == 0)
+      break;
+
+    part = supers[--count];
+  }
+
+  return false;
+}
+
+// Reports a name that only a module around this one has, and returns true if
+// there is one
+static bool reportOuterName(Walker *w, DeclKind kind, Token *name) {
+  StrBuf path;
+  bool found = false;
+
+  sb_init(&path);
+
+  for (Module *module = moduleAround(w->module); !found && module != NULL;
+       module = moduleAround(module)) {
+    sb_append(&path, "super::");
+    found = declIn(module, kind, name) != NULL ||
+            (kind == DECL_VALUE && declIn(module, DECL_TYPE, name) != NULL);
+  }
+
+  if (found) {
+    sb_append_bytes(&path, name->start, (size_t)name->length);
+    Token text = tokenFromCString(path.data);
+    reportPath(w, kind, name,
+               "'%.*s' is in a module around this one. Write '%.*s'.", name,
+               &text);
+  }
+
+  sb_free(&path);
+  return found;
+}
+
 // Finds what the path `name` means, or reports why it means nothing
 static void usePath(Walker *w, DeclKind kind, Token *name) {
   Token before;
@@ -389,6 +506,13 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
   // The name after the last `::` is missing, which the parser reported
   if (last.length == 0) {
     name->length = 0;
+    return;
+  }
+
+  if (hasBadSuper(w, name)) {
+    if (kind == DECL_TYPE)
+      name->length = 0;
+
     return;
   }
 
@@ -413,11 +537,21 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
     name->decl = declIn(module, DECL_TYPE, &last);
 
   if (name->decl == NULL)
-    reportPath(w, kind, name, "Module '%.*s' has no '%.*s'.", &before, &last);
+    reportPath(w, kind, name,
+               module->path != NULL ? "Module '%.*s' has no '%.*s'."
+                                    : "The file has no '%.*s'.",
+               module->path != NULL ? &before : &last, &last);
 }
 
 // Whether `owner`, before a `::`, is a module that has no `use` line
 static bool isMissingUse(Walker *w, const Token *owner) {
+  Token before;
+  Token last;
+
+  // `super` alone is a module that is not there
+  if (!splitPath(owner, &before, &last) && tokenTextEquals(owner, "super"))
+    return true;
+
   return startsWithProject(owner) && !isTypeInScope(w, owner);
 }
 
@@ -494,6 +628,9 @@ static void useType(Walker *w, Token *name) {
     usePath(w, DECL_TYPE, name);
   else
     name->decl = lookUp(w, DECL_TYPE, name);
+
+  if (name->decl == NULL && name->length > 0 && !isStandard(name))
+    reportOuterName(w, DECL_TYPE, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -512,7 +649,8 @@ static void useValue(Walker *w, Token *name) {
   if (name->decl == NULL)
     name->decl = lookUp(w, DECL_TYPE, name);
 
-  if (name->decl == NULL && !isStandard(name))
+  if (name->decl == NULL && !isStandard(name) &&
+      !reportOuterName(w, DECL_VALUE, name))
     reportUndefined(w, name);
 }
 
@@ -569,12 +707,56 @@ static void declareType(Walker *w, Token *name) {
 
   addDecl(w->module, DECL_TYPE, name);
 
-  // `shop::Name` would be a variant and a name of the module
-  if (findModule(name->decl->fullName, (size_t)name->decl->fullLength) !=
-      NULL) {
-    typchkErrorAtToken(name, "A type can't have the same name as a prefix.");
-    w->result = NAMES_INVALID;
+  // `cart::Name` would be a variant and a name of the module
+  Module *parent = w->module->path != NULL ? w->module : NULL;
+  Module *module = childNamed(w->module, name);
+
+  if (module == NULL && parent == NULL)
+    module = childNamed(NULL, name);
+
+  if (module != NULL &&
+      (module->isBlock || w->module->path != NULL || !module->needsUse))
+    reportUse(w, name, "'%.*s' is also the name of a module.", name->length,
+              name->start);
+}
+
+// Adds the module of a `module` block
+static void declareModule(Walker *w, ModuleNode *node) {
+  // A missing name, which the parser reported
+  if (node->name.length == 0) {
+    node->module = NULL;
+    return;
   }
+
+  Module *same = childNamed(w->module, &node->name);
+  bool isProgram = w->module->path == NULL;
+
+  if (same != NULL && same->file != NULL)
+    reportUse(w, &node->name, "The file %s is also the module '%s'.",
+              same->file, same->path);
+  else if (same != NULL)
+    reportUse(w, &node->name, "Module '%.*s' is already declared.",
+              node->name.length, node->name.start);
+  else if (declIn(w->module, DECL_TYPE, &node->name) != NULL)
+    reportUse(w, &node->name, "'%.*s' is also the name of a type.",
+              node->name.length, node->name.start);
+  else if (isProgram && (tokenTextEquals(&node->name, "std") ||
+                         (project.name != NULL &&
+                          tokenTextEquals(&node->name, project.name))))
+    reportUse(w, &node->name,
+              "A module can't be called '%.*s', which is a project's name.",
+              node->name.length, node->name.start);
+
+  StrBuf path;
+  sb_init(&path);
+
+  if (!isProgram)
+    sb_appendf(&path, "%s::", w->module->path);
+
+  sb_append_bytes(&path, node->name.start, (size_t)node->name.length);
+  node->module = addModule(w->module, path.data, strlen(path.data));
+  node->module->isBlock = true;
+  sb_free(&path);
 }
 
 static bool isBuiltinTrait(const Token *name) {
@@ -797,8 +979,10 @@ static void walkNode(Walker *w, AstNode *node) {
   // No default, so the compiler warns when a new kind of node is missing
   switch (node->kind) {
   case NODE_ERROR:
-  // The `use` lines are read before the rest
+  // The `use` lines are read before the rest, and modules are not nested in
+  // code
   case NODE_USE:
+  case NODE_MODULE:
   case NODE_LITERAL:
   case NODE_SELF:
   case NODE_BREAK:
@@ -1086,20 +1270,22 @@ static void declareName(Walker *w, Token *name, bool isType) {
 NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
   Walker w = {.module = module};
   forEachDeclaration(&w, ast, count, declareName);
+
+  for (int i = 0; i < count; i++) {
+    if (ast[i]->kind != NODE_MODULE)
+      continue;
+
+    ModuleNode *block = &ast[i]->as.module;
+    declareModule(&w, block);
+
+    if (block->module != NULL) {
+      NamesResult inside =
+          modulesDeclare(block->module, block->items, block->itemCount);
+      w.result = inside > w.result ? inside : w.result;
+    }
+  }
+
   return w.result;
-}
-
-// The error is about the line and not about a use of a name, so the names it
-// would bring in are not reported as missing as well
-static void reportUse(Walker *w, const Token *name, const char *format, ...) {
-  char message[512];
-  va_list args;
-
-  va_start(args, format);
-  vsnprintf(message, sizeof message, format, args);
-  va_end(args);
-  typchkErrorAtToken((Token *)name, message);
-  w->result = NAMES_INVALID;
 }
 
 // The file that `name` in the module at `path` would be
@@ -1159,9 +1345,53 @@ static Module *rootOfUse(Walker *w, const Token *name) {
   return NULL;
 }
 
+static bool startsRelative(const Token *path) {
+  Token first = *path;
+  Token before;
+  Token last;
+
+  while (splitPath(&first, &before, &last))
+    first = before;
+
+  return tokenTextEquals(&first, "self") || tokenTextEquals(&first, "super");
+}
+
+static void reportMissingInBlock(Walker *w, const Token *name,
+                                 const Module *parent) {
+  if (parent->path != NULL)
+    reportUse(w, name, "Module '%s' has no '%.*s'.", parent->path, name->length,
+              name->start);
+  else
+    reportUse(w, name, "The file has no '%.*s'.", name->length, name->start);
+}
+
+// The module of a path that starts with `self` or `super`
+static Module *relativeModuleOfUse(Walker *w, const Token *path) {
+  Token before;
+  Token last;
+
+  if (!splitPath(path, &before, &last) || tokenTextEquals(&last, "super"))
+    return moduleWritten(w, path);
+
+  Module *parent = relativeModuleOfUse(w, &before);
+
+  if (parent == NULL)
+    return NULL;
+
+  Module *module = childNamed(parent, &last);
+
+  if (module == NULL)
+    reportMissingInBlock(w, &last, parent);
+
+  return module;
+}
+
 static Module *moduleOfUse(Walker *w, const Token *path) {
   Token before;
   Token last;
+
+  if (startsRelative(path))
+    return hasBadSuper(w, path) ? NULL : relativeModuleOfUse(w, path);
 
   if (!splitPath(path, &before, &last))
     return rootOfUse(w, path);
@@ -1247,7 +1477,9 @@ static void useItem(Walker *w, Module *parent, UseItem *item) {
   Decl *type = parent != NULL ? declIn(parent, DECL_TYPE, &item->name) : NULL;
 
   if (module == NULL && value == NULL && type == NULL) {
-    if (parent != NULL)
+    if (parent != NULL && (parent->isBlock || parent->path == NULL))
+      reportMissingInBlock(w, &item->name, parent);
+    else if (parent != NULL)
       reportMissingModule(w, &item->name, parent);
 
     return;
@@ -1297,8 +1529,16 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
 
-    // A top-level declaration is not a local, so only its insides are walked
-    if (node->kind == NODE_FUNCTION) {
+    if (node->kind == NODE_MODULE) {
+      ModuleNode *block = &node->as.module;
+
+      if (block->module != NULL) {
+        NamesResult inside = modulesResolve(block->module, block->items,
+                                            block->itemCount, isSnippet);
+        w.result = inside > w.result ? inside : w.result;
+      }
+      // A top-level declaration is not a local, so only its insides are walked
+    } else if (node->kind == NODE_FUNCTION) {
       walkFunction(&w, &node->as.function);
     } else if (node->kind == NODE_VAR_DECL) {
       walk(&w, node->as.varDecl.declaredType);
@@ -1314,6 +1554,21 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
   free(w.typeLocals.items);
   free(w.valueLocals.items);
   return w.result;
+}
+
+SessionModules modulesInSession(void) {
+  return (SessionModules){.modules = modules.count,
+                          .imports = moduleUnnamed()->importCount};
+}
+
+void modulesForgetAfter(SessionModules before) {
+  Module *program = moduleUnnamed();
+
+  for (int i = before.modules; i < modules.count; i++)
+    modules.items[i]->isForgotten = true;
+
+  while (program->importCount > before.imports)
+    free(program->imports[--program->importCount].name);
 }
 
 void modulesEnd(void) {

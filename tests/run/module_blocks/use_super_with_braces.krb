@@ -1,0 +1,16 @@
+struct Money {
+    pub cents: i64;
+}
+
+fun round(cents: i64): i64 = cents / 10 * 10;
+
+module tax {
+    use super::{Money, round as to_tens};
+
+    pub fun half(money: Money): Money =
+        Money { cents: to_tens(money.cents / 2) };
+}
+
+fun main(): unit {
+    @println(tax::half(Money { cents: 250 }).cents);
+}

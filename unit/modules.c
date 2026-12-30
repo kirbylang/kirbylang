@@ -8,7 +8,7 @@
 static void test_a_prefix_is_one_name_or_several_joined_by_colons(void) {
   assert(moduleIsValidPath("logger"));
   assert(moduleIsValidPath("app::logger"));
-  assert(moduleIsValidPath("path::to::module"));
+  assert(moduleIsValidPath("path::to::cart"));
 }
 
 static void test_text_that_is_not_names_is_not_a_prefix(void) {

@@ -1,0 +1,1 @@
+[src/cart.krb:1:12] Error at 'discount': The file src/cart/discount.krb is also the module 'shop::cart::discount'.

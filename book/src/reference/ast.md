@@ -66,6 +66,8 @@ A struct's field and an enum's variant are not nodes, so each holds its own
 struct AstNode {
   NodeKind kind;
   Span span;
+  // A top-level declaration that is marked `pub`
+  bool isPublic;
   union {
     LiteralNode literal;
     UnaryNode unary;
@@ -115,6 +117,7 @@ struct AstNode {
     PatternArrayNode patternArray;
     MatchNode match_;
     UseNode use;
+    ModuleNode module;
   } as;
 };
 ```
@@ -1058,6 +1061,21 @@ typedef struct {
 } CastNode;
 ```
 
+### Module Blocks
+
+```c
+// `module discount { ... }`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // `use` lines and declarations
+  AstNode **items;
+  int itemCount;
+  // Set when its names are declared
+  struct Module *module;
+} ModuleNode;
+```
+
 ### Use Lines
 
 ```c
@@ -1182,3 +1200,5 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  47 | `NODE_MATCH`          |
 |  48 | `NODE_PATTERN_LITERAL` |
 |  49 | `NODE_PATTERN_VARIANT` |
+|  50 | `NODE_USE`            |
+|  51 | `NODE_MODULE`         |

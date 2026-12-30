@@ -1,0 +1,35 @@
+== <script> ==
+0000    6 OP_CLOSURE          1 <fn discount::apply>
+0002    | OP_DEFINE_GLOBAL    0 'discount::apply'
+0004   10 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008    2 OP_STRUCT           4 'discount::Coupon'
+0010    | OP_DEFINE_GLOBAL    4 'discount::Coupon'
+0012    | OP_GET_GLOBAL       4 'discount::Coupon'
+0014    3 OP_FIELD            5 'percent' public immutable
+0018    4 OP_POP
+0019   13 OP_UNIT
+0020    | OP_RETURN
+== discount::apply ==
+0000    7 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_LOCAL        2
+0006    | OP_GET_PROPERTY     0 'percent'
+0008    | OP_MULTIPLY
+0009    | OP_CONSTANT         1 '100'
+0011    | OP_DIVIDE
+0012    | OP_SUBTRACT
+0013    | OP_RETURN
+== main ==
+0000   11 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'discount::apply'
+0004    | OP_CONSTANT         2 '200'
+0006    | OP_GET_GLOBAL       3 'discount::Coupon'
+0008    | OP_CONSTANT         4 'percent'
+0010    | OP_CONSTANT         5 '50'
+0012    | OP_STRUCT_INIT      1
+0014    | OP_CALL             2
+0016    | OP_CALL             1
+0018    | OP_POP
+0019   12 OP_UNIT
+0020    | OP_RETURN

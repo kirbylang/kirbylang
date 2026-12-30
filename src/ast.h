@@ -63,6 +63,7 @@ typedef enum {
   NODE_PATTERN_LITERAL, // a number, string or bool in a pattern
   NODE_PATTERN_VARIANT, // a variant of an enum in a pattern
   NODE_USE,             // `use shop::cart;`
+  NODE_MODULE,          // `module discount { ... }`
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -962,6 +963,17 @@ typedef struct {
   int itemCount;
 } UseNode;
 
+// `module discount { ... }`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // `use` lines and declarations
+  AstNode **items;
+  int itemCount;
+  // Set when its names are declared
+  struct Module *module;
+} ModuleNode;
+
 struct AstNode {
   NodeKind kind;
   Span span;
@@ -1021,6 +1033,7 @@ struct AstNode {
     PatternArrayNode patternArray;
     MatchNode match_;
     UseNode use;
+    ModuleNode module;
   } as;
 };
 

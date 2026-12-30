@@ -168,6 +168,12 @@ static bool checkPatternDecl(const AstNode *node, ComptimeNames *names) {
   return true;
 }
 
+// A `main` in a `module` block is an ordinary function
+static bool isNamedMain(const Token *name) {
+  Token full = declFullName(*name);
+  return tokenTextEquals(&full, "main");
+}
+
 /* `fun main(): unit`: no parameters, no generic parameters, returns unit. */
 static bool isMainShape(const AstNode *node) {
   if (node->kind != NODE_FUNCTION)
@@ -196,7 +202,7 @@ typedef struct {
 static void checkPatternMain(const Token *name, void *context) {
   MainCheck *check = (MainCheck *)context;
 
-  if (!tokenTextEquals(name, "main"))
+  if (!isNamedMain(name))
     return;
 
   check->found = true;
@@ -225,7 +231,7 @@ static bool checkMain(AstNode **ast, int count) {
     else
       continue;
 
-    if (!tokenTextEquals(name, "main"))
+    if (!isNamedMain(name))
       continue;
 
     found = true;

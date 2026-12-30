@@ -467,6 +467,10 @@ static void walkNode(Walk *walk, const AstNode *node) {
     return;
 
   switch (node->kind) {
+  case NODE_MODULE:
+    for (int i = 0; i < node->as.module.itemCount; i++)
+      walkAt(walk, node->as.module.items[i], POSITION_TOP_LEVEL);
+    break;
   case NODE_ERROR:
   case NODE_USE:
   case NODE_LITERAL:

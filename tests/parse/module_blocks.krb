@@ -1,0 +1,9 @@
+pub module shop {
+    use super::Money;
+
+    module cart {
+        fun total(): super::super::Money = self::ZERO;
+    }
+
+    let ZERO = super::Money { cents: 0 };
+}

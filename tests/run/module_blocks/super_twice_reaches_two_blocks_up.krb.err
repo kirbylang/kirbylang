@@ -1,0 +1,32 @@
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn fee>
+0002    | OP_DEFINE_GLOBAL    0 'fee'
+0004    4 OP_CLOSURE          3 <fn shop::fee>
+0006    | OP_DEFINE_GLOBAL    2 'shop::fee'
+0008    7 OP_CLOSURE          5 <fn shop::cart::fees>
+0010    | OP_DEFINE_GLOBAL    4 'shop::cart::fees'
+0012   11 OP_CLOSURE          7 <fn main>
+0014    | OP_DEFINE_GLOBAL    6 'main'
+0016   14 OP_UNIT
+0017    | OP_RETURN
+== fee ==
+0000    1 OP_CONSTANT         0 '3'
+0002    | OP_RETURN
+== shop::fee ==
+0000    4 OP_CONSTANT         0 '5'
+0002    | OP_RETURN
+== shop::cart::fees ==
+0000    7 OP_GET_GLOBAL       0 'shop::fee'
+0002    | OP_CALL             0
+0004    | OP_GET_GLOBAL       1 'fee'
+0006    | OP_CALL             0
+0008    | OP_LIST             2
+0010    | OP_RETURN
+== main ==
+0000   12 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::cart::fees'
+0004    | OP_CALL             0
+0006    | OP_CALL             1
+0008    | OP_POP
+0009   13 OP_UNIT
+0010    | OP_RETURN

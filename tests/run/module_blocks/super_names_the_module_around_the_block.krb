@@ -1,0 +1,16 @@
+struct Money {
+    pub cents: i64;
+}
+
+fun round(cents: i64): i64 = cents / 10 * 10;
+
+let RATE = 2;
+
+module tax {
+    pub fun of(money: super::Money): super::Money =
+        super::Money { cents: super::round(money.cents / super::RATE) };
+}
+
+fun main(): unit {
+    @println(tax::of(Money { cents: 250 }).cents);
+}

@@ -1,0 +1,2 @@
+[./tests/run/module_blocks/super_in_a_file_outside_any_block_errors.krb:3:18] Error at 'super': 'super' can only be used in a 'module' block.
+[./tests/run/module_blocks/super_in_a_file_outside_any_block_errors.krb:3:39] Error at 'super': 'super' can only be used in a 'module' block.

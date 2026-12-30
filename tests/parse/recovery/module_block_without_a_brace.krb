@@ -1,0 +1,4 @@
+module cart {
+    fun total(): i64 = 3;
+
+struct Money {}

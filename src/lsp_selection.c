@@ -582,6 +582,14 @@ static void walkNode(Walk *walk, const AstNode *node) {
     return;
 
   switch (node->kind) {
+  case NODE_MODULE:
+    for (int i = 0; i < node->as.module.itemCount; i++) {
+      const AstNode *item = node->as.module.items[i];
+
+      walk->declaration = rangeOf(item->span);
+      walkStatement(walk, item, /*isDiscarded=*/true);
+    }
+    break;
   case NODE_ERROR:
   case NODE_USE:
   case NODE_STRUCT:

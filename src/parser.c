@@ -267,18 +267,44 @@ static Token joinPath(Token first, Token last) {
   return first;
 }
 
+// The name after a `::`. It can be `super`, which goes up one module
+static Token consumePathName(Parser *p, const char *message) {
+  if (match(p, TOKEN_SUPER)) {
+    Token name = p->previous;
+    name.type = TOKEN_IDENTIFIER;
+    return name;
+  }
+
+  return consumeMemberName(p, message);
+}
+
+// Whether a path starts here with `self::` or `super::`
+static bool atRelativePath(Parser *p) {
+  return (check(p, TOKEN_SELF) || check(p, TOKEN_SUPER)) &&
+         tsPeek(p->tokens).type == TOKEN_COLON_COLON;
+}
+
 // Adds each `::name` that follows to the name already read
 static Token consumeRestOfPath(Parser *p, Token path, const char *message) {
   while (match(p, TOKEN_COLON_COLON))
-    path = joinPath(path, consumeMemberName(p, message));
+    path = joinPath(path, consumePathName(p, message));
 
   return path;
 }
 
 // A name that can have the module it is in before it, as in `shop::Cart`
 static Token consumePath(Parser *p, const char *message) {
-  return consumeRestOfPath(p, consumeName(p, message),
-                           "Expect a name after '::'.");
+  Token first;
+
+  if (atRelativePath(p)) {
+    advance(p);
+    first = p->previous;
+    first.type = TOKEN_IDENTIFIER;
+  } else {
+    first = consumeName(p, message);
+  }
+
+  return consumeRestOfPath(p, first, "Expect a name after '::'.");
 }
 
 // Discards tokens until a statement boundary is found (panic-mode recovery).
@@ -296,6 +322,7 @@ static void synchronize(Parser *p) {
     case TOKEN_TRAIT:
     case TOKEN_TYPE:
     case TOKEN_USE:
+    case TOKEN_MODULE:
     case TOKEN_FUN:
     case TOKEN_VAR:
     case TOKEN_LET:
@@ -333,6 +360,7 @@ static bool endsUnclosedBody(Parser *p, int indent) {
   case TOKEN_TRAIT:
   case TOKEN_TYPE:
   case TOKEN_USE:
+  case TOKEN_MODULE:
   case TOKEN_PUB:
     return true;
   case TOKEN_FUN:
@@ -411,6 +439,7 @@ static bool startsStatement(Parser *p) {
   case TOKEN_TRAIT:
   case TOKEN_TYPE:
   case TOKEN_USE:
+  case TOKEN_MODULE:
   case TOKEN_VAR:
   case TOKEN_LET:
   case TOKEN_PUB:
@@ -932,8 +961,34 @@ static AstNode *variable(Parser *p, bool canAssign) {
   return node;
 }
 
+// The `self` or `super` that starts a path. The `::` after it is read next
+static AstNode *relativePath(Parser *p) {
+  Token name = p->previous;
+  name.type = TOKEN_IDENTIFIER;
+
+  AstNode *node = new_node(p, NODE_VARIABLE, token_span(p, &name));
+  node->as.variable.name = name;
+  node->as.variable.nameSpan = token_span(p, &name);
+  return node;
+}
+
+static AstNode *super_(Parser *p, bool canAssign) {
+  (void)canAssign;
+
+  if (!check(p, TOKEN_COLON_COLON)) {
+    error_at_current(p, "Expect '::' after 'super'.");
+    return missingNode(p);
+  }
+
+  return relativePath(p);
+}
+
 static AstNode *self_(Parser *p, bool canAssign) {
   (void)canAssign;
+
+  // `self::name` is a path, and `self.name` reads the value
+  if (check(p, TOKEN_COLON_COLON))
+    return relativePath(p);
 
   AstNode *node = new_node(p, NODE_SELF, token_span(p, &p->previous));
   node->as.self_.keyword = p->previous;
@@ -1181,7 +1236,7 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
     return left;
   }
 
-  Token name = consumeMemberName(p, "Expect variant name after '::'.");
+  Token name = consumePathName(p, "Expect variant name after '::'.");
 
   if (canAssign && left->kind == NODE_VARIABLE && match(p, TOKEN_EQUAL)) {
     Token path = joinPath(left->as.variable.name, name);
@@ -1381,6 +1436,8 @@ static ParseRule rules[] = {
     [TOKEN_ENUM] = {NULL, NULL, PREC_NONE},
     [TOKEN_MATCH] = {matchExpr, NULL, PREC_NONE},
     [TOKEN_USE] = {NULL, NULL, PREC_NONE},
+    [TOKEN_MODULE] = {NULL, NULL, PREC_NONE},
+    [TOKEN_SUPER] = {super_, NULL, PREC_NONE},
     [TOKEN_FALSE] = {literal, NULL, PREC_NONE},
     [TOKEN_FOR] = {NULL, NULL, PREC_NONE},
     [TOKEN_FUN] = {lambda, NULL, PREC_NONE},
@@ -1734,7 +1791,8 @@ static AstNode *parseType(Parser *p) {
     return node;
   }
 
-  if (!check(p, TOKEN_IDENTIFIER) || isNextCall(p) || startsStatementLine(p)) {
+  if (!atRelativePath(p) && (!check(p, TOKEN_IDENTIFIER) || isNextCall(p) ||
+                             startsStatementLine(p))) {
     error_at_current(p, "Expect type name.");
     return missingNode(p);
   }
@@ -2025,11 +2083,11 @@ static void variantPatternValues(Parser *p, AstNode *node, bool isNamed) {
 
 // The rest of a variant pattern, after its enum name and `::`
 static AstNode *variantPattern(Parser *p, Token owner) {
-  Token name = consumeMemberName(p, "Expect variant name after '::'.");
+  Token name = consumePathName(p, "Expect variant name after '::'.");
 
   while (match(p, TOKEN_COLON_COLON)) {
     owner = joinPath(owner, name);
-    name = consumeMemberName(p, "Expect variant name after '::'.");
+    name = consumePathName(p, "Expect variant name after '::'.");
   }
 
   AstNode *variant = new_node(p, NODE_VARIANT, token_span(p, &owner));
@@ -2053,6 +2111,18 @@ static AstNode *variantPattern(Parser *p, Token owner) {
   return node;
 }
 
+// The name a pattern starts with. It can start a path, as in
+// `super::Point { x }`
+static Token consumePatternName(Parser *p, const char *message) {
+  if (!atRelativePath(p))
+    return consumeDeclarationName(p, message);
+
+  advance(p);
+  Token name = p->previous;
+  name.type = TOKEN_IDENTIFIER;
+  return name;
+}
+
 static AstNode *pattern(Parser *p) {
   if (p->inArmPattern && atLiteralPattern(p))
     return literalPattern(p);
@@ -2063,7 +2133,7 @@ static AstNode *pattern(Parser *p) {
   if (match(p, TOKEN_LEFT_BRACKET))
     return arrayPattern(p);
 
-  Token name = consumeDeclarationName(p, "Expect a pattern.");
+  Token name = consumePatternName(p, "Expect a pattern.");
 
   if (match(p, TOKEN_COLON_COLON))
     return variantPattern(p, name);
@@ -2261,7 +2331,7 @@ static AstNode *varDeclaration(Parser *p, bool isMutable) {
   if (check(p, TOKEN_LEFT_PAREN) || check(p, TOKEN_LEFT_BRACKET))
     return patternDeclaration(p, isMutable, NULL, start);
 
-  Token name = consumeDeclarationName(p, "Expect variable name.");
+  Token name = consumePatternName(p, "Expect variable name.");
   Span nameSpan = token_span(p, &name);
 
   if (match(p, TOKEN_LEFT_BRACE))
@@ -2792,6 +2862,7 @@ static bool startsOuterDeclaration(Parser *p, int indent) {
   case TOKEN_TRAIT:
   case TOKEN_TYPE:
   case TOKEN_FUN:
+  case TOKEN_MODULE:
     return true;
   default:
     return false;
@@ -3059,7 +3130,7 @@ static AstNode *implDeclaration(Parser *p) {
       return skipRejectedImpl(p, bracket, start);
     }
 
-    if (check(p, TOKEN_IDENTIFIER)) {
+    if (check(p, TOKEN_IDENTIFIER) || atRelativePath(p)) {
       traitName = consumePath(p, "Expect trait name.");
       hasTraitName = true;
 
@@ -3072,8 +3143,10 @@ static AstNode *implDeclaration(Parser *p) {
 
       bool hasFor = match(p, TOKEN_FOR);
 
-      isStructTarget = hasFor && check(p, TOKEN_IDENTIFIER) &&
-                       !isPrimitiveImplTarget(&p->current);
+      isStructTarget =
+          hasFor &&
+          (atRelativePath(p) ||
+           (check(p, TOKEN_IDENTIFIER) && !isPrimitiveImplTarget(&p->current)));
 
       if (!hasFor || !(isStructTarget || check(p, TOKEN_LEFT_BRACKET) ||
                        check(p, TOKEN_LEFT_PAREN))) {
@@ -3650,7 +3723,7 @@ static AstNode *useDeclaration(Parser *p) {
     parse_error(p, "A 'use' line goes before every declaration.");
 
   Token path = {0};
-  Token name = consumeName(p, "Expect a module's path after 'use'.");
+  Token name = consumePatternName(p, "Expect a module's path after 'use'.");
   UseItem itemBuf[256];
   int count = 0;
   bool hasBraces = false;
@@ -3663,7 +3736,7 @@ static AstNode *useDeclaration(Parser *p) {
       break;
     }
 
-    name = consumeMemberName(p, "Expect a name after '::'.");
+    name = consumePathName(p, "Expect a name after '::'.");
   }
 
   if (hasBraces) {
@@ -3701,6 +3774,45 @@ static AstNode *useDeclaration(Parser *p) {
   return node;
 }
 
+static AstNode *moduleDeclaration(Parser *p) {
+  Span start = token_span(p, &p->previous);
+  Token name = consumeDeclarationName(p, "Expect module name.");
+  bool hasBody = openBody(p, "Expect '{' before module body.");
+  int indent = p->previousLineColumn;
+  bool hadDeclaration = p->hasDeclaration;
+  ArrayNodeData items;
+
+  arrayNodeDataInit(&items);
+  p->hasDeclaration = false;
+
+  while (hasBody && !atBodyEnd(p, indent)) {
+    const char *itemStart = p->current.start;
+    AstNode *item = declaration(p);
+
+    arrayNodeDataWrite(&items, item);
+    skipIfStuck(p, itemStart);
+  }
+
+  p->hasDeclaration = hadDeclaration;
+
+  if (hasBody)
+    closeBody(p, indent, "Expect '}' after module body.");
+
+  AstNode *node = new_node(p, NODE_MODULE, start);
+  node->as.module.name = name;
+  node->as.module.nameSpan = token_span(p, &name);
+  node->as.module.itemCount = items.count;
+  node->as.module.items =
+      (AstNode **)astAllocRaw(((size_t)items.count + 1) * sizeof(AstNode *));
+
+  if (items.count > 0)
+    memcpy(node->as.module.items, items.data,
+           (size_t)items.count * sizeof(AstNode *));
+
+  arrayNodeDataFree(&items);
+  return node;
+}
+
 // Whether a declaration that starts with this token can be marked `pub`
 static bool canBePublic(TokenType type) {
   switch (type) {
@@ -3711,6 +3823,7 @@ static bool canBePublic(TokenType type) {
   case TOKEN_TYPE:
   case TOKEN_LET:
   case TOKEN_VAR:
+  case TOKEN_MODULE:
     return true;
   default:
     return false;
@@ -3740,8 +3853,14 @@ static AstNode *declaration(Parser *p) {
                         "declarations and can only appear at the top level.");
   }
 
+  if (p->blockDepth > 0 && check(p, TOKEN_MODULE))
+    error_at_current(p, "A 'module' block can only be at the top level of a "
+                        "file or of another 'module' block.");
+
   if (match(p, TOKEN_USE)) {
     node = useDeclaration(p);
+  } else if (match(p, TOKEN_MODULE)) {
+    node = moduleDeclaration(p);
   } else if (match(p, TOKEN_STRUCT)) {
     node = structDeclaration(p);
   } else if (match(p, TOKEN_ENUM)) {
@@ -3824,6 +3943,7 @@ static bool mayBeInsideABody(const AstNode *node) {
   case NODE_TYPE_ALIAS:
   case NODE_ENUM:
   case NODE_USE:
+  case NODE_MODULE:
     return false;
   default:
     return true;

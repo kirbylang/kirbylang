@@ -1,0 +1,5 @@
+enum discount { Half }
+
+module discount {}
+
+fun main(): unit {}

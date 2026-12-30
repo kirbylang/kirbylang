@@ -1,0 +1,1 @@
+[./tests/run/module_blocks/module_block_in_a_function_error.krb:2:5] Error at 'module': A 'module' block can only be at the top level of a file or of another 'module' block.

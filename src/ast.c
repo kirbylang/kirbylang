@@ -947,6 +947,18 @@ static void printNode(StrBuf *sb, AstNode *node) {
     break;
   }
 
+  case NODE_MODULE:
+    sb_append(sb, "(module ");
+    sb_append_token(sb, node->as.module.name);
+
+    for (int i = 0; i < node->as.module.itemCount; i++) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.module.items[i]);
+    }
+
+    sb_append(sb, ")");
+    break;
+
   case NODE_USE:
     sb_append(sb, "(use");
 

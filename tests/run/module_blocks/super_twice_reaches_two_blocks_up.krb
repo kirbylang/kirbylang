@@ -1,0 +1,13 @@
+fun fee(): i64 = 3;
+
+module shop {
+    fun fee(): i64 = 5;
+
+    pub module cart {
+        pub fun fees(): [i64] = [super::fee(), super::super::fee()];
+    }
+}
+
+fun main(): unit {
+    @println(shop::cart::fees());
+}

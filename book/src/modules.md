@@ -65,6 +65,45 @@ use shop::money::{format as show};   // show
   of them another name with `as`.
 - A trait's methods can be called without a `use` line for the trait.
 
+## Modules inside a file
+
+A `module` block is a module of its own, inside the file or block it is written
+in.
+
+```kirby
+// src/cart.krb, the module shop::cart
+pub module discount {
+    pub struct Coupon { pub percent: i64; }
+
+    pub fun apply(total: i64, coupon: Coupon): i64 =
+        super::round(total - total * coupon.percent / 100);
+}
+
+fun round(cents: i64): i64 = cents / 10 * 10;
+
+pub fun half_price(total: i64): i64 =
+    discount::apply(total, discount::Coupon { percent: 50 });
+```
+
+```kirby
+// bin/main.krb
+use shop::cart::discount::{Coupon, apply};
+```
+
+- It holds what a file can hold: `use` lines first, then declarations and other
+  `module` blocks. It can't be in a function.
+- The file around it reaches it by its name, with no `use` line.
+- `super` is the module around the block. It can be repeated, as in
+  `super::super::round`, and can't go up past the top of the file.
+- `self` is the module the code is in, as in `self::round`.
+- Both can start a path in code or in a `use` line, such as
+  `use super::{Money, round};`.
+- A name around the block is only found with `super`.
+- Two modules can't have one name, also when one of them is a file. A type and a
+  module can't either.
+
+A program can have `module` blocks too. Only its own file can use them.
+
 ## What is loaded
 
 When a program has a `use` line for the project, `krb` loads every file in `src`.

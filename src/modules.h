@@ -61,6 +61,18 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count);
 NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet);
 
+// How many modules there are, and `use`d names in the program
+typedef struct {
+  int modules;
+  int imports;
+} SessionModules;
+
+SessionModules modulesInSession(void);
+
+// Forgets what was added since `before`, for a line of a session that has an
+// error
+void modulesForgetAfter(SessionModules before);
+
 // Forgets every module and what they declare
 void modulesEnd(void);
 

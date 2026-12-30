@@ -1,0 +1,36 @@
+module shapes {
+    pub trait Area {
+        fun area(self): i64;
+    }
+
+    pub enum Shape {
+        Square(i64),
+        Empty,
+    }
+
+    impl Area for Shape {
+        fun area(self): i64 = match (self) {
+            Shape::Square(side) => side * side,
+            Shape::Empty => 0,
+        };
+    }
+
+    impl super::Order {
+        pub fun size(self): i64 = self.shape.area();
+    }
+}
+
+struct Order {
+    pub shape: shapes::Shape;
+}
+
+fun main(): unit {
+    let order = Order { shape: shapes::Shape::Square(3) };
+    let area = match (order.shape) {
+        shapes::Shape::Square(side) => side,
+        shapes::Shape::Empty => 0,
+    };
+
+    @println(order.size());
+    @println(area);
+}
