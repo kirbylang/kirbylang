@@ -34,6 +34,9 @@ const InfoDef *lspParamOf(const TypeInfo *info, int function, int index);
 char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
                   int start, int end, const char *name);
 
+// Whether the declaration at position `def` of `info->defs` is at the top level
+bool lspIsTopLevel(const TypeInfo *info, int def);
+
 /**
  * A name for a variable that holds the selected expression, which has the type
  * `type`: that of the parameter it is given to, of what it calls, of its type

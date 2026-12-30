@@ -37,6 +37,39 @@ typedef struct {
   LspByteRange field;
 } LspNameSources;
 
+typedef struct {
+  LspByteRange *items;
+  int count;
+} LspByteRanges;
+
+// The statements that a selection covers, which could be the body of a function
+// instead
+typedef struct {
+  // With the `;` that can follow a `}`
+  LspByteRange range;
+  // The value of the block, when it is selected, and else empty
+  LspByteRange value;
+  // They end where the body of the function does
+  bool reachEnd;
+  // They have a `return`, and leave the function on every path
+  bool canReturn;
+  bool alwaysReturn;
+  // A `break` or `continue` leaves a loop that starts before them
+  bool leaveLoop;
+  // They are in an `impl` or a trait
+  bool areInMethod;
+  // The function or lambda they are in, and its return type as it is written.
+  // Empty when there is none.
+  LspByteRange function;
+  LspByteRange returnType;
+  // The first statement of the function, method or top level declaration, or -1
+  int firstStatement;
+  // The names of the type parameters of that function
+  LspByteRanges typeParameters;
+  // The bodies of the loops around them
+  LspByteRanges loops;
+} LspStatements;
+
 // What an editor's selection covers, without the blanks at its ends
 typedef struct {
   LspByteRange range;
@@ -49,10 +82,21 @@ typedef struct {
   LspStatement statement;
   // The function, method or top level declaration that holds the expression
   LspByteRange declaration;
+  // It is one or more whole statements of a block, and `statements` is filled
+  // in
+  bool isStatements;
+  LspStatements statements;
+  // Every lambda and local function of the file, and every name that is
+  // assigned to
+  LspByteRanges localFunctions;
+  LspByteRanges assignedNames;
 } LspSelection;
 
 // Finds what `range` covers in `text`. The libraries are found from `root`.
+// Free the result with lspSelectionFree().
 LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
                             const char *text, LspTextRange range);
+
+void lspSelectionFree(LspSelection *selection);
 
 #endif

@@ -146,6 +146,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_completion.c
     src/lsp_cursor.c
     src/lsp_edit.c
+    src/lsp_extract_function.c
     src/lsp_extract_variable.c
     src/lsp_hover.c
     src/lsp_names.c

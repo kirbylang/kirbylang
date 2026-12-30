@@ -101,6 +101,16 @@ static bool isNamed(const InfoDef *def, const char *prefix, const char *name) {
          memcmp(inFile, name, (size_t)length) == 0;
 }
 
+bool lspIsTopLevel(const TypeInfo *info, int def) {
+  for (int i = 0; i < info->scopeNameCount; i++) {
+    if (info->scopeNames[i].def == def &&
+        info->scopes[info->scopeNames[i].scope].isTopLevel)
+      return true;
+  }
+
+  return false;
+}
+
 static bool isTaken(const TypeInfo *info, int fileId, const char *prefix,
                     int start, int end, const char *name) {
   for (int i = 0; i < info->defCount; i++) {

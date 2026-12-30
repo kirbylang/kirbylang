@@ -5,11 +5,12 @@
 #include "common.h"
 #include "lsp_check_info.h"
 #include "lsp_code_action.h"
+#include "lsp_extract_function.h"
 #include "lsp_extract_variable.h"
 #include "lsp_overlay.h"
 #include "lsp_selection.h"
 
-#define MAX_PLANS 1
+#define MAX_PLANS 2
 
 // A change that is not checked yet
 typedef struct {
@@ -102,11 +103,20 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
                  void *context) {
   Request *request = context;
   const char *prefix = fileSetGet(files, fileId)->prefix;
-  Plan made = {.title = "Extract variable", .kind = LSP_ACTION_EXTRACT};
+  const char *text = request->query->text;
+  const LspSelection *selection = request->selection;
+  Plan variable = {.title = "Extract variable", .kind = LSP_ACTION_EXTRACT};
+  Plan function = {.title = "Extract function", .kind = LSP_ACTION_EXTRACT};
 
-  if (lspExtractVariable(request->query->text, request->selection, info, fileId,
-                         prefix, &made.edits, &made.nameAt))
-    request->plans[request->planCount++] = made;
+  if (selection->isExpression &&
+      lspExtractVariable(text, selection, info, fileId, prefix, &variable.edits,
+                         &variable.nameAt))
+    request->plans[request->planCount++] = variable;
+
+  if (selection->isStatements &&
+      lspExtractFunction(text, selection, info, fileId, prefix, &function.edits,
+                         &function.nameAt))
+    request->plans[request->planCount++] = function;
 }
 
 // Whether the file has no new errors with the text `text`
@@ -131,8 +141,11 @@ LspActions lspCodeActions(const LspActionQuery *query) {
   LspSelection selection =
       lspSelectionIn(query->fileSource, query->root, query->text, query->range);
 
-  if ((query->kinds & LSP_ACTION_EXTRACT) == 0 || !selection.isExpression)
+  if ((query->kinds & LSP_ACTION_EXTRACT) == 0 ||
+      (!selection.isExpression && !selection.isStatements)) {
+    lspSelectionFree(&selection);
     return actions;
+  }
 
   Request request = {.query = query, .selection = &selection};
   Messages before = {0};
@@ -159,6 +172,7 @@ LspActions lspCodeActions(const LspActionQuery *query) {
   }
 
   freeMessages(&before);
+  lspSelectionFree(&selection);
   return actions;
 }
 

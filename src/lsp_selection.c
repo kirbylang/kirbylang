@@ -1,7 +1,9 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "ast.h"
+#include "common.h"
 #include "lsp_selection.h"
 #include "parser.h"
 #include "project_libs.h"
@@ -13,7 +15,29 @@ typedef struct {
   // The ones around the node that is looked at
   LspStatement statement;
   LspByteRange declaration;
+  // The function, method or lambda, or NULL
+  const FunctionNode *function;
+  LspByteRange functionRange;
+  // The function or method that is not in another one, or NULL
+  const FunctionNode *outerFunction;
+  bool isInMethod;
+  // The bodies of the loops, of which those of the function are the ones from
+  // `functionLoops`
+  LspByteRanges loops;
+  int functionLoops;
 } Walk;
+
+static void addRange(LspByteRanges *ranges, LspByteRange range) {
+  ranges->items = realloc(ranges->items,
+                          sizeof(LspByteRange) * (size_t)(ranges->count + 1));
+
+  if (ranges->items == NULL) {
+    fputs("Not enough memory to read a selection.\n", stderr);
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  ranges->items[ranges->count++] = range;
+}
 
 static bool isBlank(char c) {
   return c == ' ' || c == '\t' || c == '\r' || c == '\n';
@@ -83,7 +107,174 @@ static void walkBody(Walk *walk, const AstNode *body, bool isDiscarded) {
   walk->statement = outer;
 }
 
+// Whether the byte `at` is in a comment, when `from` is outside of one and only
+// blanks, `;` and comments are between them. The end of a line is not.
+static bool isInComment(const char *text, int from, int at) {
+  bool isComment = false;
+
+  for (int i = from; i < at; i++) {
+    if (text[i] == '\n')
+      isComment = false;
+    else if (text[i] == '/')
+      isComment = true;
+  }
+
+  return isComment && text[at] != '\n' && text[at] != '\0';
+}
+
+static bool alwaysReturns(const AstNode *node);
+
+static bool blockAlwaysReturns(const BlockNode *block) {
+  for (int i = 0; i < block->count; i++) {
+    if (alwaysReturns(block->stmts[i]))
+      return true;
+  }
+
+  return alwaysReturns(block->value);
+}
+
+// Whether every path through `node` ends in a `return`, by the rules of the
+// type checker
+static bool alwaysReturns(const AstNode *node) {
+  if (node == NULL)
+    return false;
+
+  switch (node->kind) {
+  case NODE_RETURN:
+    return true;
+  case NODE_BLOCK:
+    return blockAlwaysReturns(&node->as.block);
+  case NODE_IF:
+    return alwaysReturns(node->as.if_.thenBranch) &&
+           alwaysReturns(node->as.if_.elseBranch);
+  case NODE_MATCH:
+    for (int i = 0; i < node->as.match_.armCount; i++) {
+      if (!alwaysReturns(node->as.match_.arms[i].body))
+        return false;
+    }
+
+    return node->as.match_.armCount > 0;
+  default:
+    return false;
+  }
+}
+
+static int firstStatementOf(const FunctionNode *function) {
+  const BlockNode *body = &function->body;
+
+  if (function->exprBody != NULL) {
+    if (function->exprBody->kind != NODE_BLOCK)
+      return -1;
+
+    body = &function->exprBody->as.block;
+  }
+
+  const AstNode *first = body->count > 0 ? body->stmts[0] : body->value;
+
+  return first != NULL ? first->span.startOffset : -1;
+}
+
+// Records the statements of `block` that the selection covers, unless it covers
+// none or only a part of one
+static void visitBlock(Walk *walk, const BlockNode *block) {
+  LspByteRange selected = walk->selection->range;
+  LspByteRange range = selected;
+  bool isValueSelected = false;
+  bool canAlwaysReturn = false;
+  // The ends of the code before the selection and of the code in it
+  int before = block->span.startOffset + 1;
+  int last = -1;
+
+  if (selected.start < before || selected.end >= block->span.endOffset)
+    return;
+
+  for (int i = 0; i <= block->count; i++) {
+    const AstNode *node = i < block->count ? block->stmts[i] : block->value;
+
+    if (node == NULL || node->span.startOffset >= selected.end)
+      break;
+
+    if (node->span.endOffset <= selected.start) {
+      before = node->span.endOffset;
+      continue;
+    }
+
+    if (node->broken || node->span.startOffset < selected.start ||
+        node->span.endOffset > selected.end)
+      return;
+
+    last = node->span.endOffset;
+    isValueSelected = i == block->count;
+    canAlwaysReturn = canAlwaysReturn || alwaysReturns(node);
+  }
+
+  if (last < 0 || isInComment(walk->text, before, selected.start) ||
+      isInComment(walk->text, last, selected.end))
+    return;
+
+  if (last == selected.end && walk->text[last - 1] != ';') {
+    int next = last;
+
+    while (isBlank(walk->text[next]))
+      next++;
+
+    if (walk->text[next] == ';')
+      range.end = next + 1;
+  }
+
+  const FunctionNode *function = walk->function;
+  const FunctionNode *outer = walk->outerFunction;
+  bool isLast = block->value != NULL
+                    ? isValueSelected
+                    : last == block->stmts[block->count - 1]->span.endOffset;
+  bool isBody =
+      function != NULL &&
+      (block == &function->body ||
+       (function->exprBody != NULL && block == &function->exprBody->as.block));
+  LspStatements *statements = &walk->selection->statements;
+
+  walk->selection->isStatements = true;
+  walk->selection->declaration = walk->declaration;
+  *statements = (LspStatements){
+      .range = range,
+      .reachEnd = isBody && isLast,
+      .alwaysReturn = canAlwaysReturn,
+      .areInMethod = walk->isInMethod,
+      .function = walk->functionRange,
+      .firstStatement = outer != NULL ? firstStatementOf(outer) : -1};
+
+  if (isValueSelected)
+    statements->value = rangeOf(block->value->span);
+
+  if (function != NULL && function->returnType != NULL)
+    statements->returnType = rangeOf(function->returnType->span);
+
+  for (int i = 0; outer != NULL && i < outer->genericParamCount; i++)
+    addRange(&statements->typeParameters, rangeOf(outer->genericParamSpans[i]));
+
+  for (int i = 0; i < walk->loops.count; i++)
+    addRange(&statements->loops, walk->loops.items[i]);
+}
+
+// Records a `return`, `break` or `continue` in the selected statements that
+// leaves what starts at `target`
+static void visitJump(Walk *walk, Span span, int target, bool *jumps) {
+  LspByteRange range = walk->selection->statements.range;
+
+  if (walk->selection->isStatements && span.startOffset >= range.start &&
+      span.startOffset < range.end && target < range.start)
+    *jumps = true;
+}
+
+static void visitLoopJump(Walk *walk, Span span) {
+  if (walk->loops.count > walk->functionLoops)
+    visitJump(walk, span, walk->loops.items[walk->loops.count - 1].start,
+              &walk->selection->statements.leaveLoop);
+}
+
 static void walkBlock(Walk *walk, const BlockNode *block) {
+  visitBlock(walk, block);
+
   for (int i = 0; i < block->count; i++)
     walkStatement(walk, block->stmts[i], /*isDiscarded=*/true);
 
@@ -91,17 +282,41 @@ static void walkBlock(Walk *walk, const BlockNode *block) {
 }
 
 static void walkFunction(Walk *walk, const FunctionNode *function) {
+  Walk outer = *walk;
+
+  if (walk->outerFunction == NULL)
+    walk->outerFunction = function;
+
+  walk->function = function;
+  walk->functionRange = rangeOf(astFunctionSpan(function));
+  walk->functionLoops = walk->loops.count;
+
   if (function->exprBody != NULL)
     walkBody(walk, function->exprBody, /*isDiscarded=*/false);
   else
     walkBlock(walk, &function->body);
+
+  walk->function = outer.function;
+  walk->functionRange = outer.functionRange;
+  walk->outerFunction = outer.outerFunction;
+  walk->functionLoops = outer.functionLoops;
+}
+
+static void walkLoopBody(Walk *walk, const AstNode *body) {
+  addRange(&walk->loops, rangeOf(body->span));
+  walkBody(walk, body, /*isDiscarded=*/true);
+  walk->loops.count--;
 }
 
 static void walkMethods(Walk *walk, FunctionNode *const *methods, int count) {
+  walk->isInMethod = true;
+
   for (int i = 0; i < count; i++) {
     walk->declaration = rangeOf(astFunctionSpan(methods[i]));
     walkFunction(walk, methods[i]);
   }
+
+  walk->isInMethod = false;
 }
 
 // An `if` after an `else` is part of the first one: a statement can't go
@@ -191,8 +406,6 @@ static void walkNode(Walk *walk, const AstNode *node) {
 
   switch (node->kind) {
   case NODE_ERROR:
-  case NODE_BREAK:
-  case NODE_CONTINUE:
   case NODE_STRUCT:
   case NODE_ENUM:
   case NODE_TYPE:
@@ -209,6 +422,10 @@ static void walkNode(Walk *walk, const AstNode *node) {
   case NODE_PATTERN_LITERAL:
   case NODE_PATTERN_VARIANT:
   case NODE_COUNT:
+    break;
+  case NODE_BREAK:
+  case NODE_CONTINUE:
+    visitLoopJump(walk, node->span);
     break;
   case NODE_LITERAL:
   case NODE_VARIABLE:
@@ -231,6 +448,8 @@ static void walkNode(Walk *walk, const AstNode *node) {
     break;
   case NODE_ASSIGN:
     visitExpression(walk, node);
+    addRange(&walk->selection->assignedNames,
+             rangeOf(node->as.assign.nameSpan));
     walkNode(walk, node->as.assign.value);
     break;
   case NODE_AND:
@@ -317,6 +536,9 @@ static void walkNode(Walk *walk, const AstNode *node) {
     if (node->as.function.isLambda)
       visitExpression(walk, node);
 
+    if (walk->declaration.start != node->span.startOffset)
+      addRange(&walk->selection->localFunctions, rangeOf(node->span));
+
     walkFunction(walk, &node->as.function);
     break;
   case NODE_EXPR_STMT:
@@ -330,7 +552,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
     break;
   case NODE_WHILE:
     walkNode(walk, node->as.while_.condition);
-    walkBody(walk, node->as.while_.body, /*isDiscarded=*/true);
+    walkLoopBody(walk, node->as.while_.body);
     break;
   case NODE_FOR:
     walkNode(walk, node->as.for_.init);
@@ -341,9 +563,11 @@ static void walkNode(Walk *walk, const AstNode *node) {
       walkNode(walk, node->as.for_.condition);
 
     walkNode(walk, node->as.for_.increment);
-    walkBody(walk, node->as.for_.body, /*isDiscarded=*/true);
+    walkLoopBody(walk, node->as.for_.body);
     break;
   case NODE_RETURN:
+    visitJump(walk, node->span, walk->functionRange.start,
+              &walk->selection->statements.canReturn);
     walkNode(walk, node->as.return_.value);
     break;
   case NODE_IMPL:
@@ -392,5 +616,14 @@ LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
   astFreeAll();
   free(ast);
   projectPrefixesEnd(&prefixes);
+  free(walk.loops.items);
   return selection;
+}
+
+void lspSelectionFree(LspSelection *selection) {
+  free(selection->statements.typeParameters.items);
+  free(selection->statements.loops.items);
+  free(selection->localFunctions.items);
+  free(selection->assignedNames.items);
+  *selection = (LspSelection){0};
 }

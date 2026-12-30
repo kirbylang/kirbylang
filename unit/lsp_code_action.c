@@ -134,9 +134,11 @@ static void assertChange(const char *title, const char *before,
 
   assert(strcmp(actual.data, after) == 0);
 
-  // The place to rename is the name after the `let`
-  int name = lspByteOffsetFromPosition(actual.data, action->name);
-  assert(strncmp(actual.data + name - strlen("let "), "let ", 4) == 0);
+  // The place to rename is the name after the `let`, or of the called function
+  const char *name =
+      actual.data + lspByteOffsetFromPosition(actual.data, action->name);
+  assert(strncmp(name - strlen("let "), "let ", strlen("let ")) == 0 ||
+         strncmp(name, "extracted", strlen("extracted")) == 0);
 
   sb_free(&actual);
   lspActionsFree(&actions);
@@ -658,6 +660,752 @@ static void testATakenParameterNameGetsANumber(void) {
   assertName("let amount = 1; charge(«menu.price * 2»);", "amount2");
 }
 
+static void testStatementsBecomeAFunctionWithParameters(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let price = 4;\n"
+               "\n"
+               "  «@println(\"Receipt\");\n"
+               "  @println(cups * price);»\n"
+               "\n"
+               "  @println(\"Thank you\");\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  let price = 4;\n"
+               "\n"
+               "  extracted(cups, price);\n"
+               "\n"
+               "  @println(\"Thank you\");\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64, price: i64): unit {\n"
+               "  @println(\"Receipt\");\n"
+               "  @println(cups * price);\n"
+               "}\n");
+}
+
+static void testAVariableUsedAfterwardsIsReturned(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  «let subtotal = cups * 4;»\n"
+               "\n"
+               "  @println(subtotal);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  let subtotal = extracted(cups);\n"
+               "\n"
+               "  @println(subtotal);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): i64 {\n"
+               "  let subtotal = cups * 4;\n"
+               "\n"
+               "  return subtotal;\n"
+               "}\n");
+}
+
+static void testAReturnedVariableThatIsAssignedLaterIsAVar(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  «var total = cups * 4;»\n"
+               "  total = total + 1;\n"
+               "\n"
+               "  @println(total);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  var total = extracted(cups);\n"
+               "  total = total + 1;\n"
+               "\n"
+               "  @println(total);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): i64 {\n"
+               "  var total = cups * 4;\n"
+               "\n"
+               "  return total;\n"
+               "}\n");
+}
+
+static void testAnOuterVariableThatIsAssignedIsAssignedAgain(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  var total = 2;\n"
+               "\n"
+               "  «total = total + cups * 4;»\n"
+               "\n"
+               "  @println(total);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  var total = 2;\n"
+               "\n"
+               "  total = extracted(cups, total);\n"
+               "\n"
+               "  @println(total);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64, total: i64): i64 {\n"
+               "  total = total + cups * 4;\n"
+               "\n"
+               "  return total;\n"
+               "}\n");
+}
+
+static void testSeveralValuesAreReturnedAsATuple(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  var total = 2;\n"
+               "\n"
+               "  «total = total + cups * 4;\n"
+               "  let tip = total / 10;»\n"
+               "\n"
+               "  @println(total);\n"
+               "  @println(tip);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "  var total = 2;\n"
+               "\n"
+               "  let (new_total, tip) = extracted(cups, total);\n"
+               "  total = new_total;\n"
+               "\n"
+               "  @println(total);\n"
+               "  @println(tip);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64, total: i64): (i64, i64) {\n"
+               "  total = total + cups * 4;\n"
+               "  let tip = total / 10;\n"
+               "\n"
+               "  return (total, tip);\n"
+               "}\n");
+}
+
+static void testAVariableTheNextPassOfALoopReadsIsReturned(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  var poured = 0;\n"
+               "\n"
+               "  while (poured < 3) {\n"
+               "    «poured = poured + 1;»\n"
+               "  }\n"
+               "\n"
+               "  @println(\"full\");\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  var poured = 0;\n"
+               "\n"
+               "  while (poured < 3) {\n"
+               "    poured = extracted(poured);\n"
+               "  }\n"
+               "\n"
+               "  @println(\"full\");\n"
+               "}\n"
+               "\n"
+               "fun extracted(poured: i64): i64 {\n"
+               "  poured = poured + 1;\n"
+               "\n"
+               "  return poured;\n"
+               "}\n");
+}
+
+static void testLinesThatAlwaysReturn(void) {
+  assertChange("Extract function",
+               "fun price(cups: i64): i64 {\n"
+               "  «if (cups == 0) {\n"
+               "    return 0;\n"
+               "  }\n"
+               "\n"
+               "  return cups * 4;»\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(3)); }\n",
+               "fun price(cups: i64): i64 {\n"
+               "  return extracted(cups);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): i64 {\n"
+               "  if (cups == 0) {\n"
+               "    return 0;\n"
+               "  }\n"
+               "\n"
+               "  return cups * 4;\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(3)); }\n");
+}
+
+static void testTheLastValueOfAFunction(void) {
+  assertChange("Extract function",
+               "fun price(cups: i64): i64 {\n"
+               "  «let subtotal = cups * 4;\n"
+               "  subtotal + 1»\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(3)); }\n",
+               "fun price(cups: i64): i64 {\n"
+               "  extracted(cups)\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): i64 {\n"
+               "  let subtotal = cups * 4;\n"
+               "  subtotal + 1\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(3)); }\n");
+}
+
+static void testCommentsAndAStringOverSeveralLinesAreKept(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  if (true) {\n"
+               "    «// Shown at the door\n"
+               "    @println(\"Open\n"
+               "  from nine\");»\n"
+               "  }\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  if (true) {\n"
+               "    extracted();\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun extracted(): unit {\n"
+               "  // Shown at the door\n"
+               "  @println(\"Open\n"
+               "  from nine\");\n"
+               "}\n");
+}
+
+static void testTheSemicolonAfterAMatchGoesWithIt(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  «match (cups) {\n"
+               "    0 => @println(\"none\"),\n"
+               "    _ => @println(\"some\"),\n"
+               "  }»;\n"
+               "\n"
+               "  @println(\"done\");\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  extracted(cups);\n"
+               "\n"
+               "  @println(\"done\");\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): unit {\n"
+               "  match (cups) {\n"
+               "    0 => @println(\"none\"),\n"
+               "    _ => @println(\"some\"),\n"
+               "  };\n"
+               "}\n");
+}
+
+static void testATypeParameterIsCopiedWithItsBound(void) {
+  assertChange(
+      "Extract function",
+      "fun announce[Item: Display, Count](item: Item, count: Count): unit {\n"
+      "  «@println(item.to_string());»\n"
+      "  @println(\"ready\");\n"
+      "}\n"
+      "\n"
+      "fun main(): unit { announce(\"Oolong\", 2); }\n",
+      "fun announce[Item: Display, Count](item: Item, count: Count): unit {\n"
+      "  extracted(item);\n"
+      "  @println(\"ready\");\n"
+      "}\n"
+      "\n"
+      "fun extracted[Item: Display](item: Item): unit {\n"
+      "  @println(item.to_string());\n"
+      "}\n"
+      "\n"
+      "fun main(): unit { announce(\"Oolong\", 2); }\n");
+}
+
+static void testTheNameOfANewFunctionThatIsTakenGetsANumber(void) {
+  assertChange("Extract function",
+               "fun extracted(): i64 = 3;\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  «@println(\"Receipt\");»\n"
+               "  @println(extracted());\n"
+               "}\n",
+               "fun extracted(): i64 = 3;\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  extracted2();\n"
+               "  @println(extracted());\n"
+               "}\n"
+               "\n"
+               "fun extracted2(): unit {\n"
+               "  @println(\"Receipt\");\n"
+               "}\n");
+}
+
+static void testAReturnedTupleWithAVariableThatIsAssignedLaterIsAVar(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  «let cups = 3;\n"
+               "  var tip = cups / 2;»\n"
+               "  tip = tip + 1;\n"
+               "\n"
+               "  @println(cups + tip);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  var (cups, tip) = extracted();\n"
+               "  tip = tip + 1;\n"
+               "\n"
+               "  @println(cups + tip);\n"
+               "}\n"
+               "\n"
+               "fun extracted(): (i64, i64) {\n"
+               "  let cups = 3;\n"
+               "  var tip = cups / 2;\n"
+               "\n"
+               "  return (cups, tip);\n"
+               "}\n");
+}
+
+static void testACounterThatTheBodyOfItsLoopChangesIsReturned(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  for (var cup = 0; cup < 9; cup = cup + 1) {\n"
+               "    «cup = cup + 2;»\n"
+               "  }\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  for (var cup = 0; cup < 9; cup = cup + 1) {\n"
+               "    cup = extracted(cup);\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun extracted(cup: i64): i64 {\n"
+               "  cup = cup + 2;\n"
+               "\n"
+               "  return cup;\n"
+               "}\n");
+}
+
+static void testAVariableThatIsOnlyAssignedInTheSelectionIsNotReturned(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  var total = 2;\n"
+               "\n"
+               "  «total = total + 1;\n"
+               "  @println(total);»\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  var total = 2;\n"
+               "\n"
+               "  extracted(total);\n"
+               "}\n"
+               "\n"
+               "fun extracted(total: i64): unit {\n"
+               "  total = total + 1;\n"
+               "  @println(total);\n"
+               "}\n");
+}
+
+static void testAnEarlyReturnAtTheEndOfAFunction(void) {
+  assertChange("Extract function",
+               "fun greet(cups: i64): unit {\n"
+               "  @println(\"Welcome\");\n"
+               "\n"
+               "  «if (cups == 0) {\n"
+               "    return;\n"
+               "  }\n"
+               "\n"
+               "  @println(cups);»\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { greet(0); }\n",
+               "fun greet(cups: i64): unit {\n"
+               "  @println(\"Welcome\");\n"
+               "\n"
+               "  return extracted(cups);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): unit {\n"
+               "  if (cups == 0) {\n"
+               "    return;\n"
+               "  }\n"
+               "\n"
+               "  @println(cups);\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { greet(0); }\n");
+}
+
+static void testAnEarlyReturnBeforeTheValueOfAFunction(void) {
+  assertChange("Extract function",
+               "fun price(cups: i64): i64 {\n"
+               "  «if (cups == 0) {\n"
+               "    return 0;\n"
+               "  }\n"
+               "\n"
+               "  cups * 4»\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(3)); }\n",
+               "fun price(cups: i64): i64 {\n"
+               "  extracted(cups)\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): i64 {\n"
+               "  if (cups == 0) {\n"
+               "    return 0;\n"
+               "  }\n"
+               "\n"
+               "  cups * 4\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(3)); }\n");
+}
+
+static void testLinesOfALambdaThatAlwaysReturn(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let price = fun (cups: i64): i64 {\n"
+               "    «return cups * 4;»\n"
+               "  };\n"
+               "\n"
+               "  @println(price(3));\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let price = fun (cups: i64): i64 {\n"
+               "    return extracted(cups);\n"
+               "  };\n"
+               "\n"
+               "  @println(price(3));\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): i64 {\n"
+               "  return cups * 4;\n"
+               "}\n");
+}
+
+static void testAReturnInsideALambdaStaysInTheLambda(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  «let price = fun (cups: i64): i64 { return cups * 4; };\n"
+               "  @println(price(3));»\n"
+               "  @println(\"done\");\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  extracted();\n"
+               "  @println(\"done\");\n"
+               "}\n"
+               "\n"
+               "fun extracted(): unit {\n"
+               "  let price = fun (cups: i64): i64 { return cups * 4; };\n"
+               "  @println(price(3));\n"
+               "}\n");
+}
+
+static void testAWholeLoopWithItsBreak(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  «while (true) {\n"
+               "    @println(cups);\n"
+               "    break;\n"
+               "  }»\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let cups = 3;\n"
+               "\n"
+               "  extracted(cups);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): unit {\n"
+               "  while (true) {\n"
+               "    @println(cups);\n"
+               "    break;\n"
+               "  }\n"
+               "}\n");
+}
+
+static void testALocalFunctionBecomesAParameter(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  fun double(cups: i64): i64 = cups * 2;\n"
+               "\n"
+               "  «@println(double(3));»\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  fun double(cups: i64): i64 = cups * 2;\n"
+               "\n"
+               "  extracted(double);\n"
+               "}\n"
+               "\n"
+               "fun extracted(double: fun (i64) => i64): unit {\n"
+               "  @println(double(3));\n"
+               "}\n");
+}
+
+static void testTheNewFunctionIsIndentedAsTheCodeAroundIt(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "    if (true) {\n"
+               "        «if (true) {\n"
+               "            @println(\"open\");\n"
+               "        }»\n"
+               "    }\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "    if (true) {\n"
+               "        extracted();\n"
+               "    }\n"
+               "}\n"
+               "\n"
+               "fun extracted(): unit {\n"
+               "    if (true) {\n"
+               "        @println(\"open\");\n"
+               "    }\n"
+               "}\n");
+}
+
+static void testStatementsOnOneLineGetLinesOfTheirOwn(void) {
+  assertChange("Extract function",
+               "fun main(): unit { let cups = 3; «@println(cups);» "
+               "@println(\"done\"); }\n",
+               "fun main(): unit { let cups = 3; extracted(cups); "
+               "@println(\"done\"); }\n"
+               "\n"
+               "fun extracted(cups: i64): unit {\n"
+               "  @println(cups);\n"
+               "}\n");
+}
+
+static void testACommentAfterTheFunctionStaysWithIt(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  «@println(\"open\");»\n"
+               "} // Runs at nine\n"
+               "\n"
+               "let POT_ML = 250;\n",
+               "fun main(): unit {\n"
+               "  extracted();\n"
+               "} // Runs at nine\n"
+               "\n"
+               "fun extracted(): unit {\n"
+               "  @println(\"open\");\n"
+               "}\n"
+               "\n"
+               "let POT_ML = 250;\n");
+}
+
+static void testATypeParameterThatACopiedBoundNamesIsCopiedToo(void) {
+  assertChange("Extract function",
+               "trait Holds[T] { fun first(self): T; }\n"
+               "\n"
+               "fun show[Item, Shelf: Holds[Item]](shelf: Shelf): unit {\n"
+               "  «let item = shelf.first();»\n"
+               "  @println(\"ready\");\n"
+               "}\n",
+               "trait Holds[T] { fun first(self): T; }\n"
+               "\n"
+               "fun show[Item, Shelf: Holds[Item]](shelf: Shelf): unit {\n"
+               "  extracted(shelf);\n"
+               "  @println(\"ready\");\n"
+               "}\n"
+               "\n"
+               "fun extracted[Item, Shelf: Holds[Item]](shelf: Shelf): unit {\n"
+               "  let item = shelf.first();\n"
+               "}\n");
+}
+
+static void testAReturnOnOnlySomePathsIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun price(cups: i64): i64 {\n"
+                                       "  «if (cups == 0) { return 0; }»\n"
+                                       "  return cups * 4;\n"
+                                       "}\n");
+}
+
+static void testABreakOfALoopOutsideIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit { while (true) { "
+                                       "«@println(\"pouring\"); break;» } }\n");
+}
+
+static void testAVariableThatALambdaSharesIsNotOffered(void) {
+  assertNotOffered("Extract function",
+                   "fun main(): unit {\n"
+                   "  var served = 0;\n"
+                   "  let serve = fun () { served = served + 1; };\n"
+                   "  «serve();\n"
+                   "  @println(served);»\n"
+                   "}\n");
+}
+
+static void testPartOfAStatementIsNotOffered(void) {
+  assertNotOffered("Extract function",
+                   "fun main(): unit { let cups = 3; «@println(cups»); }\n");
+}
+
+static void testAVariableWithNoValueYetIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit {\n"
+                                       "  var label: string;\n"
+                                       "  «label = \"open\";»\n"
+                                       "  @println(label);\n"
+                                       "}\n");
+}
+
+static void testAValueAndAVariableTogetherIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit {\n"
+                                       "  var served = 0;\n"
+                                       "  let label = {\n"
+                                       "    «served = served + 1;\n"
+                                       "    \"served\"»\n"
+                                       "  };\n"
+                                       "  @println(label);\n"
+                                       "  @println(served);\n"
+                                       "}\n");
+}
+
+static void testOnlyACommentIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit {\n"
+                                       "  «// Shown at the door»\n"
+                                       "  @println(\"open\");\n"
+                                       "}\n");
+}
+
+static void testAStatementInTheCommentBeforeTheSelectionIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit {\n"
+                                       "  // «@println(\"closed\");\n"
+                                       "  @println(\"open\");»\n"
+                                       "}\n");
+}
+
+static void
+testAVariableAssignedLaterThatASelectedLambdaUsesIsNotOffered(void) {
+  assertNotOffered("Extract function",
+                   "fun main(): unit {\n"
+                   "  var served = 0;\n"
+                   "  «let show = fun () { @println(served); };»\n"
+                   "  served = 1;\n"
+                   "  show();\n"
+                   "}\n");
+}
+
+static void testAReturnBeforeTheRestOfAUnitFunctionIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit {\n"
+                                       "  «if (true) { return; }»\n"
+                                       "  @println(\"open\");\n"
+                                       "}\n");
+}
+
+static void testAUnitValueAtTheEndOfALoopIsAStatement(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  var poured = 0;\n"
+               "\n"
+               "  while (poured < 3) {\n"
+               "    «poured = poured + 1;\n"
+               "    @println(poured)»\n"
+               "  }\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  var poured = 0;\n"
+               "\n"
+               "  while (poured < 3) {\n"
+               "    poured = extracted(poured);\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun extracted(poured: i64): i64 {\n"
+               "  poured = poured + 1;\n"
+               "  @println(poured);\n"
+               "\n"
+               "  return poured;\n"
+               "}\n");
+}
+
+static void testACommentAtTheEndOfTheSelectionIsKeptAsItIs(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  «let tip = 2; // For the kitchen»\n"
+               "  @println(tip);\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  let tip = extracted();\n"
+               "  @println(tip);\n"
+               "}\n"
+               "\n"
+               "fun extracted(): i64 {\n"
+               "  let tip = 2; // For the kitchen\n"
+               "\n"
+               "  return tip;\n"
+               "}\n");
+}
+
+static void testTheLinesOfAStringAreNotIndentedAgain(void) {
+  assertChange("Extract function",
+               "fun main(): unit {\n"
+               "  if (true) {\n"
+               "    «@println(\"Open\n"
+               "    from nine\");»\n"
+               "  }\n"
+               "}\n",
+               "fun main(): unit {\n"
+               "  if (true) {\n"
+               "    extracted();\n"
+               "  }\n"
+               "}\n"
+               "\n"
+               "fun extracted(): unit {\n"
+               "  @println(\"Open\n"
+               "    from nine\");\n"
+               "}\n");
+}
+
+static void testAFunctionThatCallsItselfIsNotAParameter(void) {
+  assertChange("Extract function",
+               "fun count_down(cups: i64): unit {\n"
+               "  «if (cups > 0) {\n"
+               "    count_down(cups - 1);\n"
+               "  }»\n"
+               "}\n",
+               "fun count_down(cups: i64): unit {\n"
+               "  extracted(cups);\n"
+               "}\n"
+               "\n"
+               "fun extracted(cups: i64): unit {\n"
+               "  if (cups > 0) {\n"
+               "    count_down(cups - 1);\n"
+               "  }\n"
+               "}\n");
+}
+
+static void testAnEarlyReturnAtTheEndOfAnInnerBlockIsNotOffered(void) {
+  assertNotOffered("Extract function", "fun main(): unit {\n"
+                                       "  let is_closed = true;\n"
+                                       "\n"
+                                       "  if (is_closed) {\n"
+                                       "    «@println(\"closed\");\n"
+                                       "    if (is_closed) { return; }»\n"
+                                       "  }\n"
+                                       "\n"
+                                       "  @println(\"open\");\n"
+                                       "}\n");
+}
+
 int main(void) {
   testTheLetGoesOnTheLineBeforeTheStatement();
   testANumberKeepsTheTypeItHad();
@@ -705,6 +1453,47 @@ int main(void) {
   testAFieldIsNamedAfterItself();
   testATypeCalledAsAKeywordGivesNoName();
   testATakenParameterNameGetsANumber();
+
+  testStatementsBecomeAFunctionWithParameters();
+  testAVariableUsedAfterwardsIsReturned();
+  testAReturnedVariableThatIsAssignedLaterIsAVar();
+  testAnOuterVariableThatIsAssignedIsAssignedAgain();
+  testSeveralValuesAreReturnedAsATuple();
+  testAVariableTheNextPassOfALoopReadsIsReturned();
+  testLinesThatAlwaysReturn();
+  testTheLastValueOfAFunction();
+  testCommentsAndAStringOverSeveralLinesAreKept();
+  testTheSemicolonAfterAMatchGoesWithIt();
+  testATypeParameterIsCopiedWithItsBound();
+  testTheNameOfANewFunctionThatIsTakenGetsANumber();
+  testAReturnedTupleWithAVariableThatIsAssignedLaterIsAVar();
+  testACounterThatTheBodyOfItsLoopChangesIsReturned();
+  testAVariableThatIsOnlyAssignedInTheSelectionIsNotReturned();
+  testAnEarlyReturnAtTheEndOfAFunction();
+  testAnEarlyReturnBeforeTheValueOfAFunction();
+  testLinesOfALambdaThatAlwaysReturn();
+  testAReturnInsideALambdaStaysInTheLambda();
+  testAWholeLoopWithItsBreak();
+  testALocalFunctionBecomesAParameter();
+  testTheNewFunctionIsIndentedAsTheCodeAroundIt();
+  testStatementsOnOneLineGetLinesOfTheirOwn();
+  testACommentAfterTheFunctionStaysWithIt();
+  testATypeParameterThatACopiedBoundNamesIsCopiedToo();
+  testAReturnOnOnlySomePathsIsNotOffered();
+  testABreakOfALoopOutsideIsNotOffered();
+  testAVariableThatALambdaSharesIsNotOffered();
+  testPartOfAStatementIsNotOffered();
+  testAVariableWithNoValueYetIsNotOffered();
+  testAValueAndAVariableTogetherIsNotOffered();
+  testOnlyACommentIsNotOffered();
+  testAStatementInTheCommentBeforeTheSelectionIsNotOffered();
+  testAVariableAssignedLaterThatASelectedLambdaUsesIsNotOffered();
+  testAReturnBeforeTheRestOfAUnitFunctionIsNotOffered();
+  testAUnitValueAtTheEndOfALoopIsAStatement();
+  testACommentAtTheEndOfTheSelectionIsKeptAsItIs();
+  testTheLinesOfAStringAreNotIndentedAgain();
+  testAFunctionThatCallsItselfIsNotAParameter();
+  testAnEarlyReturnAtTheEndOfAnInnerBlockIsNotOffered();
 
   return 0;
 }
