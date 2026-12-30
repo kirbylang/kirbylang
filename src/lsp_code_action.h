@@ -16,7 +16,8 @@ typedef struct {
   const char *title;
   LspActionKind kind;
   LspFileEdits edits;
-  // Where the new name is after the edits
+  // Where the new name is after the edits, when they add one to rename
+  bool hasName;
   LspTextPosition name;
 } LspAction;
 

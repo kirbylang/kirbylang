@@ -4,6 +4,7 @@
 
 #include "common.h"
 #include "lsp_extract_function.h"
+#include "lsp_indent.h"
 #include "lsp_names.h"
 #include "scanner.h"
 #include "typecheck.h"
@@ -338,28 +339,11 @@ static void appendTypeParameters(StrBuf *out, const Extraction *extraction,
   free(isNeeded);
 }
 
-static int lineStartOf(const char *text, int offset) {
-  while (offset > 0 && text[offset - 1] != '\n')
-    offset--;
-
-  return offset;
-}
-
-// The blanks that the line with the byte `offset` starts with
-static LspByteRange indentationOf(const char *text, int offset) {
-  LspByteRange blanks = {lineStartOf(text, offset), lineStartOf(text, offset)};
-
-  while (isBlank(text[blanks.end]))
-    blanks.end++;
-
-  return blanks;
-}
-
 // Adds the indentation of the declaration around the statements. A method on
 // the line of its `impl` gets that of a method on the next line.
 static void appendIndentation(StrBuf *out, const Extraction *extraction) {
   int start = extraction->selection->declaration.start;
-  LspByteRange blanks = indentationOf(extraction->text, start);
+  LspByteRange blanks = lspIndentationOf(extraction->text, start);
 
   appendRange(out, extraction->text, blanks);
 
@@ -372,10 +356,10 @@ static void appendBodyIndentation(StrBuf *out, const Extraction *extraction) {
   const LspSelection *selection = extraction->selection;
   const char *text = extraction->text;
   int first = selection->statements.firstStatement;
-  LspByteRange outer = indentationOf(text, selection->declaration.start);
+  LspByteRange outer = lspIndentationOf(text, selection->declaration.start);
 
   if (first >= 0) {
-    LspByteRange inner = indentationOf(text, first);
+    LspByteRange inner = lspIndentationOf(text, first);
 
     if (inner.end == first &&
         inner.end - inner.start > outer.end - outer.start) {
@@ -413,7 +397,7 @@ static void appendStatements(StrBuf *out, const Extraction *extraction,
                              const char *indentation) {
   const char *text = extraction->text;
   LspByteRange range = extraction->selection->statements.range;
-  LspByteRange old = indentationOf(text, range.start);
+  LspByteRange old = lspIndentationOf(text, range.start);
   int at = range.start;
 
   sb_append(out, indentation);
@@ -530,7 +514,7 @@ static bool appendFunction(StrBuf *out, const Extraction *extraction,
 // when the selection starts one
 static void appendSeparator(StrBuf *out, const Extraction *extraction) {
   int start = extraction->selection->statements.range.start;
-  LspByteRange blanks = indentationOf(extraction->text, start);
+  LspByteRange blanks = lspIndentationOf(extraction->text, start);
 
   if (blanks.end != start) {
     sb_append(out, " ");

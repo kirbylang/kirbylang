@@ -1,0 +1,13 @@
+Content-Length: 491
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true,"codeActionProvider":{"codeActionKinds":["quickfix","refactor.extract"]}},"serverInfo":{"name":"krb"}}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 345
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[{"range":{"start":{"line":3,"character":9},"end":{"line":5,"character":3}},"severity":1,"source":"kirby","message":"This match doesn't cover (menu::Size::Large, _). Add an arm for it or a '_' arm."}]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":6},"end":{"line":0,"character":20}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 349
+
+{"jsonrpc":"2.0","id":2,"result":[{"title":"Fill in missing arms","kind":"quickfix","edit":{"changes":{"file:///home/ana/teahouse/src/menu.krb":[{"range":{"start":{"line":4,"character":29},"end":{"line":4,"character":29}},"newText":"\n    (Size::Large, _) => @panic(\"not filled in\"),\n    (Size::Small, false) => @panic(\"not filled in\"),"}]}}}]}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

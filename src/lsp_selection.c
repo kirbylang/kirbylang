@@ -4,6 +4,7 @@
 
 #include "ast.h"
 #include "common.h"
+#include "lsp_indent.h"
 #include "lsp_selection.h"
 #include "parser.h"
 #include "project_libs.h"
@@ -124,6 +125,97 @@ static bool isInComment(const char *text, int from, int at) {
   return isComment && text[at] != '\n' && text[at] != '\0';
 }
 
+// The byte offset of the first `{` token from `from` on, or -1
+static int braceAfter(const char *text, int from) {
+  Scanner scanner;
+
+  initScanner(&scanner, text + from);
+
+  Token token = scanToken(&scanner);
+
+  while (token.type != TOKEN_LEFT_BRACE && token.type != TOKEN_EOF)
+    token = scanToken(&scanner);
+
+  return token.type == TOKEN_EOF ? -1 : (int)(token.start - text);
+}
+
+// The byte offset of what follows `from`, without blanks and comments
+static int codeAfter(const char *text, int from) {
+  Scanner scanner;
+
+  initScanner(&scanner, text + from);
+  return (int)(scanToken(&scanner).start - text);
+}
+
+// Whether the selection is in `node`, whose braces start after `from`. Fills in
+// `braces` with where they are.
+static bool findBraces(const Walk *walk, const AstNode *node, int from,
+                       LspBraces *braces) {
+  LspByteRange range = rangeOf(node->span);
+  LspByteRange selected = walk->selection->range;
+  int open = braceAfter(walk->text, from);
+
+  if (selected.start < range.start || selected.end > range.end || open < 0 ||
+      open >= range.end - 1 || walk->text[range.end - 1] != '}')
+    return false;
+
+  *braces = (LspBraces){.range = range, .open = open, .close = range.end - 1};
+  return true;
+}
+
+static void addBraces(LspBracesList *list, LspBraces braces) {
+  list->items =
+      realloc(list->items, sizeof(LspBraces) * (size_t)(list->count + 1));
+
+  if (list->items == NULL) {
+    fputs("Not enough memory to read a selection.\n", stderr);
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  list->items[list->count++] = braces;
+}
+
+// Whether an arm can follow one with this body and no comma, by the rules of
+// the parser
+static bool endsArm(const char *text, const AstNode *body) {
+  switch (body->kind) {
+  case NODE_RETURN:
+  case NODE_BREAK:
+  case NODE_CONTINUE:
+  case NODE_WHILE:
+  case NODE_FOR:
+    return true;
+  case NODE_BLOCK:
+  case NODE_IF:
+  case NODE_MATCH:
+    return text[body->span.endOffset - 1] == '}';
+  default:
+    return false;
+  }
+}
+
+static void visitMatch(Walk *walk, const AstNode *node) {
+  const MatchNode *match = &node->as.match_;
+  LspBraces braces;
+
+  if (!findBraces(walk, node, match->value->span.endOffset, &braces))
+    return;
+
+  if (match->armCount > 0) {
+    const MatchArmNode *first = &match->arms[0];
+    const MatchArmNode *last = &match->arms[match->armCount - 1];
+    int end = last->body->span.endOffset;
+
+    braces.first = (LspByteRange){first->pattern->span.startOffset,
+                                  first->body->span.endOffset};
+    braces.last = (LspByteRange){last->pattern->span.startOffset, end};
+    braces.lastNeedsComma = !endsArm(walk->text, last->body) &&
+                            walk->text[codeAfter(walk->text, end)] != ',';
+  }
+
+  addBraces(&walk->selection->matches, braces);
+}
+
 static bool alwaysReturns(const AstNode *node);
 
 static bool blockAlwaysReturns(const BlockNode *block) {
@@ -161,6 +253,41 @@ static bool alwaysReturns(const AstNode *node) {
   }
 }
 
+static int firstStatementOf(const FunctionNode *function) {
+  const BlockNode *body = &function->body;
+
+  if (function->exprBody != NULL) {
+    if (function->exprBody->kind != NODE_BLOCK)
+      return -1;
+
+    body = &function->exprBody->as.block;
+  }
+
+  const AstNode *first = body->count > 0 ? body->stmts[0] : body->value;
+
+  return first != NULL ? first->span.startOffset : -1;
+}
+
+// Records how much further the body of `function` is indented than its first
+// line, when the selection is in it
+static void visitIndentation(Walk *walk, const FunctionNode *function) {
+  LspByteRange range = rangeOf(astFunctionSpan(function));
+  LspByteRange selected = walk->selection->range;
+  int first = firstStatementOf(function);
+
+  if (first < 0 || selected.start < range.start || selected.end > range.end ||
+      !lspStartsLine(walk->text, first))
+    return;
+
+  LspByteRange outer = lspIndentationOf(walk->text, range.start);
+  LspByteRange inner = lspIndentationOf(walk->text, first);
+
+  inner.start += outer.end - outer.start;
+
+  if (inner.end > inner.start)
+    walk->selection->indentStep = inner;
+}
+
 static LspImpl implOf(const char *text, const AstNode *node) {
   const ImplNode *impl = &node->as.impl;
   LspImpl result = {.range = rangeOf(node->span),
@@ -179,21 +306,6 @@ static LspImpl implOf(const char *text, const AstNode *node) {
   }
 
   return result;
-}
-
-static int firstStatementOf(const FunctionNode *function) {
-  const BlockNode *body = &function->body;
-
-  if (function->exprBody != NULL) {
-    if (function->exprBody->kind != NODE_BLOCK)
-      return -1;
-
-    body = &function->exprBody->as.block;
-  }
-
-  const AstNode *first = body->count > 0 ? body->stmts[0] : body->value;
-
-  return first != NULL ? first->span.startOffset : -1;
 }
 
 // Records the statements of `block` that the selection covers, unless it covers
@@ -309,8 +421,10 @@ static void walkBlock(Walk *walk, const BlockNode *block) {
 static void walkFunction(Walk *walk, const FunctionNode *function) {
   Walk outer = *walk;
 
-  if (walk->outerFunction == NULL)
+  if (walk->outerFunction == NULL) {
     walk->outerFunction = function;
+    visitIndentation(walk, function);
+  }
 
   walk->function = function;
   walk->functionRange = rangeOf(astFunctionSpan(function));
@@ -556,6 +670,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
     break;
   case NODE_MATCH:
     visitExpression(walk, node);
+    visitMatch(walk, node);
     walkNode(walk, node->as.match_.value);
 
     for (int i = 0; i < node->as.match_.armCount; i++)
@@ -618,9 +733,6 @@ LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
   while (selected->start < selected->end && isBlank(text[selected->end - 1]))
     selected->end--;
 
-  if (selected->start >= selected->end)
-    return selection;
-
   ProjectPrefixes prefixes;
   int count = 0;
   bool hadError = false;
@@ -649,6 +761,7 @@ LspSelection lspSelectionIn(const FileSource *fileSource, const char *root,
 void lspSelectionFree(LspSelection *selection) {
   free(selection->statements.typeParameters.items);
   free(selection->statements.loops.items);
+  free(selection->matches.items);
   free(selection->localFunctions.items);
   free(selection->assignedNames.items);
   *selection = (LspSelection){0};

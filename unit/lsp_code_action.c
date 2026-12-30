@@ -135,10 +135,12 @@ static void assertChange(const char *title, const char *before,
   assert(strcmp(actual.data, after) == 0);
 
   // The place to rename is the name after the `let`, or of the called function
-  const char *name =
-      actual.data + lspByteOffsetFromPosition(actual.data, action->name);
-  assert(strncmp(name - strlen("let "), "let ", strlen("let ")) == 0 ||
-         strncmp(name, "extracted", strlen("extracted")) == 0);
+  if (action->hasName) {
+    const char *name =
+        actual.data + lspByteOffsetFromPosition(actual.data, action->name);
+    assert(strncmp(name - strlen("let "), "let ", strlen("let ")) == 0 ||
+           strncmp(name, "extracted", strlen("extracted")) == 0);
+  }
 
   sb_free(&actual);
   lspActionsFree(&actions);
@@ -1755,6 +1757,274 @@ static void testLinesThatNeedABoundOfOnlyTheTraitsImplIsNotOffered(void) {
                    "}\n");
 }
 
+static void testAnEmptyMatchGetsAnArmForEachVariant(void) {
+  assertChange(
+      "Fill in missing arms",
+      "enum Size { Small, Cup(i64), Custom { ml: i64, label: string } }\n"
+      "\n"
+      "fun describe(size: Size): string {\n"
+      "  return match (size) {‸\n"
+      "  };\n"
+      "}\n"
+      "\n"
+      "fun main(): unit { @println(\"ready\"); }\n",
+      "enum Size { Small, Cup(i64), Custom { ml: i64, label: string } }\n"
+      "\n"
+      "fun describe(size: Size): string {\n"
+      "  return match (size) {\n"
+      "    Size::Small => @panic(\"not filled in\"),\n"
+      "    Size::Cup(_) => @panic(\"not filled in\"),\n"
+      "    Size::Custom { ml: _, label: _ } => @panic(\"not filled in\"),\n"
+      "  };\n"
+      "}\n"
+      "\n"
+      "fun main(): unit { @println(\"ready\"); }\n");
+}
+
+static void testOnlyTheMissingArmsAreAdded(void) {
+  assertChange("Fill in missing arms",
+               "enum Size { Small, Medium, Large }\n"
+               "\n"
+               "fun price(size: Size): i64 {\n"
+               "  return match (size) {\n"
+               "    Size::Medium => 4,‸\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(Size::Medium)); }\n",
+               "enum Size { Small, Medium, Large }\n"
+               "\n"
+               "fun price(size: Size): i64 {\n"
+               "  return match (size) {\n"
+               "    Size::Medium => 4,\n"
+               "    Size::Small => @panic(\"not filled in\"),\n"
+               "    Size::Large => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(Size::Medium)); }\n");
+}
+
+static void testALastArmWithoutACommaGetsOne(void) {
+  assertChange("Fill in missing arms",
+               "fun label(is_open: bool): string {\n"
+               "  return match (is_open) {\n"
+               "    true => \"open\"‸\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(label(true)); }\n",
+               "fun label(is_open: bool): string {\n"
+               "  return match (is_open) {\n"
+               "    true => \"open\",\n"
+               "    false => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(label(true)); }\n");
+}
+
+static void testNumbersGetOneArmForTheRest(void) {
+  assertChange("Fill in missing arms",
+               "fun label(cups: i64): string {\n"
+               "  return match (cups) {\n"
+               "    0 => \"none\",‸\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(label(0)); }\n",
+               "fun label(cups: i64): string {\n"
+               "  return match (cups) {\n"
+               "    0 => \"none\",\n"
+               "    _ => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(label(0)); }\n");
+}
+
+static void testATupleGetsEachCombinationThatIsLeft(void) {
+  assertChange("Fill in missing arms",
+               "enum Size { Small, Large }\n"
+               "\n"
+               "fun price(size: Size, is_iced: bool): i64 {\n"
+               "  return match ((size, is_iced)) {\n"
+               "    (Size::Small, false) => 3,‸\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(Size::Small, false)); }\n",
+               "enum Size { Small, Large }\n"
+               "\n"
+               "fun price(size: Size, is_iced: bool): i64 {\n"
+               "  return match ((size, is_iced)) {\n"
+               "    (Size::Small, false) => 3,\n"
+               "    (Size::Large, _) => @panic(\"not filled in\"),\n"
+               "    (Size::Small, true) => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(price(Size::Small, false)); }\n");
+}
+
+static void testAGenericEnumIsWrittenWithoutItsTypeArguments(void) {
+  assertChange("Fill in missing arms",
+               "fun amount(ml: Option[i64]): i64 {\n"
+               "  return match (ml) {\n"
+               "    Option::Some(poured) => poured,‸\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(amount(Option::Some(250))); }\n",
+               "fun amount(ml: Option[i64]): i64 {\n"
+               "  return match (ml) {\n"
+               "    Option::Some(poured) => poured,\n"
+               "    Option::None => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n"
+               "\n"
+               "fun main(): unit { @println(amount(Option::Some(250))); }\n");
+}
+
+static void testTheInnerMatchOfTwoIsFilledIn(void) {
+  assertChange("Fill in missing arms",
+               "enum Size { Small, Large }\n"
+               "\n"
+               "fun price(size: Size, is_iced: bool): i64 {\n"
+               "  return match (size) {\n"
+               "    Size::Small => match (is_iced) {\n"
+               "      true => 4,‸\n"
+               "    },\n"
+               "  };\n"
+               "}\n",
+               "enum Size { Small, Large }\n"
+               "\n"
+               "fun price(size: Size, is_iced: bool): i64 {\n"
+               "  return match (size) {\n"
+               "    Size::Small => match (is_iced) {\n"
+               "      true => 4,\n"
+               "      false => @panic(\"not filled in\"),\n"
+               "    },\n"
+               "  };\n"
+               "}\n");
+}
+
+static void testAnOuterMatchIsFilledInFromAnInnerOneThatIsComplete(void) {
+  assertChange(
+      "Fill in missing arms",
+      "enum Size { Small, Large }\n"
+      "\n"
+      "fun price(size: Size, is_iced: bool): i64 {\n"
+      "  return match (size) {\n"
+      "    Size::Small => match (is_iced) { true => 4, false => ‸3 },\n"
+      "  };\n"
+      "}\n",
+      "enum Size { Small, Large }\n"
+      "\n"
+      "fun price(size: Size, is_iced: bool): i64 {\n"
+      "  return match (size) {\n"
+      "    Size::Small => match (is_iced) { true => 4, false => 3 },\n"
+      "    Size::Large => @panic(\"not filled in\"),\n"
+      "  };\n"
+      "}\n");
+}
+
+static void testALastArmThatEndsInABraceNeedsNoComma(void) {
+  assertChange("Fill in missing arms",
+               "fun label(is_open: bool): string {\n"
+               "  return match (is_open) {\n"
+               "    true => {\n"
+               "      \"open\"\n"
+               "    }‸\n"
+               "  };\n"
+               "}\n",
+               "fun label(is_open: bool): string {\n"
+               "  return match (is_open) {\n"
+               "    true => {\n"
+               "      \"open\"\n"
+               "    }\n"
+               "    false => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n");
+}
+
+static void testACommentAfterTheLastArmStaysWithIt(void) {
+  assertChange("Fill in missing arms",
+               "fun label(is_open: bool): string {\n"
+               "  return match (is_open) {\n"
+               "    true => \"open\" // From nine‸\n"
+               "  };\n"
+               "}\n",
+               "fun label(is_open: bool): string {\n"
+               "  return match (is_open) {\n"
+               "    true => \"open\", // From nine\n"
+               "    false => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n");
+}
+
+static void testAMatchOnOneLineGetsLinesForTheNewArms(void) {
+  assertChange("Fill in missing arms",
+               "fun label(is_open: bool): string {\n"
+               "    return match (is_open) { true => \"open\"‸ };\n"
+               "}\n",
+               "fun label(is_open: bool): string {\n"
+               "    return match (is_open) { true => \"open\",\n"
+               "        false => @panic(\"not filled in\"),\n"
+               "    };\n"
+               "}\n");
+}
+
+static void testAMatchThatCoversEverythingIsNotOffered(void) {
+  assertNotOffered(
+      "Fill in missing arms",
+      "fun label(is_open: bool): string {\n"
+      "  return match (is_open) { true => \"open\", _ => \"closed\"‸ };\n"
+      "}\n");
+}
+
+static void testACursorBeforeTheMatchIsNotOffered(void) {
+  assertNotOffered("Fill in missing arms",
+                   "fun label(is_open: bool): string {\n"
+                   "  @println(‸1);\n"
+                   "  return match (is_open) { true => \"open\" };\n"
+                   "}\n");
+}
+
+static void testAnEmptyMatchInAFunctionThatDoesNotReturnYet(void) {
+  assertChange("Fill in missing arms",
+               "fun price(is_iced: bool): i64 {\n"
+               "  let cents: i64 = match (is_iced) {‸};\n"
+               "}\n",
+               "fun price(is_iced: bool): i64 {\n"
+               "  let cents: i64 = match (is_iced) {\n"
+               "    true => @panic(\"not filled in\"),\n"
+               "    false => @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n");
+}
+
+static void testAnEmptyMatchInAMatchThatIsNotComplete(void) {
+  assertChange("Fill in missing arms",
+               "enum Size { Small, Large }\n"
+               "\n"
+               "fun price(size: Size, is_iced: bool): i64 {\n"
+               "  return match (size) {\n"
+               "    Size::Small => match (is_iced) {‸},\n"
+               "  };\n"
+               "}\n",
+               "enum Size { Small, Large }\n"
+               "\n"
+               "fun price(size: Size, is_iced: bool): i64 {\n"
+               "  return match (size) {\n"
+               "    Size::Small => match (is_iced) {\n"
+               "      true => @panic(\"not filled in\"),\n"
+               "      false => @panic(\"not filled in\"),\n"
+               "    },\n"
+               "  };\n"
+               "}\n");
+}
+
 int main(void) {
   testTheLetGoesOnTheLineBeforeTheStatement();
   testANumberKeepsTheTypeItHad();
@@ -1858,6 +2128,22 @@ int main(void) {
   testAFieldTakesTheNameOfAMethodToo();
   testAMethodOnTheLineOfItsImpl();
   testLinesThatNeedABoundOfOnlyTheTraitsImplIsNotOffered();
+
+  testAnEmptyMatchGetsAnArmForEachVariant();
+  testOnlyTheMissingArmsAreAdded();
+  testALastArmWithoutACommaGetsOne();
+  testNumbersGetOneArmForTheRest();
+  testATupleGetsEachCombinationThatIsLeft();
+  testAGenericEnumIsWrittenWithoutItsTypeArguments();
+  testTheInnerMatchOfTwoIsFilledIn();
+  testAnOuterMatchIsFilledInFromAnInnerOneThatIsComplete();
+  testALastArmThatEndsInABraceNeedsNoComma();
+  testACommentAfterTheLastArmStaysWithIt();
+  testAMatchOnOneLineGetsLinesForTheNewArms();
+  testAMatchThatCoversEverythingIsNotOffered();
+  testACursorBeforeTheMatchIsNotOffered();
+  testAnEmptyMatchInAFunctionThatDoesNotReturnYet();
+  testAnEmptyMatchInAMatchThatIsNotComplete();
 
   return 0;
 }

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lsp_extract_variable.h"
+#include "lsp_indent.h"
 #include "lsp_names.h"
 
 static int skipBlanks(const char *text, int at) {
@@ -14,18 +15,16 @@ static int skipBlanks(const char *text, int at) {
 // Adds what separates a new statement from the one at `statement`: a new line
 // with the same indentation, or a space when it does not start its line
 static void appendSeparator(StrBuf *out, const char *text, int statement) {
-  int lineStart = statement;
+  LspByteRange blanks = lspIndentationOf(text, statement);
 
-  while (lineStart > 0 && strchr(" \t", text[lineStart - 1]) != NULL)
-    lineStart--;
-
-  if (lineStart > 0 && text[lineStart - 1] != '\n') {
+  if (blanks.end != statement) {
     sb_append(out, " ");
     return;
   }
 
   sb_append(out, "\n");
-  sb_append_bytes(out, text + lineStart, (size_t)(statement - lineStart));
+  sb_append_bytes(out, text + blanks.start,
+                  (size_t)(blanks.end - blanks.start));
 }
 
 // The expression is all of a statement that nothing uses the value of

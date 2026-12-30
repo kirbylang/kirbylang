@@ -1,0 +1,11 @@
+Content-Length: 264
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"codeAction":{"codeActionLiteralSupport":{"codeActionKind":{"valueSet":["quickfix","refactor.extract"]}}}}},"initializationOptions":{"codeAction":{"renameAfterExtract":true}}}}Content-Length: 266
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb","languageId":"kirby","version":1,"text":"enum Size { Small, Cup(i64) }\n\nfun describe(size: Size): string {\n  return match (size) {\n  };\n}\n"}}}Content-Length: 235
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"file:///home/ana/shop/bin/main.krb"},"range":{"start":{"line":3,"character":23},"end":{"line":3,"character":23}},"context":{"diagnostics":[]}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

@@ -148,7 +148,9 @@ set(KIRBY_LSP_SOURCES
     src/lsp_edit.c
     src/lsp_extract_function.c
     src/lsp_extract_variable.c
+    src/lsp_fill_in.c
     src/lsp_hover.c
+    src/lsp_indent.c
     src/lsp_names.c
     src/lsp_outline.c
     src/lsp_overlay.c

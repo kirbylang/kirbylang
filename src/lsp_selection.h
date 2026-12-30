@@ -81,6 +81,25 @@ typedef struct {
   LspByteRanges loops;
 } LspStatements;
 
+// Items in braces, such as the arms of a match
+typedef struct {
+  // The whole expression
+  LspByteRange range;
+  // Where the braces are
+  int open;
+  int close;
+  // The first item and the last one, both empty when there are none
+  LspByteRange first;
+  LspByteRange last;
+  // An item after the last one needs a comma between them
+  bool lastNeedsComma;
+} LspBraces;
+
+typedef struct {
+  LspBraces *items;
+  int count;
+} LspBracesList;
+
 // What an editor's selection covers, without the blanks at its ends
 typedef struct {
   LspByteRange range;
@@ -97,6 +116,11 @@ typedef struct {
   // in
   bool isStatements;
   LspStatements statements;
+  // The matches that hold the selection, from the outer to the inner
+  LspBracesList matches;
+  // One step of the indentation around the selection. It is empty when the code
+  // does not show it.
+  LspByteRange indentStep;
   // Every lambda and local function of the file, and every name that is
   // assigned to
   LspByteRanges localFunctions;

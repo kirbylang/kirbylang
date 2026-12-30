@@ -1211,7 +1211,7 @@ static cJSON *codeActionsResult(Server *server, const cJSON *params) {
     cJSON_AddItemToObject(json, "edit",
                           workspaceEditJson(server, open, &action->edits));
 
-    if (server->renamesAfterExtract && action->kind == LSP_ACTION_EXTRACT)
+    if (server->renamesAfterExtract && action->hasName)
       cJSON_AddItemToObject(json, "command",
                             renameCommandJson(open->uri, action->name));
 

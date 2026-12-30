@@ -7,17 +7,21 @@
 #include "lsp_code_action.h"
 #include "lsp_extract_function.h"
 #include "lsp_extract_variable.h"
+#include "lsp_fill_in.h"
 #include "lsp_overlay.h"
 #include "lsp_selection.h"
 
-#define MAX_PLANS 2
+#define MAX_PLANS 3
 
 // A change that is not checked yet
 typedef struct {
   const char *title;
   LspActionKind kind;
   LspByteEdits edits;
-  // The offset of the new name in the changed text
+  // When it has any, the errors are compared with those after these changes,
+  // and not with those of the file as it is
+  LspByteEdits standIn;
+  // The offset of the new name in the changed text, or -1
   int nameAt;
 } Plan;
 
@@ -110,30 +114,57 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
                                 ? "Extract method"
                                 : "Extract function",
                    .kind = LSP_ACTION_EXTRACT};
+  Plan arms = {.title = "Fill in missing arms",
+               .kind = LSP_ACTION_QUICK_FIX,
+               .nameAt = -1};
+  bool extracts = (request->query->kinds & LSP_ACTION_EXTRACT) != 0;
+  bool fixes = (request->query->kinds & LSP_ACTION_QUICK_FIX) != 0;
 
-  if (selection->isExpression &&
+  if (extracts && selection->isExpression &&
       lspExtractVariable(text, selection, info, fileId, prefix, &variable.edits,
                          &variable.nameAt))
     request->plans[request->planCount++] = variable;
 
-  if (selection->isStatements &&
+  if (extracts && selection->isStatements &&
       lspExtractFunction(text, selection, info, fileId, prefix, &function.edits,
                          &function.nameAt))
     request->plans[request->planCount++] = function;
+
+  if (fixes && lspFillInArms(text, selection, info, fileId, prefix, &arms.edits,
+                             &arms.standIn))
+    request->plans[request->planCount++] = arms;
 }
 
-// Whether the file has no new errors with the text `text`
-static bool isAccepted(const LspActionQuery *query, const char *text,
-                       Messages *before) {
+// The messages of the errors that the file has with the text `text`
+static Messages messagesOf(const LspActionQuery *query, const char *text) {
   LspOverlay overlay = {query->fileSource, query->path, text};
   FileSource edited = lspOverlaySource(&overlay);
-  Messages after = {0};
+  Messages messages = {0};
   ProjectError problem = {0};
 
   lspCheckWithInfoAndErrors(&edited, query->root, query->path, NULL, NULL,
-                            addMessage, &after, &problem);
+                            addMessage, &messages, &problem);
 
-  bool accepted = !hasNewMessage(before, &after);
+  return messages;
+}
+
+// Whether the changes of `made`, which give the text `text`, add no error.
+// `before` has the messages of the file as it is.
+static bool isAccepted(const LspActionQuery *query, const Plan *made,
+                       const char *text, Messages *before) {
+  Messages after = messagesOf(query, text);
+  bool accepted;
+
+  if (made->standIn.count > 0) {
+    char *standIn = lspEditedText(query->text, &made->standIn);
+    Messages expected = messagesOf(query, standIn);
+
+    accepted = !hasNewMessage(&expected, &after);
+    freeMessages(&expected);
+    free(standIn);
+  } else {
+    accepted = !hasNewMessage(before, &after);
+  }
 
   freeMessages(&after);
   return accepted;
@@ -144,8 +175,12 @@ LspActions lspCodeActions(const LspActionQuery *query) {
   LspSelection selection =
       lspSelectionIn(query->fileSource, query->root, query->text, query->range);
 
-  if ((query->kinds & LSP_ACTION_EXTRACT) == 0 ||
-      (!selection.isExpression && !selection.isStatements)) {
+  bool canExtract = (query->kinds & LSP_ACTION_EXTRACT) != 0 &&
+                    (selection.isExpression || selection.isStatements);
+  bool canFix =
+      (query->kinds & LSP_ACTION_QUICK_FIX) != 0 && selection.matches.count > 0;
+
+  if (!canExtract && !canFix) {
     lspSelectionFree(&selection);
     return actions;
   }
@@ -164,14 +199,22 @@ LspActions lspCodeActions(const LspActionQuery *query) {
 
     char *text = lspEditedText(query->text, &made->edits);
 
-    if (isAccepted(query, text, &before))
-      actions.items[actions.count++] = (LspAction){
-          made->title, made->kind,
-          lspFileEditsFromBytes(query->path, query->text, &made->edits),
-          lspTextPositionFromOffset(text, made->nameAt)};
+    if (isAccepted(query, made, text, &before)) {
+      LspAction *action = &actions.items[actions.count++];
+
+      *action = (LspAction){.title = made->title,
+                            .kind = made->kind,
+                            .edits = lspFileEditsFromBytes(
+                                query->path, query->text, &made->edits),
+                            .hasName = made->nameAt >= 0};
+
+      if (action->hasName)
+        action->name = lspTextPositionFromOffset(text, made->nameAt);
+    }
 
     free(text);
     lspByteEditsFree(&made->edits);
+    lspByteEditsFree(&made->standIn);
   }
 
   freeMessages(&before);
