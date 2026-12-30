@@ -18,4 +18,16 @@ bool lspFillInArms(const char *text, const LspSelection *selection,
                    const TypeInfo *info, int fileId, const char *prefix,
                    LspByteEdits *edits, LspByteEdits *standIn);
 
+/**
+ * Fills in the changes that add the missing fields of the struct literal around
+ * the selection, in the order they are declared. A field gets the variable with
+ * its name when `usesVariables` is set and there is one of its type, which sets
+ * `hasVariable`. Otherwise its value stops the program when it runs. False when
+ * no field is missing, or one can't be used there.
+ */
+bool lspFillInFields(const char *text, const LspSelection *selection,
+                     const TypeInfo *info, int fileId, const char *prefix,
+                     bool usesVariables, LspByteEdits *edits,
+                     bool *hasVariable);
+
 #endif

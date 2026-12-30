@@ -100,6 +100,17 @@ typedef struct {
   int count;
 } LspBracesList;
 
+// A struct literal, such as `Order { cups: 2 }`
+typedef struct {
+  // Its items are the fields
+  LspBraces braces;
+  // The names of the type and of the fields that are written
+  LspByteRange typeName;
+  LspByteRanges fields;
+  // The type that the `impl` around it is for, or empty
+  LspByteRange implTarget;
+} LspLiteral;
+
 // What an editor's selection covers, without the blanks at its ends
 typedef struct {
   LspByteRange range;
@@ -118,6 +129,9 @@ typedef struct {
   LspStatements statements;
   // The matches that hold the selection, from the outer to the inner
   LspBracesList matches;
+  // The innermost struct literal that holds the selection
+  bool isInLiteral;
+  LspLiteral literal;
   // One step of the indentation around the selection. It is empty when the code
   // does not show it.
   LspByteRange indentStep;

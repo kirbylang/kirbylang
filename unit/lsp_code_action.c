@@ -2025,6 +2025,245 @@ static void testAnEmptyMatchInAMatchThatIsNotComplete(void) {
                "}\n");
 }
 
+static void testTheMissingFieldsAreAddedInTheirOrder(void) {
+  assertChange(
+      "Fill in missing fields",
+      "struct Order { pub item: string; pub cups: i64; pub note: string; }\n"
+      "\n"
+      "fun main(): unit {\n"
+      "  let order = Order { cups: 2‸ };\n"
+      "}\n",
+      "struct Order { pub item: string; pub cups: i64; pub note: string; }\n"
+      "\n"
+      "fun main(): unit {\n"
+      "  let order = Order { cups: 2, item: @panic(\"not filled in\"), note: "
+      "@panic(\"not filled in\") };\n"
+      "}\n");
+}
+
+static void testAVariableOfTheSameNameAndTypeIsUsed(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let cups = 2;\n"
+               "  let order = Order { item: \"Oolong\"‸ };\n"
+               "\n"
+               "  @println(order.cups);\n"
+               "}\n",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let cups = 2;\n"
+               "  let order = Order { item: \"Oolong\", cups };\n"
+               "\n"
+               "  @println(order.cups);\n"
+               "}\n");
+}
+
+static void testAVariableOfAnotherTypeIsNotUsed(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let cups = \"two\";\n"
+               "  let order = Order { item: \"Oolong\"‸ };\n"
+               "}\n",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let cups = \"two\";\n"
+               "  let order = Order { item: \"Oolong\", cups: @panic(\"not "
+               "filled in\") };\n"
+               "}\n");
+}
+
+static void testFieldsOnLinesOfTheirOwnStayThatWay(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let order = Order {\n"
+               "    item: \"Oolong\",‸\n"
+               "  };\n"
+               "}\n",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let order = Order {\n"
+               "    item: \"Oolong\",\n"
+               "    cups: @panic(\"not filled in\"),\n"
+               "  };\n"
+               "}\n");
+}
+
+static void testTheFieldsOfAnEmptyLiteral(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let order = Order {‸};\n"
+               "}\n",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let order = Order { item: @panic(\"not filled in\"), cups: "
+               "@panic(\"not filled in\") };\n"
+               "}\n");
+}
+
+static void testAGenericStruct(void) {
+  assertChange("Fill in missing fields",
+               "struct Shelf[Item] { pub item: Item; pub count: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let item = \"Oolong\";\n"
+               "  let shelf = Shelf { count: 2‸ };\n"
+               "\n"
+               "  @println(shelf.item);\n"
+               "}\n",
+               "struct Shelf[Item] { pub item: Item; pub count: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  let item = \"Oolong\";\n"
+               "  let shelf = Shelf { count: 2, item };\n"
+               "\n"
+               "  @println(shelf.item);\n"
+               "}\n");
+}
+
+static void testAPrivateFieldInAnImplOfTheType(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun of(item: string): Order = Self { item‸ };\n"
+               "}\n",
+               "struct Order { pub item: string; cups: i64; }\n"
+               "\n"
+               "impl Order {\n"
+               "  pub fun of(item: string): Order = Self { item, cups: "
+               "@panic(\"not filled in\") };\n"
+               "}\n");
+}
+
+static void testALiteralOfAnAlias(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; }\n"
+               "type Purchase = Order;\n"
+               "\n"
+               "fun main(): unit { let order = Purchase {‸ }; }\n",
+               "struct Order { pub item: string; }\n"
+               "type Purchase = Order;\n"
+               "\n"
+               "fun main(): unit { let order = Purchase { item: @panic(\"not "
+               "filled in\") }; }\n");
+}
+
+static void testAVariableWithNoValueYetIsNotUsed(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  var cups: i64;\n"
+               "  let order = Order {‸};\n"
+               "  cups = 2;\n"
+               "}\n",
+               "struct Order { pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "  var cups: i64;\n"
+               "  let order = Order { cups: @panic(\"not filled in\") };\n"
+               "  cups = 2;\n"
+               "}\n");
+}
+
+static void testTheInnerLiteralOfTwoIsFilledIn(void) {
+  assertChange(
+      "Fill in missing fields",
+      "struct Tea { pub name: string; }\n"
+      "struct Order { pub tea: Tea; pub cups: i64; }\n"
+      "\n"
+      "fun main(): unit {\n"
+      "  let order = Order { tea: Tea {‸} };\n"
+      "}\n",
+      "struct Tea { pub name: string; }\n"
+      "struct Order { pub tea: Tea; pub cups: i64; }\n"
+      "\n"
+      "fun main(): unit {\n"
+      "  let order = Order { tea: Tea { name: @panic(\"not filled in\") } };\n"
+      "}\n");
+}
+
+static void testAnEmptyLiteralOverTwoLines(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "    let order = Order {‸\n"
+               "    };\n"
+               "}\n",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit {\n"
+               "    let order = Order {\n"
+               "        item: @panic(\"not filled in\"),\n"
+               "        cups: @panic(\"not filled in\"),\n"
+               "    };\n"
+               "}\n");
+}
+
+static void testACommaAfterTheLastFieldIsKept(void) {
+  assertChange("Fill in missing fields",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit { let order = Order { cups: 2,‸ }; }\n",
+               "struct Order { pub item: string; pub cups: i64; }\n"
+               "\n"
+               "fun main(): unit { let order = Order { cups: 2, item: "
+               "@panic(\"not filled in\") }; }\n");
+}
+
+static void testAMissingPrivateFieldOutsideTheImplIsNotOffered(void) {
+  assertNotOffered(
+      "Fill in missing fields",
+      "struct Order { pub item: string; cups: i64; }\n"
+      "\n"
+      "fun main(): unit { let order = Order { item: \"Oolong\"‸ }; }\n");
+}
+
+static void testALiteralWithEveryFieldIsNotOffered(void) {
+  assertNotOffered("Fill in missing fields",
+                   "struct Order { pub cups: i64; }\n"
+                   "\n"
+                   "fun main(): unit { let order = Order { cups: 2‸ }; }\n");
+}
+
+static void testAVariableThatFitsIsUsedNextToOneThatDoesNot(void) {
+  assertChange(
+      "Fill in missing fields",
+      "struct Order { pub item: string; pub cups: i64; }\n"
+      "\n"
+      "fun main(): unit {\n"
+      "  let item = \"Oolong\";\n"
+      "  let cups = \"two\";\n"
+      "  let order = Order {‸};\n"
+      "}\n",
+      "struct Order { pub item: string; pub cups: i64; }\n"
+      "\n"
+      "fun main(): unit {\n"
+      "  let item = \"Oolong\";\n"
+      "  let cups = \"two\";\n"
+      "  let order = Order { item, cups: @panic(\"not filled in\") };\n"
+      "}\n");
+}
+
+static void testATopLevelValueWhichCanNotCallAnythingIsNotOffered(void) {
+  assertNotOffered("Fill in missing fields", "struct Order { pub cups: i64; }\n"
+                                             "\n"
+                                             "let ORDER = Order {‸};\n");
+}
+
 int main(void) {
   testTheLetGoesOnTheLineBeforeTheStatement();
   testANumberKeepsTheTypeItHad();
@@ -2144,6 +2383,23 @@ int main(void) {
   testACursorBeforeTheMatchIsNotOffered();
   testAnEmptyMatchInAFunctionThatDoesNotReturnYet();
   testAnEmptyMatchInAMatchThatIsNotComplete();
+
+  testTheMissingFieldsAreAddedInTheirOrder();
+  testAVariableOfTheSameNameAndTypeIsUsed();
+  testAVariableOfAnotherTypeIsNotUsed();
+  testFieldsOnLinesOfTheirOwnStayThatWay();
+  testTheFieldsOfAnEmptyLiteral();
+  testAGenericStruct();
+  testAPrivateFieldInAnImplOfTheType();
+  testALiteralOfAnAlias();
+  testAVariableWithNoValueYetIsNotUsed();
+  testTheInnerLiteralOfTwoIsFilledIn();
+  testAnEmptyLiteralOverTwoLines();
+  testACommaAfterTheLastFieldIsKept();
+  testAMissingPrivateFieldOutsideTheImplIsNotOffered();
+  testALiteralWithEveryFieldIsNotOffered();
+  testAVariableThatFitsIsUsedNextToOneThatDoesNot();
+  testATopLevelValueWhichCanNotCallAnythingIsNotOffered();
 
   return 0;
 }

@@ -2,6 +2,7 @@
 
 #include "lsp_fill_in.h"
 #include "lsp_indent.h"
+#include "lsp_names.h"
 
 // Type checks wherever a value is needed, and says what is missing when it runs
 #define PLACEHOLDER "@panic(\"not filled in\")"
@@ -137,4 +138,124 @@ bool lspFillInArms(const char *text, const LspSelection *selection,
 
   endLines(out, text, braces);
   return true;
+}
+
+static Type *typeNamedIn(const TypeInfo *info, int fileId, LspByteRange name) {
+  Span span = {.startOffset = name.start, .endOffset = name.end};
+
+  return name.end > name.start ? lspTypeNamedAt(info, fileId, span) : NULL;
+}
+
+static bool isWritten(const char *text, const LspLiteral *literal,
+                      InternedName field) {
+  for (int i = 0; i < literal->fields.count; i++) {
+    LspByteRange name = literal->fields.items[i];
+
+    if (name.end - name.start == field.length &&
+        memcmp(text + name.start, internedNameChars(field),
+               (size_t)field.length) == 0)
+      return true;
+  }
+
+  return false;
+}
+
+typedef struct {
+  const char *prefix;
+  InternedName name;
+  // The first declaration with the name, which hides the others, or NULL
+  const InfoDef *found;
+} VariableSearch;
+
+static void matchVariable(const TypeInfo *info, int def, void *context) {
+  VariableSearch *search = context;
+  int length;
+  const char *name = lspNameInFile(search->prefix, &info->defs[def], &length);
+
+  if (search->found == NULL && length == search->name.length &&
+      memcmp(name, internedNameChars(search->name), (size_t)length) == 0)
+    search->found = &info->defs[def];
+}
+
+// Whether `field`, of the type `type`, can be given the variable with its name.
+// The type of a field with a type parameter is only known afterwards.
+static bool hasVariableFor(const TypeInfo *info, int fileId, const char *prefix,
+                           int offset, InternedName field, Type *type) {
+  VariableSearch search = {.prefix = prefix, .name = field};
+
+  typeInfoForEachVisibleName(info, fileId, offset, matchVariable, &search);
+
+  const InfoDef *found = search.found;
+  bool isVariable = found != NULL && (found->kind == DEF_VARIABLE ||
+                                      found->kind == DEF_PARAMETER);
+
+  return isVariable && found->type != NULL && type != NULL &&
+         (typeGenericParamCount(type) > 0 || typesEqual(found->type, type));
+}
+
+bool lspFillInFields(const char *text, const LspSelection *selection,
+                     const TypeInfo *info, int fileId, const char *prefix,
+                     bool usesVariables, LspByteEdits *edits,
+                     bool *hasVariable) {
+  const LspLiteral *literal = &selection->literal;
+  const LspBraces *braces = &literal->braces;
+  Type *type = typeNamedIn(info, fileId, literal->typeName);
+
+  if (type == NULL || type->kind != TYPE_STRUCT)
+    return false;
+
+  Type *declaration = typeStructDeclaration(type);
+  Type *target = typeNamedIn(info, fileId, literal->implTarget);
+  bool isInside = target != NULL && target->kind == TYPE_STRUCT &&
+                  typeStructDeclaration(target) == declaration;
+  const StructData *data = typeStructData(declaration);
+  bool onLines = hasNewLine(text, braces->open, braces->close);
+  StrBuf fields;
+  int count = 0;
+
+  sb_init(&fields);
+
+  for (int i = 0; i < data->fieldCount; i++) {
+    InternedName name = data->fields[i].name;
+    Token token = internedNameToToken(name);
+
+    if (isWritten(text, literal, name))
+      continue;
+
+    if (!isInside && !typeStructFieldIsPublic(type, token)) {
+      sb_free(&fields);
+      return false;
+    }
+
+    if (onLines)
+      appendItemLine(&fields, text, selection, braces);
+    else
+      sb_append(&fields, count > 0 ? ", " : " ");
+
+    sb_appendf(&fields, "%.*s", name.length, internedNameChars(name));
+
+    if (usesVariables &&
+        hasVariableFor(info, fileId, prefix, braces->range.start, name,
+                       typeStructFieldLookup(type, token)))
+      *hasVariable = true;
+    else
+      sb_append(&fields, ": " PLACEHOLDER);
+
+    sb_append(&fields, onLines ? "," : "");
+    count++;
+  }
+
+  if (count > 0) {
+    StrBuf *out = beginItems(text, braces, edits);
+
+    sb_append(out, fields.data);
+
+    if (onLines)
+      endLines(out, text, braces);
+    else
+      sb_append(out, " ");
+  }
+
+  sb_free(&fields);
+  return count > 0;
 }

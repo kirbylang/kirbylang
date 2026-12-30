@@ -216,6 +216,43 @@ static void visitMatch(Walk *walk, const AstNode *node) {
   addBraces(&walk->selection->matches, braces);
 }
 
+static void visitLiteral(Walk *walk, const AstNode *node) {
+  const StructInitNode *init = &node->as.structInit;
+  LspBraces braces;
+
+  if (init->variant != NULL ||
+      !findBraces(walk, node, init->nameSpan.endOffset, &braces))
+    return;
+
+  LspLiteral *literal = &walk->selection->literal;
+
+  free(literal->fields.items);
+  *literal = (LspLiteral){.typeName = rangeOf(init->nameSpan)};
+  walk->selection->isInLiteral = true;
+
+  if (walk->impl != NULL)
+    literal->implTarget = rangeOf(walk->impl->as.impl.targetNameSpan);
+
+  for (int i = 0; i < init->fieldCount; i++) {
+    LspByteRange field = rangeOf(init->fields[i].nameSpan);
+
+    addRange(&literal->fields, field);
+
+    if (init->fields[i].value != NULL)
+      field.end = init->fields[i].value->span.endOffset;
+
+    if (i == 0)
+      braces.first = field;
+
+    braces.last = field;
+  }
+
+  braces.lastNeedsComma =
+      init->fieldCount > 0 &&
+      walk->text[codeAfter(walk->text, braces.last.end)] != ',';
+  literal->braces = braces;
+}
+
 static bool alwaysReturns(const AstNode *node);
 
 static bool blockAlwaysReturns(const BlockNode *block) {
@@ -644,6 +681,7 @@ static void walkNode(Walk *walk, const AstNode *node) {
     break;
   case NODE_STRUCT_INIT:
     visitExpression(walk, node);
+    visitLiteral(walk, node);
 
     for (int i = 0; i < node->as.structInit.fieldCount; i++)
       walkFieldValue(walk, &node->as.structInit.fields[i]);
@@ -762,6 +800,7 @@ void lspSelectionFree(LspSelection *selection) {
   free(selection->statements.typeParameters.items);
   free(selection->statements.loops.items);
   free(selection->matches.items);
+  free(selection->literal.fields.items);
   free(selection->localFunctions.items);
   free(selection->assignedNames.items);
   *selection = (LspSelection){0};

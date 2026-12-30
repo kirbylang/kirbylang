@@ -11,7 +11,7 @@
 #include "lsp_overlay.h"
 #include "lsp_selection.h"
 
-#define MAX_PLANS 3
+#define MAX_PLANS 5
 
 // A change that is not checked yet
 typedef struct {
@@ -21,6 +21,8 @@ typedef struct {
   // When it has any, the errors are compared with those after these changes,
   // and not with those of the file as it is
   LspByteEdits standIn;
+  // Only used when the plan before it is not accepted
+  bool isSecondChoice;
   // The offset of the new name in the changed text, or -1
   int nameAt;
 } Plan;
@@ -133,6 +135,26 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
   if (fixes && lspFillInArms(text, selection, info, fileId, prefix, &arms.edits,
                              &arms.standIn))
     request->plans[request->planCount++] = arms;
+
+  if (!fixes || !selection->isInLiteral)
+    return;
+
+  // A variable can have no value yet, or not the type that a type parameter
+  // gets. The second plan does without.
+  bool hasVariable = true;
+
+  for (int i = 0; i < 2 && hasVariable; i++) {
+    Plan fields = {.title = "Fill in missing fields",
+                   .kind = LSP_ACTION_QUICK_FIX,
+                   .isSecondChoice = i > 0,
+                   .nameAt = -1};
+
+    hasVariable = false;
+
+    if (lspFillInFields(text, selection, info, fileId, prefix,
+                        /*usesVariables=*/i == 0, &fields.edits, &hasVariable))
+      request->plans[request->planCount++] = fields;
+  }
 }
 
 // The messages of the errors that the file has with the text `text`
@@ -177,8 +199,8 @@ LspActions lspCodeActions(const LspActionQuery *query) {
 
   bool canExtract = (query->kinds & LSP_ACTION_EXTRACT) != 0 &&
                     (selection.isExpression || selection.isStatements);
-  bool canFix =
-      (query->kinds & LSP_ACTION_QUICK_FIX) != 0 && selection.matches.count > 0;
+  bool canFix = (query->kinds & LSP_ACTION_QUICK_FIX) != 0 &&
+                (selection.matches.count > 0 || selection.isInLiteral);
 
   if (!canExtract && !canFix) {
     lspSelectionFree(&selection);
@@ -194,12 +216,17 @@ LspActions lspCodeActions(const LspActionQuery *query) {
 
   actions.items = checkAllocated(malloc(sizeof(LspAction) * MAX_PLANS));
 
+  bool wasAccepted = false;
+
   for (int i = 0; i < request.planCount; i++) {
     Plan *made = &request.plans[i];
 
     char *text = lspEditedText(query->text, &made->edits);
 
-    if (isAccepted(query, made, text, &before)) {
+    wasAccepted = (!made->isSecondChoice || !wasAccepted) &&
+                  isAccepted(query, made, text, &before);
+
+    if (wasAccepted) {
       LspAction *action = &actions.items[actions.count++];
 
       *action = (LspAction){.title = made->title,
