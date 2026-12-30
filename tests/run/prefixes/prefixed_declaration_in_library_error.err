@@ -1,2 +1,2 @@
 [src/lib.krb:1:5] Error at 'shop::tax': A declared name can't start with a prefix.
-Could not load "src/lib.krb".
+Could not load the project's libs.

@@ -255,3 +255,15 @@ static void *xrealloc(void *ptr, size_t size) {
   }
   return result;
 }
+
+void compiledUnitsFree(CompiledUnits *units) {
+  for (int i = 0; i < units->count; i++) {
+    if (units->items[i] != NULL)
+      freeCompiledUnit(units->items[i]);
+
+    free(units->items[i]);
+  }
+
+  free(units->items);
+  *units = (CompiledUnits){0};
+}

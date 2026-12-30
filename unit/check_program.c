@@ -146,7 +146,7 @@ static void test_a_broken_lib_stops_the_check_before_the_program(void) {
   assert(
       !check(&folder, "/work", "/work/bin/main.krb", true, &error, &reported));
   assert(strcmp(reported.path, "src/till.krb") == 0);
-  assert(strcmp(error.message, "Could not load \"src/till.krb\".") == 0);
+  assert(strcmp(error.message, "Could not load the project's libs.") == 0);
 }
 
 static void test_checking_again_gives_the_same_answers(void) {
@@ -605,7 +605,7 @@ static bool checkLib(const FakeFile *list, int count, const char *path,
   return ok;
 }
 
-static void test_a_library_is_checked_with_the_libraries_before_it(void) {
+static void test_a_library_is_checked_with_the_other_libraries(void) {
   ProjectError error = {0};
   Reported reported;
 
@@ -625,7 +625,7 @@ static void test_a_library_is_compiled_under_its_own_prefix(void) {
   assert(checkLib(list, 2, "till.krb", &error, &reported));
 }
 
-static void test_a_library_using_a_later_name_reports_one_error(void) {
+static void test_a_library_can_use_a_name_from_a_later_library(void) {
   FakeFile list[] = {
       {"kirby.project.toml", "libs = [\"till.krb\", \"stock.krb\"]\n"},
       {"till.krb", "fun shelf_total(): i64 = shelf_count();\n"},
@@ -634,14 +634,10 @@ static void test_a_library_using_a_later_name_reports_one_error(void) {
   ProjectError error = {0};
   Reported reported;
 
-  assert(!checkLib(list, 3, "till.krb", &error, &reported));
-  assert(reported.count == 1);
-  assert(strcmp(reported.message, "'shelf_count' is declared by a later file. "
-                                  "List that file first.") == 0);
-  assert(error.message[0] == '\0');
+  assert(checkLib(list, 3, "till.krb", &error, &reported));
 }
 
-static void test_a_later_library_that_does_not_parse_is_not_reported(void) {
+static void test_a_library_reports_the_errors_of_the_others(void) {
   FakeFile list[] = {
       {"kirby.project.toml", "libs = [\"till.krb\", \"stock.krb\"]\n"},
       {"till.krb", "fun opening_float(): i64 = 20;\n"},
@@ -650,8 +646,9 @@ static void test_a_later_library_that_does_not_parse_is_not_reported(void) {
   ProjectError error = {0};
   Reported reported;
 
-  assert(checkLib(list, 3, "till.krb", &error, &reported));
-  assert(reported.count == 0);
+  assert(!checkLib(list, 3, "till.krb", &error, &reported));
+  assert(reported.count == 1);
+  assert(error.message[0] == '\0');
 }
 
 static void test_a_file_outside_the_libraries_is_checked_on_its_own(void) {
@@ -880,10 +877,10 @@ int main(void) {
   test_the_length_of_an_array_type_is_a_use_of_its_parameter();
   test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter();
   test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter();
-  test_a_library_is_checked_with_the_libraries_before_it();
+  test_a_library_is_checked_with_the_other_libraries();
   test_a_library_is_compiled_under_its_own_prefix();
-  test_a_library_using_a_later_name_reports_one_error();
-  test_a_later_library_that_does_not_parse_is_not_reported();
+  test_a_library_can_use_a_name_from_a_later_library();
+  test_a_library_reports_the_errors_of_the_others();
   test_a_file_outside_the_libraries_is_checked_on_its_own();
 
   printf("All check program tests passed\n");

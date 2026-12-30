@@ -88,6 +88,7 @@ typedef struct {
   int length;
   int line;   // line where the token starts, starts at 0
   int column; // bytes from the start of that line, starts at 0
+  int file;   // 1 + the id of the token's file, or 0 when it has none
 } Token;
 
 const char *tokenTypeToString(TokenType type);

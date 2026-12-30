@@ -1,2 +1,2 @@
-[src/checkout.krb:3:25] Error at 'coffee_price': 'coffee_price' is declared by a later file. List that file first.
-Could not load "src/checkout.krb".
+[src/checkout.krb:3:25] Error: Expected string, got i64.
+Could not load the project's libs.

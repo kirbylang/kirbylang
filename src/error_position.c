@@ -7,6 +7,7 @@
 #include "token.h"
 
 static char *sourceName = NULL;
+static const SourceFileSet *errorFiles = NULL;
 
 void appendErrorPosition(StrBuf *out, const char *path, int line, int column) {
   sb_appendf(out, "[%s", path == NULL ? "<unknown>" : path);
@@ -43,3 +44,12 @@ void errorSetSourceName(const char *name) {
 }
 
 const char *errorSourceName(void) { return sourceName; }
+
+void errorSetFiles(const SourceFileSet *files) { errorFiles = files; }
+
+const char *errorFileName(int fileId) {
+  const SourceFile *file =
+      errorFiles != NULL ? fileSetGet(errorFiles, fileId) : NULL;
+
+  return file != NULL ? file->name : sourceName;
+}

@@ -21,10 +21,6 @@ void namespacesAdd(const char *prefix);
 // Joins each registered prefix and the name after it into one identifier token
 void namespacesJoinPaths(TokenStream *tokens);
 
-// Records what a library file declares, before any file is loaded, so using a
-// name before its file has loaded can be reported. `prefix` can be NULL.
-void namespacesExpect(AstNode **ast, int count, const char *prefix);
-
 typedef enum {
   NAMES_OK,
   // A name is undefined. The later checks can still run, so one run also shows
@@ -35,13 +31,18 @@ typedef enum {
 } NamesResult;
 
 /*
- * Gives the names a file declares under `prefix` their full names, and rewrites
- * the file's references to the prefix's names to match. `prefix` is NULL for a
- * file with no prefix. Reports a name that can't be declared, the use of a
- * name from a later file, and a name that nothing declares. When more than one
- * kind is reported, the result is the last one in `NamesResult`.
+ * Gives the names a file declares under `prefix` their full names. `prefix` is
+ * NULL for a file with no prefix. Reports a name that can't be declared.
  */
-NamesResult namespacesApply(AstNode **ast, int count, const char *prefix);
+NamesResult namespacesDeclare(AstNode **ast, int count, const char *prefix);
+
+/*
+ * Rewrites the file's uses of its prefix's names to their full names, after
+ * every file checked with it is declared. Reports a name that nothing declares.
+ * When more than one kind of problem is reported, the result is the last one in
+ * `NamesResult`.
+ */
+NamesResult namespacesResolve(AstNode **ast, int count, const char *prefix);
 
 // Forgets the registered prefixes and the names declared under them
 void namespacesEnd(void);

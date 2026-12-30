@@ -1,3 +1,8 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "common.h"
 #include "compile_source.h"
 #include "compiler.h"
 #include "error_position.h"
@@ -18,60 +23,210 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
                                     const char *prefix, bool typecheck,
                                     TypeInfo *info, bool checkBroken) {
-  errorSetSourceName(sourceName);
-  int fileId = fileSetAdd(files, sourceName);
-  fileSetSetPrefix(files, fileId, prefix);
+  Source only = {source, sourceName, prefix, kind};
+  CompiledUnits units;
+
+  compileSources(&only, 1, files, typecheck, info, checkBroken, &units);
+
+  CompiledUnit *unit = units.count > 0 ? units.items[0] : NULL;
+  free(units.items);
+  return unit;
+}
+
+// A source that is parsed
+typedef struct {
+  AstNode **ast;
+  int count;
+  Span end;
+} ParsedSource;
+
+static void *allocate(size_t count, size_t size) {
+  void *memory = calloc(count + 1, size);
+
+  if (memory == NULL) {
+    fprintf(stderr, "Not enough memory to compile.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  return memory;
+}
+
+// Returns false if any source does not parse
+static bool parseAll(const Source *sources, int count, SourceFileSet *files,
+                     ParsedSource *parsed) {
+  bool ok = true;
+
+  for (int i = 0; i < count; i++) {
+    const Source *source = &sources[i];
+    ParsedSource *result = &parsed[i];
+    bool hadError = false;
+    int fileId = fileSetAdd(files, source->name);
+
+    fileSetSetPrefix(files, fileId, source->prefix);
+    result->ast = (source->kind == SOURCE_STDLIB ? parseStdlib : parse)(
+        source->text, fileId, &result->count, &hadError, &result->end);
+    ok = ok && !hadError;
+  }
+
+  return ok;
+}
+
+static NamesResult worse(NamesResult a, NamesResult b) { return a > b ? a : b; }
+
+// Declares the names of every source before looking any up
+static NamesResult applyNames(const Source *sources, int count,
+                              const ParsedSource *parsed) {
+  NamesResult result = NAMES_OK;
+
+  for (int i = 0; i < count; i++) {
+    if (sources[i].kind != SOURCE_STDLIB)
+      result = worse(result, namespacesDeclare(parsed[i].ast, parsed[i].count,
+                                               sources[i].prefix));
+  }
+
+  for (int i = 0; i < count; i++) {
+    if (sources[i].kind != SOURCE_STDLIB)
+      result = worse(result, namespacesResolve(parsed[i].ast, parsed[i].count,
+                                               sources[i].prefix));
+  }
+
+  return result;
+}
+
+// Checks the declarations of all sources as if they were one file
+static bool checkTypes(const Source *sources, int count,
+                       const ParsedSource *parsed, TypeInfo *info) {
+  int total = 0;
+
+  for (int i = 0; i < count; i++)
+    total += parsed[i].count;
+
+  AstNode **all = allocate((size_t)total, sizeof(AstNode *));
+  int next = 0;
+
+  for (int i = 0; i < count; i++) {
+    for (int j = 0; j < parsed[i].count; j++)
+      all[next++] = parsed[i].ast[j];
+  }
+
+  bool ok = sources[0].kind == SOURCE_STDLIB
+                ? typchkCheckStdlibWithInfo(all, total, info)
+                : typchkCheckProgramWithInfo(all, total, info);
+  free(all);
+  return ok;
+}
+
+typedef enum {
+  PART_ALL,
+  PART_TYPES, // the structs and enums
+  PART_REST,
+} SourcePart;
+
+static bool isInPart(const AstNode *node, SourcePart part) {
+  bool isType = node->kind == NODE_STRUCT || node->kind == NODE_ENUM;
+  return part == PART_ALL || isType == (part == PART_TYPES);
+}
+
+// Adds a unit for one part of a source, unless the source has nothing in it.
+// Returns false if it does not compile
+static bool compilePart(const Source *source, const ParsedSource *parsed,
+                        SourcePart part, CompiledUnits *units) {
+  AstNode **nodes = allocate((size_t)parsed->count, sizeof(AstNode *));
+  int count = 0;
+
+  for (int i = 0; i < parsed->count; i++) {
+    if (isInPart(parsed->ast[i], part))
+      nodes[count++] = parsed->ast[i];
+  }
+
+  bool ok = true;
+
+  if (count > 0 || part == PART_ALL) {
+    CompiledUnit *unit = compile(nodes, count, parsed->end, source->name);
+    ok = unit != NULL;
+
+    if (ok)
+      units->items[units->count++] = unit;
+  }
+
+  free(nodes);
+  return ok;
+}
+
+static bool compileAll(const Source *sources, int count,
+                       const ParsedSource *parsed, CompiledUnits *units) {
+  bool ok = true;
+
+  units->items = allocate((size_t)count * 2, sizeof(CompiledUnit *));
+
+  for (int i = 0; i < count; i++)
+    compilerAddReadOnlyGlobals(parsed[i].ast, parsed[i].count);
+
+  if (count == 1) {
+    ok = compilePart(&sources[0], &parsed[0], PART_ALL, units);
+  } else {
+    for (int i = 0; i < count; i++)
+      ok = compilePart(&sources[i], &parsed[i], PART_TYPES, units) && ok;
+
+    for (int i = 0; i < count; i++)
+      ok = compilePart(&sources[i], &parsed[i], PART_REST, units) && ok;
+  }
+
+  if (!ok)
+    compiledUnitsFree(units);
+
+  return ok;
+}
+
+bool compileSources(const Source *sources, int count, SourceFileSet *files,
+                    bool typecheck, TypeInfo *info, bool checkBroken,
+                    CompiledUnits *units) {
+  *units = (CompiledUnits){0};
+
+  if (count == 0)
+    return true;
+
+  // For errors that belong to no file
+  errorSetSourceName(sources[0].name);
+  errorSetFiles(files);
 
   SessionNames namesBefore = typchkSessionNames();
-  int count = 0;
-  bool hadError = false;
-  Span end = {0};
-  AstNode **ast = kind == SOURCE_STDLIB
-                      ? parseStdlib(source, fileId, &count, &hadError, &end)
-                      : parse(source, fileId, &count, &hadError, &end);
-
-  NamesResult names = NAMES_OK;
-  if ((!hadError || checkBroken) && kind != SOURCE_STDLIB) {
-    names = namespacesApply(ast, count, prefix);
-  }
-
-  if (names == NAMES_INVALID) {
-    hadError = true;
-  }
+  ParsedSource *parsed = allocate((size_t)count, sizeof(ParsedSource));
+  bool ok = parseAll(sources, count, files, parsed);
+  NamesResult names =
+      ok || checkBroken ? applyNames(sources, count, parsed) : NAMES_OK;
 
   // A tree with holes can be checked, but never compiled
-  bool check = !hadError || (checkBroken && names != NAMES_INVALID);
+  bool check = (ok || checkBroken) && names != NAMES_INVALID;
 
-  // Only files are held to declarations. The type checker still runs after
-  // a top-level error, so one run shows both kinds.
-  bool topLevelOk = true;
-  if (check && kind != SOURCE_SNIPPET) {
-    topLevelOk = topLevelCheck(ast, count, kind == SOURCE_ENTRY_FILE);
+  // An undefined name does not stop the later checks, so one run shows both
+  // kinds of error
+  ok = ok && names == NAMES_OK;
+
+  // Only files are held to declarations. The type checker still runs after a
+  // top-level error, for the same reason
+  for (int i = 0; check && i < count; i++) {
+    if (sources[i].kind != SOURCE_SNIPPET &&
+        !topLevelCheck(parsed[i].ast, parsed[i].count,
+                       sources[i].kind == SOURCE_ENTRY_FILE))
+      ok = false;
   }
 
-  if (check && typecheck) {
-    bool checked = kind == SOURCE_STDLIB
-                       ? typchkCheckStdlibWithInfo(ast, count, info)
-                       : typchkCheckProgramWithInfo(ast, count, info);
-    if (!checked) {
-      hadError = true;
-    }
-  }
+  if (check && typecheck && !checkTypes(sources, count, parsed, info))
+    ok = false;
 
-  // An undefined name does not stop the type check, so one run shows both
-  // kinds of error.
-  if (!topLevelOk || names == NAMES_UNDEFINED) {
-    hadError = true;
-  }
-
-  CompiledUnit *unit = hadError ? NULL : compile(ast, count, end, sourceName);
+  ok = ok && compileAll(sources, count, parsed, units);
 
   // The next snippet of the session can't use what a failed one declared
-  if (unit == NULL && kind == SOURCE_SNIPPET)
+  if (!ok && sources[0].kind == SOURCE_SNIPPET)
     typchkSessionForgetNamesAfter(namesBefore);
 
   astFreeAll();
-  free(ast);
 
-  return unit;
+  for (int i = 0; i < count; i++)
+    free(parsed[i].ast);
+
+  free(parsed);
+  errorSetFiles(NULL);
+  return ok;
 }

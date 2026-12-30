@@ -334,6 +334,7 @@ set(KIRBY_RUNTIME_SOURCES
     src/stringset.c
     src/strbuf.c
     src/source_error.c
+    src/source_file_set.c
     src/error_position.c
     src/unit_bytes.c
     src/value.c

@@ -26,8 +26,6 @@ static Strings fullNames;
 // The full names that the loaded files declare
 static StringSet declaredTypes;
 static StringSet declaredValues;
-// The full names that the library files declare, loaded or not
-static StringSet expectedNames;
 
 typedef struct {
   const char *prefix;
@@ -210,66 +208,6 @@ static bool resolveIn(Walker *w, StringSet *set, Token *name) {
   return true;
 }
 
-// True if a library file declares `full` and none loaded so far does
-static bool isFromLaterFile(const char *full, int length) {
-  return stringSetContains(&expectedNames, full, length) &&
-         !stringSetContains(&declaredTypes, full, length) &&
-         !stringSetContains(&declaredValues, full, length);
-}
-
-// Reports `name` if a later file with the same prefix declares it, and returns
-// true if it did. `name` is written with or without the prefix.
-static bool reportLaterFileInPrefix(Walker *w, const Token *name) {
-  if (w->prefix == NULL)
-    return false;
-
-  int prefixLength = (int)strlen(w->prefix);
-  Token bare = *name;
-
-  if (isQualified(name)) {
-    if (name->length <= prefixLength + 2 ||
-        memcmp(name->start, w->prefix, (size_t)prefixLength) != 0)
-      return false;
-
-    bare.start += prefixLength + 2;
-    bare.length -= prefixLength + 2;
-
-    // The name belongs to a longer prefix
-    if (isQualified(&bare))
-      return false;
-  }
-
-  char *full = fullName(w->prefix, &bare);
-  bool later = isFromLaterFile(full, (int)strlen(full));
-  free(full);
-
-  if (later) {
-    typchkErrorAtTokenFmt((Token *)name,
-                          "'%.*s' is declared by a later file under \"%s\". "
-                          "List that file first.",
-                          bare.length, bare.start, w->prefix);
-    w->result = NAMES_INVALID;
-  }
-
-  return later;
-}
-
-// Reports `name` if a later file declares it, and returns true if it did
-static bool reportLaterFile(Walker *w, const Token *name) {
-  if (reportLaterFileInPrefix(w, name))
-    return true;
-
-  if (!isFromLaterFile(name->start, name->length))
-    return false;
-
-  typchkErrorAtTokenFmt((Token *)name,
-                        "'%.*s' is declared by a later file. List that file "
-                        "first.",
-                        name->length, name->start);
-  w->result = NAMES_INVALID;
-  return true;
-}
-
 static bool isNative(const Token *name) {
   for (int i = 0; i < nativeDefinitionCount; i++) {
     if (tokenTextEquals(name, nativeDefinitions[i].name))
@@ -314,9 +252,8 @@ static void reportUndefined(Walker *w, const Token *name) {
 }
 
 static void useType(Walker *w, Token *name) {
-  if (!containsToken(&w->typeLocals, name) &&
-      !resolveIn(w, &declaredTypes, name))
-    reportLaterFile(w, name);
+  if (!containsToken(&w->typeLocals, name))
+    resolveIn(w, &declaredTypes, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -326,9 +263,6 @@ static void useValue(Walker *w, Token *name) {
     return;
 
   if (resolveIn(w, &declaredValues, name) || resolveIn(w, &declaredTypes, name))
-    return;
-
-  if (reportLaterFile(w, name))
     return;
 
   if (!isDeclared(name))
@@ -794,16 +728,6 @@ static void forEachDeclaration(Walker *w, AstNode **ast, int count,
   }
 }
 
-static void expectName(Walker *w, Token *name, bool isType) {
-  // A name that can't be declared is reported at its declaration
-  if (isQualified(name) || (isType && typchkIsBuiltinTypeName(name)))
-    return;
-
-  char *full = fullName(w->prefix, name);
-  stringSetAdd(&expectedNames, full, (int)strlen(full));
-  free(full);
-}
-
 static void declareName(Walker *w, Token *name, bool isType) {
   if (isType)
     declareType(w, name);
@@ -811,16 +735,14 @@ static void declareName(Walker *w, Token *name, bool isType) {
     declareTopLevel(w, &declaredValues, name);
 }
 
-void namespacesExpect(AstNode **ast, int count, const char *prefix) {
+NamesResult namespacesDeclare(AstNode **ast, int count, const char *prefix) {
   Walker w = {.prefix = prefix};
-  forEachDeclaration(&w, ast, count, expectName);
+  forEachDeclaration(&w, ast, count, declareName);
+  return w.result;
 }
 
-NamesResult namespacesApply(AstNode **ast, int count, const char *prefix) {
+NamesResult namespacesResolve(AstNode **ast, int count, const char *prefix) {
   Walker w = {.prefix = prefix};
-
-  // Every declaration first, so a file can use a name before declaring it
-  forEachDeclaration(&w, ast, count, declareName);
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
@@ -854,5 +776,4 @@ void namespacesEnd(void) {
   prefixes = (Strings){0};
   stringSetFree(&declaredTypes);
   stringSetFree(&declaredValues);
-  stringSetFree(&expectedNames);
 }

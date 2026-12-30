@@ -72,7 +72,7 @@ static void endOfLexeme(const char *lexeme, int length, int line, int column,
 
 void sourceErrorAtToken(const Token *token, const char *message) {
   SourceError sourceError = {
-      .path = errorSourceName(),
+      .path = errorFileName(token->file - 1),
       .startLine = token->line,
       .startColumn = token->column,
       .endLine = token->line,
@@ -95,7 +95,7 @@ void sourceErrorAtToken(const Token *token, const char *message) {
 void sourceErrorAtSpan(Span span, const char *lexeme, int lexemeLength,
                        const char *message) {
   SourceError sourceError = {
-      .path = errorSourceName(),
+      .path = errorFileName(span.fileId),
       .startLine = span.startLine,
       .startColumn = span.startColumn,
       .endLine = span.endLine == NO_LINE ? span.startLine : span.endLine,

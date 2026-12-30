@@ -109,36 +109,11 @@ static int libIndex(const ProjectLib *entries, int count, const char *root,
   return count;
 }
 
-/* Records what a library declares. False when it can't be parsed. */
-static bool expectLib(const char *source, const char *path,
-                      const char *prefix) {
-  int count = 0;
-  bool hadError = false;
-  Span end = {0};
-  errorSetSourceName(path);
-  // The tree is only read for declarations, so its file id is never read
-  AstNode **ast = parse(source, 0, &count, &hadError, &end);
-
-  if (!hadError)
-    namespacesExpect(ast, count, prefix);
-
-  astFreeAll();
-  free(ast);
-  return !hadError;
-}
-
-static void freeUnits(CompiledUnit **units, int count) {
-  for (int i = 0; i < count; i++) {
-    freeCompiledUnit(units[i]);
-    free(units[i]);
-  }
-}
-
 void projectLibsFree(ProjectLibs *libs) {
   namespacesEnd();
 
   projectFree(&libs->project);
-  free(libs->units);
+  compiledUnitsFree(&libs->units);
   *libs = (ProjectLibs){0};
 }
 
@@ -165,76 +140,67 @@ void projectPrefixesEnd(ProjectPrefixes *prefixes) {
   projectFree(&prefixes->project);
 }
 
-/* Reads the libraries in `entries` and compiles the first `loadCount`. The
- * rest only say which names they declare, so one that can't be parsed is
- * skipped. Returns false on a problem, with the units and sources freed. */
+/* Reads the libraries in `entries` and compiles them together. The one at
+ * `libs->pathIndex` is read from `path`, and named by it. Returns false on a
+ * problem, with the sources freed. */
 static bool compileEntries(const FileSource *fileSource, SourceFileSet *files,
-                           const char *root, const ProjectLib *entries,
-                           int count, int loadCount, ProjectLibs *libs,
+                           const char *root, const char *path,
+                           const ProjectLib *entries, int count,
+                           bool checkBroken, ProjectLibs *libs,
                            ProjectError *error, TypeInfo *info) {
-  char **sources = calloc((size_t)count + 1, sizeof(char *));
-  bool ok = sources != NULL;
+  char **texts = calloc((size_t)count + 1, sizeof(char *));
+  Source *sources = calloc((size_t)count + 1, sizeof(Source));
+  bool ok = true;
 
-  if (!ok) {
+  if (texts == NULL || sources == NULL) {
     fprintf(stderr, "Not enough memory to load the project's libraries.\n");
     exit(EXIT_CODE_OS_ERR);
   }
 
+  int found = 0;
+  int pathIndex = libs->pathIndex;
+
   for (int i = 0; ok && i < count; i++) {
+    bool isPath = i == pathIndex;
     char *location = projectPath(root, entries[i].path);
-    sources[i] = fileSourceRead(fileSource, location);
+    char *text = fileSourceRead(fileSource, isPath ? path : location);
     free(location);
 
-    if (i >= loadCount) {
-      if (sources[i] != NULL) {
-        sourceErrorSetMuted(true);
-        expectLib(sources[i], entries[i].path, entries[i].prefix);
-        sourceErrorSetMuted(false);
-      }
-    } else if (sources[i] == NULL) {
+    if (text == NULL) {
+      // The file at `path` can be checked without the ones that are missing
+      if (pathIndex >= 0 && !isPath)
+        continue;
+
       failAt(error, EXIT_CODE_OS_ERR,
              "Could not open \"%s\", listed in \"libs\".", entries[i].path);
       ok = false;
-    } else if ((entries[i].prefix != NULL || count > 1) &&
-               !expectLib(sources[i], entries[i].path, entries[i].prefix)) {
-      // A lone library without a prefix has no later file to check against
-      failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",
-             entries[i].path);
-      ok = false;
+      break;
     }
+
+    if (isPath)
+      libs->pathIndex = found;
+
+    texts[found] = text;
+    sources[found++] = (Source){.text = text,
+                                .name = isPath ? path : entries[i].path,
+                                .prefix = entries[i].prefix,
+                                .kind = SOURCE_LIBRARY_FILE};
   }
 
-  libs->units = malloc(sizeof(CompiledUnit *) * (size_t)(count + 1));
+  if (ok) {
+    libs->firstFileId = files->count;
+    ok = compileSources(sources, found, files, /*typecheck=*/true, info,
+                        checkBroken, &libs->units);
 
-  if (libs->units == NULL) {
-    fprintf(stderr, "Not enough memory to load the project's libraries.\n");
-    exit(EXIT_CODE_OS_ERR);
+    if (!ok)
+      fail(error, EXIT_CODE_COMPILER_ERR, "Could not load the project's libs.");
   }
 
-  for (int i = 0; ok && i < loadCount; i++) {
-    CompiledUnit *unit = compileSourceWithInfo(
-        sources[i], files, SOURCE_LIBRARY_FILE, entries[i].path,
-        entries[i].prefix, /*typecheck=*/true, info, /*checkBroken=*/false);
+  for (int i = 0; i < found; i++)
+    free(texts[i]);
 
-    if (unit == NULL) {
-      failAt(error, EXIT_CODE_COMPILER_ERR, "Could not load \"%s\".",
-             entries[i].path);
-      ok = false;
-    } else {
-      libs->units[libs->count++] = unit;
-    }
-  }
-
-  for (int i = 0; i < count; i++)
-    free(sources[i]);
-
+  free(texts);
   free(sources);
-
-  if (!ok) {
-    freeUnits(libs->units, libs->count);
-    libs->count = 0;
-  }
-
   return ok;
 }
 
@@ -242,15 +208,17 @@ bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
                         const char *root, const char *path, bool forced,
                         ProjectLibs *libs, ProjectError *error) {
   return projectLibsCompileWithInfo(fileSource, files, root, path, forced,
-                                    /*pathMayBeLib=*/false, libs, error, NULL);
+                                    /*pathMayBeLib=*/false,
+                                    /*checkBroken=*/false, libs, error, NULL);
 }
 
 bool projectLibsCompileWithInfo(const FileSource *fileSource,
                                 SourceFileSet *files, const char *root,
                                 const char *path, bool forced,
-                                bool pathMayBeLib, ProjectLibs *libs,
-                                ProjectError *error, TypeInfo *info) {
-  *libs = (ProjectLibs){0};
+                                bool pathMayBeLib, bool checkBroken,
+                                ProjectLibs *libs, ProjectError *error,
+                                TypeInfo *info) {
+  *libs = (ProjectLibs){.pathIndex = -1};
 
   char *projectFile = projectPath(root, "kirby.project.toml");
   bool hasProject = fileSourceExists(fileSource, projectFile);
@@ -289,12 +257,9 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
     free(location);
   }
 
-  int loadCount = count;
-
-  if (pathMayBeLib && !isProgram)
-    loadCount = libIndex(entries, count, root, path);
-
-  bool isLib = loadCount < count;
+  int index =
+      pathMayBeLib && !isProgram ? libIndex(entries, count, root, path) : count;
+  bool isLib = index < count;
 
   if (!forced && !isProgram && !isLib) {
     projectFree(&project);
@@ -310,12 +275,14 @@ bool projectLibsCompileWithInfo(const FileSource *fileSource,
   addPrefixes(entries, count);
 
   libs->project = project;
+  libs->pathIndex = isLib ? index : -1;
 
-  if (isLib)
-    libs->pathPrefix = entries[loadCount].prefix;
+  if (!compileEntries(fileSource, files, root, path, entries, count,
+                      isLib && checkBroken, libs, error, info)) {
+    // The errors of the file itself are the answer about it
+    if (isLib && error->exitCode == EXIT_CODE_COMPILER_ERR)
+      return true;
 
-  if (!compileEntries(fileSource, files, root, entries, count, loadCount, libs,
-                      error, info)) {
     projectLibsFree(libs);
     return false;
   }

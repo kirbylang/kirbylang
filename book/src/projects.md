@@ -156,8 +156,8 @@ fun main(): unit {
 
 - Inside the file, names are written without the prefix. A local, parameter or
   generic parameter with the same name wins.
-- Files can share a prefix. As with any files, each sees the names of the ones
-  listed before it.
+- Files can share a prefix. Every file sees the names of all the others, in
+  whichever order they are listed.
 - A prefix can have several parts, such as `app::logger`. Write it without
   spaces around `::`.
 - Only declared names get the prefix. Fields and methods belong to their type.
@@ -171,8 +171,8 @@ A library holds only declarations and can't declare a name that the program or
 another library also declares under the same prefix, or without one. A top-level `let` or `var` can't use a value from
 another file.
 
-`krb compile` and the language server check a library with the libraries listed
-before it, under its own prefix.
+`krb compile` and the language server check a library together with the project's
+other libraries, under its own prefix.
 
 ## Examples
 
