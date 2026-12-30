@@ -1,5 +1,0 @@
-[src/checkout.krb:2:20] Error at 'Money': 'Money' is declared by a later file. List that file first.
-[src/checkout.krb:3:18] Error at 'CURRENCY': 'CURRENCY' is declared by a later file. List that file first.
-[src/checkout.krb:4:16] Error at 'menu::Item': 'menu::Item' is declared by a later file. List that file first.
-[src/checkout.krb:5:17] Error at 'menu::PRICE': 'menu::PRICE' is declared by a later file. List that file first.
-Could not load "src/checkout.krb".

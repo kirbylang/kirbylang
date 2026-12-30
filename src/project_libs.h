@@ -8,13 +8,14 @@
 #include "source_file_set.h"
 #include "type_info.h"
 
-// The compiled libraries of a project, in the order they load
+// The compiled libraries of a project
 typedef struct {
-  CompiledUnit **units;
-  int count;
+  CompiledUnits units;
   KirbyProject project; // the registered prefixes point into it
-  // The prefix to compile the file with when it is itself a library, or NULL
-  const char *pathPrefix;
+  // The id of the first library. The others follow it in order
+  int firstFileId;
+  // The position of the file at `path` when it is itself a library, or -1
+  int pathIndex;
 } ProjectLibs;
 
 /**
@@ -30,7 +31,7 @@ typedef struct {
  *
  * Returns false and fills `error` on any problem, with everything already
  * freed. Otherwise the caller calls projectLibsFree() after compiling the
- * program, and owns the units.
+ * program.
  */
 bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
                         const char *root, const char *path, bool forced,
@@ -40,19 +41,20 @@ bool projectLibsCompile(const FileSource *fileSource, SourceFileSet *files,
  * Like projectLibsCompile(), and also records what the checker finds in each
  * library in `info`, which the caller owns. NULL records nothing.
  *
- * With `pathMayBeLib`, a `path` that is one of the project's libraries gets the
- * libraries listed before it, and `libs->pathPrefix` is set to its prefix. The
- * ones listed after it are only read for the names they declare.
+ * With `pathMayBeLib`, `path` can be one of the project's libraries, and
+ * `libs->pathIndex` then says which. The result is true even when the libraries
+ * have errors, and `libs->units` is then empty. With `checkBroken`, such
+ * libraries are type checked even when one does not parse.
  */
 bool projectLibsCompileWithInfo(const FileSource *fileSource,
                                 SourceFileSet *files, const char *root,
                                 const char *path, bool forced,
-                                bool pathMayBeLib, ProjectLibs *libs,
-                                ProjectError *error, TypeInfo *info);
+                                bool pathMayBeLib, bool checkBroken,
+                                ProjectLibs *libs, ProjectError *error,
+                                TypeInfo *info);
 
 /**
- * Frees the list and the project, and forgets the registered prefixes. The
- * units are not freed.
+ * Frees the units and the project, and forgets the registered prefixes.
  */
 void projectLibsFree(ProjectLibs *libs);
 

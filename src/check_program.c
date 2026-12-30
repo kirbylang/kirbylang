@@ -16,8 +16,8 @@ static void freeUnit(CompiledUnit *unit) {
 
 /* Compiles the program after the libraries are in place. */
 static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
-                      const char *path, const char *prefix, SourceKind kind,
-                      ProjectError *error, bool checkBroken, TypeInfo *info,
+                      const char *path, SourceKind kind, ProjectError *error,
+                      bool checkBroken, TypeInfo *info,
                       CheckedInfoReader reader, void *context) {
   char *source = fileSourceRead(fileSource, path);
 
@@ -30,7 +30,7 @@ static bool checkFile(const FileSource *fileSource, SourceFileSet *files,
 
   int fileId = files->count;
   CompiledUnit *unit =
-      compileSourceWithInfo(source, files, kind, path, prefix,
+      compileSourceWithInfo(source, files, kind, path, /*prefix=*/NULL,
                             /*typecheck=*/true, info, checkBroken);
   free(source);
 
@@ -72,13 +72,20 @@ bool checkProgramWithInfo(const FileSource *fileSource, const char *root,
     ProjectLibs libs;
 
     if (projectLibsCompileWithInfo(fileSource, &files, root, path, withLibs,
-                                   kind == SOURCE_LIBRARY_FILE, &libs, error,
-                                   info)) {
-      for (int i = 0; i < libs.count; i++)
-        freeUnit(libs.units[i]);
+                                   kind == SOURCE_LIBRARY_FILE, checkBroken,
+                                   &libs, error, info)) {
+      if (libs.pathIndex < 0) {
+        ok = checkFile(fileSource, &files, path, kind, error, checkBroken, info,
+                       reader, context);
+      } else {
+        ok = libs.units.count > 0;
+        error->exitCode = EXIT_CODE_COMPILER_ERR;
+        error->message[0] = '\0';
 
-      ok = checkFile(fileSource, &files, path, libs.pathPrefix, kind, error,
-                     checkBroken, info, reader, context);
+        if (reader != NULL && info != NULL)
+          reader(info, libs.firstFileId + libs.pathIndex, &files, context);
+      }
+
       projectLibsFree(&libs);
     }
   }

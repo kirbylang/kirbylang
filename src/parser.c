@@ -3679,6 +3679,9 @@ static AstNode **parseProgram(const char *source, int fileId, bool isStdlib,
                               int *outCount, bool *hadError, Span *outEnd) {
   TokenStream tokens = lex(source);
 
+  for (int i = 0; i < tokens.count; i++)
+    tokens.tokens[i].file = fileId + 1;
+
   Parser parser;
   initParser(&parser, source, fileId, &tokens);
   parser.isStdlib = isStdlib;

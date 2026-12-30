@@ -246,7 +246,7 @@ static void test_a_broken_library_also_says_which_library_could_not_load(void) {
 
   assert(errors.count == 2);
   assert(errorIs(&errors.items[1], "/work/bin/main.krb", NO_LINE, NO_COLUMN,
-                 NO_LINE, NO_COLUMN, "Could not load \"src/till.krb\"."));
+                 NO_LINE, NO_COLUMN, "Could not load the project's libs."));
   lspCollectedErrorsFree(&errors);
 }
 

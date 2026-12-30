@@ -370,7 +370,7 @@ static void addReadOnlyGlobal(const Token *name, void *context) {
   stringSetAdd(&readOnlyGlobals, name->start, name->length);
 }
 
-static void collectReadOnlyGlobals(AstNode **ast, int count) {
+void compilerAddReadOnlyGlobals(AstNode **ast, int count) {
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
 
@@ -3075,7 +3075,7 @@ CompiledUnit *compile(AstNode **ast, int count, Span end,
   FnCompiler compiler;
   initCompiler(&compiler, TYPE_SCRIPT, NULL);
 
-  collectReadOnlyGlobals(ast, count);
+  compilerAddReadOnlyGlobals(ast, count);
 
   // Hoist top-level function declarations.
   for (int i = 0; i < count; i++) {

@@ -88,13 +88,6 @@ static void sessionEnd(SourceFileSet *files) {
   typchkSessionEnd();
 }
 
-static void freeUnits(ProjectLibs *libs) {
-  for (int i = 0; i < libs->count; i++) {
-    freeCompiledUnit(libs->units[i]);
-    free(libs->units[i]);
-  }
-}
-
 static void test_a_folder_without_a_project_has_no_libs(void) {
   FakeFolder folder = {0};
   FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
@@ -106,7 +99,7 @@ static void test_a_folder_without_a_project_has_no_libs(void) {
   sessionBegin(&files);
   assert(projectLibsCompile(&fileSource, &files, NULL, "bin/main.krb", false,
                             &libs, &error));
-  assert(libs.count == 0);
+  assert(libs.units.count == 0);
   projectLibsFree(&libs);
   sessionEnd(&files);
 }
@@ -145,10 +138,9 @@ static void test_the_libs_of_a_project_are_compiled_in_order(void) {
   sessionBegin(&files);
   assert(projectLibsCompile(&fileSource, &files, "/work/shop",
                             "/work/shop/bin/main.krb", true, &libs, &error));
-  assert(libs.count == 2);
+  assert(libs.units.count == 2);
   assert(strcmp(folder.read[0], "/work/shop/kirby.project.toml") == 0);
 
-  freeUnits(&libs);
   projectLibsFree(&libs);
   sessionEnd(&files);
 }
@@ -189,7 +181,7 @@ static void test_a_lib_with_an_error_sends_it_to_the_sink(void) {
   sourceErrorSetSink(NULL, NULL);
 
   assert(error.exitCode == EXIT_CODE_COMPILER_ERR);
-  assert(strcmp(error.message, "Could not load \"src/bad.krb\".") == 0);
+  assert(strcmp(error.message, "Could not load the project's libs.") == 0);
   assert(reported.count > 0);
   assert(strcmp(reported.path, "src/bad.krb") == 0);
   sessionEnd(&files);
@@ -220,8 +212,7 @@ static void test_a_failed_load_leaves_nothing_behind_for_the_next_one(void) {
     sessionBegin(&files);
     assert(projectLibsCompile(&fineFiles, &files, NULL, "a.krb", true, &libs,
                               &error));
-    assert(libs.count == 1);
-    freeUnits(&libs);
+    assert(libs.units.count == 1);
     projectLibsFree(&libs);
     sessionEnd(&files);
   }

@@ -184,4 +184,13 @@ int cuAddUpvalue(CompiledFn *compiledFn, CompiledUpvalue upvalue);
 
 int cuAddLocal(CompiledFn *compiledFn, CompiledLocal local);
 
+// Units that run in order
+typedef struct {
+  CompiledUnit **items;
+  int count;
+} CompiledUnits;
+
+// Frees the units and the list. A NULL item is skipped.
+void compiledUnitsFree(CompiledUnits *units);
+
 #endif

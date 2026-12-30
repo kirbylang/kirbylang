@@ -43,4 +43,25 @@ CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     const char *prefix, bool typecheck,
                                     TypeInfo *info, bool checkBroken);
 
+// One of several sources that are checked together
+typedef struct {
+  const char *text;
+  const char *name;   // names the source in errors
+  const char *prefix; // NULL when its names are global
+  SourceKind kind;
+} Source;
+
+/**
+ * Like compileSourceWithInfo(), for sources that can use each other's names in
+ * any order. All are parsed first, then their names are looked up, then their
+ * types are checked. Returns true and fills `units`, which the caller frees
+ * with compiledUnitsFree(). Returns false and leaves `units` empty if any
+ * source has an error. One source gives one unit. With more, the units that
+ * make the types of every source run first, so an `impl` or a value can use a
+ * type of a later source.
+ */
+bool compileSources(const Source *sources, int count, SourceFileSet *files,
+                    bool typecheck, TypeInfo *info, bool checkBroken,
+                    CompiledUnits *units);
+
 #endif

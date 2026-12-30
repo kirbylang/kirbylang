@@ -22,7 +22,7 @@
  * current directory when it is NULL. `path` is used as given. The project's
  * libraries are used when `path` is the project's "bin" file or one of its
  * examples, or always when `withLibs` is true. A SOURCE_LIBRARY_FILE that is
- * one of the libraries gets the ones listed before it and its own prefix.
+ * one of the libraries is checked together with the others.
  */
 bool checkProgram(const FileSource *fileSource, const char *root,
                   const char *path, SourceKind kind, bool withLibs,

@@ -129,6 +129,13 @@ CompiledUnit *compile(AstNode **ast, int count, Span end,
                       const char *sourceName);
 
 /**
+ * Records the top-level names in `ast` that can't be assigned. compile() does
+ * this for its own names. Call it first for the names of other files that the
+ * code can use.
+ */
+void compilerAddReadOnlyGlobals(AstNode **ast, int count);
+
+/**
  * End a compiler session, freeing everything tracked during it. Must be
  * called before the process exits or before starting an unrelated session
  * that should not see this one's `let` names.

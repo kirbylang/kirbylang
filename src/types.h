@@ -32,8 +32,10 @@ typedef enum {
 
 typedef struct Type Type;
 
+// A name kept once for the whole session, so two are equal when `chars` is the
+// same pointer. The text never moves.
 typedef struct {
-  int offset; // Offset into the owning StringSet
+  const char *chars;
   int length;
 } InternedName;
 

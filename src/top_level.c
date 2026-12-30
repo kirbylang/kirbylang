@@ -90,8 +90,9 @@ static bool isComptime(const AstNode *node, ComptimeNames *names) {
 
 /* `[path:line:column] Error at 'x': message` */
 static void errorAtToken(const Token *token, const char *message) {
-  sourceErrorAtSpan(spanOfStart(token->line, token->column), token->start,
-                    token->length, message);
+  Span start = spanOfStart(token->line, token->column);
+  start.fileId = token->file - 1;
+  sourceErrorAtSpan(start, token->start, token->length, message);
 }
 
 /* `[path:line:column] Error: message`, for nodes that have no token. */

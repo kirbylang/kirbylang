@@ -1,0 +1,9 @@
+trait Area {
+    fun area(self): i64;
+}
+
+impl Area for Tile {
+    fun area(self): i64 = self.side * self.side;
+}
+
+let KITCHEN_TILE = Tile { side: 3 };

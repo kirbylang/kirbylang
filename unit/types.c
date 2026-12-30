@@ -546,6 +546,23 @@ static void test_substitute_self_replaces_placeholder(void) {
   assert(typeSubstituteSelf(plainSig, point) == plainSig);
 }
 
+static void test_text_of_an_interned_name_stays_in_place(void) {
+  InternedName point = internTokenName(tokenFromCString("Point"));
+  const char *before = internedNameChars(point);
+
+  for (int i = 0; i < 2000; i++) {
+    char text[32];
+    snprintf(text, sizeof text, "field_%d", i);
+    internTokenName(tokenFromCString(text));
+  }
+
+  InternedName again = internTokenName(tokenFromCString("Point"));
+
+  assert(internedNamesEqual(point, again));
+  assert(internedNameChars(again) == before);
+  assert(memcmp(before, "Point", 5) == 0);
+}
+
 static void test_interned_name_round_trips_through_a_token(void) {
   Token point = tokenFromCString("Point");
   InternedName name = internTokenName(point);
@@ -1073,5 +1090,6 @@ int main(void) {
   typesFreeAll();
 
   test_interned_name_round_trips_through_a_token();
+  test_text_of_an_interned_name_stays_in_place();
   return 0;
 }

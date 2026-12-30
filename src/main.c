@@ -204,8 +204,8 @@ static ProjectLibs compileProjectLibs(SourceFileSet *files, const char *root,
   ProjectError error;
 
   if (!projectLibsCompileWithInfo(&diskFileSource, files, root, path, forced,
-                                  /*pathMayBeLib=*/false, &libs, &error,
-                                  info)) {
+                                  /*pathMayBeLib=*/false,
+                                  /*checkBroken=*/false, &libs, &error, info)) {
     fprintf(stderr, "%s\n", error.message);
     exit(error.exitCode);
   }
@@ -226,8 +226,11 @@ static void runProgram(int argc, char *argv[], const char *root,
 
   ProjectLibs libs = compileProjectLibs(&files, root, path, withLibs, NULL);
 
-  for (int i = 0; i < libs.count; i++) {
-    if (interpret(libs.units[i], true) == INTERPRET_RUNTIME_ERROR)
+  for (int i = 0; i < libs.units.count; i++) {
+    CompiledUnit *unit = libs.units.items[i];
+    libs.units.items[i] = NULL; // interpret() frees it
+
+    if (interpret(unit, true) == INTERPRET_RUNTIME_ERROR)
       exit(EXIT_CODE_RUNTIME_ERR);
   }
 
@@ -500,11 +503,8 @@ static int cmdBuild(int argc, char *argv[]) {
   sb_init(&payload);
   packagedAddUnit(&payload, stdlib);
 
-  for (int i = 0; i < libs.count; i++) {
-    packagedAddUnit(&payload, libs.units[i]);
-    freeCompiledUnit(libs.units[i]);
-    free(libs.units[i]);
-  }
+  for (int i = 0; i < libs.units.count; i++)
+    packagedAddUnit(&payload, libs.units.items[i]);
 
   projectLibsFree(&libs);
   packagedAddUnit(&payload, program);
@@ -632,11 +632,6 @@ static int cmdTypes(int argc, char *argv[]) {
   typeInfoFree(&info);
   freeCompiledUnit(stdlib);
   free(stdlib);
-
-  for (int i = 0; i < libs.count; i++) {
-    freeCompiledUnit(libs.units[i]);
-    free(libs.units[i]);
-  }
 
   projectLibsFree(&libs);
   free(source);

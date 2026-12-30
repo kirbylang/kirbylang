@@ -80,8 +80,8 @@ those folders has one, it looks in the current folder and each folder above it.
 The nearest one is used, and the paths in it start from its folder.
 `krb init` doesn't look: it creates the project in the current folder.
 
-`krb compile` on a library of the project checks it with the libraries listed
-before it in `libs`, under its own prefix. `-p` is not needed for that.
+`krb compile` on a library of the project checks it together with the
+other libraries, under its own prefix. `-p` is not needed for that.
 
 ## Language Server
 

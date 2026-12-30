@@ -5,7 +5,6 @@
 
 #include "common.h"
 #include "strbuf.h"
-#include "stringset.h"
 #include "types.h"
 
 #define SLAB_SIZE 8192
@@ -19,7 +18,11 @@ typedef struct Slab {
 static Slab *arenaHead = NULL;
 static size_t arenaOffset = 0;
 
-static StringSet typeNames;
+// Every interned name, in a hash table where an unused slot has no `chars`. The
+// text is in the arena
+static InternedName *names = NULL;
+static int nameCount = 0;
+static int nameCapacity = 0;
 
 static Slab *allocSlab(size_t capacity) {
   Slab *slab = (Slab *)malloc(sizeof(Slab) + capacity);
@@ -78,23 +81,68 @@ void typesFreeAll(void) {
   selfPlaceholderSingleton = NULL;
   anyIntegerSingleton = NULL;
 
-  stringSetFree(&typeNames);
+  free(names);
+  names = NULL;
+  nameCount = 0;
+  nameCapacity = 0;
+}
+
+// The slot that holds the name, or the unused one it belongs in
+static InternedName *nameSlot(InternedName *slots, int capacity,
+                              const char *chars, int length) {
+  uint32_t index = hashBytes(chars, length) % (uint32_t)capacity;
+
+  while (slots[index].chars != NULL &&
+         (slots[index].length != length ||
+          memcmp(slots[index].chars, chars, (size_t)length) != 0))
+    index = (index + 1) % (uint32_t)capacity;
+
+  return &slots[index];
+}
+
+static void growNames(void) {
+  int capacity = nameCapacity == 0 ? 256 : nameCapacity * 2;
+  InternedName *grown =
+      (InternedName *)calloc((size_t)capacity, sizeof(InternedName));
+
+  if (grown == NULL) {
+    fprintf(stderr, "Out of memory interning a name.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  for (int i = 0; i < nameCapacity; i++) {
+    if (names[i].chars != NULL)
+      *nameSlot(grown, capacity, names[i].chars, names[i].length) = names[i];
+  }
+
+  free(names);
+  names = grown;
+  nameCapacity = capacity;
 }
 
 InternedName internTokenName(Token token) {
   if (token.start == NULL || token.length <= 0)
-    return (InternedName){.offset = 0, .length = 0};
+    return (InternedName){.chars = "", .length = 0};
 
-  int offset = stringSetIntern(&typeNames, token.start, token.length);
-  return (InternedName){.offset = offset, .length = token.length};
+  if ((nameCount + 1) * 4 > nameCapacity * 3)
+    growNames();
+
+  InternedName *slot = nameSlot(names, nameCapacity, token.start, token.length);
+
+  if (slot->chars == NULL) {
+    char *copy = (char *)typesAllocRaw((size_t)token.length);
+    memcpy(copy, token.start, (size_t)token.length);
+    *slot = (InternedName){.chars = copy, .length = token.length};
+    nameCount++;
+  }
+
+  return *slot;
 }
 
-const char *internedNameChars(InternedName name) {
-  return typeNames.arena + name.offset;
-}
+const char *internedNameChars(InternedName name) { return name.chars; }
 
 Token internedNameToToken(InternedName name) {
-  Token token;
+  Token token = {0};
   token.type = TOKEN_IDENTIFIER;
   token.start = internedNameChars(name);
   token.length = name.length;
@@ -104,7 +152,7 @@ Token internedNameToToken(InternedName name) {
 }
 
 bool internedNamesEqual(InternedName a, InternedName b) {
-  return a.offset == b.offset;
+  return a.length == b.length && (a.length == 0 || a.chars == b.chars);
 }
 
 bool internedNameEqualsToken(InternedName name, Token token) {
