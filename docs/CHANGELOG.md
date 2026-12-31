@@ -8,6 +8,7 @@
   - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
   - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::list`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
   - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::list::ReducerFn;`
+  - **Breaking:** A program can't add methods to a type from the standard library, or implement a standard trait for one. It can give it its own traits
   - **Breaking:** `use`, `module` and `super` are reserved words
   - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
   - New AST nodes: `NODE_USE`, `NODE_MODULE`

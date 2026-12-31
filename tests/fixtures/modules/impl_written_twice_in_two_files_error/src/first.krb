@@ -1,0 +1,5 @@
+use shop::shapes::{Area, Tile};
+
+impl Area for Tile {
+    fun area(self): i64 = self.side;
+}

@@ -82,6 +82,9 @@ void modulesForgetAfter(SessionModules before);
 // module, or a `module` block inside it
 bool moduleSeesPrivate(const Module *module, const Module *owner);
 
+// Whether the module is part of the standard library
+bool moduleIsStandard(const Module *module);
+
 // The file of a module, or its path when it is a block. NULL when it has
 // neither. For errors.
 const char *modulePlace(const Module *module);

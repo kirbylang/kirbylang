@@ -1,0 +1,7 @@
+pub trait Area {
+    fun area(self): i64;
+}
+
+pub struct Tile {
+    pub side: i64;
+}

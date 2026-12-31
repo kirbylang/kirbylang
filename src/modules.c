@@ -244,7 +244,7 @@ static bool isPreludeName(const Token *name) {
   return false;
 }
 
-static bool isStandardModule(const Module *module) {
+bool moduleIsStandard(const Module *module) {
   while (module->parent != NULL)
     module = module->parent;
 
@@ -745,7 +745,7 @@ static bool reportStandardName(Walker *w, DeclKind kind, Token *name) {
   for (int i = 0; i < modules.count; i++) {
     const Module *module = modules.items[i];
     const Decl *decl =
-        isStandardModule(module) ? declIn(module, DECL_TYPE, name) : NULL;
+        moduleIsStandard(module) ? declIn(module, DECL_TYPE, name) : NULL;
 
     if (decl == NULL || !decl->isPublic)
       continue;
@@ -878,7 +878,7 @@ static void addToModule(Module *module, Decl *decl) {
 
 static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
   Decl *decl = checkAllocated(calloc(1, sizeof(Decl)));
-  bool isInPrelude = isStandardModule(module) && isPreludeName(name);
+  bool isInPrelude = moduleIsStandard(module) && isPreludeName(name);
   const char *path = module->path;
 
   if (isInPrelude)
@@ -1519,7 +1519,7 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
 // The file that `name` in the module at `path` would be
 static void reportMissingModule(Walker *w, const Token *name,
                                 const Module *parent) {
-  if (isStandardModule(parent)) {
+  if (moduleIsStandard(parent)) {
     reportUse(w, name, "Module '%s' has no '%.*s'.", parent->path, name->length,
               name->start);
     return;

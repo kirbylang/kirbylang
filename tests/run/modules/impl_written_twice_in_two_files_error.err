@@ -1,0 +1,1 @@
+[src/second.krb:3:6] Error at 'Area': 'Tile' already implements 'shop::shapes::Area'.

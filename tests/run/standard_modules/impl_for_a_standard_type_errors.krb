@@ -1,0 +1,20 @@
+use std::date::Date;
+
+type Day = Date;
+
+// Error: a program can't add methods to the standard library's types
+impl Option[T] {
+    pub fun count(self): i64 = 1;
+}
+
+// Error: also not through an alias
+impl Day {
+    pub fun is_past(self): bool = true;
+}
+
+// Error: neither the trait nor the type is the program's
+impl Default for Date {
+    fun default(): Self = Date.new(0);
+}
+
+fun main(): unit {}

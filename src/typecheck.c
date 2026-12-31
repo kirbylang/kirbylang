@@ -11159,6 +11159,14 @@ static bool typchkTraitImplHasAllMethods(ImplNode *impl, Type *traitType) {
 static void typchkRegisterListOrArrayImpl(TypeEnv *env, AstNode *node,
                                           Type *traitType);
 
+// Whether a program is being checked, and the struct or enum `type` belongs to
+// the standard library. A program can give it its own traits and nothing else,
+// so that two projects never add the same thing.
+static bool typchkIsStandardForProgram(TypeEnv *env, Type *type) {
+  const struct Module *module = typeDeclaredModule(type);
+  return !env->_isStdlib && module != NULL && moduleIsStandard(module);
+}
+
 // `impl Trait for string { ... }`. Only the standard library can write one.
 static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
                                              Type *traitType, Type *primitive) {
@@ -11304,6 +11312,17 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
                             impl->targetName.length, impl->targetName.start);
     }
 
+    return;
+  }
+
+  if (typeTraitIsBuiltin(traitType) &&
+      typchkIsStandardForProgram(env, targetType)) {
+    typchkErrorAtTokenFmt(
+        &impl->traitName,
+        "Only the standard library can implement '%.*s' for '%.*s'.",
+        impl->traitName.length, impl->traitName.start, impl->targetName.length,
+        impl->targetName.start);
+    impl->isRejected = true;
     return;
   }
 
@@ -11908,6 +11927,15 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       typchkErrorAtTokenFmt(&impl->targetName, "Unknown type '%.*s'.",
                             impl->targetName.length, impl->targetName.start);
     }
+    return;
+  }
+
+  if (typchkIsStandardForProgram(env, declaredType)) {
+    typchkErrorAtTokenFmt(&impl->targetName,
+                          "Only the standard library can add methods to "
+                          "'%.*s'.",
+                          impl->targetName.length, impl->targetName.start);
+    impl->isRejected = true;
     return;
   }
 

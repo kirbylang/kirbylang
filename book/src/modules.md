@@ -136,6 +136,17 @@ use shop::cart::discount::{Coupon, apply};
 
 A program can have `module` blocks too. Only its own file can use them.
 
+## Who can write an impl
+
+- `impl Trait for Type` needs a trait or a type that the project declares. Any file
+  of the project can hold it.
+- `impl Type` needs a type that the project declares.
+- An `impl` in another module than its type can use only the `pub` fields and methods
+  of the type, and what it declares itself.
+
+To implement a standard trait for a standard type, put the value in a struct of your
+own.
+
 ## The standard library
 
 The standard library is the project `std`.

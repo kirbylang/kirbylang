@@ -1,0 +1,25 @@
+use std::date::Date;
+
+trait Labelled {
+    fun label(self): string;
+}
+
+impl Labelled for Date {
+    fun label(self): string = $"on {self}";
+}
+
+impl[T] Labelled for Option[T] {
+    fun label(self): string = if (self.is_some()) "some" else "none";
+}
+
+impl Labelled for i64 {
+    fun label(self): string = $"number {self}";
+}
+
+fun main(): unit {
+    let picked: Option[i64] = Option::Some(1);
+
+    @println(Date.new(0).label());
+    @println(picked.label());
+    @println(3.label());
+}
