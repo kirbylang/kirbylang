@@ -1,4 +1,4 @@
-// Outside the struct, a name shared with a private field means the method
+// A call means the method, also when a private field has the name
 struct Playlist { track_count: i64; }
 
 impl Playlist {
@@ -10,7 +10,4 @@ fun main(): unit {
     let road_trip = Playlist.new();
     let summary: string = road_trip.track_count();
     @println(summary);
-
-    let count_later = road_trip.track_count;
-    @println(count_later());
 }

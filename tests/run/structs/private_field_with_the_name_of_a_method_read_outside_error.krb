@@ -1,4 +1,4 @@
-// Reading the name outside the struct gives the method, so it isn't a number
+// Reading the name means the field, which is private here
 struct ShoppingCart { item_count: i64; }
 
 impl ShoppingCart {

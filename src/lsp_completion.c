@@ -42,6 +42,12 @@ static char *copyOf(const char *chars, size_t length) {
   return copy;
 }
 
+// Whether one is a field and the other a method, which can share a name
+static bool isFieldAndMethod(LspCompletionKind a, LspCompletionKind b) {
+  return (a == LSP_COMPLETION_FIELD && b == LSP_COMPLETION_METHOD) ||
+         (a == LSP_COMPLETION_METHOD && b == LSP_COMPLETION_FIELD);
+}
+
 // Adds a suggestion and returns it, or NULL when there is one with its name.
 // Takes ownership of what `detail` holds.
 static LspCompletion *addCompletion(LspCompletions *completions,
@@ -50,7 +56,8 @@ static LspCompletion *addCompletion(LspCompletions *completions,
   for (int i = 0; i < completions->count; i++) {
     const char *label = completions->items[i].label;
 
-    if (strlen(label) == length && memcmp(label, name, length) == 0) {
+    if (strlen(label) == length && memcmp(label, name, length) == 0 &&
+        !isFieldAndMethod(completions->items[i].kind, kind)) {
       sb_free(&detail);
       return NULL;
     }

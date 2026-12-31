@@ -1133,6 +1133,9 @@ static AstNode *call(Parser *p, AstNode *left, bool canAssign) {
     memcpy(args, argBuf, argCount * sizeof(AstNode *));
   }
 
+  if (left->kind == NODE_GET)
+    left->as.get.isCalled = true;
+
   AstNode *node = new_node(p, NODE_CALL, node_span_or_previous(p, left));
   node->as.call.callee = left;
   node->as.call.paren = paren;

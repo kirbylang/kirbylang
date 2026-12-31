@@ -18,7 +18,7 @@
 - A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
 - The language server shows a file's own parse errors when a library it needs does not load
-- Outside a struct, a method is now found when a private field has the same name. Before, the type checker used the field's type, so calling the method was rejected
+- **Breaking:** When a field and a method share a name, `value.name` is always the field and `value.name()` is always the method, inside and outside the `impl`. Before, it depended on where the code was and on whether the field was private
 - **Breaking:** Using a private field outside its struct's `impl` blocks (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
 - Language Server

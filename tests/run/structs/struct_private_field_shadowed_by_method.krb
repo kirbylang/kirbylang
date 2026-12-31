@@ -10,5 +10,4 @@ impl Counter {
 
 fun main(): unit { var c = Counter.new();
 
-@println(c.count());
-@println(c.count); }
+@println(c.count()); }

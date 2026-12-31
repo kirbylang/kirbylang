@@ -1,0 +1,14 @@
+// Parentheses around the field call the function in it, in place of the method
+struct Button { pub press: fun () => string; }
+
+impl Button {
+    pub fun press(self): string = "method";
+}
+
+fun ring(): string = "field";
+
+fun main(): unit {
+    let doorbell = Button { press: ring };
+    @println(doorbell.press());
+    @println((doorbell.press)());
+}
