@@ -1,0 +1,13 @@
+// A call never falls back to the field when the method is private
+struct Button { pub press: fun () => string; }
+
+impl Button {
+    fun press(self): string = "method";
+}
+
+fun ring(): string = "field";
+
+fun main(): unit {
+    let doorbell = Button { press: ring };
+    @println(doorbell.press());
+}

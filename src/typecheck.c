@@ -2169,8 +2169,6 @@ static Type *typchkInferSelf(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node);
 static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field);
-static bool typchkMethodHidesField(Type *type, Token name,
-                                   const Type *insideImplOf);
 static Type *typchkInsideImplOf(TypeEnv *env);
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node,
@@ -4848,9 +4846,6 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   Type *objectType = typchkPeek(env, get->object);
 
   if (!typeIsDeclared(objectType) || typchkMembersUnreliable(objectType) ||
-      (typeStructFieldLookup(objectType, get->name) != NULL &&
-       !typchkMethodHidesField(objectType, get->name,
-                               typchkInsideImplOf(env))) ||
       typeDeclaredInstanceMethodLookup(objectType, get->name) != NULL)
     return false;
 
@@ -6658,23 +6653,23 @@ static Member typchkFindPrimitiveMember(TypeEnv *env, Type *receiver,
   return member;
 }
 
-static Member typchkFindDeclaredMember(TypeEnv *env, Type *receiver, Token name,
-                                       const Type *insideImplOf) {
-  bool isInside = insideImplOf == typeDeclaration(receiver);
-
-  // Fields come first
+static Member typchkFindField(Type *receiver, Token name, bool isInside) {
   Type *type = typeStructFieldLookup(receiver, name);
 
-  if (type != NULL && !typchkMethodHidesField(receiver, name, insideImplOf)) {
-    bool canUse = isInside || typeStructFieldIsPublic(receiver, name);
+  if (type == NULL)
+    return (Member){.status = MEMBER_MISSING, .def = -1};
 
-    return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
-                    .source = MEMBER_OF_FIELD,
-                    .type = type,
-                    .def = typeStructFieldDef(receiver, name)};
-  }
+  bool canUse = isInside || typeStructFieldIsPublic(receiver, name);
 
-  type = typeDeclaredInstanceMethodLookup(receiver, name);
+  return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
+                  .source = MEMBER_OF_FIELD,
+                  .type = type,
+                  .def = typeStructFieldDef(receiver, name)};
+}
+
+static Member typchkFindDeclaredMethod(TypeEnv *env, Type *receiver, Token name,
+                                       bool isInside) {
+  Type *type = typeDeclaredInstanceMethodLookup(receiver, name);
 
   if (type != NULL) {
     bool canUse =
@@ -6726,6 +6721,26 @@ static Member typchkFindDeclaredMember(TypeEnv *env, Type *receiver, Token name,
                     .trait = eq};
   }
 
+  return (Member){.status = MEMBER_MISSING, .def = -1};
+}
+
+static Member typchkFindDeclaredMember(TypeEnv *env, Type *receiver, Token name,
+                                       MemberUse use,
+                                       const Type *insideImplOf) {
+  bool isInside = insideImplOf == typeDeclaration(receiver);
+  Member field = typchkFindField(receiver, name, isInside);
+
+  if (use == MEMBER_READ && field.status != MEMBER_MISSING)
+    return field;
+
+  Member method = typchkFindDeclaredMethod(env, receiver, name, isInside);
+
+  if (method.status != MEMBER_MISSING)
+    return method;
+
+  if (field.status != MEMBER_MISSING)
+    return field;
+
   bool isStatic = typeDeclaredStaticMethodLookup(receiver, name) != NULL ||
                   typeDeclaredTraitStaticMethodLookup(receiver, name) != NULL;
 
@@ -6733,7 +6748,7 @@ static Member typchkFindDeclaredMember(TypeEnv *env, Type *receiver, Token name,
                   .def = -1};
 }
 
-Member typchkFindMember(TypeEnv *env, Type *receiver, Token name,
+Member typchkFindMember(TypeEnv *env, Type *receiver, Token name, MemberUse use,
                         const Type *insideImplOf) {
   const char *owner = receiver != NULL ? typchkPrimitiveOwner(receiver) : NULL;
 
@@ -6745,7 +6760,7 @@ Member typchkFindMember(TypeEnv *env, Type *receiver, Token name,
     return typchkFindBoundMember(env, receiver, name);
 
   if (receiver != NULL && typeIsDeclared(receiver))
-    return typchkFindDeclaredMember(env, receiver, name, insideImplOf);
+    return typchkFindDeclaredMember(env, receiver, name, use, insideImplOf);
 
   return (Member){.status = MEMBER_MISSING, .def = -1};
 }
@@ -6895,11 +6910,18 @@ void typchkForEachMember(TypeEnv *env, Type *receiver, const Type *insideImplOf,
   }
 
   for (int i = 0; i < names.count; i++) {
-    Member member = typchkFindMember(
-        env, receiver, internedNameToToken(names.names[i]), insideImplOf);
+    Token name = internedNameToToken(names.names[i]);
+    Member read =
+        typchkFindMember(env, receiver, name, MEMBER_READ, insideImplOf);
+    Member called =
+        typchkFindMember(env, receiver, name, MEMBER_CALLED, insideImplOf);
 
-    if (member.status == MEMBER_FOUND || member.status == MEMBER_SEVERAL_IMPLS)
-      visit(names.names[i], &member, context);
+    if (read.status == MEMBER_FOUND || read.status == MEMBER_SEVERAL_IMPLS)
+      visit(names.names[i], &read, context);
+
+    if (called.source != read.source && (called.status == MEMBER_FOUND ||
+                                         called.status == MEMBER_SEVERAL_IMPLS))
+      visit(names.names[i], &called, context);
   }
 
   free(names.names);
@@ -7245,8 +7267,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
   if (objectType == NULL)
     return NULL;
 
-  Member member =
-      typchkFindMember(env, objectType, get->name, typchkInsideImplOf(env));
+  Member member = typchkFindMember(env, objectType, get->name,
+                                   get->isCalled ? MEMBER_CALLED : MEMBER_READ,
+                                   typchkInsideImplOf(env));
 
   // A member can be missing because of an error that is already reported
   if (member.status != MEMBER_FOUND && typeIsDeclared(objectType) &&
@@ -7572,18 +7595,6 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
 
   si->structName = typchkDeclaredNameToken(expected, si->name.line);
   return typeDeclaration(target);
-}
-
-// Whether `name` means a method here: outside a struct's impls, a method is
-// reached instead of a private field with the same name
-static bool typchkMethodHidesField(Type *type, Token name,
-                                   const Type *insideImplOf) {
-  if (typeStructFieldIsPublic(type, name) ||
-      insideImplOf == typeStructDeclaration(type))
-    return false;
-
-  return typeDeclaredInstanceMethodLookup(type, name) != NULL ||
-         typeDeclaredTraitInstanceMethodLookup(type, name) != NULL;
 }
 
 // Reports the use of a private field outside its struct's impls

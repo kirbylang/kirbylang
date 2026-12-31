@@ -528,15 +528,16 @@ static bool invoke(ObjString *name, int argCount) {
 
   ObjInstance *instance = AS_INSTANCE(caller);
 
+  Value method;
   int slot;
 
-  if (structFieldSlot(instance->struct_, name, &slot)) {
+  // A method comes before a field that holds a function
+  bool hasMethod = tableGet(&instance->struct_->methods, name, &method) &&
+                   !AS_CLOSURE(method)->function->isStatic;
+
+  if (!hasMethod && structFieldSlot(instance->struct_, name, &slot)) {
     if (!canAccess((Obj *)instance->struct_,
                    instance->struct_->fieldPublic[slot])) {
-      Value method;
-      if (tableGet(&instance->struct_->methods, name, &method))
-        return invokeFromDeclaration((Obj *)instance->struct_, name, argCount);
-
       runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
                    instance->struct_->name->chars);
       return false;
@@ -1309,24 +1310,18 @@ static InterpretResult run(void) {
       int slot;
 
       if (structFieldSlot(instance->struct_, name, &slot)) {
-        Value shadowed;
-
         if (!canAccess((Obj *)instance->struct_,
-                       instance->struct_->fieldPublic[slot]) &&
-            !tableGet(&instance->struct_->methods, name, &shadowed)) {
+                       instance->struct_->fieldPublic[slot])) {
           runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
                        instance->struct_->name->chars);
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        if (canAccess((Obj *)instance->struct_,
-                      instance->struct_->fieldPublic[slot])) {
-          Value value = instance->fields[slot];
+        Value value = instance->fields[slot];
 
-          popFromStack(); // instance
-          pushOnStack(value);
-          break;
-        }
+        popFromStack(); // instance
+        pushOnStack(value);
+        break;
       }
 
       switch (bindMethod((Obj *)instance->struct_, name)) {

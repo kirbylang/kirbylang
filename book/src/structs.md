@@ -176,6 +176,30 @@ fun main(): unit {
 }
 ```
 
+A field and a method can share a name. Without parentheses the name means the
+field, and with them it means the method. This is the same inside and outside the
+`impl`.
+
+```krb
+struct Playlist {
+    pub track_count: i64;
+}
+
+impl Playlist {
+    pub fun track_count(self): string = $"{self.track_count} tracks";
+}
+
+fun main(): unit {
+    let road_trip = Playlist { track_count: 12 };
+
+    @println(road_trip.track_count); // 12
+    @println(road_trip.track_count()); // 12 tracks
+}
+```
+
+When only a field has the name, `button.press()` calls the function in the field.
+When a method has it too, write `(button.press)()` to call the one in the field.
+
 ## Generic Structs
 
 A struct can take types too. Write them in brackets after the name, and give them when you use the type.

@@ -150,11 +150,19 @@ typedef struct {
   const struct PrimitiveMethod *primitive;
 } Member;
 
+// How a name after a `.` is used
+typedef enum {
+  // `value.name` is the field, or the method when there is no such field
+  MEMBER_READ,
+  // `value.name()` is the method, or the field when there is no such method
+  MEMBER_CALLED,
+} MemberUse;
+
 // The field or method `name` of a value of type `receiver`. `insideImplOf` is
 // the type whose impl the name is used in, or NULL, and gives access to its
 // private members. Reports and records nothing. The positions of a tuple are
 // not members.
-Member typchkFindMember(TypeEnv *env, Type *receiver, Token name,
+Member typchkFindMember(TypeEnv *env, Type *receiver, Token name, MemberUse use,
                         const Type *insideImplOf);
 
 // Like typchkFindMember, for the static method `name` of `type`
@@ -165,7 +173,7 @@ typedef void (*MemberVisitor)(InternedName name, const Member *member,
                               void *context);
 
 // Gives `visit` each member that typchkFindMember finds with MEMBER_FOUND or
-// MEMBER_SEVERAL_IMPLS, once
+// MEMBER_SEVERAL_IMPLS, once. A field and a method of one name are two members
 void typchkForEachMember(TypeEnv *env, Type *receiver, const Type *insideImplOf,
                          MemberVisitor visit, void *context);
 

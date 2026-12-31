@@ -326,6 +326,8 @@ typedef struct {
    * The name of the trait. NULL for every other get.
    */
   const char *viaTrait;
+  // It is called, as in `a.b()`, so a method comes before a field
+  bool isCalled;
 } GetNode;
 
 typedef struct {
