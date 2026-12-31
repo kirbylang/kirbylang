@@ -151,16 +151,16 @@ own.
 
 The standard library is the project `std`.
 
-| Module         | Holds                                          |
-| -------------- | ---------------------------------------------- |
-| `std::option`  | `Option`                                       |
-| `std::result`  | `Result`                                       |
-| `std::ops`     | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Neg`       |
-| `std::cmp`     | `Eq`, `Ord`                                    |
-| `std::display` | `Display`                                      |
-| `std::default` | `Default`                                      |
-| `std::date`    | `Date`                                         |
-| `std::list`    | `ReducerFn`, and the methods of lists and arrays |
+| Module             | Holds                                            |
+| ------------------ | ------------------------------------------------ |
+| `std::option`      | `Option`                                         |
+| `std::result`      | `Result`                                         |
+| `std::ops`         | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Neg`         |
+| `std::cmp`         | `Eq`, `Ord`                                      |
+| `std::display`     | `Display`                                        |
+| `std::default`     | `Default`                                        |
+| `std::date`        | `Date`                                           |
+| `std::collections` | `ReducerFn`, and the methods of lists and arrays |
 
 `Option`, `Result` and the traits are in every file, without a `use` line. They are
 the names of the module `std::prelude`. The others need one:

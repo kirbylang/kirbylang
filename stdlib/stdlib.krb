@@ -865,7 +865,7 @@ impl Default for unit {
     fun default(): Self = ();
 }
 
-pub module list {
+pub module collections {
     impl[T] [T] {
         // Number of items
         pub fun len(self): i64 = @list_len(self);

@@ -2,7 +2,7 @@ use std::cmp::{Eq, Ord};
 use std::date::Date;
 use std::default::Default;
 use std::display::Display;
-use std::list::ReducerFn;
+use std::collections::ReducerFn;
 use std::ops;
 use std::option::Option;
 use std::prelude;
