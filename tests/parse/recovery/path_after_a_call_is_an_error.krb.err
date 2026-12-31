@@ -1,0 +1,1 @@
+[./tests/parse/recovery/path_after_a_call_is_an_error.krb:4:28] Error at '::': Expect an enum name before '::'.

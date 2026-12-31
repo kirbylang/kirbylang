@@ -626,9 +626,9 @@ int typeDeclaredInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredStaticMethodDef(Type *type, Token methodName);
 int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
-// The module whose code can use the private field or method `name` of a struct
-// or an enum, or NULL when it is not known
-const struct Module *typeDeclaredMemberModule(Type *type, Token name,
+// The module of the `impl` that gives a struct or an enum its own method
+// `name`, or NULL when it is not known
+const struct Module *typeDeclaredMethodModule(Type *type, Token name,
                                               bool isStatic);
 
 // The module that declares a struct or an enum, or NULL when it is not known

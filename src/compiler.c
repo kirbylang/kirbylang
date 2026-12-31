@@ -1136,7 +1136,7 @@ static void compileCall(CallNode *c) {
       compileExpr(args[i]);
     }
     currentSpan = memberNameSpan(c->callee);
-    emitBytes(g->isMethodOverField ? OP_INVOKE_METHOD : OP_INVOKE, name);
+    emitBytes(OP_INVOKE, name);
     emitByte((uint8_t)argCount);
     return;
   }
@@ -1742,8 +1742,7 @@ static void compileExprNode(AstNode *node) {
       break;
     }
 
-    emitBytes(g->isMethodOverField ? OP_GET_METHOD : OP_GET_PROPERTY,
-              propertyConstant(g));
+    emitBytes(OP_GET_PROPERTY, propertyConstant(g));
     break;
   }
 

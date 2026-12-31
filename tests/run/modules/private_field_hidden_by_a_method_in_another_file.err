@@ -36,7 +36,7 @@
 0008    | OP_RETURN
 == twice ==
 0000    4 OP_GET_LOCAL        0
-0002    | OP_INVOKE_METHOD (0 args)    0 'total'
+0002    | OP_INVOKE        (0 args)    0 'total'
 0005    | OP_CONSTANT         1 '2'
 0007    | OP_MULTIPLY
 0008    | OP_RETURN

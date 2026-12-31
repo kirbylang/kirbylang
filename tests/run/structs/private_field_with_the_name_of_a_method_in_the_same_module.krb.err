@@ -23,7 +23,7 @@
 0014    | OP_POP
 0015   12 OP_GET_GLOBAL       4 '@println'
 0017    | OP_GET_LOCAL        1
-0019    | OP_INVOKE_METHOD (0 args)    1 'track_count'
+0019    | OP_INVOKE        (0 args)    1 'track_count'
 0022    | OP_CALL             1
 0024    | OP_POP
 0025   14 OP_GET_LOCAL        1

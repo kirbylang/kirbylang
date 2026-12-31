@@ -1,0 +1,7 @@
+use shop::money::Money;
+
+impl Money {
+    fun cents(self): string = "from the report";
+}
+
+pub fun total(money: Money): string = money.cents();

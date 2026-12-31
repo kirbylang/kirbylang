@@ -208,8 +208,6 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return constantInstruction("OP_ENUM", chunk, offset);
   case OP_GET_PROPERTY:
     return constantInstruction("OP_GET_PROPERTY", chunk, offset);
-  case OP_GET_METHOD:
-    return constantInstruction("OP_GET_METHOD", chunk, offset);
   case OP_SET_PROPERTY:
     return constantInstruction("OP_SET_PROPERTY", chunk, offset);
   case OP_STRUCT_INIT:
@@ -228,8 +226,6 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return traitMethodInstruction(chunk, offset);
   case OP_INVOKE:
     return invokeInstruction("OP_INVOKE", chunk, offset);
-  case OP_INVOKE_METHOD:
-    return invokeInstruction("OP_INVOKE_METHOD", chunk, offset);
   case OP_LIST:
     return byteInstruction("OP_LIST", chunk, offset);
   case OP_ARRAY:

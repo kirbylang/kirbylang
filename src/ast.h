@@ -328,9 +328,8 @@ typedef struct {
    * The name of the trait. NULL for every other get.
    */
   const char *viaTrait;
-  // Set by the type checker when the name means a method, and the struct also
-  // has a private field with that name
-  bool isMethodOverField;
+  // It is called, as in `a.b()`, so a method comes before a field
+  bool isCalled;
 } GetNode;
 
 typedef struct {

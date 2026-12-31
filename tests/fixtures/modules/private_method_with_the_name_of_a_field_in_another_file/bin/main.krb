@@ -1,0 +1,4 @@
+use shop::money::Money;
+use shop::report;
+
+fun main(): unit { @println(report::total(Money.new(3))); }

@@ -1,0 +1,1 @@
+[./tests/run/structs/private_method_with_the_name_of_a_field_error.krb:14:23] Error at 'press': Method 'press' is private to controls.

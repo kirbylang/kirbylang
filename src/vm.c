@@ -501,9 +501,14 @@ static bool invoke(ObjString *name, int argCount) {
 
   ObjInstance *instance = AS_INSTANCE(caller);
 
+  Value method;
   int slot;
 
-  if (structFieldSlot(instance->struct_, name, &slot)) {
+  // A method comes before a field that holds a function
+  bool hasMethod = tableGet(&instance->struct_->methods, name, &method) &&
+                   !AS_CLOSURE(method)->function->isStatic;
+
+  if (!hasMethod && structFieldSlot(instance->struct_, name, &slot)) {
     Value fieldValue = instance->fields[slot];
 
     // Swap the receiver with the field value where the field value is a
@@ -1266,14 +1271,6 @@ static InterpretResult run(void) {
 
       break;
     }
-    case OP_GET_METHOD: {
-      ObjInstance *instance = AS_INSTANCE(peekStack(0));
-
-      if (!bindInstanceMethod(instance, READ_STRING()))
-        return INTERPRET_RUNTIME_ERROR;
-
-      break;
-    }
     case OP_SET_PROPERTY: {
       if (!IS_INSTANCE(peekStack(1))) {
         runtimeError(&vm, "Only instances have fields.");
@@ -1433,17 +1430,6 @@ static InterpretResult run(void) {
       if (!invoke(method, argCount)) {
         return INTERPRET_RUNTIME_ERROR;
       }
-      frame = &vm.frames[vm.frameCount - 1];
-      break;
-    }
-    case OP_INVOKE_METHOD: {
-      ObjString *method = READ_STRING();
-      int argCount = READ_BYTE();
-      ObjInstance *instance = AS_INSTANCE(peekStack(argCount));
-
-      if (!invokeFromDeclaration((Obj *)instance->struct_, method, argCount))
-        return INTERPRET_RUNTIME_ERROR;
-
       frame = &vm.frames[vm.frameCount - 1];
       break;
     }

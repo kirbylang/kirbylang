@@ -1,0 +1,14 @@
+// Without a call the name means the field, and a call means the method
+struct Playlist { pub track_count: i64; }
+
+impl Playlist {
+    pub fun track_count(self): string = $"{self.track_count} tracks";
+    pub fun title(self): string = $"Road trip, {self.track_count()}";
+}
+
+fun main(): unit {
+    let road_trip = Playlist { track_count: 12 };
+    @println(road_trip.track_count + 1);
+    @println(road_trip.track_count());
+    @println(road_trip.title());
+}

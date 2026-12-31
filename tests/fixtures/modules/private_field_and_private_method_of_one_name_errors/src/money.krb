@@ -1,0 +1,5 @@
+pub struct Money { cents: i64; }
+
+impl Money {
+    pub fun new(cents: i64): Self = Money { cents: cents };
+}

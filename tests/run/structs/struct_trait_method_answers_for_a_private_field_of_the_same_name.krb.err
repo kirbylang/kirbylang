@@ -22,7 +22,7 @@
 0004    | OP_INVOKE        (1 args)    1 'new'
 0007   18 OP_GET_GLOBAL       3 '@println'
 0009    | OP_GET_LOCAL        1
-0011    | OP_INVOKE_METHOD (0 args)    4 'title'
+0011    | OP_INVOKE        (0 args)    4 'title'
 0014    | OP_CALL             1
 0016    | OP_POP
 0017   19 OP_UNIT

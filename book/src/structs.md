@@ -107,9 +107,6 @@ fun main(): unit {
 `Account`. You call `open` on the struct's name, `bank::Account.open("Sam")`,
 because you don't have an account yet.
 
-A private field can have the same name as a method. Outside the struct's `impl`
-blocks, `account.balance` then means the method.
-
 ## Methods
 
 Methods are defined in the struct's implementation body.
@@ -184,6 +181,30 @@ fun main(): unit {
     @println(length()); // 5
 }
 ```
+
+A field and a method can share a name. Without parentheses the name means the
+field, and with them it means the method. This is the same inside and outside the
+`impl`.
+
+```krb
+struct Playlist {
+    pub track_count: i64;
+}
+
+impl Playlist {
+    pub fun track_count(self): string = $"{self.track_count} tracks";
+}
+
+fun main(): unit {
+    let road_trip = Playlist { track_count: 12 };
+
+    @println(road_trip.track_count); // 12
+    @println(road_trip.track_count()); // 12 tracks
+}
+```
+
+When only a field has the name, `button.press()` calls the function in the field.
+When a method has it too, write `(button.press)()` to call the one in the field.
 
 ## Generic Structs
 

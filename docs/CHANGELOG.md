@@ -36,7 +36,7 @@
 - A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
 - The language server shows a file's own parse errors when a module it needs does not load
-- Outside a struct, a method is now found when a private field has the same name. Before, the type checker used the field's type, so calling the method was rejected
+- **Breaking:** When a field and a method share a name, `value.name` is always the field and `value.name()` is always the method, inside and outside the `impl`. Before, it depended on where the code was and on whether the field was private
 - **Breaking:** Using a private field outside its struct's module (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
 - Language Server
@@ -60,6 +60,7 @@
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it
+- Fix a crash on a path that starts with something other than a name, such as `load_cart()::items::total`
 - **Breaking:** An undefined name is now a compile error, in place of a runtime error. So a REPL function can't use a name from a later line, and a project library can't use a name that only the program declares
 - Report every error found in the source through one error record with its start and end position, for tooling support
 - The language server shows type errors, hover and go to definition in a file that does not parse

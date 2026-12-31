@@ -1854,14 +1854,9 @@ static const struct Module *moduleOfMember(const TypeMember *members, int count,
   return NULL;
 }
 
-const struct Module *typeDeclaredMemberModule(Type *type, Token name,
+const struct Module *typeDeclaredMethodModule(Type *type, Token name,
                                               bool isStatic) {
-  Type *declaration = typeDeclaration(type);
-
-  if (!isStatic && typeStructFieldLookup(declaration, name) != NULL)
-    return typeDeclaredModule(declaration);
-
-  const TypeMethods *methods = typeMethodsOf(declaration);
+  const TypeMethods *methods = typeMethodsOf(typeDeclaration(type));
 
   return isStatic ? moduleOfMember(methods->staticMethods,
                                    methods->staticMethodCount, name)

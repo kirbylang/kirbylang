@@ -1193,6 +1193,9 @@ static AstNode *call(Parser *p, AstNode *left, bool canAssign) {
     memcpy(args, argBuf, argCount * sizeof(AstNode *));
   }
 
+  if (left->kind == NODE_GET)
+    left->as.get.isCalled = true;
+
   AstNode *node = new_node(p, NODE_CALL, node_span_or_previous(p, left));
   node->as.call.callee = left;
   node->as.call.paren = paren;
@@ -1249,14 +1252,15 @@ static AstNode *variantAccess(Parser *p, AstNode *left, bool canAssign) {
     return node;
   }
 
+  // Without a name on the left, the rest of the path means nothing
+  if (left->kind != NODE_VARIABLE)
+    return missingNode(p);
+
   AstNode *node = new_node(p, NODE_VARIANT, node_span_or_previous(p, left));
 
-  if (left->kind == NODE_VARIABLE) {
-    node->as.variant.owner = left->as.variable.name;
-    node->as.variant.ownerSpan =
-        name_span_at_start(left->span, left->as.variable.name);
-  }
-
+  node->as.variant.owner = left->as.variable.name;
+  node->as.variant.ownerSpan =
+      name_span_at_start(left->span, left->as.variable.name);
   node->as.variant.name = name;
   node->as.variant.nameSpan = token_span(p, &name);
   return node;
