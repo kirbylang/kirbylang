@@ -2,6 +2,7 @@
 
 ## Next
 
+- **Breaking:** The value of a top-level `let` or `var` can't use an operator that calls a method, such as `+` on a struct with `impl Add`. It ran code while the file loaded, and could fail because a name was not there yet
 - Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page
   - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
   - A top-level name is private to its module, unless it is marked `pub`

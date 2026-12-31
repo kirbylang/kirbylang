@@ -13,8 +13,8 @@ fun main(): unit {
 A top-level `let` or `var` must be given a _comptime value_: a value fixed by the
 source text alone. These are literals, operators over comptime values, array and
 struct literals of comptime values, lambdas, the name of a top-level `fun`, and
-the name of an earlier comptime `let`. A call, field access, indexing, or the name
-of a `var` is not a comptime value.
+the name of an earlier comptime `let`. A call, field access, indexing, the name
+of a `var`, or an operator that calls the method of an `impl` is not a comptime value.
 
 A function can use a top-level `let` or `var` declared below it. A lambda held by
 a top-level variable can too, but to use another lambda declared below it, that

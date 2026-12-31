@@ -236,6 +236,15 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   if (check && typecheck && !checkTypes(sources, count, parsed, info))
     ok = false;
 
+  // It needs the methods that the type checker found
+  bool checkOperators = ok && typecheck;
+
+  for (int i = 0; checkOperators && i < count; i++) {
+    if (sources[i].kind != SOURCE_SNIPPET &&
+        !topLevelCheckOperators(parsed[i].ast, parsed[i].count))
+      ok = false;
+  }
+
   ok = ok && compileAll(sources, count, parsed, units);
 
   // The next snippet of the session can't use what a failed one declared

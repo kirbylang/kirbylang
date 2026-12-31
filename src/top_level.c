@@ -2,6 +2,7 @@
 
 #include "decl.h"
 #include "error_position.h"
+#include "operator_traits.h"
 #include "source_error.h"
 #include "stringset.h"
 #include "top_level.h"
@@ -296,6 +297,110 @@ bool topLevelCheck(AstNode **ast, int count, bool isEntryFile) {
 
   if (isEntryFile && !checkMain(ast, count))
     ok = false;
+
+  return ok;
+}
+
+/* The trait method that comparing two tuples calls, or NULL. */
+static const OperatorTrait *tupleMethod(const TupleComparison *tuple) {
+  for (int i = 0; tuple != NULL && i < tuple->count; i++) {
+    const OperatorTrait *method = tuple->items[i].traitDispatch != NULL
+                                      ? tuple->items[i].traitDispatch
+                                      : tupleMethod(tuple->items[i].tuple);
+
+    if (method != NULL)
+      return method;
+  }
+
+  return NULL;
+}
+
+static bool checkOperator(const Token *op, const OperatorTrait *method,
+                          const char *keyword) {
+  char message[160];
+
+  if (method == NULL)
+    return true;
+
+  snprintf(message, sizeof message,
+           "A top-level '%s' can only be assigned a comptime value, and '%.*s' "
+           "calls '%s.%s' here.",
+           keyword, op->length, op->start, method->trait, method->method);
+  errorAtToken(op, message);
+  return false;
+}
+
+/* Checks every operator in a value that isComptime() accepted, so it has the
+ * same cases. */
+static bool checkOperators(const AstNode *node, const char *keyword) {
+  bool ok = true;
+
+  switch (node->kind) {
+  case NODE_UNARY:
+    ok = checkOperator(&node->as.unary.op, node->as.unary.traitDispatch,
+                       keyword);
+    return checkOperators(node->as.unary.operand, keyword) && ok;
+  case NODE_BINARY: {
+    const BinaryNode *binary = &node->as.binary;
+
+    ok = checkOperators(binary->left, keyword);
+    ok = checkOperator(&binary->op,
+                       binary->traitDispatch != NULL
+                           ? binary->traitDispatch
+                           : tupleMethod(binary->tupleComparison),
+                       keyword) &&
+         ok;
+    return checkOperators(binary->right, keyword) && ok;
+  }
+  case NODE_GROUPING:
+    return checkOperators(node->as.grouping.inner, keyword);
+  case NODE_AND:
+  case NODE_OR:
+  case NODE_OR_ELSE:
+    ok = checkOperators(node->as.logical.left, keyword);
+    return checkOperators(node->as.logical.right, keyword) && ok;
+  case NODE_TUPLE:
+    for (int i = 0; i < node->as.tuple.count; i++)
+      ok = checkOperators(node->as.tuple.items[i], keyword) && ok;
+    return ok;
+  case NODE_ARRAY:
+    for (int i = 0; i < node->as.array.count; i++)
+      ok = checkOperators(node->as.array.items[i], keyword) && ok;
+    return ok;
+  case NODE_CALL:
+    for (int i = 0; i < node->as.call.argCount; i++)
+      ok = checkOperators(node->as.call.args[i], keyword) && ok;
+    return ok;
+  case NODE_STRUCT_INIT:
+    for (int i = 0; i < node->as.structInit.fieldCount; i++)
+      ok = checkOperators(node->as.structInit.fields[i].value, keyword) && ok;
+    return ok;
+  default:
+    return true;
+  }
+}
+
+bool topLevelCheckOperators(AstNode **ast, int count) {
+  bool ok = true;
+
+  for (int i = 0; i < count; i++) {
+    const AstNode *value = NULL;
+    bool isMutable = false;
+
+    if (ast[i]->broken)
+      continue;
+
+    if (ast[i]->kind == NODE_VAR_DECL) {
+      value = ast[i]->as.varDecl.initializer;
+      isMutable = ast[i]->as.varDecl.isMutable;
+    } else if (ast[i]->kind == NODE_PATTERN_DECL) {
+      value = ast[i]->as.patternDecl.initializer;
+      isMutable = ast[i]->as.patternDecl.isMutable;
+    }
+
+    if (value != NULL && !checkOperators(value, isMutable ? "var" : "let"))
+      ok = false;
+  }
 
   return ok;
 }
