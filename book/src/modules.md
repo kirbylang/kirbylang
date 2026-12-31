@@ -193,8 +193,8 @@ another file.
 A program that `krb build` makes carries the modules with it, so it doesn't need the
 files to run.
 
-`krb check` checks every file of the project: `src`, and each program in `bin`,
-`examples` and `tests`.
+`krb check` checks the files of the project: `src`, and each program in `bin` and
+`examples`.
 
 ## Moving from libs
 

@@ -124,7 +124,7 @@ one.
 | `krb config [bin\|examples]`   | Print the project's config             |
 | `krb example <name> [args...]` | Run a file from the project's examples |
 | `krb compile <path>`           | Compile a file without running it      |
-| `krb check`                    | Check every file of the project        |
+| `krb check`                    | Check the files of the project         |
 | `krb lex <path>`               | Print a file's tokens                  |
 | `krb parse <path>`             | Print a file's syntax tree             |
 | `krb types <path>`             | Print the type of each expression      |

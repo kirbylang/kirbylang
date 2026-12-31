@@ -64,8 +64,8 @@ const char *help_message =
     "  repl                   Start the interactive REPL\n"
     "  exec <source>          Run source code given as a string\n"
     "  compile <path>         Compile a file without running it\n"
-    "  check                  Check every file of the project without running\n"
-    "                         it\n"
+    "  check                  Check the project's src, bin and examples\n"
+    "                         without running them\n"
     "  build <path> -o <output> [--runtime <path>]\n"
     "                         Build a file into an executable that runs it.\n"
     "                         The runtime is krb-runtime next to krb, unless\n"
@@ -445,7 +445,7 @@ static bool checkPrograms(const char *root, const char *folder,
 }
 
 /* krb check
- * Checks every file in the project's src, bin, examples and tests. */
+ * Checks every file in the project's src, bin and examples. */
 static int cmdCheck(int argc, char *argv[]) {
   (void)argv;
 
@@ -500,7 +500,6 @@ static int cmdCheck(int argc, char *argv[]) {
                                               : PROJECT_DEFAULT_EXAMPLES,
                      modulesOk, &checked, &skipped) &&
        ok;
-  ok = checkPrograms(root, "tests", modulesOk, &checked, &skipped) && ok;
 
   if (skipped > 0)
     fprintf(stderr, "%d file%s src %s not checked.\n", skipped,

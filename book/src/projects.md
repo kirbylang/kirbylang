@@ -100,8 +100,8 @@ fun main(): unit {
 
 ## Check
 
-`krb check` checks every file in `src`, `bin`, `examples` and `tests`, without
-running any.
+`krb check` checks every file in `src`, `bin` and `examples`, without running any.
+It leaves out `tests`, as a test can have a mistake on purpose.
 
 ```shell
 krb check

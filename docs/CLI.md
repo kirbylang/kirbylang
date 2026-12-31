@@ -41,8 +41,8 @@ Commands:
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
   compile <path>         Compile a file without running it
-  check                  Check every file of the project without running
-                         it
+  check                  Check the project's src, bin and examples
+                         without running them
   build <path> -o <output> [--runtime <path>]
                          Build a file into an executable that runs it.
                          The runtime is krb-runtime next to krb, unless
@@ -87,8 +87,8 @@ The nearest one is used, and the paths in it start from its folder.
 `libs` in `kirby.project.toml` is not used any more, and is an error. See
 [Moving from libs](../book/src/modules.md#moving-from-libs).
 
-`krb check` checks every file in `src`, `bin`, `examples` and `tests` of the project,
-and in the folders inside them. The files in `src` are checked together. Each of the
+`krb check` checks every file in `src`, `bin` and `examples` of the project, and in the
+folders inside them. It leaves out `tests`, as a test can have a mistake on purpose. The files in `src` are checked together. Each of the
 others is a program, so it needs a `main` and is checked on its own. When `src` has an
 error, the programs that use it are left out. The status is 0 when there is no error.
 

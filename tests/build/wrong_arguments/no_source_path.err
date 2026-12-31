@@ -19,8 +19,8 @@ Commands:
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
   compile <path>         Compile a file without running it
-  check                  Check every file of the project without running
-                         it
+  check                  Check the project's src, bin and examples
+                         without running them
   build <path> -o <output> [--runtime <path>]
                          Build a file into an executable that runs it.
                          The runtime is krb-runtime next to krb, unless
