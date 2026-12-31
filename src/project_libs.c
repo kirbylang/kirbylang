@@ -257,7 +257,8 @@ typedef enum {
 } ModulesResult;
 
 /* Compiles the project's modules when the file at `path` uses them or is one of
- * them. */
+ * them. When they have an error, the file can only be checked for a tool that
+ * asks what is known about it. */
 static ModulesResult
 compileModules(const FileSource *fileSource, SourceFileSet *files,
                const char *root, const char *path, bool pathMayBeLib,
@@ -287,7 +288,8 @@ compileModules(const FileSource *fileSource, SourceFileSet *files,
       result = MODULES_NOT_USED;
     else if (compileFiles(fileSource, files, root, path, &found, checkBroken,
                           libs, error, info) &&
-             (!libs->hasErrors || libs->pathIndex >= 0))
+             (!libs->hasErrors || libs->pathIndex >= 0 ||
+              (checkBroken && info != NULL)))
       result = MODULES_COMPILED;
   }
 

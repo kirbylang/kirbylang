@@ -1,0 +1,19 @@
+Content-Length: 418
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":7},"end":{"line":0,"character":17}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":7},"end":{"line":0,"character":17}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 300
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":7},"end":{"line":0,"character":17}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 147
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/src/menu.krb","version":1,"diagnostics":[]}}Content-Length: 199
+
+{"jsonrpc":"2.0","id":2,"error":{"code":-32803,"message":"Renaming to 'jasmine' would not compile: bin/main.krb:3: 'jasmine' is also the name of a 'use' line. Give that one another name with 'as'."}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

@@ -18,3 +18,9 @@ let b: i64 = 2;
 let sum: u8 = 2 * 3 as u8;      // (2 * 3) as u8
 let total: u8 = a + (b as u8);  // cast only b
 ```
+
+In a `use` line, `as` gives a name of another module a new name in the file.
+
+```
+use shop::money::format as show;
+```

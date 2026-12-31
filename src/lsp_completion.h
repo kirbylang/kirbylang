@@ -12,7 +12,7 @@ typedef enum {
   LSP_COMPLETION_VARIABLE = 6,
   // A trait
   LSP_COMPLETION_INTERFACE = 8,
-  // The next part of a library prefix
+  // A module, or the next part of a longer path
   LSP_COMPLETION_MODULE = 9,
   LSP_COMPLETION_ENUM = 13,
   LSP_COMPLETION_KEYWORD = 14,

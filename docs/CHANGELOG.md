@@ -12,6 +12,7 @@
   - **Breaking:** `use`, `module` and `super` are reserved words
   - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
   - New AST nodes: `NODE_USE`, `NODE_MODULE`
+  - LSP offers complete, hover and go to declaration for modules
 - **Breaking:** Calls to `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string` are now type checked. A wrong number or type of arguments is a compile error, in place of a runtime error, and their results have a type, so a `match` arm that prints returns `unit`
 - A private field or method can be used by all the code in its module, and not only in the `impl` blocks of its type. A program is one module, so a function in the same file can use them
   - The error for using one from elsewhere says which module it is private to, as in `Field 'cents' is private to src/money.krb.`

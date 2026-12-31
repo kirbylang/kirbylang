@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -46,6 +47,9 @@ struct Module {
   // Declared by a line of a session that had an error, so nothing can name it.
   // It is kept, as types can still refer to it
   bool isForgotten;
+  // All of the block, and its name
+  Span span;
+  Span nameSpan;
   // Whether a block is marked `pub`. Every file can be used
   bool isPublic;
 };
@@ -935,7 +939,7 @@ static void declareType(Walker *w, Token *name) {
 }
 
 // Adds the module of a `module` block
-static void declareModule(Walker *w, ModuleNode *node) {
+static void declareModule(Walker *w, ModuleNode *node, Span span) {
   // A missing name, which the parser reported
   if (node->name.length == 0) {
     node->module = NULL;
@@ -970,6 +974,8 @@ static void declareModule(Walker *w, ModuleNode *node) {
   sb_append_bytes(&path, node->name.start, (size_t)node->name.length);
   node->module = addModule(w->module, path.data, strlen(path.data));
   node->module->isBlock = true;
+  node->module->span = span;
+  node->module->nameSpan = node->nameSpan;
   sb_free(&path);
 }
 
@@ -1501,7 +1507,7 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
       continue;
 
     ModuleNode *block = &ast[i]->as.module;
-    declareModule(&w, block);
+    declareModule(&w, block, ast[i]->span);
 
     if (block->module != NULL)
       block->module->isPublic = ast[i]->isPublic;
@@ -1849,6 +1855,273 @@ void modulesForgetAfter(SessionModules before) {
 
   while (program->importCount > before.imports)
     free(program->imports[--program->importCount].name);
+}
+
+const Module *moduleHolding(const char *path, int fileId, int offset) {
+  const Module *module =
+      path != NULL ? findModule(path, strlen(path)) : moduleUnnamed();
+
+  // A block is added after the module around it
+  for (int i = 0; i < modules.count; i++) {
+    const Module *block = modules.items[i];
+
+    if (block->isBlock && block->parent == module &&
+        block->span.fileId == fileId && block->span.startOffset <= offset &&
+        offset < block->span.endOffset)
+      module = block;
+  }
+
+  return module;
+}
+
+const char *modulePath(const Module *module) { return module->path; }
+
+const Span *moduleBlockName(const Module *module) {
+  return module->isBlock ? &module->nameSpan : NULL;
+}
+
+const char *moduleFile(const Module *module) {
+  while (module->isBlock)
+    module = module->parent;
+
+  return module->file;
+}
+
+const Decl *moduleFindDecl(const Module *module, DeclKind kind,
+                           const char *name) {
+  Walker w = {.module = (Module *)module};
+  Token token = tokenFromCString(name);
+  Token before;
+  Token last;
+
+  if (!splitPath(&token, &before, &last))
+    return lookUp(&w, kind, &token);
+
+  const Module *owner = moduleWritten(&w, &before);
+
+  if (owner == NULL || hiddenModule(&w, owner) != NULL)
+    return NULL;
+
+  const Decl *decl = declIn(owner, kind, &last);
+  return decl != NULL && canUse(&w, decl) ? decl : NULL;
+}
+
+const Module *moduleFind(const Module *from, const char *path, bool inUseLine) {
+  Walker w = {.module = (Module *)from};
+  Token token = tokenFromCString(path);
+  Token before;
+  Token last;
+
+  if (!inUseLine || startsRelative(&token))
+    return moduleWritten(&w, &token);
+
+  if (!splitPath(&token, &before, &last))
+    return childNamed(NULL, &token);
+
+  char *outer = copyOf(before.start, (size_t)before.length);
+  const Module *parent = moduleFind(from, outer, inUseLine);
+
+  free(outer);
+  return parent != NULL ? childNamed((Module *)parent, &last) : NULL;
+}
+
+static void visitModule(const Module *module, const char *name,
+                        ModuleNameVisitor visit, void *context) {
+  visit(&(ModuleName){.name = name, .module = module}, context);
+}
+
+// The names after `path::`
+static void visitInside(Walker *w, const Module *module,
+                        ModuleNameVisitor visit, void *context) {
+  if (hiddenModule(w, module) != NULL)
+    return;
+
+  for (int i = module->declCount - 1; i >= 0; i--) {
+    const Decl *decl = module->decls[i];
+
+    if (canUse(w, decl))
+      visit(&(ModuleName){.name = nameOf(decl), .decl = decl}, context);
+  }
+
+  for (int i = 0; i < modules.count; i++) {
+    const Module *child = modules.items[i];
+
+    // Its names need no path
+    if (child->parent == module && hiddenModule(w, child) == NULL &&
+        strcmp(child->path, PRELUDE) != 0)
+      visitModule(child, ownName(child->path), visit, context);
+  }
+}
+
+// The names that a `use` line can start with
+static void visitRoots(const Module *from, ModuleNameVisitor visit,
+                       void *context) {
+  if (project.name != NULL)
+    visitModule(findModule(project.name, strlen(project.name)), project.name,
+                visit, context);
+
+  visitModule(findModule(STANDARD, strlen(STANDARD)), STANDARD, visit, context);
+
+  if (from->isBlock)
+    visitModule(from->parent, "super", visit, context);
+}
+
+void moduleForEachName(const Module *from, const char *path, bool inUseLine,
+                       ModuleNameVisitor visit, void *context) {
+  Walker w = {.module = (Module *)from};
+
+  if (path != NULL) {
+    const Module *module = moduleFind(from, path, inUseLine);
+
+    if (module != NULL)
+      visitInside(&w, module, visit, context);
+
+    return;
+  }
+
+  if (inUseLine) {
+    visitRoots(from, visit, context);
+    return;
+  }
+
+  visitInside(&w, from, visit, context);
+
+  for (int i = 0; i < from->importCount; i++) {
+    const Import *import = &from->imports[i];
+
+    visit(&(ModuleName){.name = import->name,
+                        .decl = import->decl,
+                        .module = import->module},
+          context);
+  }
+
+  const Module *program = moduleUnnamed();
+
+  if (!from->isBlock && from != program)
+    visitInside(&w, program, visit, context);
+
+  for (int i = 0; i < modules.count; i++) {
+    const Module *module = modules.items[i];
+
+    if (module->parent == NULL && hidesNothing(module))
+      visitModule(module, module->path, visit, context);
+  }
+
+  const Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
+
+  if (prelude != NULL)
+    visitInside(&w, prelude, visit, context);
+}
+
+// Adds how `module` is written in a file of `w->module`. False when it can't be
+static bool appendModule(StrBuf *out, const Walker *w, const Module *module) {
+  for (int i = 0; i < w->module->importCount; i++) {
+    const Import *import = &w->module->imports[i];
+
+    if (import->module == module) {
+      sb_append(out, import->name);
+      return true;
+    }
+  }
+
+  if (module->parent == NULL && hidesNothing(module)) {
+    sb_append(out, module->path);
+    return true;
+  }
+
+  if (module->isBlock && module->parent == w->module) {
+    sb_append(out, ownName(module->path));
+    return true;
+  }
+
+  if (module->parent == NULL || !appendModule(out, w, module->parent))
+    return false;
+
+  sb_appendf(out, "::%s", ownName(module->path));
+  return true;
+}
+
+// Adds how `decl` is written in a file of `w->module`: its full name when there
+// is no other way
+static void appendWritten(StrBuf *out, Walker *w, const Decl *decl) {
+  Token name = tokenFromCString(nameOf(decl));
+
+  if (lookUp(w, decl->kind, &name) == decl) {
+    sb_append(out, nameOf(decl));
+    return;
+  }
+
+  for (int i = 0; i < w->module->importCount; i++) {
+    const Import *import = &w->module->imports[i];
+
+    if (import->decl == decl) {
+      sb_append(out, import->name);
+      return;
+    }
+  }
+
+  if (!appendModule(out, w, decl->module)) {
+    sb_append(out, decl->fullName);
+    return;
+  }
+
+  sb_appendf(out, "::%s", nameOf(decl));
+}
+
+static const Decl *typeWithFullName(const char *name, size_t length) {
+  for (int i = 0; i < modules.count; i++) {
+    const Module *module = modules.items[i];
+
+    for (int j = 0; j < module->declCount; j++) {
+      const Decl *decl = module->decls[j];
+
+      if (decl->kind == DECL_TYPE && (size_t)decl->fullLength == length &&
+          memcmp(decl->fullName, name, length) == 0)
+        return decl;
+    }
+  }
+
+  return NULL;
+}
+
+static size_t nameLengthAt(const char *text) {
+  size_t length = 0;
+
+  while (isalnum((unsigned char)text[length]) || text[length] == '_')
+    length++;
+
+  return length;
+}
+
+void moduleWriteTypes(const Module *from, const char *text, StrBuf *out) {
+  Walker w = {.module = (Module *)from};
+
+  while (*text != '\0') {
+    size_t length = nameLengthAt(text);
+
+    if (length == 0) {
+      sb_append_bytes(out, text++, 1);
+      continue;
+    }
+
+    const Decl *found = typeWithFullName(text, length);
+    size_t foundLength = length;
+
+    // `shop::Size::Small` has the name of a type and then a variant
+    while (found == NULL && text[length] == ':' && text[length + 1] == ':' &&
+           nameLengthAt(text + length + 2) > 0) {
+      length += 2 + nameLengthAt(text + length + 2);
+      found = typeWithFullName(text, length);
+      foundLength = length;
+    }
+
+    if (found != NULL)
+      appendWritten(out, &w, found);
+    else
+      sb_append_bytes(out, text, foundLength);
+
+    text += foundLength;
+  }
 }
 
 void modulesEnd(void) {

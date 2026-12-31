@@ -1,0 +1,8 @@
+let PROMPT = "Echo: ";
+
+pub fun get_input(): string {
+    let input = @prompt(PROMPT)
+        .expect("should have response from user");
+
+    return input;
+}

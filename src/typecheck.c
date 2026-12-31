@@ -6660,6 +6660,10 @@ static Member typchkFindPrimitiveMember(TypeEnv *env, Type *receiver,
   return member;
 }
 
+void typchkSetMemberModule(TypeEnv *env, const struct Module *module) {
+  env->_implModule = module;
+}
+
 static bool typchkSeesPrivateMember(TypeEnv *env, Type *type, Token name,
                                     bool isStatic, const Type *insideImplOf) {
   if (insideImplOf != typeDeclaration(type))
@@ -12714,6 +12718,18 @@ static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
 }
 
 // Records what each name of a `use` line refers to
+static void typchkRecordUseItem(TypeEnv *env, const Token *name, Span span) {
+  if (name->decl->kind == DECL_VALUE) {
+    typchkRecordUse(env, span, *name);
+    return;
+  }
+
+  Type *trait = typchkTypeEnvLookupTrait(env, *name);
+  typchkRecordUseOfDef(env, span,
+                       trait != NULL ? typeTraitDef(trait)
+                                     : typchkTypeNameDef(env, *name));
+}
+
 static void typchkRecordUseLine(TypeEnv *env, const UseNode *use) {
   if (env->_info == NULL)
     return;
@@ -12725,15 +12741,10 @@ static void typchkRecordUseLine(TypeEnv *env, const UseNode *use) {
     if (item->name.decl == NULL)
       continue;
 
-    if (item->name.decl->kind == DECL_VALUE) {
-      typchkRecordUse(env, item->nameSpan, item->name);
-      continue;
-    }
+    typchkRecordUseItem(env, &item->name, item->nameSpan);
 
-    Type *trait = typchkTypeEnvLookupTrait(env, item->name);
-    typchkRecordUseOfDef(env, item->nameSpan,
-                         trait != NULL ? typeTraitDef(trait)
-                                       : typchkTypeNameDef(env, item->name));
+    if (item->alias.start != item->name.start)
+      typchkRecordUseItem(env, &item->name, item->aliasSpan);
   }
 }
 

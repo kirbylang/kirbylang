@@ -41,6 +41,8 @@ typedef struct {
   bool function;
   // A field or a method
   bool member;
+  // A `use` line gave it another name with `as`
+  bool alias;
 } LspNameFacts;
 
 typedef struct {

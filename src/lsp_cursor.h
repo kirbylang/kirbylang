@@ -10,10 +10,13 @@ typedef enum {
   // A field or method of the value before a `.`, or a static method of the type
   // before it
   CURSOR_MEMBER,
-  // After `::`: a variant of the enum before it, or a name with that prefix
+  // After `::`: a variant of the enum before it, or a name in that module
   CURSOR_VARIANT,
-  // A name or a keyword, or a name after a library prefix such as `pricing::`
+  // A name or a keyword, or a name after the path of a module such as `money::`
   CURSOR_NAME,
+  // A name of a `use` line. The line is cut short in `marked`, so that it is
+  // not an error.
+  CURSOR_USE,
   // The name of a field, in a literal or a pattern of a struct or of a variant
   CURSOR_FIELD,
 } CursorPlace;
@@ -52,7 +55,8 @@ typedef struct {
   Span receiver;
   // What is written before the word: for CURSOR_MEMBER the receiver when it is
   // one name, for CURSOR_VARIANT the name before the `::`, and for CURSOR_NAME
-  // the prefix without its last `::`. NULL when there is no such name.
+  // the path without its last `::`, also for CURSOR_USE. NULL when there is no
+  // such name.
   char *before;
   // For CURSOR_FIELD, where `before` is the struct or the enum: the variant, or
   // NULL for a struct

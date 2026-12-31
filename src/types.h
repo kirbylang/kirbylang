@@ -626,7 +626,6 @@ int typeDeclaredInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredStaticMethodDef(Type *type, Token methodName);
 int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
-// As typeDeclaredTraitMethodOf() finds it.
 // The module whose code can use the private field or method `name` of a struct
 // or an enum, or NULL when it is not known
 const struct Module *typeDeclaredMemberModule(Type *type, Token name,
@@ -635,6 +634,7 @@ const struct Module *typeDeclaredMemberModule(Type *type, Token name,
 // The module that declares a struct or an enum, or NULL when it is not known
 const struct Module *typeDeclaredModule(Type *type);
 
+// As typeDeclaredTraitMethodOf() finds it.
 int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
                                  Token methodName, bool hasSelf);
 // The instance method of this name that `trait` gave the struct, or NULL

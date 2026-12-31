@@ -24,7 +24,7 @@ typedef struct {
   const LspSelection *selection;
   const TypeInfo *info;
   int fileId;
-  const char *prefix;
+  const Module *module;
   // The statements use `self`
   bool usesSelf;
   // The type of the value that the statements end with. NULL when there is none
@@ -231,7 +231,7 @@ static bool appendReturnType(StrBuf *out, const Extraction *extraction) {
     if (type == NULL || !typeIsFullyKnown(type))
       return false;
 
-    sb_append(out, typeToString(type));
+    moduleWriteTypes(extraction->module, typeToString(type), out);
     return true;
   }
 
@@ -247,7 +247,8 @@ static bool appendReturnType(StrBuf *out, const Extraction *extraction) {
       continue;
 
     sb_append(out, separator);
-    sb_append(out, typeToString(extraction->shared[i].def->type));
+    moduleWriteTypes(extraction->module,
+                     typeToString(extraction->shared[i].def->type), out);
     separator = ", ";
   }
 
@@ -466,7 +467,9 @@ static bool appendFunction(StrBuf *out, const Extraction *extraction,
 
     sb_append(&signature, separator);
     appendName(&signature, shared->def);
-    sb_appendf(&signature, ": %s", typeToString(shared->def->type));
+    sb_append(&signature, ": ");
+    moduleWriteTypes(extraction->module, typeToString(shared->def->type),
+                     &signature);
     separator = ", ";
   }
 
@@ -575,7 +578,7 @@ static void appendTargets(StrBuf *out, StrBuf *assignments,
     appendName(&wanted, shared->def);
 
     char *name =
-        lspFreeName(extraction->info, extraction->fileId, extraction->prefix,
+        lspFreeName(extraction->info, extraction->fileId, extraction->module,
                     declaration.start, declaration.end, wanted.data);
 
     sb_append(out, name);
@@ -719,14 +722,14 @@ static void placeFunction(LspByteEdits *edits, const Extraction *extraction,
 }
 
 bool lspExtractFunction(const char *text, const LspSelection *selection,
-                        const TypeInfo *info, int fileId, const char *prefix,
+                        const TypeInfo *info, int fileId, const Module *module,
                         LspByteEdits *edits, int *nameAt) {
   const LspStatements *statements = &selection->statements;
   Extraction extraction = {.text = text,
                            .selection = selection,
                            .info = info,
                            .fileId = fileId,
-                           .prefix = prefix};
+                           .module = module};
   StrBuf function;
 
   if (!isEmpty(statements->value)) {
@@ -745,7 +748,7 @@ bool lspExtractFunction(const char *text, const LspSelection *selection,
   char *name =
       statements->areInMethod
           ? freeMethodName(&extraction)
-          : lspFreeName(info, fileId, prefix, selection->declaration.start,
+          : lspFreeName(info, fileId, module, selection->declaration.start,
                         selection->declaration.end, "extracted");
 
   sb_init(&function);

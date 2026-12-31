@@ -100,8 +100,8 @@ stdout.
 It keeps the text of each file the editor has open, including changes that are
 not saved, and checks the file whenever it is opened or changed. The errors are
 sent to the editor as diagnostics, the same errors `krb compile` finds in that
-file. An error found in a library of the project is shown at the top of the file
-being checked, with the library's name, line and column.
+file. An error found in another file of the project is shown at the top of the file
+being checked, with the other file's name, line and column.
 
 On hover it checks the file again and shows the type of what is under the
 pointer. A variable or parameter, at its declaration or where it is used, shows
@@ -109,8 +109,9 @@ as `name: type`. Other declarations start with their kind: `struct Counter`,
 `enum Shape`, `variant Shape::Dot`, `field count: i64`, `trait Priced`,
 `type alias Tally = Counter`, `type parameter T: Display`, `fun next: fun () => i64` and
 `method Counter::next: fun () => i64`. A built-in type shows as
-`builtin type i64`. A name from the standard library or a project library shows
-the same way, such as `trait Display`. A method of a built-in type starts with
+`builtin type i64`. A name from the standard library or another file shows the
+same way, with its module, such as `struct shop::money::Money`. The name of a
+module shows as `module shop::money`. A method of a built-in type starts with
 its owner, such as `method string::len: fun () => i64`, or `method [T]::len: fun () => i64` for a list.
 Any other expression shows its type.
 A keyword also shows its description. `self` is a parameter of its method, so it
@@ -121,8 +122,9 @@ description is shown.
 On go to definition it checks the file again, and for a variable, parameter,
 function, method, struct, enum, variant, field, trait, type alias or type parameter that is used, it answers with where it is
 declared. `self` answers with the `self` in the method's parameter list, and
-`Self` with the struct or enum. A built-in type is declared in no file, so it answers with nothing. A declaration in a
-library of the project answers with the library's file. A declaration in the
+`Self` with the struct or enum. A built-in type is declared in no file, so it answers with nothing. A declaration in
+another file of the project answers with that file, and a module with the start
+of its file or with its `module` block. A declaration in the
 standard library, which is built into `krb` and has no file, answers with a copy
 the server writes to a cache folder as `stdlib-<version>.krb`, so two versions
 of `krb` never share a file. The folder is the first of these that is set:
@@ -135,20 +137,22 @@ The outline of a file (`textDocument/documentSymbol`) lists its functions,
 structs with their fields, enums with their variants, traits with their methods,
 type aliases, top level `let` and `var`, and the methods of each `impl`. It
 leaves out parameters and local variables. It reads only the file, so it works
-while the file or a library has errors.
+while the file or another one has errors.
 
 Find references lists every place that refers to the name under the pointer. The
 pointer can be on the declaration, on a use, or just after the name. A trait's
 method and the methods that implement it count as one thing.
 
-For a name declared in a library, the standard library or built in, the server
-also checks the other files of the project that could use it: the `bin` file, the
-files of the examples folder and the last library in `libs`, which loads all the
-others. A file that is open but not saved is read as the editor has it. No other
+For a name declared in a file in `src`, the standard library or built in, the
+server also checks the other files of the project that could use it: all of `src`,
+the `bin` file, the files of the examples folder, and each file in the `bin`,
+examples and `tests` folders that has a `use` line for the project. It also checks
+the last library in `libs`, which loads all the others. A file that is open but not saved is read as the editor has it. No other
 file of the project is looked at. Nothing in the standard library is listed.
 
 Rename changes a name in all the places find references lists, and in the
-declaration. `pricing::Price` keeps its prefix. In `Point { x }`, a rename
+declaration. `pricing::Price` keeps its path. A name that a
+`use` line gives with `as` is left as it is. In `Point { x }`, a rename
 started there renames the variable and writes `Point { x: left }`, and a rename
 of the field writes `Point { left: x }`. When a rename makes a field and its
 value or binding the same name, the shorthand is written: `Point { x: left }`
@@ -167,11 +171,16 @@ again. It refuses the rename, and says why, when:
   know,
 - the name is `self`, `Self`, the `main` a program starts at, or comes from the
   standard library, including a method such as `to_string`, or a function would
-  become `main`.
+  become `main`,
+- the name is one that a `use` line gives with `as`. Change it in that line.
+
+Nothing happens on the name of a module. Rename its file, and then change the
+`use` lines.
 
 While you type, the server suggests what can be written at the cursor, and shows
-the parameters of the function being called. There are no suggestions while a
-library of the project has an error.
+the parameters of the function being called. In a `use` line it suggests the
+project, its modules and their `pub` names. Elsewhere it suggests what the file can
+use as it is, so a name of another module comes after a `use` line for it.
 
 To have the parentheses of a chosen function written too, see
 [Parentheses In Suggestions](../book/src/cli.md#parentheses-in-suggestions).

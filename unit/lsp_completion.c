@@ -52,7 +52,7 @@ static const char *kindName(LspCompletionKind kind) {
   case LSP_COMPLETION_INTERFACE:
     return "trait";
   case LSP_COMPLETION_MODULE:
-    return "prefix";
+    return "module";
   case LSP_COMPLETION_ENUM:
     return "enum";
   case LSP_COMPLETION_KEYWORD:
@@ -628,7 +628,10 @@ static void testKeywordsAtTheTopLevel(void) {
              "keyword impl\n"
              "keyword type\n"
              "keyword let\n"
-             "keyword var\n");
+             "keyword var\n"
+             "keyword use\n"
+             "keyword module\n"
+             "keyword pub\n");
 }
 
 static void testKeywordsInAnImpl(void) {

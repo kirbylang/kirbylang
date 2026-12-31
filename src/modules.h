@@ -4,6 +4,8 @@
 #include <stdbool.h>
 
 #include "ast.h"
+#include "decl.h"
+#include "strbuf.h"
 
 /*
  * The pass over names. Each file declares its names in a module, and each use
@@ -88,6 +90,52 @@ bool moduleIsStandard(const Module *module);
 // The file of a module, or its path when it is a block. NULL when it has
 // neither. For errors.
 const char *modulePlace(const Module *module);
+
+/*
+ * For tools, after the names of every file are looked up.
+ */
+
+// The module that the byte `offset` of the file `fileId` is in, or NULL. `path`
+// is the path of the file's module, or NULL.
+const Module *moduleHolding(const char *path, int fileId, int offset);
+
+// Such as `shop::cart`. NULL for the module of the files that have no name
+const char *modulePath(const Module *module);
+
+// Where the name of a `module` block is, or NULL for any other module
+const Span *moduleBlockName(const Module *module);
+
+// The file that a module is, or that its block is in. NULL when it has none
+const char *moduleFile(const Module *module);
+
+// What `name` means in `module`, which can be a path such as `cart::total`.
+// NULL when it means nothing, or something that `module` can't use.
+const Decl *moduleFindDecl(const Module *module, DeclKind kind,
+                           const char *name);
+
+// The module that `path` means in `from`, or NULL. A `use` line writes the path
+// in full.
+const Module *moduleFind(const Module *from, const char *path, bool inUseLine);
+
+// A name and what it means: a declaration or a module. Both are NULL for a
+// project whose files are not loaded.
+typedef struct {
+  const char *name;
+  const Decl *decl;
+  const Module *module;
+} ModuleName;
+
+typedef void (*ModuleNameVisitor)(const ModuleName *name, void *context);
+
+// Gives `visit` each name that `from` can use after `path::`, or alone when
+// `path` is NULL. Of two with one name, the first hides the other. The names of
+// parameters and local variables are not given.
+void moduleForEachName(const Module *from, const char *path, bool inUseLine,
+                       ModuleNameVisitor visit, void *context);
+
+// Adds `text` to `out` with the full name of each type as `from` writes it. A
+// name that `from` has no way to write is added as it is.
+void moduleWriteTypes(const Module *from, const char *text, StrBuf *out);
 
 // Forgets every module and what they declare
 void modulesEnd(void);
