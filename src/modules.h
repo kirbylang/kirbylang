@@ -73,10 +73,6 @@ SessionModules modulesInSession(void);
 // error
 void modulesForgetAfter(SessionModules before);
 
-// Whether code in `module` can use what is private to `owner`: it is the same
-// module, or a `module` block inside it
-bool moduleSeesPrivate(const Module *module, const Module *owner);
-
 // Whether the module is part of the standard library
 bool moduleIsStandard(const Module *module);
 

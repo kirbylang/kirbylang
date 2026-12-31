@@ -500,8 +500,7 @@ static void addFields(const Request *request) {
   Type *declaration = typeStructDeclaration(type);
   const StructData *data = typeStructData(declaration);
   const Module *owner = typeDeclaredModule(declaration);
-  bool isInside = insideImplOf(request) == declaration &&
-                  (owner == NULL || moduleSeesPrivate(request->module, owner));
+  bool isInside = owner == NULL || moduleIsInside(request->module, owner);
 
   for (int i = 0; i < data->fieldCount; i++) {
     Token name = internedNameToToken(data->fields[i].name);

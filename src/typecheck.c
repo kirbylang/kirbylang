@@ -6672,7 +6672,7 @@ static bool typchkSeesPrivateMember(TypeEnv *env, Type *type, Token name,
   const struct Module *owner = typeDeclaredMemberModule(type, name, isStatic);
 
   return env->_implModule == NULL || owner == NULL ||
-         moduleSeesPrivate(env->_implModule, owner);
+         moduleIsInside(env->_implModule, owner);
 }
 
 // Whether the code being checked can use a private member: it is in the

@@ -229,9 +229,6 @@ static void visitLiteral(Walk *walk, const AstNode *node) {
   *literal = (LspLiteral){.typeName = rangeOf(init->nameSpan)};
   walk->selection->isInLiteral = true;
 
-  if (walk->impl != NULL)
-    literal->implTarget = rangeOf(walk->impl->as.impl.targetNameSpan);
-
   for (int i = 0; i < init->fieldCount; i++) {
     LspByteRange field = rangeOf(init->fields[i].nameSpan);
 

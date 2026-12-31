@@ -305,10 +305,6 @@ static bool isInside(const Module *module, const Module *outer) {
   return module == outer;
 }
 
-bool moduleSeesPrivate(const Module *module, const Module *owner) {
-  return isInside(module, owner);
-}
-
 const char *modulePlace(const Module *module) {
   return module->file != NULL ? module->file : module->path;
 }

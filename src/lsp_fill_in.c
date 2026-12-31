@@ -172,11 +172,8 @@ bool lspFillInFields(const char *text, const LspSelection *selection,
     return false;
 
   Type *declaration = typeStructDeclaration(type);
-  Type *target = typeNamedIn(info, fileId, literal->implTarget);
   const Module *owner = typeDeclaredModule(declaration);
-  bool isInside = target != NULL && target->kind == TYPE_STRUCT &&
-                  typeStructDeclaration(target) == declaration &&
-                  (owner == NULL || moduleSeesPrivate(module, owner));
+  bool isInside = owner == NULL || moduleIsInside(module, owner);
   const StructData *data = typeStructData(declaration);
   bool onLines = hasNewLine(text, braces->open, braces->close);
   StrBuf fields;

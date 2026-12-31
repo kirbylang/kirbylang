@@ -4,8 +4,7 @@ Lets other modules use a declaration.
 pub fun total(): i64 = 10;
 ```
 
-On a field or a method, it lets code outside the `impl` blocks of the type use
-it.
+On a field or a method, it lets other modules use it.
 
 ```kirby
 struct Tea {

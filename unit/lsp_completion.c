@@ -788,9 +788,18 @@ static void testTheFieldsOfAVariantPattern(void) {
              NULL, "field tall: bool\n");
 }
 
-static void testAPrivateFieldOutsideTheImplIsNotSuggested(void) {
+static void testAPrivateFieldInItsFileIsSuggested(void) {
   assertSome("fun main(): unit { let tea = Tea { | }; }\n", NULL,
-             "field name: string\n");
+             "field name: string\n"
+             "field grams: i64\n");
+}
+
+static void testAPrivateFieldOfATypeInAModuleBlockIsNotSuggested(void) {
+  assertSome("use self::mugs::Mug;\n"
+             "module mugs { pub struct Mug { pub size: i64; glaze: string; } "
+             "}\n"
+             "fun main(): unit { let mug = Mug { | }; }\n",
+             NULL, "field size: i64\n");
 }
 
 static void testAPrivateFieldInsideTheImplIsSuggested(void) {
@@ -1017,7 +1026,8 @@ int main(void) {
   testNoFieldsOfAVariantWithoutNames();
   testTheFieldsOfAPattern();
   testTheFieldsOfAVariantPattern();
-  testAPrivateFieldOutsideTheImplIsNotSuggested();
+  testAPrivateFieldInItsFileIsSuggested();
+  testAPrivateFieldOfATypeInAModuleBlockIsNotSuggested();
   testAPrivateFieldInsideTheImplIsSuggested();
   testTheFieldsOfSelf();
   testNoFieldsOfAnUnknownStruct();
