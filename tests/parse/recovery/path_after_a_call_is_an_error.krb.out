@@ -1,0 +1,2 @@
+(fun load_cart () : i64 1)
+(fun main () : unit (block (let total <missing>)))
