@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/kirby","name":"kirby"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/kirby/stdlib/stdlib.krb","languageId":"kirby","version":1,"text":"native fun @clock(): f64;\n\nimpl i64 {\n  pub fun double(self): i64 = self * 2;\n  pub fun half(self): string = self / 2;\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/kirby/stdlib/stdlib.krb"},"position":{"line":3,"character":12}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/kirby/stdlib/stdlib.krb"},"position":{"line":3,"character":31}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

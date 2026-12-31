@@ -1,0 +1,11 @@
+Content-Length: 418
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"hoverProvider":true,"definitionProvider":true,"documentSymbolProvider":true,"completionProvider":{"triggerCharacters":[".",":","@"],"resolveProvider":true},"signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[")"]},"referencesProvider":true,"renameProvider":true},"serverInfo":{"name":"krb"}}}Content-Length: 317
+
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/kirby/stdlib/stdlib.krb","version":1,"diagnostics":[{"range":{"start":{"line":4,"character":31},"end":{"line":4,"character":39}},"severity":1,"source":"kirby","message":"Expected string, got i64. 'half' returns string."}]}}Content-Length: 201
+
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```kirby\nmethod i64::double: fun () => i64\n```"},"range":{"start":{"line":3,"character":10},"end":{"line":3,"character":16}}}}Content-Length: 160
+
+{"jsonrpc":"2.0","id":3,"result":{"uri":"file:///home/ana/kirby/stdlib/stdlib.krb","range":{"start":{"line":3,"character":17},"end":{"line":3,"character":21}}}}Content-Length: 39
+
+{"jsonrpc":"2.0","id":99,"result":null}

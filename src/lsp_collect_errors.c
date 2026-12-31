@@ -132,6 +132,14 @@ static bool isKirbySource(const char *path) {
 void lspCollectErrors(const FileSource *fileSource, const char *root,
                       const char *path, LspCollectedErrors *errors) {
   Collector collector = {errors, path};
+
+  if (lspIsStdlibFile(fileSource, root, path)) {
+    sourceErrorSetSink(receive, &collector);
+    lspCheckStdlibFile(fileSource, path, NULL, NULL, NULL);
+    sourceErrorSetSink(NULL, NULL);
+    return;
+  }
+
   ProjectError problem = {0};
 
   sourceErrorSetSink(receive, &collector);
