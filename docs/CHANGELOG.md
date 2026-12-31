@@ -2,18 +2,19 @@
 
 ## Next
 
-- **Breaking:** The value of a top-level `let` or `var` can't use an operator that calls a method, such as `+` on a struct with `impl Add`. It ran code while the file loaded, and could fail because a name was not there yet
-- Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page
-  - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
-  - A top-level name is private to its module, unless it is marked `pub`
-  - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
-  - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::list`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
-  - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::list::ReducerFn;`
-  - **Breaking:** A program can't add methods to a type from the standard library, or implement a standard trait for one. It can give it its own traits
-  - **Breaking:** `use`, `module` and `super` are reserved words
-  - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
-  - New AST nodes: `NODE_USE`, `NODE_MODULE`
-  - LSP offers complete, hover and go to declaration for modules
+- Modules
+  - **Breaking:** The value of a top-level `let` or `var` can't use an operator that calls a method, such as `+` on a struct with `impl Add`. It ran code while the file loaded, and could fail because a name was not there yet
+  - Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page
+    - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
+    - A top-level name is private to its module, unless it is marked `pub`
+    - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
+    - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::list`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
+    - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::list::ReducerFn;`
+    - **Breaking:** A program can't add methods to a type from the standard library, or implement a standard trait for one. It can give it its own traits
+    - **Breaking:** `use`, `module` and `super` are reserved words
+    - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
+    - New AST nodes: `NODE_USE`, `NODE_MODULE`
+    - LSP offers complete, hover and go to declaration for modules
 - **Breaking:** Calls to `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string` are now type checked. A wrong number or type of arguments is a compile error, in place of a runtime error, and their results have a type, so a `match` arm that prints returns `unit`
 - A private field or method can be used by all the code in its module, and not only in the `impl` blocks of its type. A program is one module, so a function in the same file can use them
   - The error for using one from elsewhere says which module it is private to, as in `Field 'cents' is private to src/money.krb.`
