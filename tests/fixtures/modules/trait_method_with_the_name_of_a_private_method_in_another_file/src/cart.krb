@@ -1,0 +1,7 @@
+pub struct Cart { pub count: i64; }
+
+impl Cart {
+    fun label(self): string = "cart";
+}
+
+pub fun describe(cart: Cart): string = cart.label();

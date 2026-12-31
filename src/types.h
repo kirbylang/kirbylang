@@ -49,6 +49,8 @@ typedef struct {
   Type *type;
   // The trait a struct got the method from. Unset for every other member.
   InternedName trait;
+  // Where that trait is declared, or NULL when it is not known
+  const struct Decl *traitDecl;
   // The position of the member's declaration in a TypeInfo's `defs`, or -1.
   // See typeStructSetFieldDef.
   int def;
@@ -624,8 +626,6 @@ Type *typeDeclaredTraitStaticMethodLookup(Type *type, Token methodName);
 // there is no such method or no position was set.
 int typeDeclaredInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredStaticMethodDef(Type *type, Token methodName);
-int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
-int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
 // The module of the `impl` that gives a struct or an enum its own method
 // `name`, or NULL when it is not known
 const struct Module *typeDeclaredMethodModule(Type *type, Token name,
@@ -642,12 +642,6 @@ Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
                                 Token methodName, bool hasSelf);
 // How many traits gave the struct an instance method of this name. Writes the
 // first two to `first` and `second`.
-// The instance methods named `methodName` that traits gave the struct, with
-// the run-time name of the impl each came from. At most `max` are written to
-// `keys` and `methods`, and the number found is returned.
-int typeDeclaredTraitInstanceMethodCandidates(Type *type, Token methodName,
-                                              InternedName *keys,
-                                              Type **methods, int max);
 int typeDeclaredTraitInstanceMethodTraits(Type *type, Token methodName,
                                           InternedName *first,
                                           InternedName *second);

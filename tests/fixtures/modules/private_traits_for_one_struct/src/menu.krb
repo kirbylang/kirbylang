@@ -1,0 +1,18 @@
+use shop::tea::Tea;
+
+trait Describe {
+    fun describe(self): string;
+    fun sample(): Self;
+}
+
+impl Describe for Tea {
+    fun describe(self): string = "tea on the menu";
+    fun sample(): Self = Tea { grams: 2 };
+}
+
+pub fun show(tea: Tea): unit {
+    let describe = tea.describe;
+    @println(tea.describe());
+    @println(describe());
+    @println(Tea.sample().grams);
+}

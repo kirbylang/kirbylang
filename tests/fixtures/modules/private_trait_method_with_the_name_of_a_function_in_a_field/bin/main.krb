@@ -1,0 +1,10 @@
+use shop::button::Button;
+use shop::robot;
+
+fun ring(): string = "ring";
+
+fun main(): unit {
+    let doorbell = Button { press: ring };
+    @println(doorbell.press());
+    @println(robot::run(doorbell));
+}

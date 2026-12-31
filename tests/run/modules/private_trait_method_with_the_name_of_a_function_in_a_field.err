@@ -1,0 +1,53 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::button::Button'
+0002    | OP_DEFINE_GLOBAL    0 'shop::button::Button'
+0004    | OP_GET_GLOBAL       0 'shop::button::Button'
+0006    | OP_FIELD            1 'press' public immutable
+0010    | OP_POP
+0011    2 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn shop::robot::run>
+0002    | OP_DEFINE_GLOBAL    0 'shop::robot::run'
+0004    7 OP_GET_GLOBAL       2 'shop::button::Button'
+0006    8 OP_CLOSURE          4 <fn press>
+0008    | OP_TRAIT_METHOD     3 'press'    5 'shop::robot::Press.press'
+0011    9 OP_POP
+0012   12 OP_UNIT
+0013    | OP_RETURN
+== shop::robot::run ==
+0000   11 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'press'
+0005    | OP_RETURN
+== press ==
+0000    8 OP_CONSTANT         0 'pressed by the robot'
+0002    | OP_RETURN
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn ring>
+0002    | OP_DEFINE_GLOBAL    0 'ring'
+0004    6 OP_CLOSURE          3 <fn main>
+0006    | OP_DEFINE_GLOBAL    2 'main'
+0008   11 OP_UNIT
+0009    | OP_RETURN
+== ring ==
+0000    4 OP_CONSTANT         0 'ring'
+0002    | OP_RETURN
+== main ==
+0000    7 OP_GET_GLOBAL       0 'shop::button::Button'
+0002    | OP_CONSTANT         1 'press'
+0004    | OP_GET_GLOBAL       2 'ring'
+0006    | OP_STRUCT_INIT      1
+0008    8 OP_GET_GLOBAL       3 '@println'
+0010    | OP_GET_LOCAL        1
+0012    | OP_GET_PROPERTY     1 'press'
+0014    | OP_CALL             0
+0016    | OP_CALL             1
+0018    | OP_POP
+0019    9 OP_GET_GLOBAL       3 '@println'
+0021    | OP_GET_GLOBAL       4 'shop::robot::run'
+0023    | OP_GET_LOCAL        1
+0025    | OP_CALL             1
+0027    | OP_CALL             1
+0029    | OP_POP
+0030   10 OP_UNIT
+0031    | OP_RETURN

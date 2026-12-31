@@ -63,7 +63,7 @@ use shop::money::{format as show};   // show
   needs `use shop::cart;` and is then written `cart::total()`.
 - A file can't use one name twice, or use a name that it also declares. Give one
   of them another name with `as`.
-- A trait's methods can be called without a `use` line for the trait.
+- The methods of a `pub` trait can be called without a `use` line for the trait.
 
 ## Public and private
 
@@ -93,6 +93,8 @@ fun main(): unit {
   struct can use them, and no other module can.
 - A `pub` declaration can't have a private type in its signature, as other modules
   could not name it.
+- The methods of a private trait can only be called in its own module. Two modules
+  can each have a private trait that gives the same type a method of one name.
 
 ## Modules inside a file
 

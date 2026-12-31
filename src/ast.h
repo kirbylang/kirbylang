@@ -330,6 +330,9 @@ typedef struct {
   const char *viaTrait;
   // It is called, as in `a.b()`, so a method comes before a field
   bool isCalled;
+  // Set by the type checker on a call of the function in a field, when the name
+  // alone would run a method that the code can't use
+  bool isFieldCall;
 } GetNode;
 
 typedef struct {

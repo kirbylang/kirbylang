@@ -1,0 +1,8 @@
+use shop::menu;
+use shop::stock;
+use shop::tea::Tea;
+
+fun main(): unit {
+    @println(menu::show(Tea::Green));
+    @println(stock::show());
+}

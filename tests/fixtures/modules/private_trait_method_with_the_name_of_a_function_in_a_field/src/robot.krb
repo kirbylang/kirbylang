@@ -1,0 +1,11 @@
+use shop::button::Button;
+
+trait Press {
+    fun press(self): string;
+}
+
+impl Press for Button {
+    fun press(self): string = "pressed by the robot";
+}
+
+pub fun run(button: Button): string = button.press();

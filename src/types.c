@@ -1811,22 +1811,6 @@ int typeDeclaredStaticMethodDef(Type *type, Token methodName) {
                                methods->staticMethodCount, methodName);
 }
 
-int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName) {
-  TypeMethods *methods = typeMethodsOf(type);
-  return methods == NULL
-             ? -1
-             : memberDefLookup(methods->traitInstanceMethods,
-                               methods->traitInstanceMethodCount, methodName);
-}
-
-int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName) {
-  TypeMethods *methods = typeMethodsOf(type);
-  return methods == NULL
-             ? -1
-             : memberDefLookup(methods->traitStaticMethods,
-                               methods->traitStaticMethodCount, methodName);
-}
-
 static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,
                                  int count, Token name) {
   for (int i = 0; i < count; i++) {
@@ -1927,33 +1911,6 @@ Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
   }
 
   return NULL;
-}
-
-int typeDeclaredTraitInstanceMethodCandidates(Type *type, Token methodName,
-                                              InternedName *keys,
-                                              Type **methods, int max) {
-  TypeMethods *declared = typeMethodsOf(type);
-
-  if (declared == NULL)
-    return 0;
-
-  int found = 0;
-
-  for (int i = 0; i < declared->traitInstanceMethodCount; i++) {
-    TypeMember *member = &declared->traitInstanceMethods[i];
-
-    if (!internedNameEqualsToken(member->name, methodName))
-      continue;
-
-    if (found < max) {
-      keys[found] = member->trait;
-      methods[found] = instantiateMember(type, member->type);
-    }
-
-    found++;
-  }
-
-  return found;
 }
 
 int typeDeclaredTraitInstanceMethodTraits(Type *type, Token methodName,

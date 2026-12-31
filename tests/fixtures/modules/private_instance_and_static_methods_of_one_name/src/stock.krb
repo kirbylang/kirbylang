@@ -1,0 +1,11 @@
+use shop::tea::Tea;
+
+trait Kept {
+    fun mark(): string;
+}
+
+impl Kept for Tea {
+    fun mark(): string = "in stock";
+}
+
+pub fun show(): string = Tea.mark();

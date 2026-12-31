@@ -1095,7 +1095,8 @@ static void compileCall(CallNode *c) {
 
   // `pair.0()` calls the value of an item, so it isn't a method call
   bool isMember = c->callee->kind == NODE_GET &&
-                  c->callee->as.get.name.type != TOKEN_NUMBER;
+                  c->callee->as.get.name.type != TOKEN_NUMBER &&
+                  !c->callee->as.get.isFieldCall;
 
   if (isMember) {
     receiver = c->callee->as.get.object;

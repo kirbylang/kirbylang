@@ -148,6 +148,9 @@ typedef struct {
   InternedName otherTrait;
   // The method of a built-in type, or NULL
   const struct PrimitiveMethod *primitive;
+  // The type also has a method of this name that the code can't use, so the
+  // name alone could run the wrong one
+  bool isNameShared;
 } Member;
 
 // How a name after a `.` is used

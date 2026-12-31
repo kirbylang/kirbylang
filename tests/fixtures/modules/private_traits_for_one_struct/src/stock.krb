@@ -1,0 +1,18 @@
+use shop::tea::Tea;
+
+trait Count {
+    fun describe(self): string;
+    fun sample(): Self;
+}
+
+impl Count for Tea {
+    fun describe(self): string = $"{self.grams} g in stock";
+    fun sample(): Self = Tea { grams: 500 };
+}
+
+pub fun show(tea: Tea): unit {
+    let describe = tea.describe;
+    @println(tea.describe());
+    @println(describe());
+    @println(Tea.sample().grams);
+}

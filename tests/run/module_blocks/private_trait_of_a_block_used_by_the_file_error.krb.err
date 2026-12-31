@@ -1,0 +1,1 @@
+[./tests/run/module_blocks/private_trait_of_a_block_used_by_the_file_error.krb:21:31] Error at 'mark': Can't access '.mark' on a i64.

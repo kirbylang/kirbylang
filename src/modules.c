@@ -1774,6 +1774,22 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
   return w.result;
 }
 
+bool moduleCanUse(const Module *from, const Decl *decl) {
+  if (from == NULL || decl == NULL)
+    return true;
+
+  const Module *reach = reachOf(decl);
+  return reach == NULL || isInside(from, reach);
+}
+
+bool moduleCanUseBoth(const Decl *a, const Decl *b) {
+  const Module *reachOfA = a != NULL ? reachOf(a) : NULL;
+  const Module *reachOfB = b != NULL ? reachOf(b) : NULL;
+
+  return reachOfA == NULL || reachOfB == NULL || isInside(reachOfA, reachOfB) ||
+         isInside(reachOfB, reachOfA);
+}
+
 bool moduleIsInside(const Module *module, const Module *outer) {
   return module == NULL ? outer->path == NULL : isInside(module, outer);
 }

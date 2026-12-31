@@ -1,0 +1,8 @@
+use shop::cart;
+use shop::invoice;
+
+fun main(): unit {
+    let order = cart::Cart { count: 1 };
+    @println(cart::describe(order));
+    @println(invoice::describe(order));
+}

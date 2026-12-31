@@ -7,7 +7,8 @@
   - Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page
     - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
     - A top-level name is private to its module, unless it is marked `pub`
-    - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
+    - The methods of a private trait can only be called in its module, so private traits in two modules can give a type methods of the same name
+  - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
     - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::collections`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
     - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::collections::ReducerFn;`
     - **Breaking:** A program can't add methods to a type from the standard library, or implement a standard trait for one. It can give it its own traits

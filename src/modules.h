@@ -56,6 +56,14 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count);
 NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet);
 
+// Whether the code in `from` can use a declaration. True when either is NULL,
+// which stands for one that is not known
+bool moduleCanUse(const Module *from, const Decl *decl);
+
+// Whether there is code that can use both declarations. NULL is one that every
+// module can use
+bool moduleCanUseBoth(const Decl *a, const Decl *b);
+
 // Whether `module` is `outer`, or a `module` block inside it. This is the code
 // that can use the private fields and methods of `outer`. NULL stands for the
 // module of the program.
