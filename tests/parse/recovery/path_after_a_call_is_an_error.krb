@@ -1,0 +1,5 @@
+fun load_cart(): i64 = 1;
+
+fun main(): unit {
+    let total = load_cart()::items::total;
+}
