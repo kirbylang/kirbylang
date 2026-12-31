@@ -148,67 +148,6 @@ char *projectRootForCommand(const FileSource *fileSource, const char *path) {
   return root;
 }
 
-/* Reads one entry of "libs": a path, or a [prefix, path] pair. */
-static bool readLib(const toml_array_t *array, int i, KirbyProject *project) {
-  ProjectLib lib = {0};
-  toml_array_t *pair = toml_array_array(array, i);
-
-  if (pair == NULL) {
-    toml_value_t path = toml_array_string(array, i);
-
-    if (!path.ok)
-      return false;
-
-    lib.path = path.u.s;
-  } else {
-    if (toml_array_len(pair) != 2)
-      return false;
-
-    toml_value_t prefix = toml_array_string(pair, 0);
-    toml_value_t path = toml_array_string(pair, 1);
-    lib.prefix = prefix.ok ? prefix.u.s : NULL;
-    lib.path = path.ok ? path.u.s : NULL;
-  }
-
-  // Added even when incomplete, so projectFree() frees its strings
-  project->libs[project->libCount++] = lib;
-  return lib.path != NULL && (pair == NULL || lib.prefix != NULL);
-}
-
-/* Reads the "libs" list of a project. */
-static void readLibs(const toml_table_t *table, KirbyProject *project) {
-  toml_array_t *array = toml_table_array(table, "libs");
-
-  if (array == NULL) {
-    project->libsInvalid = toml_table_unparsed(table, "libs") != NULL ||
-                           toml_table_table(table, "libs") != NULL;
-    return;
-  }
-
-  int length = toml_array_len(array);
-  // One extra, so an empty list isn't NULL
-  project->libs = malloc(sizeof(ProjectLib) * (size_t)(length + 1));
-
-  if (project->libs == NULL) {
-    fprintf(stderr, "Not enough memory to read \"libs\".\n");
-    exit(EXIT_CODE_OS_ERR);
-  }
-
-  for (int i = 0; i < length; i++) {
-    if (!readLib(array, i, project)) {
-      project->libsInvalid = true;
-      return;
-    }
-
-    char *prefix = project->libs[i].prefix;
-
-    if (prefix != NULL && !moduleIsValidPath(prefix)) {
-      project->badPrefix = prefix;
-      return;
-    }
-  }
-}
-
 static bool isValidProjectName(const char *name) {
   // `std` is the standard library
   return moduleIsValidName(name) && strcmp(name, "std") != 0;
@@ -270,28 +209,6 @@ char *projectNameForCurrentFolder(void) {
   return name;
 }
 
-bool projectCheckLibs(const KirbyProject *project, ProjectError *error) {
-  error->exitCode = EXIT_CODE_COMPILER_ERR;
-
-  if (project->libsInvalid) {
-    snprintf(error->message, sizeof error->message,
-             "\"libs\" in kirby.project.toml must be a list of paths or "
-             "[prefix, path] pairs, such as libs = [\"src/lib.krb\", "
-             "[\"logger\", \"src/logger.krb\"]].");
-    return false;
-  }
-
-  if (project->badPrefix != NULL) {
-    snprintf(error->message, sizeof error->message,
-             "\"%s\" in \"libs\" isn't a valid prefix. A prefix is a name, or "
-             "names joined by \"::\", such as \"app::logger\".",
-             project->badPrefix);
-    return false;
-  }
-
-  return true;
-}
-
 bool projectLoad(const FileSource *fileSource, const char *root,
                  KirbyProject *project, ProjectError *error) {
   *project = (KirbyProject){0};
@@ -337,9 +254,22 @@ bool projectLoad(const FileSource *fileSource, const char *root,
     project->examples = examples_value.u.s;
   }
 
-  readLibs(table, project);
+  bool hasLibs = toml_table_array(table, "libs") != NULL ||
+                 toml_table_table(table, "libs") != NULL ||
+                 toml_table_unparsed(table, "libs") != NULL;
 
   toml_free(table);
+
+  if (hasLibs) {
+    projectFree(project);
+    error->exitCode = EXIT_CODE_COMPILER_ERR;
+    snprintf(error->message, sizeof error->message,
+             "\"libs\" in kirby.project.toml is not used any more. Remove it, "
+             "move the files into src, and add a 'use' line such as "
+             "'use shop::cart;' for src/cart.krb of the project \"shop\".");
+    return false;
+  }
+
   return true;
 }
 
@@ -348,11 +278,5 @@ void projectFree(KirbyProject *project) {
   free(project->bin);
   free(project->examples);
 
-  for (int i = 0; i < project->libCount; i++) {
-    free(project->libs[i].path);
-    free(project->libs[i].prefix);
-  }
-
-  free(project->libs);
   *project = (KirbyProject){0};
 }

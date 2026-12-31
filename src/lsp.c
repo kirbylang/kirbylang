@@ -302,7 +302,7 @@ static void checkDocument(Server *server, const char *uri) {
 }
 
 /* Checks the document at `uri` first, then every other open document. A
- * document is checked with the text of the others, such as the libraries of its
+ * document is checked with the text of the others, such as the modules of its
  * project, so a change to one can change the errors of another. */
 static void checkOpenDocuments(Server *server, const char *uri) {
   checkDocument(server, uri);

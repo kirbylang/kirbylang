@@ -51,8 +51,8 @@ typedef struct {
 /**
  * Lists every name that can be written at `position` of the open document
  * `text` of the file at `path`. The word at the cursor does not filter the
- * list. Files are read through `fileSource`, and libraries found from `root`.
- * Free the result with lspCompletionsFree().
+ * list. Files are read through `fileSource`, and the project is the one in
+ * `root`. Free the result with lspCompletionsFree().
  */
 LspCompletions lspComplete(const FileSource *fileSource, const char *root,
                            const char *path, const char *text,

@@ -120,7 +120,7 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  // The last unit is the program. The ones before it are libraries.
+  // The last unit is the program. The ones before it are modules.
   if (interpretMain() == INTERPRET_RUNTIME_ERROR) {
     exit(EXIT_CODE_RUNTIME_ERR);
   }

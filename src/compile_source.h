@@ -28,7 +28,7 @@ typedef enum {
  */
 CompiledUnit *compileSource(const char *source, SourceFileSet *files,
                             SourceKind kind, const char *sourceName,
-                            const char *prefix, bool typecheck);
+                            bool typecheck);
 
 /**
  * Like compileSource(). The checker also records what it finds about the
@@ -40,15 +40,14 @@ CompiledUnit *compileSource(const char *source, SourceFileSet *files,
  */
 CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
-                                    const char *prefix, bool typecheck,
-                                    TypeInfo *info, bool checkBroken);
+                                    bool typecheck, TypeInfo *info,
+                                    bool checkBroken);
 
 // One of several sources that are checked together
 typedef struct {
   const char *text;
   const char *name;   // names the source in errors
-  const char *module; // the module's path, or NULL when its names are global
-  bool isProjectFile; // in the project's src, and not one of its "libs"
+  const char *module; // the module that it is, or NULL for a program
   SourceKind kind;
 } Source;
 

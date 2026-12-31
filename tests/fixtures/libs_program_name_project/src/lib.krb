@@ -1,3 +1,0 @@
-fun announce(): unit {
-    @println(appName());
-}

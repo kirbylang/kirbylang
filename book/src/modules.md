@@ -12,7 +12,7 @@ bin = "bin/main.krb"
 ```kirby
 // src/money.krb
 pub struct Money {
-    pub cents: i64;
+    pub let cents: i64;
 }
 
 pub fun format(money: Money): string = $"${money.cents}";
@@ -102,7 +102,7 @@ in.
 ```kirby
 // src/cart.krb, the module shop::cart
 pub module discount {
-    pub struct Coupon { pub percent: i64; }
+    pub struct Coupon { pub let percent: i64; }
 
     pub fun apply(total: i64, coupon: Coupon): i64 =
         super::round(total - total * coupon.percent / 100);
@@ -185,12 +185,29 @@ A mistake in any of them is an error, also in a file that nothing uses, and an
 `impl` works whichever file it is in. A program without such a line loads
 nothing from `src`.
 
-Two modules can use each other.
+Two modules can use each other. A top-level `let` or `var` can't use a value from
+another file.
 
 `krb compile` on a file in `src` checks it with the rest of `src`.
 
-A program that uses modules doesn't load the [`libs`](./projects.md#libraries) of
-its project.
+A program that `krb build` makes carries the modules with it, so it doesn't need the
+files to run.
 
 `krb check` checks every file of the project: `src`, and each program in `bin`,
 `examples` and `tests`.
+
+## Moving from libs
+
+`libs` in `kirby.project.toml` and the `-p` option shared code before modules.
+Setting `libs` is now an error. To move a project:
+
+1. Give the project a `name` in `kirby.project.toml`, and remove `libs`.
+2. Move each file from `libs` into `src`, if it isn't there.
+3. Mark the declarations that other files use with `pub`.
+4. Add `use` lines. A file that had the prefix `logger` is used with
+   `use shop::logger;`, and the rest of the code stays the same. The names of a file
+   that had no prefix are brought in with `use shop::money::{Money, format};`.
+5. Run `krb check`.
+
+`src/lib.krb` is not loaded by itself any more. It is the module with the name of the
+project: `use shop;`.

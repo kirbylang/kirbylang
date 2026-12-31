@@ -1,0 +1,15 @@
+// Writing to a module's own top-level variables
+pub struct Till {
+    pub var cash: i64;
+}
+
+pub var sales = 0;
+pub var till = Till { cash: 0 };
+pub var shelf = ["Dune", "Emma"];
+
+pub fun sell(price: i64): unit {
+    sales = sales + 1;
+    till.cash = till.cash + price;
+    shelf[0] = "sold";
+    @println($"{sales} {till.cash} {shelf[0]} {shelf[1]}");
+}

@@ -1,6 +1,0 @@
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/kirby.project.toml","languageId":"toml","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [[\"pricing\", \"src/pricing.krb\"]]\n"}}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb","languageId":"kirby","version":1,"text":"struct Price {\n  pub let cents: i64;\n}\n\nfun with_tip(bill: Price, tip: i64): Price {\n  return Price { cents: bill.cents + tip };\n}\n"}}}
-{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb"},"position":{"line":5,"character":17}}}
-{"jsonrpc":"2.0","id":99,"method":"shutdown"}
-{"jsonrpc":"2.0","method":"exit"}

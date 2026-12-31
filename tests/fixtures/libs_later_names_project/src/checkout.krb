@@ -1,6 +1,0 @@
-// Each way of naming what a file listed after this one declares
-fun receipt(total: Money): unit {
-    let symbol = CURRENCY;
-    let item = menu::Item::Coffee;
-    let price = menu::PRICE;
-}

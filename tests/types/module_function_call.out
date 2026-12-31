@@ -1,0 +1,7 @@
+1:16-1:26 'first_item' use src/shop.krb:8:8-8:18
+3:4-3:8 'main' def function whole 3:0-5:1 : fun () => unit
+3:12-3:16 'unit' use builtin
+3:17-5:1 '{   fi...m(); }' expr : unit
+4:2-4:12 'first_item' expr : fun () => till::shop::Item
+4:2-4:12 'first_item' use src/shop.krb:8:8-8:18
+4:2-4:14 'first_item()' expr : till::shop::Item

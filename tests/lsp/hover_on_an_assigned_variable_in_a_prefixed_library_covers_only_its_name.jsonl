@@ -1,6 +1,0 @@
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/kirby.project.toml","languageId":"toml","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [[\"pricing\", \"src/pricing.krb\"]]\n"}}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb","languageId":"kirby","version":1,"text":"var drinks_sold = 0;\n\nfun sell_drink(): unit {\n  drinks_sold = drinks_sold + 1;\n}\n"}}}
-{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb"},"position":{"line":3,"character":2}}}
-{"jsonrpc":"2.0","id":99,"method":"shutdown"}
-{"jsonrpc":"2.0","method":"exit"}

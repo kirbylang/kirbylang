@@ -1,0 +1,3 @@
+[src/lib.krb:4:13] Error at '::': Expect '(' after function name.
+[src/lib.krb:8:13] Error at '::': Expect '(' after function name.
+[src/lib.krb:11:19] Error at '::': Expect ']' after generic parameters.

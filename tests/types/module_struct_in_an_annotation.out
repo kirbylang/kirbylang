@@ -1,0 +1,9 @@
+1:16-1:20 'Item' use src/shop.krb:0:11-0:15
+3:4-3:12 'describe' def function whole 3:0-3:33 : fun (till::shop::Item) => unit
+3:13-3:17 'item' def parameter whole 3:13-3:23 : till::shop::Item
+3:19-3:23 'Item' use src/shop.krb:0:11-0:15
+3:26-3:30 'unit' use builtin
+3:31-3:33 '{}' expr : unit
+5:4-5:8 'main' def function whole 5:0-5:19 : fun () => unit
+5:12-5:16 'unit' use builtin
+5:17-5:19 '{}' expr : unit

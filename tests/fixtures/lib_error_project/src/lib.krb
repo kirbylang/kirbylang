@@ -1,3 +1,0 @@
-fun price(): i64 {
-    return "free";
-}

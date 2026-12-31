@@ -110,7 +110,7 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
   Request *request = context;
   const char *text = request->query->text;
   const LspSelection *selection = request->selection;
-  const Module *module = moduleHolding(fileSetGet(files, fileId)->prefix,
+  const Module *module = moduleHolding(fileSetGet(files, fileId)->module,
                                        fileId, selection->range.start);
   Plan variable = {.title = "Extract variable", .kind = LSP_ACTION_EXTRACT};
   Plan function = {.title = selection->statements.areInMethod

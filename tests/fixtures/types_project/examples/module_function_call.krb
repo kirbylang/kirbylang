@@ -1,0 +1,6 @@
+// A call to a function another module declares is a use of that declaration
+use till::shop::first_item;
+
+fun main(): unit {
+  first_item();
+}

@@ -1,0 +1,11 @@
+// Names used as operands inside a module
+pub let PRICE = 40;
+pub let OPEN = true;
+
+pub fun discounted(): i64 {
+    return -(PRICE) + 2 * PRICE;
+}
+
+pub fun can_sell(stock: i64): bool {
+    return OPEN and stock > 0 or !OPEN;
+}

@@ -1,0 +1,1 @@
+pub fun greeting(): string = "the project of the file";

@@ -1,1 +1,0 @@
-The libs list is missing from the config. Update 'kirby.project.toml' with 'libs=["src/lib.krb"]'.

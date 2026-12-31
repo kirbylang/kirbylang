@@ -42,9 +42,9 @@ int fileSetAdd(SourceFileSet *set, const char *name) {
   return set->count++;
 }
 
-void fileSetSetPrefix(SourceFileSet *set, int id, const char *prefix) {
-  free(set->files[id].prefix);
-  set->files[id].prefix = prefix != NULL ? copyOf(prefix) : NULL;
+void fileSetSetModule(SourceFileSet *set, int id, const char *module) {
+  free(set->files[id].module);
+  set->files[id].module = module != NULL ? copyOf(module) : NULL;
 }
 
 const SourceFile *fileSetGet(const SourceFileSet *set, int id) {
@@ -54,7 +54,7 @@ const SourceFile *fileSetGet(const SourceFileSet *set, int id) {
 void fileSetFree(SourceFileSet *set) {
   for (int i = 0; i < set->count; i++) {
     free(set->files[i].name);
-    free(set->files[i].prefix);
+    free(set->files[i].module);
   }
 
   free(set->files);

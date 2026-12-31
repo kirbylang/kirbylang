@@ -1,10 +1,10 @@
 diff a/docs/CHANGELOG.md b/docs/CHANGELOG.md	(rejected hunks)
-@@ -10,6 +10,8 @@
+@@ -7,6 +7,8 @@
+   - A top-level name is private to its module, unless it is marked `pub`
+   - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
+   - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::list`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
++  - **Breaking:** `libs` in `kirby.project.toml`, the `-p` (`--project`) option and `krb config libs` are removed, and `src/lib.krb` is not loaded by itself. A project file that still has `libs` is an error. See [Moving from libs](https://kirbylang.github.io/kirbylang/modules.html#moving-from-libs)
++  - `krb compile` on a file in `src` checks it together with the rest of `src`
    - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::list::ReducerFn;`
    - **Breaking:** A program can't add methods to `Option`, `Result` or `Date`, or implement a standard trait for them. It can give them its own traits
    - **Breaking:** `use`, `module` and `super` are reserved words
-+  - The language server knows modules: suggestions in `use` lines and after `cart::`, hover and go to definition on the name of a module, and references and renames in every file that uses the project. A rename also changes the `use` lines
-+  - Hover, go to definition and suggestions work in a program while a file in `src` has an error
-   - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
-   - New AST nodes: `NODE_USE`, `NODE_MODULE`
- - **Breaking:** Calls to `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string` are now type checked. A wrong number or type of arguments is a compile error, in place of a runtime error, and their results have a type, so a `match` arm that prints returns `unit`

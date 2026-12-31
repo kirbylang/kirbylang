@@ -1,0 +1,10 @@
+// A shorthand field keeps its name and reads the file's own value
+pub struct Book {
+    pub let title: string;
+}
+
+pub let title = "Dune";
+
+pub fun featured(): Book {
+    return Book { title };
+}

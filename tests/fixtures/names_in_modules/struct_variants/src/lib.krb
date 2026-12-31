@@ -1,0 +1,8 @@
+// A module builds its own variants that have named values
+pub enum Order {
+    Gift { note: string },
+}
+
+pub fun gift(): Order {
+    return Order::Gift { note: "enjoy" };
+}

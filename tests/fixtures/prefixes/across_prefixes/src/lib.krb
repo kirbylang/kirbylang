@@ -1,3 +1,0 @@
-fun rate(): i64 {
-    return 5;
-}

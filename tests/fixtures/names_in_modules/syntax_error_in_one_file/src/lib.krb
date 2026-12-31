@@ -1,0 +1,3 @@
+pub fun total(): i64 {
+    return 1;
+}

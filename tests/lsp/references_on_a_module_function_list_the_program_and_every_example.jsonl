@@ -1,0 +1,10 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"name = \"teahouse\"\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb","languageId":"kirby","version":1,"text":"pub fun house_blend_price(): i64 = 450;\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/till.krb","languageId":"kirby","version":1,"text":"use teahouse::menu::house_blend_price;\n\npub fun round_of_two(): i64 = house_blend_price() * 2;\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"use teahouse::menu::house_blend_price;\n\nfun main(): unit {\n  @println(house_blend_price());\n}\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/examples/morning.krb","languageId":"kirby","version":1,"text":"use teahouse::menu::house_blend_price;\n\nfun main(): unit {\n  @println(\"Morning: \");\n  @println(house_blend_price());\n}\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/examples/evening.krb","languageId":"kirby","version":1,"text":"use teahouse::menu::house_blend_price;\nuse teahouse::till::round_of_two;\n\nfun main(): unit {\n  let tab = house_blend_price() + round_of_two();\n  @println(tab);\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb"},"position":{"line":0,"character":8},"context":{"includeDeclaration":true}}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

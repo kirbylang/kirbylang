@@ -1,6 +1,0 @@
-// Calls a function of a file listed after this one
-fun receipt(): string {
-    let total: string = coffee_price();
-
-    return total;
-}

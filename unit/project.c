@@ -76,8 +76,7 @@ static void test_a_folder_without_a_project_file_has_an_empty_project(void) {
 
   assert(projectLoad(&fileSource, NULL, &project, &error));
   assert(project.bin == NULL && project.examples == NULL);
-  assert(project.libs == NULL && project.libCount == 0);
-  assert(!project.libsInvalid && project.badPrefix == NULL);
+  assert(project.name == NULL);
   assert(strcmp(folder.asked[0], "kirby.project.toml") == 0);
 
   projectFree(&project);
@@ -97,12 +96,10 @@ static void test_the_project_file_is_read_from_the_project_folder(void) {
   projectFree(&project);
 }
 
-static void test_bin_examples_and_libs_are_read(void) {
-  FakeFile list[] = {
-      {"kirby.project.toml",
-       "bin = \"bin/shop.krb\"\n"
-       "examples = \"demos\"\n"
-       "libs = [\"src/till.krb\", [\"shop::log\", \"src/log.krb\"]]\n"}};
+static void test_the_name_bin_and_examples_are_read(void) {
+  FakeFile list[] = {{"kirby.project.toml", "name = \"shop\"\n"
+                                            "bin = \"bin/shop.krb\"\n"
+                                            "examples = \"demos\"\n"}};
   FakeFolder folder = {.files = list, .count = 1};
   FileSource fileSource = filesOf(&folder);
   KirbyProject project;
@@ -111,12 +108,7 @@ static void test_bin_examples_and_libs_are_read(void) {
   assert(projectLoad(&fileSource, NULL, &project, &error));
   assert(strcmp(project.bin, "bin/shop.krb") == 0);
   assert(strcmp(project.examples, "demos") == 0);
-  assert(project.libCount == 2);
-  assert(strcmp(project.libs[0].path, "src/till.krb") == 0);
-  assert(project.libs[0].prefix == NULL);
-  assert(strcmp(project.libs[1].path, "src/log.krb") == 0);
-  assert(strcmp(project.libs[1].prefix, "shop::log") == 0);
-  assert(projectCheckLibs(&project, &error));
+  assert(strcmp(project.name, "shop") == 0);
 
   projectFree(&project);
 }
@@ -154,35 +146,22 @@ static void test_a_project_file_that_is_not_toml_fails_with_a_message(void) {
   assert(startsWith(error.message, "Could not read kirby.project.toml: "));
 }
 
-static void test_libs_that_is_not_a_list_is_reported(void) {
-  FakeFile list[] = {{"kirby.project.toml", "libs = \"src/lib.krb\"\n"}};
-  FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = filesOf(&folder);
-  KirbyProject project;
-  ProjectError error = {0};
+static void test_libs_of_any_kind_is_reported(void) {
+  static const char *const PROJECTS[] = {"libs = [\"src/lib.krb\"]\n",
+                                         "libs = []\n", "libs = \"src\"\n",
+                                         "[libs]\nshop = \"src\"\n"};
 
-  assert(projectLoad(&fileSource, NULL, &project, &error));
-  assert(!projectCheckLibs(&project, &error));
-  assert(error.exitCode == EXIT_CODE_COMPILER_ERR);
-  assert(startsWith(error.message, "\"libs\" in kirby.project.toml must be"));
+  for (int i = 0; i < 4; i++) {
+    FakeFile list[] = {{"kirby.project.toml", PROJECTS[i]}};
+    FakeFolder folder = {.files = list, .count = 1};
+    FileSource fileSource = filesOf(&folder);
+    KirbyProject project;
+    ProjectError error = {0};
 
-  projectFree(&project);
-}
-
-static void test_a_prefix_that_is_not_a_name_is_reported(void) {
-  FakeFile list[] = {
-      {"kirby.project.toml", "libs = [[\"1 bad\", \"src/lib.krb\"]]\n"}};
-  FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = filesOf(&folder);
-  KirbyProject project;
-  ProjectError error = {0};
-
-  assert(projectLoad(&fileSource, NULL, &project, &error));
-  assert(!projectCheckLibs(&project, &error));
-  assert(
-      startsWith(error.message, "\"1 bad\" in \"libs\" isn't a valid prefix."));
-
-  projectFree(&project);
+    assert(!projectLoad(&fileSource, NULL, &project, &error));
+    assert(error.exitCode == EXIT_CODE_COMPILER_ERR);
+    assert(startsWith(error.message, "\"libs\" in kirby.project.toml is not"));
+  }
 }
 
 static void test_a_path_joins_the_folder_unless_it_is_absolute(void) {
@@ -395,10 +374,9 @@ int main(void) {
   test_some_folders_give_no_project_name();
   test_a_folder_without_a_project_file_has_an_empty_project();
   test_the_project_file_is_read_from_the_project_folder();
-  test_bin_examples_and_libs_are_read();
+  test_the_name_bin_and_examples_are_read();
   test_a_project_file_that_is_not_toml_fails_with_a_message();
-  test_libs_that_is_not_a_list_is_reported();
-  test_a_prefix_that_is_not_a_name_is_reported();
+  test_libs_of_any_kind_is_reported();
   test_a_path_joins_the_folder_unless_it_is_absolute();
   test_the_root_of_a_file_in_the_project_folder_is_that_folder();
   test_the_root_of_a_file_deep_in_the_project_is_the_project_folder();

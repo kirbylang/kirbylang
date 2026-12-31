@@ -97,8 +97,8 @@ void lspObserveCheck(const FileSource *fileSource, const char *root,
  * it count as one thing. With `includeDeclaration`, the declarations are listed
  * too.
  *
- * A name declared in a library, in the standard library or built in is also
- * looked for in the project's "bin" file, its examples and its last library.
+ * A name declared in src, in the standard library or built in is also looked
+ * for in the project's programs, its tests that use src, and in src.
  * Nothing in the standard library is listed. Returns false, and leaves
  * `references` alone, when there is no declared name at the position.
  */

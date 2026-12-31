@@ -1,0 +1,3 @@
+use shop;
+
+fun main(): unit {}

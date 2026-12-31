@@ -1,7 +1,0 @@
-fun appName(): string {
-    "demo"
-}
-
-fun main(): unit {
-    announce();
-}

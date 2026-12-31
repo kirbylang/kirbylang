@@ -1,0 +1,10 @@
+// A trait another module declares is a use of that declaration in an `impl`
+use till::shop::Priced;
+
+struct Pen {}
+
+impl Priced for Pen {
+  fun cents(self): i64 = 120;
+}
+
+fun main(): unit {}

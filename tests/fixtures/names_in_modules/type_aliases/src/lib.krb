@@ -1,0 +1,17 @@
+// An alias is in the module, and so is the type it stands for
+pub struct Book {
+    pub let title: string;
+}
+
+impl Book {
+    pub fun untitled(): Self {
+        return Book { title: "untitled" };
+    }
+}
+
+pub type Novel = Book;
+pub type Shelf[T] = [T];
+
+pub fun shelf(): Shelf[Novel] {
+    return [Novel.untitled()];
+}

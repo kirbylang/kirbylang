@@ -197,7 +197,7 @@ typedef struct {
 
 typedef struct {
   Token name;
-  // The name as written, which in a library with a prefix is shorter than
+  // The name as written, which without its module is shorter than
   // `name`
   Span nameSpan;
   /**

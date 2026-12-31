@@ -1,0 +1,15 @@
+Content-Length: 150
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}Content-Length: 194
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"name = \"teahouse\"\n"}}}Content-Length: 197
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/leaves.krb","languageId":"kirby","version":1,"text":"pub let grams_per_cup = 3;\n"}}}Content-Length: 266
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/brew.krb","languageId":"kirby","version":1,"text":"use teahouse::leaves::grams_per_cup;\n\npub fun grams_for(cups: i64): i64 = cups * grams_per_cup;\n"}}}Content-Length: 210
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/leaves.krb"},"position":{"line":0,"character":8},"context":{"includeDeclaration":true}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

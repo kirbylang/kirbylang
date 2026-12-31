@@ -57,12 +57,10 @@ typedef struct {
   // Something found can be used by another file of the project
   bool shared;
   bool found;
-  // The files whose names other files can use: the ones in src, and the
-  // libraries
-  char **shares;
-  int shareCount;
-  // The first file in src, which brings in all the others, or NULL
-  char *module;
+  // The files in src, whose names other files can use. Checking one brings in
+  // all the others
+  char **modules;
+  int moduleCount;
 } Search;
 
 // The files of one check, with the path and text of each once it is needed
@@ -257,8 +255,8 @@ static bool isShared(const Search *search, const InfoDef *def,
   if (target->path == NULL)
     return true;
 
-  for (int i = 0; i < search->shareCount; i++) {
-    if (strcmp(search->shares[i], target->path) == 0)
+  for (int i = 0; i < search->moduleCount; i++) {
+    if (strcmp(search->modules[i], target->path) == 0)
       return true;
   }
 
@@ -338,7 +336,7 @@ static bool markAsked(Search *search, Checked *checked, const TypeInfo *info,
                       bool *wanted) {
   int fileId = checked->checkedId;
   int offset = search->offset;
-  const char *path = fileSetGet(checked->files, fileId)->prefix;
+  const char *path = fileSetGet(checked->files, fileId)->module;
   LspByteRange word;
   Span name;
 
@@ -459,7 +457,7 @@ static void readCheck(const TypeInfo *info, int fileId,
   free(wanted);
 }
 
-// Adds every file in src to the ones that share their names
+// Fills in `modules` with the full paths of the files in src
 static void readModules(Search *search) {
   ProjectFiles files;
 
@@ -468,40 +466,12 @@ static void readModules(Search *search) {
   for (int i = 0; i < files.count; i++) {
     char *location = fullPath(search->root, files.items[i].path);
 
-    search->shares = fileListAdd(search->shares, &search->shareCount, location);
-
-    if (search->module == NULL)
-      search->module = copyString(location);
-
+    search->modules =
+        fileListAdd(search->modules, &search->moduleCount, location);
     free(location);
   }
 
   projectFilesFree(&files);
-}
-
-// Adds the full paths of the project's libraries
-static void readLibraries(Search *search, const KirbyProject *project) {
-  ProjectError ignored = {0};
-
-  if (project->libs == NULL) {
-    char *location = fullPath(search->root, PROJECT_DEFAULT_LIB);
-
-    if (fileSourceExists(search->fileSource, location))
-      search->shares =
-          fileListAdd(search->shares, &search->shareCount, location);
-
-    free(location);
-    return;
-  }
-
-  if (!projectCheckLibs(project, &ignored))
-    return;
-
-  for (int i = 0; i < project->libCount; i++) {
-    char *location = fullPath(search->root, project->libs[i].path);
-    search->shares = fileListAdd(search->shares, &search->shareCount, location);
-    free(location);
-  }
 }
 
 static void reportError(const SourceError *error, void *data) {
@@ -570,8 +540,8 @@ static void checkAlso(Search *search, const char *asked, const char *path) {
   checkFile(search, path);
 }
 
-// Checks the files in `folder` that use the project
-static void checkUsersIn(Search *search, const char *folder,
+// Checks the files in `folder`, or only the ones that use the project
+static void checkFilesIn(Search *search, const char *folder, bool onlyUsers,
                          const char *asked) {
   ProjectFiles files;
 
@@ -579,9 +549,9 @@ static void checkUsersIn(Search *search, const char *folder,
 
   for (int i = 0; i < files.count; i++) {
     char *path = fullPath(search->root, files.items[i].path);
-    char *source = fileSourceRead(search->fileSource, path);
+    char *source = onlyUsers ? fileSourceRead(search->fileSource, path) : NULL;
 
-    if (source != NULL && sourceUsesProject(source))
+    if (!onlyUsers || (source != NULL && sourceUsesProject(source)))
       checkAlso(search, asked, path);
 
     free(source);
@@ -591,46 +561,27 @@ static void checkUsersIn(Search *search, const char *folder,
   projectFilesFree(&files);
 }
 
-// Checks the files of the project that can use the names of others
+// Checks the files of the project that can name what was asked for
 static void checkUsers(Search *search, const KirbyProject *project,
                        const char *asked) {
+  // Every file can name what the standard library declares
+  bool onlyUsers = !search->facts.outside;
   char *bin = fullPath(
       search->root, project->bin != NULL ? project->bin : PROJECT_DEFAULT_BIN);
+
   checkAlso(search, asked, bin);
   free(bin);
 
-  char *folder = fullPath(search->root, project->examples != NULL
-                                            ? project->examples
-                                            : PROJECT_DEFAULT_EXAMPLES);
-  int count = 0;
-  char **names = fileSourceList(search->fileSource, folder, &count);
-
-  for (int i = 0; i < count; i++) {
-    size_t length = strlen(names[i]);
-
-    if (length < 4 || strcmp(names[i] + length - 4, ".krb") != 0)
-      continue;
-
-    char *example = projectPath(folder, names[i]);
-    checkAlso(search, asked, example);
-    free(example);
-  }
-
-  fileListFree(names, count);
-  free(folder);
-
-  checkUsersIn(search, "bin", asked);
-  checkUsersIn(search,
+  checkFilesIn(search, "bin", onlyUsers, asked);
+  checkFilesIn(search,
                project->examples != NULL ? project->examples
                                          : PROJECT_DEFAULT_EXAMPLES,
-               asked);
-  checkUsersIn(search, "tests", asked);
+               onlyUsers, asked);
+  // Tests can be made to fail, which would stop a rename
+  checkFilesIn(search, "tests", /*onlyUsers=*/true, asked);
 
-  if (project->name != NULL && search->module != NULL)
-    checkAlso(search, asked, search->module);
-  // The last library loads all the others
-  else if (search->shareCount > 0)
-    checkAlso(search, asked, search->shares[search->shareCount - 1]);
+  if (search->moduleCount > 0)
+    checkAlso(search, asked, search->modules[0]);
 }
 
 static int comparePlaces(const void *a, const void *b) {
@@ -680,8 +631,7 @@ static void freeSearch(Search *search) {
   fileListFree(search->checked, search->checkedCount);
   free(search->targets);
   free(search->places);
-  fileListFree(search->shares, search->shareCount);
-  free(search->module);
+  fileListFree(search->modules, search->moduleCount);
 }
 
 void lspReferencesFree(LspReferences *references) {
@@ -714,9 +664,6 @@ bool lspReferences(const LspReferenceQuery *query, LspReferences *references) {
 
   if (hasProject && project.name != NULL)
     readModules(&search);
-
-  if (hasProject)
-    readLibraries(&search, &project);
 
   checkFile(&search, query->path);
 

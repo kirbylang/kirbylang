@@ -1,0 +1,7 @@
+use shop;
+
+fun main(): unit {
+    shop::sell(12);
+    shop::sales = 10;
+    shop::sell(8);
+}

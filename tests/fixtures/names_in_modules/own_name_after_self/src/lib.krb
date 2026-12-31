@@ -1,0 +1,6 @@
+// A module can also write its own names with self
+pub struct Book {}
+
+pub fun first(): self::Book {
+    return self::Book {};
+}

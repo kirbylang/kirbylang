@@ -28,7 +28,7 @@ void lspCollectedErrorsFree(LspCollectedErrors *errors);
 /**
  * Checks the file at `path` as `checkProgram` does for a library file, and
  * adds every error to `errors`, in the order they were found. Every error is on
- * `path`. One found in another file, such as a library of the project, has no
+ * `path`. One found in another file, such as a module of the project, has no
  * place of its own, and its message says the file, line and column. A problem
  * that is not in the source, such as a broken project file, also has no place.
  * Errors are not printed.

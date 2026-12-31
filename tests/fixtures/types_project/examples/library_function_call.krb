@@ -1,4 +1,0 @@
-// A call to a function a library declares is a use of that declaration
-fun main(): unit {
-  first_item();
-}

@@ -29,7 +29,7 @@ typedef struct {
 struct Module {
   // The module that comes before it in its path, or NULL
   Module *parent;
-  // `shop::cart`. NULL for the module of the files that have no name
+  // `shop::cart`. NULL for the module of a program
   char *path;
   // What it declares
   Decl **decls;
@@ -40,8 +40,6 @@ struct Module {
   int importCapacity;
   // The project's file it is, or NULL for a folder without one
   char *file;
-  // Whether only a file with a `use` line for it can name it
-  bool needsUse;
   // Whether it is a `module` block in its parent
   bool isBlock;
   // Declared by a line of a session that had an error, so nothing can name it.
@@ -115,20 +113,6 @@ static bool containsToken(const Tokens *tokens, const Token *token) {
   return false;
 }
 
-// True if `second` starts where `first` ends
-static bool touches(const Token *first, const Token *second) {
-  return first->start + first->length == second->start;
-}
-
-// True if the identifier at `index` is followed by `::name`, with no spaces
-static bool hasNextSegment(const TokenStream *ts, int index) {
-  return index + 2 < ts->count &&
-         ts->tokens[index + 1].type == TOKEN_COLON_COLON &&
-         ts->tokens[index + 2].type == TOKEN_IDENTIFIER &&
-         touches(&ts->tokens[index], &ts->tokens[index + 1]) &&
-         touches(&ts->tokens[index + 1], &ts->tokens[index + 2]);
-}
-
 bool moduleIsValidName(const char *name) {
   if (name[0] < 'a' || name[0] > 'z')
     return false;
@@ -142,25 +126,6 @@ bool moduleIsValidName(const char *name) {
   bool isReserved = tokens.tokens[0].type != TOKEN_IDENTIFIER;
   tsFree(&tokens);
   return !isReserved;
-}
-
-bool moduleIsValidPath(const char *path) {
-  TokenStream ts = lex(path);
-  int index = 0;
-  bool valid = ts.tokens[0].type == TOKEN_IDENTIFIER &&
-               ts.tokens[0].start == path &&
-               !tokenTextEquals(&ts.tokens[0], "Self");
-
-  while (valid && hasNextSegment(&ts, index)) {
-    index += 2;
-  }
-
-  valid =
-      valid && ts.tokens[index + 1].type == TOKEN_EOF &&
-      ts.tokens[index].start + ts.tokens[index].length == path + strlen(path);
-
-  tsFree(&ts);
-  return valid;
 }
 
 static bool pathIs(const Module *module, const char *chars, size_t length) {
@@ -202,7 +167,7 @@ static char *copyOf(const char *chars, size_t length) {
   return copy;
 }
 
-Module *moduleUnnamed(void) {
+Module *moduleOfProgram(void) {
   for (int i = 0; i < modules.count; i++) {
     if (modules.items[i]->path == NULL)
       return modules.items[i];
@@ -211,7 +176,8 @@ Module *moduleUnnamed(void) {
   return addModule(NULL, NULL, 0);
 }
 
-Module *moduleAt(const char *path) {
+// The module with this path, which is added the first time
+static Module *moduleAt(const char *path) {
   Module *module = NULL;
 
   // One part of the path at a time: `shop`, then `shop::cart`
@@ -260,9 +226,6 @@ Module *moduleOfFile(const char *path, const char *file) {
 
   if (module->file == NULL)
     module->file = copyOf(file, strlen(file));
-
-  for (Module *part = module; part != NULL; part = part->parent)
-    part->needsUse = true;
 
   return module;
 }
@@ -342,14 +305,8 @@ static bool isInside(const Module *module, const Module *outer) {
   return module == outer;
 }
 
-// Whether every file sees all the names of the module. The files in "libs" have
-// nothing to hide
-static bool hidesNothing(const Module *module) {
-  return module->path != NULL && !module->needsUse && !module->isBlock;
-}
-
 bool moduleSeesPrivate(const Module *module, const Module *owner) {
-  return hidesNothing(owner) || isInside(module, owner);
+  return isInside(module, owner);
 }
 
 const char *modulePlace(const Module *module) {
@@ -357,8 +314,7 @@ const char *modulePlace(const Module *module) {
 }
 
 static bool canUse(const Walker *w, const Decl *decl) {
-  return decl->isPublic || hidesNothing(decl->module) ||
-         isInside(w->module, decl->module);
+  return decl->isPublic || isInside(w->module, decl->module);
 }
 
 // The block around `module`, or `module` itself, that this file can't use, or
@@ -402,8 +358,7 @@ static Module *moduleWritten(Walker *w, const Token *path) {
         return import->module;
     }
 
-    Module *root = childNamed(NULL, path);
-    return root != NULL && !root->needsUse ? root : NULL;
+    return NULL;
   }
 
   Module *parent = moduleWritten(w, &before);
@@ -442,10 +397,6 @@ static Decl *lookUp(Walker *w, DeclKind kind, const Token *name) {
         isNamed(import, name))
       decl = import->decl;
   }
-
-  // A block names what is around it with `super`
-  if (decl == NULL && !w->module->isBlock)
-    decl = declIn(moduleUnnamed(), kind, name);
 
   Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
 
@@ -793,8 +744,7 @@ static const Module *reachOf(const Decl *decl) {
 // Reports a type in the signature of a `pub` declaration that some users of the
 // declaration can't name
 static void checkExposed(Walker *w, const Token *name) {
-  if (w->exposedBy == NULL || name->decl == NULL ||
-      hidesNothing(name->decl->module))
+  if (w->exposedBy == NULL || name->decl == NULL)
     return;
 
   const Module *typeReach = reachOf(name->decl);
@@ -911,11 +861,8 @@ static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
   addToModule(module, decl);
   name->decl = decl;
 
-  if (isInPrelude) {
-    Module *prelude = moduleAt(PRELUDE);
-    prelude->needsUse = true;
-    addToModule(prelude, decl);
-  }
+  if (isInPrelude)
+    addToModule(moduleAt(PRELUDE), decl);
 }
 
 static void declareType(Walker *w, Token *name) {
@@ -926,14 +873,7 @@ static void declareType(Walker *w, Token *name) {
   addDecl(w->module, DECL_TYPE, w->isPublic, name);
 
   // `cart::Name` would be a variant and a name of the module
-  Module *parent = w->module->path != NULL ? w->module : NULL;
-  Module *module = childNamed(w->module, name);
-
-  if (module == NULL && parent == NULL)
-    module = childNamed(NULL, name);
-
-  if (module != NULL &&
-      (module->isBlock || w->module->path != NULL || !module->needsUse))
+  if (childNamed(w->module, name) != NULL)
     reportUse(w, name, "'%.*s' is also the name of a module.", name->length,
               name->start);
 }
@@ -1562,7 +1502,7 @@ static void reportMissingModule(Walker *w, const Token *name,
 static Module *rootOfUse(Walker *w, const Token *name) {
   Module *root = childNamed(NULL, name);
 
-  if (root != NULL && root->needsUse)
+  if (root != NULL)
     return root;
 
   if (w->isSnippet)
@@ -1844,11 +1784,11 @@ bool moduleIsInside(const Module *module, const Module *outer) {
 
 SessionModules modulesInSession(void) {
   return (SessionModules){.modules = modules.count,
-                          .imports = moduleUnnamed()->importCount};
+                          .imports = moduleOfProgram()->importCount};
 }
 
 void modulesForgetAfter(SessionModules before) {
-  Module *program = moduleUnnamed();
+  Module *program = moduleOfProgram();
 
   for (int i = before.modules; i < modules.count; i++)
     modules.items[i]->isForgotten = true;
@@ -1859,7 +1799,7 @@ void modulesForgetAfter(SessionModules before) {
 
 const Module *moduleHolding(const char *path, int fileId, int offset) {
   const Module *module =
-      path != NULL ? findModule(path, strlen(path)) : moduleUnnamed();
+      path != NULL ? findModule(path, strlen(path)) : moduleOfProgram();
 
   // A block is added after the module around it
   for (int i = 0; i < modules.count; i++) {
@@ -1995,18 +1935,6 @@ void moduleForEachName(const Module *from, const char *path, bool inUseLine,
           context);
   }
 
-  const Module *program = moduleUnnamed();
-
-  if (!from->isBlock && from != program)
-    visitInside(&w, program, visit, context);
-
-  for (int i = 0; i < modules.count; i++) {
-    const Module *module = modules.items[i];
-
-    if (module->parent == NULL && hidesNothing(module))
-      visitModule(module, module->path, visit, context);
-  }
-
   const Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
 
   if (prelude != NULL)
@@ -2022,11 +1950,6 @@ static bool appendModule(StrBuf *out, const Walker *w, const Module *module) {
       sb_append(out, import->name);
       return true;
     }
-  }
-
-  if (module->parent == NULL && hidesNothing(module)) {
-    sb_append(out, module->path);
-    return true;
   }
 
   if (module->isBlock && module->parent == w->module) {

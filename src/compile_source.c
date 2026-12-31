@@ -13,18 +13,16 @@
 
 CompiledUnit *compileSource(const char *source, SourceFileSet *files,
                             SourceKind kind, const char *sourceName,
-                            const char *prefix, bool typecheck) {
-  return compileSourceWithInfo(source, files, kind, sourceName, prefix,
-                               typecheck, NULL,
+                            bool typecheck) {
+  return compileSourceWithInfo(source, files, kind, sourceName, typecheck, NULL,
                                /*checkBroken=*/false);
 }
 
 CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
-                                    const char *prefix, bool typecheck,
-                                    TypeInfo *info, bool checkBroken) {
-  Source only = {
-      .text = source, .name = sourceName, .module = prefix, .kind = kind};
+                                    bool typecheck, TypeInfo *info,
+                                    bool checkBroken) {
+  Source only = {.text = source, .name = sourceName, .kind = kind};
   CompiledUnits units;
 
   compileSources(&only, 1, files, typecheck, info, checkBroken, &units);
@@ -63,7 +61,7 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
     bool hadError = false;
     int fileId = fileSetAdd(files, source->name);
 
-    fileSetSetPrefix(files, fileId, source->module);
+    fileSetSetModule(files, fileId, source->module);
     result->ast = (source->kind == SOURCE_STDLIB ? parseStdlib : parse)(
         source->text, fileId, &result->count, &hadError, &result->end);
     ok = ok && !hadError;
@@ -78,10 +76,8 @@ static Module *moduleOf(const Source *source) {
   if (source->kind == SOURCE_STDLIB)
     return moduleOfFile("std", source->name);
 
-  if (source->isProjectFile)
-    return moduleOfFile(source->module, source->name);
-
-  return source->module != NULL ? moduleAt(source->module) : moduleUnnamed();
+  return source->module != NULL ? moduleOfFile(source->module, source->name)
+                                : moduleOfProgram();
 }
 
 // Declares the names of every source before looking any up

@@ -118,16 +118,15 @@ static void testCompilingGivesEverySourceItsOwnId(void) {
   fileSetInit(&files);
 
   CompiledUnit *stdlib = compileSource(KIRBY_STDLIB, &files, SOURCE_STDLIB,
-                                       STDLIB_SOURCE_NAME, NULL, true);
+                                       STDLIB_SOURCE_NAME, true);
   assert(stdlib != NULL);
 
-  CompiledUnit *program =
-      compileSource("fun main(): unit {}\n", &files, SOURCE_ENTRY_FILE,
-                    "main.krb", NULL, true);
+  CompiledUnit *program = compileSource("fun main(): unit {}\n", &files,
+                                        SOURCE_ENTRY_FILE, "main.krb", true);
   assert(program != NULL);
 
   CompiledUnit *line =
-      compileSource("var x = 1;", &files, SOURCE_SNIPPET, "<repl>", NULL, true);
+      compileSource("var x = 1;", &files, SOURCE_SNIPPET, "<repl>", true);
   assert(line != NULL);
 
   assert(files.count == 3);
@@ -153,7 +152,7 @@ static void testAFailedCompileStillGetsAnId(void) {
   fileSetInit(&files);
 
   assert(compileSource("var x: i64 = \"a\";", &files, SOURCE_SNIPPET, "bad",
-                       NULL, true) == NULL);
+                       true) == NULL);
   assert(files.count == 1);
   assert(strcmp(fileSetGet(&files, 0)->name, "bad") == 0);
 

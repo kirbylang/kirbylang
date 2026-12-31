@@ -1,3 +1,0 @@
-struct Tile {
-    pub side: i64;
-}

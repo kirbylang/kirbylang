@@ -1,5 +1,0 @@
-enum Item {
-    Coffee,
-}
-
-let PRICE = 4;

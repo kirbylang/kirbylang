@@ -1,0 +1,6 @@
+use shop;
+
+fun main(): unit {
+    @println(shop::Book { id: 1 } == shop::Book { id: 1 });
+    @println(shop::Book { id: 2 });
+}

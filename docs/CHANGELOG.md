@@ -33,7 +33,7 @@
 - The values given to an unknown struct or an unknown field are now type checked, so mistakes inside them are reported
 - A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
-- The language server shows a file's own parse errors when a library it needs does not load
+- The language server shows a file's own parse errors when a module it needs does not load
 - Outside a struct, a method is now found when a private field has the same name. Before, the type checker used the field's type, so calling the method was rejected
 - **Breaking:** Using a private field outside its struct's `impl` blocks (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
@@ -42,8 +42,8 @@
   - VS Code extension supports the language server
   - Hover and go to declaration support, including on `self` and `Self`
   - Hover shows nothing on a blank line, a comment or punctuation between statements. Before, it showed the type of the block around it
-  - Outline of a file, also while the file or a library of its project has errors
-  - Find all references to a name, across the files of a project: its program, its examples and its libraries. A trait's method and the methods that implement it are listed together
+  - Outline of a file, also while the file or another one of its project has errors
+  - Find all references to a name, across the files of a project: its programs, its examples, its tests and `src`. A trait's method and the methods that implement it are listed together
   - Rename a name across the files of a project. A rename is refused when it would not compile or would change what a name refers to, when a checked file has an error, and for names from the standard library. A field and value left with the same name are written as the shorthand, and editors that take `documentChanges` get the version of each open file
   - Suggest what can be written next while code is being typed
   - Show the parameters of a function while its call is being typed, with the one at the cursor marked
@@ -53,11 +53,8 @@
   - Move the selected statements of a function to a new function, or those of a method to a new private method. What they need becomes its parameters, and what is used after them is returned
   - Fill in the missing arms of a `match`, or the missing fields of a struct literal
   - VS Code setting `kirby.completion.addParentheses`, off by default, to write the parentheses of a chosen function too
-  - Fix hover and go to definition in a library with a prefix, where a name was treated as longer than it is written and covered the code after it
-  - Fix error underlines in a library with a prefix, which ran past the name by the length of the prefix
   - Hover and go to definition on more names: a generic function or a struct or enum name used as a value, the parameters of a trait's method, the built-in type of an `impl`, an enum's `equals`, and a called variable whose type is not known
 - `krb` looks for `kirby.project.toml` in the folders above the file it's given, then in the current folder and the folders above that, so commands work from inside a project
-- The files in `libs` can use each other's names in any order, and `krb compile` and the language server check a library together with the others
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

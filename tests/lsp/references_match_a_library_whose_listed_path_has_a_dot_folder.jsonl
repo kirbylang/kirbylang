@@ -1,7 +1,0 @@
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [\"./src/hours.krb\"]\n"}}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/hours.krb","languageId":"kirby","version":1,"text":"fun opens_at(): i64 = 8;\n"}}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  @println(opens_at());\n}\n"}}}
-{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/hours.krb"},"position":{"line":0,"character":4},"context":{"includeDeclaration":true}}}
-{"jsonrpc":"2.0","id":99,"method":"shutdown"}
-{"jsonrpc":"2.0","method":"exit"}

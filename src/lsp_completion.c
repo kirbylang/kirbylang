@@ -297,7 +297,7 @@ static void addDeclared(const Request *request, const InfoDef *def,
   if (def->kind == DEF_FUNCTION)
     markFunction(added, def->type);
 
-  // A program's own names have no description, even one a library calls
+  // A program's own names have no description, even one it calls
   // `Option`
   if (added != NULL)
     added->isDescribed = def->nameSpan.fileId == STDLIB_FILE_ID &&
@@ -520,7 +520,7 @@ static void collect(const TypeInfo *info, int fileId,
 
   request->info = info;
   request->fileId = fileId;
-  request->module = moduleHolding(fileSetGet(files, fileId)->prefix, fileId,
+  request->module = moduleHolding(fileSetGet(files, fileId)->module, fileId,
                                   request->cursor->wordStart);
   typchkSetMemberModule(typchkSessionEnv(), request->module);
 

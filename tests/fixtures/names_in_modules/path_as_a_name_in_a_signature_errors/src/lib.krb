@@ -1,0 +1,11 @@
+pub struct Book {}
+
+impl Book {
+    fun shop::open(self): unit {}
+}
+
+pub trait Sold {
+    fun shop::sell(self): unit;
+}
+
+pub fun price[shop::T](shop::amount: i64): unit {}

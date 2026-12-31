@@ -1,0 +1,1 @@
+[src/lib.krb:1:12] Error at 'string': 'string' is a built-in type and can't be the name of a struct.

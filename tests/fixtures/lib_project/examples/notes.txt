@@ -1,3 +1,0 @@
-fun main(): unit {
-    @println("not a .krb file, so no library");
-}

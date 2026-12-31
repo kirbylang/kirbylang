@@ -53,7 +53,7 @@ static bool spanIsWord(const Span *span, const Token *word) {
 // is one
 static bool describeModule(Lookup *lookup, int fileId,
                            const SourceFileSet *files) {
-  const char *path = fileSetGet(files, fileId)->prefix;
+  const char *path = fileSetGet(files, fileId)->module;
   LspByteRange word;
   const Module *module =
       lspModuleNamedAt(moduleHolding(path, fileId, lookup->offset),

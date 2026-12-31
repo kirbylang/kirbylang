@@ -1,0 +1,1 @@
+"libs" in kirby.project.toml is not used any more. Remove it, move the files into src, and add a 'use' line such as 'use shop::cart;' for src/cart.krb of the project "shop".

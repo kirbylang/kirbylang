@@ -45,6 +45,29 @@ static bool fakeExists(void *data, const char *path) {
   return find(data, path) != NULL;
 }
 
+// What is directly in `folder`: a file, or the next folder on the way to one
+static char **fakeList(void *data, const char *folder, int *count) {
+  const FakeFolder *files = data;
+  size_t length = strlen(folder);
+  char **names = NULL;
+
+  *count = 0;
+
+  for (int i = 0; i < files->count; i++) {
+    const char *path = files->files[i].path;
+    char name[64];
+
+    if (strncmp(path, folder, length) != 0 || path[length] != '/')
+      continue;
+
+    snprintf(name, sizeof name, "%s", path + length + 1);
+    name[strcspn(name, "/")] = '\0';
+    names = fileListAdd(names, count, name);
+  }
+
+  return names;
+}
+
 typedef struct {
   int count;
   char path[64];
@@ -65,12 +88,11 @@ static void receive(const SourceError *error, void *data) {
 static const char *CLEAN = "fun main(): unit { let total: i64 = 3; }\n";
 
 static bool check(FakeFolder *folder, const char *root, const char *path,
-                  bool withLibs, ProjectError *error, Reported *reported) {
-  FileSource fileSource = {fakeRead, fakeExists, folder, NULL};
+                  ProjectError *error, Reported *reported) {
+  FileSource fileSource = {fakeRead, fakeExists, folder, fakeList};
   *reported = (Reported){0};
   sourceErrorSetSink(receive, reported);
-  bool ok =
-      checkProgram(&fileSource, root, path, SOURCE_ENTRY_FILE, withLibs, error);
+  bool ok = checkProgram(&fileSource, root, path, SOURCE_ENTRY_FILE, error);
   sourceErrorSetSink(NULL, NULL);
   return ok;
 }
@@ -81,7 +103,7 @@ static void test_a_correct_program_passes(void) {
   ProjectError error;
   Reported reported;
 
-  assert(check(&folder, NULL, "main.krb", false, &error, &reported));
+  assert(check(&folder, NULL, "main.krb", &error, &reported));
   assert(reported.count == 0);
 }
 
@@ -93,7 +115,7 @@ static void test_an_error_in_the_program_goes_to_the_sink_with_its_place(void) {
   ProjectError error = {0};
   Reported reported;
 
-  assert(!check(&folder, NULL, "shop/main.krb", false, &error, &reported));
+  assert(!check(&folder, NULL, "shop/main.krb", &error, &reported));
   assert(reported.count == 1);
   assert(strcmp(reported.path, "shop/main.krb") == 0);
   assert(reported.line == 1);
@@ -107,7 +129,7 @@ static void test_an_undefined_name_is_an_error(void) {
   ProjectError error = {0};
   Reported reported;
 
-  assert(!check(&folder, NULL, "main.krb", false, &error, &reported));
+  assert(!check(&folder, NULL, "main.krb", &error, &reported));
   assert(strcmp(reported.message, "Undefined variable 'nope'.") == 0);
 }
 
@@ -116,37 +138,25 @@ static void test_a_missing_program_file_is_reported(void) {
   ProjectError error = {0};
   Reported reported;
 
-  assert(!check(&folder, NULL, "gone.krb", false, &error, &reported));
+  assert(!check(&folder, NULL, "gone.krb", &error, &reported));
   assert(error.exitCode == EXIT_CODE_OS_ERR);
   assert(strcmp(error.message, "Could not open file \"gone.krb\".") == 0);
 }
 
-static void test_forcing_the_libs_gives_any_file_its_libs(void) {
+static void test_a_broken_module_stops_the_check_before_the_program(void) {
   FakeFile list[] = {
-      {"/work/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
-      {"/work/src/till.krb", "fun total(): i64 { return 3; }\n"},
-      {"/work/tools/count.krb", "fun main(): unit { @println(total()); }\n"}};
-  FakeFolder folder = {.files = list, .count = 3};
-  ProjectError error = {0};
-  Reported reported;
-
-  assert(check(&folder, "/work", "/work/tools/count.krb", true, &error,
-               &reported));
-}
-
-static void test_a_broken_lib_stops_the_check_before_the_program(void) {
-  FakeFile list[] = {
-      {"/work/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
+      {"/work/kirby.project.toml", "name = \"shop\"\n"},
       {"/work/src/till.krb", "fun total(: i64 {}\n"},
-      {"/work/bin/main.krb", "fun main(): unit { let a: i64 = \"x\"; }\n"}};
+      {"/work/bin/main.krb",
+       "use shop::till;\nfun main(): unit { let a: i64 = \"x\"; }\n"}};
   FakeFolder folder = {.files = list, .count = 3};
   ProjectError error = {0};
   Reported reported;
 
-  assert(
-      !check(&folder, "/work", "/work/bin/main.krb", true, &error, &reported));
+  assert(!check(&folder, "/work", "/work/bin/main.krb", &error, &reported));
+  assert(reported.count == 1);
   assert(strcmp(reported.path, "src/till.krb") == 0);
-  assert(strcmp(error.message, "Could not load the project's libs.") == 0);
+  assert(error.message[0] == '\0');
 }
 
 static void test_checking_again_gives_the_same_answers(void) {
@@ -158,74 +168,31 @@ static void test_checking_again_gives_the_same_answers(void) {
   Reported reported;
 
   for (int round = 0; round < 5; round++) {
-    assert(check(&goodFolder, NULL, "main.krb", false, &error, &reported));
+    assert(check(&goodFolder, NULL, "main.krb", &error, &reported));
     assert(reported.count == 0);
-    assert(!check(&badFolder, NULL, "main.krb", false, &error, &reported));
+    assert(!check(&badFolder, NULL, "main.krb", &error, &reported));
     assert(reported.count == 1);
   }
 }
 
-static const char *TILL_LIB = "fun total(): i64 { return 3; }\n";
-static const char *USES_TOTAL = "fun main(): unit { @println(total()); }\n";
-
-// Checks a program the project's libs may or may not reach
-static bool checkWithProject(const char *project, const char *programPath) {
-  FakeFile list[] = {{"/work/kirby.project.toml", project},
-                     {"/work/src/till.krb", TILL_LIB},
-                     {programPath, USES_TOTAL}};
-  FakeFolder folder = {.files = list, .count = 3};
-  ProjectError error = {0};
-  Reported reported;
-
-  return check(&folder, "/work", programPath, false, &error, &reported);
-}
-
 static void
-test_the_main_program_of_a_project_gets_its_libs_without_being_on_disk(void) {
-  assert(checkWithProject("libs = [\"src/till.krb\"]\n", "/work/bin/main.krb"));
-}
+test_any_file_of_a_project_can_use_its_modules_without_being_on_disk(void) {
+  static const char *const PATHS[] = {
+      "/work/bin/main.krb", "/work/examples/old/receipt.krb",
+      "/work/tests/till.krb", "/work/tools/count.krb"};
 
-static void
-test_an_example_of_a_project_gets_its_libs_without_being_on_disk(void) {
-  assert(checkWithProject("libs = [\"src/till.krb\"]\n",
-                          "/work/examples/receipt.krb"));
-}
+  for (int i = 0; i < 4; i++) {
+    FakeFile list[] = {
+        {"/work/kirby.project.toml", "name = \"shop\"\n"},
+        {"/work/src/till.krb", "pub fun total(): i64 { return 3; }\n"},
+        {PATHS[i], "use shop::till::total;\n"
+                   "fun main(): unit { @println(total()); }\n"}};
+    FakeFolder folder = {.files = list, .count = 3};
+    ProjectError error = {0};
+    Reported reported;
 
-static void test_a_main_program_named_in_the_project_file_gets_its_libs(void) {
-  assert(
-      checkWithProject("bin = \"app/start.krb\"\nlibs = [\"src/till.krb\"]\n",
-                       "/work/app/start.krb"));
-}
-
-static void
-test_an_examples_folder_named_with_a_slash_at_the_end_gets_its_libs(void) {
-  assert(checkWithProject("examples = \"demos/\"\nlibs = [\"src/till.krb\"]\n",
-                          "/work/demos/receipt.krb"));
-}
-
-static void
-test_a_file_that_is_not_a_program_of_the_project_does_not_get_its_libs(void) {
-  assert(!checkWithProject("libs = [\"src/till.krb\"]\n",
-                           "/work/tools/count.krb"));
-}
-
-static void
-test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs(
-    void) {
-  assert(!checkWithProject(
-      "bin = \"bin/main.krb.old\"\nlibs = [\"src/till.krb\"]\n",
-      "/work/bin/main.krb"));
-}
-
-static void
-test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs(void) {
-  assert(!checkWithProject("libs = [\"src/till.krb\"]\n",
-                           "/work/examples/old/receipt.krb"));
-}
-
-static void test_a_lib_does_not_get_the_libs(void) {
-  assert(!checkWithProject("libs = [\"src/till.krb\", \"src/stock.krb\"]\n",
-                           "/work/src/stock.krb"));
+    assert(check(&folder, "/work", PATHS[i], &error, &reported));
+  }
 }
 
 /* What the reader sees of the checked file */
@@ -278,11 +245,11 @@ static void read(const TypeInfo *info, int fileId, const SourceFileSet *files,
 
 static bool checkWithInfo(FakeFolder *folder, const char *path,
                           ProjectError *error, TypeInfo *info, Seen *seen) {
-  FileSource fileSource = {fakeRead, fakeExists, folder, NULL};
+  FileSource fileSource = {fakeRead, fakeExists, folder, fakeList};
   *seen = (Seen){0};
   sourceErrorSetSink(receive, &(Reported){0});
   bool ok = checkProgramWithInfo(&fileSource, NULL, path, SOURCE_ENTRY_FILE,
-                                 false, error, false, info, read, seen);
+                                 error, false, info, read, seen);
   sourceErrorSetSink(NULL, NULL);
   return ok;
 }
@@ -433,7 +400,7 @@ static Probe probeCall(const char *statement, const char *word) {
 
   FakeFile list[] = {{"main.krb", text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, fakeList};
   ProjectError error;
   TypeInfo info;
   Probe found = {.offset = (int)(strstr(text, word) - text)};
@@ -441,7 +408,7 @@ static Probe probeCall(const char *statement, const char *word) {
   typeInfoInit(&info);
   sourceErrorSetSink(receive, &(Reported){0});
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, false, &info, probe, &found));
+                              &error, false, &info, probe, &found));
   sourceErrorSetSink(NULL, NULL);
   typeInfoFree(&info);
   return found;
@@ -452,7 +419,7 @@ static Probe probeCall(const char *statement, const char *word) {
 static Probe probeStdlib(const char *before) {
   FakeFile list[] = {{"main.krb", CLEAN}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, fakeList};
   ProjectError error;
   TypeInfo info;
   const char *start = strstr(KIRBY_STDLIB, before);
@@ -465,7 +432,7 @@ static Probe probeStdlib(const char *before) {
   typeInfoInit(&info);
   sourceErrorSetSink(receive, &(Reported){0});
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, false, &info, probe, &found));
+                              &error, false, &info, probe, &found));
   sourceErrorSetSink(NULL, NULL);
   typeInfoFree(&info);
   return found;
@@ -586,67 +553,41 @@ test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter(void) {
   assert(strcmp(second.defText, "B") == 0);
 }
 
-static const FakeFile SHOP_LIBS[] = {
-    {"kirby.project.toml",
-     "libs = [[\"till\", \"till.krb\"], \"stock.krb\"]\n"},
-    {"till.krb", "fun opening_float(): i64 = 20;\n"},
-    {"stock.krb", "fun float_twice(): i64 = till::opening_float() * 2;\n"},
-};
-
-static bool checkLib(const FakeFile *list, int count, const char *path,
-                     ProjectError *error, Reported *reported) {
+static bool checkModule(const FakeFile *list, int count, const char *path,
+                        ProjectError *error, Reported *reported) {
   FakeFolder folder = {.files = list, .count = count};
-  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, fakeList};
   *reported = (Reported){0};
   sourceErrorSetSink(receive, reported);
-  bool ok =
-      checkProgram(&fileSource, NULL, path, SOURCE_LIBRARY_FILE, false, error);
+  bool ok = checkProgram(&fileSource, NULL, path, SOURCE_LIBRARY_FILE, error);
   sourceErrorSetSink(NULL, NULL);
   return ok;
 }
 
-static void test_a_library_is_checked_with_the_other_libraries(void) {
+static void test_a_module_is_checked_with_the_others(void) {
+  FakeFile list[] = {
+      {"kirby.project.toml", "name = \"shop\"\n"},
+      {"src/stock.krb",
+       "use shop::till;\npub fun twice(): i64 = till::float() * 2;\n"},
+      {"src/till.krb", "pub fun float(): i64 = 20;\n"},
+  };
   ProjectError error = {0};
   Reported reported;
 
-  assert(checkLib(SHOP_LIBS, 3, "stock.krb", &error, &reported));
+  assert(checkModule(list, 3, "src/stock.krb", &error, &reported));
   assert(reported.count == 0);
 }
 
-static void test_a_library_is_compiled_under_its_own_prefix(void) {
+static void test_a_module_reports_the_errors_of_the_others(void) {
   FakeFile list[] = {
-      {"kirby.project.toml", "libs = [[\"till\", \"till.krb\"]]\n"},
-      {"till.krb", "fun opening_float(): i64 = 20;\n"
-                   "fun float_twice(): i64 = till::opening_float() * 2;\n"},
+      {"kirby.project.toml", "name = \"shop\"\n"},
+      {"src/till.krb", "fun opening_float(): i64 = 20;\n"},
+      {"src/stock.krb", "fun half_written(\n"},
   };
   ProjectError error = {0};
   Reported reported;
 
-  assert(checkLib(list, 2, "till.krb", &error, &reported));
-}
-
-static void test_a_library_can_use_a_name_from_a_later_library(void) {
-  FakeFile list[] = {
-      {"kirby.project.toml", "libs = [\"till.krb\", \"stock.krb\"]\n"},
-      {"till.krb", "fun shelf_total(): i64 = shelf_count();\n"},
-      {"stock.krb", "fun shelf_count(): i64 = 4;\n"},
-  };
-  ProjectError error = {0};
-  Reported reported;
-
-  assert(checkLib(list, 3, "till.krb", &error, &reported));
-}
-
-static void test_a_library_reports_the_errors_of_the_others(void) {
-  FakeFile list[] = {
-      {"kirby.project.toml", "libs = [\"till.krb\", \"stock.krb\"]\n"},
-      {"till.krb", "fun opening_float(): i64 = 20;\n"},
-      {"stock.krb", "fun half_written(\n"},
-  };
-  ProjectError error = {0};
-  Reported reported;
-
-  assert(!checkLib(list, 3, "till.krb", &error, &reported));
+  assert(!checkModule(list, 3, "src/till.krb", &error, &reported));
   assert(reported.count == 1);
   assert(error.message[0] == '\0');
 }
@@ -659,24 +600,23 @@ static void test_a_file_outside_a_project_uses_a_module_error(void) {
   ProjectError error = {0};
   Reported reported;
 
-  assert(!check(&folder, NULL, "notes.krb", false, &error, &reported));
+  assert(!check(&folder, NULL, "notes.krb", &error, &reported));
   assert(reported.count == 1);
   assert(strcmp(reported.message,
                 "Unknown project 'shop'. There is no kirby.project.toml at or "
                 "above the file or the current folder.") == 0);
 }
 
-static void test_a_file_outside_the_libraries_is_checked_on_its_own(void) {
+static void test_a_file_outside_src_is_checked_on_its_own(void) {
   FakeFile list[] = {
-      {"kirby.project.toml", "libs = [\"till.krb\"]\n"},
-      {"till.krb", "fun opening_float(): i64 = 20;\n"},
-      {"notes.krb", "fun float_note(): i64 = opening_float();\n"},
+      {"kirby.project.toml", "name = \"shop\"\n"},
+      {"src/till.krb", "fun half_written(\n"},
+      {"notes.krb", "fun float_note(): i64 = 20;\n"},
   };
   ProjectError error = {0};
   Reported reported;
 
-  assert(!checkLib(list, 3, "notes.krb", &error, &reported));
-  assert(strcmp(reported.message, "Undefined variable 'opening_float'.") == 0);
+  assert(checkModule(list, 3, "notes.krb", &error, &reported));
 }
 
 /* The expression around another one. `of` is the text of the inner one. */
@@ -711,15 +651,14 @@ static void probeParent(const TypeInfo *info, int fileId,
 static Around parentOf(const char *text, const char *of) {
   FakeFile list[] = {{"main.krb", text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, fakeList};
   ProjectError error;
   TypeInfo info;
   Around around = {.text = text, .of = of};
 
   typeInfoInit(&info);
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, false, &info, probeParent,
-                              &around));
+                              &error, false, &info, probeParent, &around));
   typeInfoFree(&info);
   return around;
 }
@@ -761,14 +700,14 @@ static void probeOwner(const TypeInfo *info, int fileId,
 static Owner ownerOf(const char *text, const char *name) {
   FakeFile list[] = {{"main.krb", text}};
   FakeFolder folder = {.files = list, .count = 1};
-  FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
+  FileSource fileSource = {fakeRead, fakeExists, &folder, fakeList};
   ProjectError error;
   TypeInfo info;
   Owner owner = {.name = name};
 
   typeInfoInit(&info);
   assert(checkProgramWithInfo(&fileSource, NULL, "main.krb", SOURCE_ENTRY_FILE,
-                              false, &error, false, &info, probeOwner, &owner));
+                              &error, false, &info, probeOwner, &owner));
   typeInfoFree(&info);
   return owner;
 }
@@ -835,7 +774,7 @@ static void test_a_program_cut_short_anywhere_can_be_type_checked(void) {
 
     FakeFile list[] = {{"main.krb", text}};
     FakeFolder folder = {.files = list, .count = 1};
-    FileSource fileSource = {fakeRead, fakeExists, &folder, NULL};
+    FileSource fileSource = {fakeRead, fakeExists, &folder, fakeList};
     ProjectError error = {0};
     TypeInfo info;
     Seen seen = {0};
@@ -843,7 +782,7 @@ static void test_a_program_cut_short_anywhere_can_be_type_checked(void) {
     typeInfoInit(&info);
     sourceErrorSetSink(receive, &(Reported){0});
     bool ok = checkProgramWithInfo(&fileSource, NULL, "main.krb",
-                                   SOURCE_LIBRARY_FILE, false, &error,
+                                   SOURCE_LIBRARY_FILE, &error,
                                    /*checkBroken=*/true, &info, read, &seen);
     sourceErrorSetSink(NULL, NULL);
     typeInfoFree(&info);
@@ -855,22 +794,17 @@ static void test_a_program_cut_short_anywhere_can_be_type_checked(void) {
 }
 
 int main(void) {
+  test_a_broken_module_stops_the_check_before_the_program();
+  test_a_file_outside_src_is_checked_on_its_own();
+  test_a_module_is_checked_with_the_others();
+  test_a_module_reports_the_errors_of_the_others();
+  test_any_file_of_a_project_can_use_its_modules_without_being_on_disk();
   test_a_correct_program_passes();
   test_a_program_cut_short_anywhere_can_be_type_checked();
   test_an_error_in_the_program_goes_to_the_sink_with_its_place();
   test_an_undefined_name_is_an_error();
   test_a_missing_program_file_is_reported();
-  test_forcing_the_libs_gives_any_file_its_libs();
-  test_a_broken_lib_stops_the_check_before_the_program();
   test_checking_again_gives_the_same_answers();
-  test_the_main_program_of_a_project_gets_its_libs_without_being_on_disk();
-  test_an_example_of_a_project_gets_its_libs_without_being_on_disk();
-  test_a_main_program_named_in_the_project_file_gets_its_libs();
-  test_an_examples_folder_named_with_a_slash_at_the_end_gets_its_libs();
-  test_a_file_that_is_not_a_program_of_the_project_does_not_get_its_libs();
-  test_a_file_named_like_the_start_of_the_main_programs_name_does_not_get_its_libs();
-  test_a_file_in_a_folder_inside_the_examples_folder_does_not_get_its_libs();
-  test_a_lib_does_not_get_the_libs();
   test_the_reader_is_called_once_for_a_checked_file();
   test_the_reader_sees_the_declarations_of_the_checked_file();
   test_the_reader_sees_the_declarations_of_the_stdlib_too();
@@ -892,11 +826,6 @@ int main(void) {
   test_the_length_of_an_array_type_is_a_use_of_its_parameter();
   test_the_first_item_of_a_tuple_impl_is_a_use_of_its_parameter();
   test_the_second_item_of_a_tuple_impl_is_a_use_of_its_parameter();
-  test_a_library_is_checked_with_the_other_libraries();
-  test_a_library_is_compiled_under_its_own_prefix();
-  test_a_library_can_use_a_name_from_a_later_library();
-  test_a_library_reports_the_errors_of_the_others();
-  test_a_file_outside_the_libraries_is_checked_on_its_own();
   test_a_file_outside_a_project_uses_a_module_error();
 
   printf("All check program tests passed\n");

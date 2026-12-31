@@ -1,2 +1,0 @@
-// The only mistake is here: a built-in type's name can't be declared
-struct i64 {}

@@ -7,8 +7,8 @@
  */
 typedef struct {
   char *name;
-  // The library prefix its names are declared under, such as `pricing`, or NULL
-  char *prefix;
+  // The path of the module that it is, such as `shop::cart`, or NULL
+  char *module;
 } SourceFile;
 
 /**
@@ -30,8 +30,8 @@ void fileSetInit(SourceFileSet *set);
 // Adds a file with a copy of `name` and returns its id
 int fileSetAdd(SourceFileSet *set, const char *name);
 
-// Records a copy of the prefix of the file `id`. NULL is no prefix.
-void fileSetSetPrefix(SourceFileSet *set, int id, const char *prefix);
+// Records a copy of the path of the module that the file `id` is, or NULL.
+void fileSetSetModule(SourceFileSet *set, int id, const char *module);
 
 // The file for `id`, or NULL if there is none. Valid until the next add.
 const SourceFile *fileSetGet(const SourceFileSet *set, int id);

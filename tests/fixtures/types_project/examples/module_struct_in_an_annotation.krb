@@ -1,0 +1,6 @@
+// A struct another module declares is a use of that declaration when written in an annotation
+use till::shop::Item;
+
+fun describe(item: Item): unit {}
+
+fun main(): unit {}

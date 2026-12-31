@@ -89,7 +89,7 @@ static bool placeOfModule(const Module *module, const SourceFileSet *files,
 static void find(const TypeInfo *info, int fileId, const SourceFileSet *files,
                  void *context) {
   Lookup *lookup = context;
-  const char *path = fileSetGet(files, fileId)->prefix;
+  const char *path = fileSetGet(files, fileId)->module;
   LspByteRange word;
   const Module *module =
       lspModuleNamedAt(moduleHolding(path, fileId, lookup->offset),

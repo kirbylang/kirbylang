@@ -17,7 +17,6 @@ This creates the project config file: `kirby.project.toml`.
 name = "my_project"
 # bin = "bin/main.krb"
 # examples = "examples"
-# libs = ["src/lib.krb"]
 ```
 
 ## Config
@@ -30,7 +29,6 @@ Remove the `#` in front of a setting to use it.
 name = "my_project"
 bin = "bin/main.krb"
 examples = "examples"
-libs = ["src/lib.krb"]
 ```
 
 `name` starts with a lower case letter and has only lower case letters, digits
@@ -52,10 +50,6 @@ krb config bin
 krb config examples
 
 # examples
-
-krb config libs
-
-# src/lib.krb
 ```
 
 ## Finding The Project
@@ -85,102 +79,33 @@ In a Kirby project `krb run` will run `bin/main.krb` (if found) or whatever `bin
 krb run
 ```
 
-## Libraries
+## Modules
 
-Libraries in a Kirby project are `*.krb` file for shared code.
+The files in `src` hold the code that the project's programs share. Each is a
+[module](./modules.md), which a `use` line brings into another file.
 
 ```kirby
-// src/mylib.krb
-fun greeting(name: string): string = $"Hello {name}";
+// src/greeting.krb
+pub fun hello(name: string): string = $"Hello {name}";
 ```
-
-This library is then added to `kirby.project.toml`:
-
-```toml
-# Other config...
-
-libs = [
-  "src/mylib.krb"
-]
-```
-
-This makes it available to use in `bin/*.krb` and `examples/*.krb` files:
 
 ```kirby
 // bin/main.krb
+use my_project::greeting;
+
 fun main(): unit {
-    @println(greeting("World"));
+    @println(greeting::hello("World"));
 }
 ```
 
-For other files in the project, you can load `libs` by passing `--project` or `-p` to `krb`:
+## Check
+
+`krb check` checks every file in `src`, `bin`, `examples` and `tests`, without
+running any.
 
 ```shell
-krb run --project tests/mytest.krb
+krb check
 ```
-
-This will cause an error if there is no [project](#finding-the-project) to load them from.
-
-### Autoloading `src/lib.krb`
-
-If the `src/lib.krb` file is found, it's automatically loaded if `libs` hasn't been defined in `kirby.config.toml`.
-
-If `libs` has been defined in `kirby.config.toml`, then you can manually add `"src/lib.krb"` to `libs`s.
-
-### Prefixes
-
-Libraries defined in `libs` and also be assigned a prefix to help with code organization.
-
-An entry can also be a `[prefix, path]` pair. The names that file declares are
-then written with the prefix everywhere else.
-
-```toml
-libs = [
-  ["logger", "src/logger.krb"]
-]
-```
-
-```kirby
-// src/logger.krb
-struct Logger {}
-
-impl Logger {
-    pub fun default(): Self {
-        return Logger {};
-    }
-
-    pub fun log(self, line: string): unit {
-        @println(line);
-    }
-}
-```
-
-```kirby
-// bin/main.krb
-fun main(): unit {
-    let log: logger::Logger = logger::Logger.default();
-
-    log.log("started");
-}
-```
-
-- Inside the file, names are written without the prefix. A local, parameter or
-  generic parameter with the same name wins.
-- Files can share a prefix. Every file sees the names of all the others, in
-  whichever order they are listed.
-- A prefix can have several parts, such as `app::logger`.
-- Only declared names get the prefix. Fields and methods belong to their type.
-- A struct, enum, trait or type alias can't have the same name as a prefix.
-
-A built program carries its libraries with it, so it doesn't need the files to
-run.
-
-A library holds only declarations and can't declare a name that the program or
-another library also declares under the same prefix, or without one. A top-level `let` or `var` can't use a value from
-another file.
-
-`krb compile` and the language server check a library together with the project's
-other libraries, under its own prefix.
 
 ## Examples
 

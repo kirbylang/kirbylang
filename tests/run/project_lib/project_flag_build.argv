@@ -1,5 +1,0 @@
-build
--p
-tools/stock_report.krb
--o
-does-not-exist/app

@@ -12,20 +12,14 @@
  * of a top-level name gets the Decl it refers to. The text of a name is never
  * changed.
  *
- * A module is a file in the src folder of a project, or what the project file
- * gives a prefix to in "libs".
+ * A module is a file in the src folder of a project, a `module` block, or a
+ * program.
  */
 typedef struct Module Module;
 
 // True for a name that a project or a file can give a module: lower case
 // letters, digits and `_`, and not a reserved word
 bool moduleIsValidName(const char *name);
-
-// True for names joined by "::", such as "logger" or "app::logger"
-bool moduleIsValidPath(const char *path);
-
-// The module with this path, which is added the first time
-Module *moduleAt(const char *path);
 
 // The module that a file of a project is, with the project's name first in
 // `path`. A file has to have a `use` line for it to use its names.
@@ -35,9 +29,8 @@ Module *moduleOfFile(const char *path, const char *file);
 // name, or NULL when it has none
 void modulesSetProject(bool exists, const char *name);
 
-// The module of the program and of the files that have no prefix. Every file
-// can use its names.
-Module *moduleUnnamed(void);
+// The module of a program, which is in no other file's reach
+Module *moduleOfProgram(void);
 
 typedef enum {
   NAMES_OK,
@@ -99,7 +92,7 @@ const char *modulePlace(const Module *module);
 // is the path of the file's module, or NULL.
 const Module *moduleHolding(const char *path, int fileId, int offset);
 
-// Such as `shop::cart`. NULL for the module of the files that have no name
+// Such as `shop::cart`. NULL for the module of a program
 const char *modulePath(const Module *module);
 
 // Where the name of a `module` block is, or NULL for any other module

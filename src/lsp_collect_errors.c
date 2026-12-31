@@ -2,13 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ast.h"
 #include "common.h"
-#include "error_position.h"
 #include "lsp_collect_errors.h"
-#include "parser.h"
 #include "source_error.h"
-#include "token.h"
 
 static void *checkedMalloc(size_t size) {
   void *memory = malloc(size);
@@ -103,25 +99,6 @@ void lspCollectedErrorsFree(LspCollectedErrors *errors) {
   *errors = (LspCollectedErrors){0};
 }
 
-// Parses only. Names from a library that did not load would look undefined
-static void parseDocument(const FileSource *fileSource, const char *path) {
-  char *source = fileSourceRead(fileSource, path);
-
-  if (source == NULL)
-    return;
-
-  errorSetSourceName(path);
-
-  int count = 0;
-  bool hadError = false;
-  Span end = {0};
-  AstNode **ast = parse(source, 0, &count, &hadError, &end);
-
-  astFreeAll();
-  free(ast);
-  free(source);
-}
-
 // An editor can open other files of a project, such as `kirby.project.toml`.
 // Their type errors would mean nothing
 static bool isKirbySource(const char *path) {
@@ -143,11 +120,8 @@ void lspCollectErrors(const FileSource *fileSource, const char *root,
   ProjectError problem = {0};
 
   sourceErrorSetSink(receive, &collector);
-  checkProgramWithInfo(fileSource, root, path, SOURCE_LIBRARY_FILE, false,
-                       &problem, isKirbySource(path), NULL, NULL, NULL);
-
-  if (problem.message[0] != '\0')
-    parseDocument(fileSource, path);
+  checkProgramWithInfo(fileSource, root, path, SOURCE_LIBRARY_FILE, &problem,
+                       isKirbySource(path), NULL, NULL, NULL);
 
   sourceErrorSetSink(NULL, NULL);
 

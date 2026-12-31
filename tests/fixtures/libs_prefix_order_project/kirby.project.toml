@@ -1,1 +1,0 @@
-libs = [["money", "src/money.krb"], ["till", "src/till.krb"]]

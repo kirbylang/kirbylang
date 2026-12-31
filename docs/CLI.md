@@ -27,24 +27,23 @@ Usage: krb [-h] [-v] <command> [args]
 Commands:
 
   init                   Initialize a new Kirby project in the current directory
-  run [-p] [path] [args...]
+  run [path] [args...]
                          Run a file. Without a path, runs the "bin" file
                          from kirby.project.toml. Extra args are passed
-                         to the script. -p (--project) loads the
-                         project's libs for any file
+                         to the script
   example <name> [args...]
                          Run <name>.krb from the project's examples
                          directory ("examples" in kirby.project.toml,
                          defaults to "examples")
   config                 Print config in 'kirby.project.toml'
   config [key]           Print config by key
-                         Supported: name, bin, examples, libs
+                         Supported: name, bin, examples
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
-  compile [-p] <path>    Compile a file without running it
+  compile <path>         Compile a file without running it
   check                  Check every file of the project without running
                          it
-  build [-p] <path> -o <output> [--runtime <path>]
+  build <path> -o <output> [--runtime <path>]
                          Build a file into an executable that runs it.
                          The runtime is krb-runtime next to krb, unless
                          --runtime says otherwise
@@ -60,7 +59,6 @@ krb --help                        # -h is the short option
 krb --version                     # -v is the short option
 krb init                          # initialize a new Kirby project
 krb run path/to/file.krb          # runs the file
-krb run -p tests/one.krb          # runs the file with the project's libs
 krb run                           # runs the project's "bin" file
 krb run -- arg1 arg2              # passes args to the project's "bin"
 krb example hello                 # runs examples/hello.krb
@@ -69,7 +67,6 @@ krb config                        # print kirby.project.toml
 krb config name                   # print 'name' kirby.project.toml
 krb config bin                    # print 'bin' kirby.project.toml
 krb config examples               # print 'examples' kirby.project.toml
-krb config libs                   # print 'libs' kirby.project.toml
 krb repl
 krb compile path/to/file.krb
 krb check                         # checks the whole project
@@ -84,8 +81,11 @@ those folders has one, it looks in the current folder and each folder above it.
 The nearest one is used, and the paths in it start from its folder.
 `krb init` doesn't look: it creates the project in the current folder.
 
-`krb compile` on a library of the project checks it together with the
-other libraries, under its own prefix. `-p` is not needed for that.
+`krb compile` on a file in the project's `src` checks it together with the rest of
+`src`.
+
+`libs` in `kirby.project.toml` is not used any more, and is an error. See
+[Moving from libs](../book/src/modules.md#moving-from-libs).
 
 `krb check` checks every file in `src`, `bin`, `examples` and `tests` of the project,
 and in the folders inside them. The files in `src` are checked together. Each of the
@@ -143,12 +143,13 @@ Find references lists every place that refers to the name under the pointer. The
 pointer can be on the declaration, on a use, or just after the name. A trait's
 method and the methods that implement it count as one thing.
 
-For a name declared in a file in `src`, the standard library or built in, the
-server also checks the other files of the project that could use it: all of `src`,
-the `bin` file, the files of the examples folder, and each file in the `bin`,
-examples and `tests` folders that has a `use` line for the project. It also checks
-the last library in `libs`, which loads all the others. A file that is open but not saved is read as the editor has it. No other
-file of the project is looked at. Nothing in the standard library is listed.
+For a name declared in a file in `src`, the server also checks the other files of
+the project that could use it: all of `src`, the `bin` file, and each file in the
+`bin`, examples and `tests` folders that has a `use` line for the project. For a name
+that is built in or from the standard library, it checks all of them but the ones in
+`tests` without such a line. A file that is open but not saved is read as the editor
+has it. No other file of the project is looked at. Nothing in the standard library is
+listed.
 
 Rename changes a name in all the places find references lists, and in the
 declaration. `pricing::Price` keeps its path. A name that a
@@ -197,7 +198,6 @@ the script's own arguments.
 | Started with              | `@argv(0)`               | `@argc()` for `a b` |
 | ------------------------- | ------------------------ | ------------------- |
 | `krb run file.krb a b`    | `file.krb`               | 3                   |
-| `krb run -p file.krb a b` | `file.krb`               | 3                   |
 | `krb run -- a b`          | the project's `bin` file | 3                   |
 | `krb example name a b`    | `<examples>/name.krb`    | 3                   |
 | `krb exec '<code>' a b`   | `exec`                   | 3                   |

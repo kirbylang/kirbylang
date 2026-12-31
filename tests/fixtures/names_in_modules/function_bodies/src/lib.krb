@@ -1,0 +1,17 @@
+// A function's result can be one of the file's own names
+pub let PRICE = 40;
+
+pub fun short(): i64 = PRICE;
+
+pub fun trailing(): i64 {
+    PRICE + 1
+}
+
+// A parameter stops hiding the name where its function ends
+pub fun echo(PRICE: i64): i64 {
+    return PRICE;
+}
+
+pub fun after_echo(): i64 {
+    return PRICE + 2;
+}
