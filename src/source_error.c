@@ -110,7 +110,7 @@ void sourceErrorAtSpan(Span span, const char *lexeme, int lexemeLength,
 
 void sourceErrorWithoutPosition(const char *message) {
   SourceError sourceError = {
-      .path = NULL,
+      .path = errorSourceName(),
       .startLine = NO_LINE,
       .startColumn = NO_COLUMN,
       .endLine = NO_LINE,

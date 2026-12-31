@@ -1,1 +1,1 @@
-Error: No 'main' function. Running a file needs 'fun main(): unit'.
+[./tests/run/top_level/main_missing.krb] Error: No 'main' function. Running a file needs 'fun main(): unit'.

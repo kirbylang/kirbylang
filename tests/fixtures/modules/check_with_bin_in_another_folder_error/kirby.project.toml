@@ -1,0 +1,2 @@
+name = "shop"
+bin = "app/start.krb"

@@ -1,0 +1,4 @@
+[bin/main.krb:4:25] Error: Expected string, got i64.
+[bin/tools/count.krb:2:14] Error at 'count': Undefined variable 'count'.
+[examples/prices.krb:1:11] Error at 'prices': There is no file src/prices.krb.
+[tests/cart.krb] Error: No 'main' function. Running a file needs 'fun main(): unit'.

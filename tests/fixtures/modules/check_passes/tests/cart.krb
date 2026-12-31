@@ -1,0 +1,3 @@
+use shop::cart;
+
+fun main(): unit = @assert(cart::total() == 10, "total");

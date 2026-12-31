@@ -26,6 +26,8 @@
 - Fix the REPL remembering the names of a line that failed to compile, so declaring a `struct` or function again changed how the first one was type checked
 - A `struct` or `enum` with no body yet no longer swallows the declaration after it
 - A parse error after a string with a missing closing quote now says which line the string started on
+- Add `krb check`, which checks every file of a project without running any
+- An error about a whole file, such as a missing `main`, says which file it is
 - A half written method or `impl` header no longer takes the function or type after it
 - The values given to an unknown struct or an unknown field are now type checked, so mistakes inside them are reported
 - A file with parse errors now has each missing part marked in its syntax tree

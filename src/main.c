@@ -20,6 +20,7 @@
 #include "packaged_program.h"
 #include "parser.h"
 #include "project.h"
+#include "project_files.h"
 #include "project_libs.h"
 #include "stdlib_source.h"
 #include "strbuf.h"
@@ -64,6 +65,8 @@ const char *help_message =
     "  repl                   Start the interactive REPL\n"
     "  exec <source>          Run source code given as a string\n"
     "  compile [-p] <path>    Compile a file without running it\n"
+    "  check                  Check every file of the project without running\n"
+    "                         it\n"
     "  build [-p] <path> -o <output> [--runtime <path>]\n"
     "                         Build a file into an executable that runs it.\n"
     "                         The runtime is krb-runtime next to krb, unless\n"
@@ -94,6 +97,7 @@ const char *help_message =
     "krb config libs                   # print 'libs' kirby.project.toml\n"
     "krb repl\n"
     "krb compile path/to/file.krb\n"
+    "krb check                         # checks the whole project\n"
     "krb build path/to/file.krb -o app # builds ./app, which runs the file\n"
     "krb parse path/to/file.krb\n"
     "krb exec '@println(\"Hello World\");'\n"
@@ -429,6 +433,127 @@ static int cmdCompile(int argc, char *argv[]) {
   return 0;
 }
 
+/* Checks a file and prints the problem if it is not about the source. */
+static bool checkFile(const char *root, const char *file, SourceKind kind) {
+  ProjectError error = {0};
+  char *path = projectPath(root, file);
+  bool ok = checkProgram(&diskFileSource, root, path, kind,
+                         /*withLibs=*/false, &error);
+  free(path);
+
+  if (!ok && error.message[0] != '\0')
+    fprintf(stderr, "%s\n", error.message);
+
+  return ok;
+}
+
+/* Checks a program of the project on its own. Leaves out one that uses src when
+ * it has an error, as it can't be checked. */
+static bool checkProgramIn(const char *root, const char *file,
+                           bool canUseModules, int *checked, int *skipped) {
+  char *path = projectPath(root, file);
+  char *source = fileSourceRead(&diskFileSource, path);
+  bool usesModules = source != NULL && sourceUsesProject(source);
+
+  free(source);
+  free(path);
+
+  if (usesModules && !canUseModules) {
+    (*skipped)++;
+    return true;
+  }
+
+  (*checked)++;
+  return checkFile(root, file, SOURCE_ENTRY_FILE);
+}
+
+/* Checks the programs in one folder of the project. */
+static bool checkPrograms(const char *root, const char *folder,
+                          bool canUseModules, int *checked, int *skipped) {
+  ProjectFiles files;
+  bool ok = true;
+
+  projectFilesIn(&diskFileSource, root, folder, &files);
+
+  for (int i = 0; i < files.count; i++)
+    ok = checkProgramIn(root, files.items[i].path, canUseModules, checked,
+                        skipped) &&
+         ok;
+
+  projectFilesFree(&files);
+  return ok;
+}
+
+/* krb check
+ * Checks every file in the project's src, bin, examples and tests. */
+static int cmdCheck(int argc, char *argv[]) {
+  (void)argv;
+
+  if (argc != 2)
+    return usageError();
+
+  char *root = projectRootForCommand(&diskFileSource, NULL);
+  char *projectFile = projectPath(root, "kirby.project.toml");
+  bool hasProject = fileSourceExists(&diskFileSource, projectFile);
+  free(projectFile);
+
+  if (!hasProject) {
+    fprintf(stderr, "There is no kirby.project.toml at or above the current "
+                    "folder. Try running `krb init`.\n");
+    free(root);
+    return EXIT_CODE_OS_ERR;
+  }
+
+  KirbyProject project = loadProject(root);
+  ProjectFiles modules;
+  int checked = 0;
+  int skipped = 0;
+
+  projectFilesIn(&diskFileSource, root, "src", &modules);
+
+  bool modulesOk = true;
+
+  if (modules.count > 0) {
+    ProjectError error;
+
+    modulesOk = projectCheckName(&project, &error);
+
+    if (!modulesOk)
+      fprintf(stderr, "%s\n", error.message);
+    else
+      // One of them brings in all the others
+      modulesOk = checkFile(root, modules.items[0].path, SOURCE_LIBRARY_FILE);
+  }
+
+  bool ok = modulesOk;
+  checked += modules.count;
+  projectFilesFree(&modules);
+
+  ok = checkPrograms(root, "bin", modulesOk, &checked, &skipped) && ok;
+
+  // The "bin" file can be in another folder
+  if (project.bin != NULL && strncmp(project.bin, "bin/", 4) != 0)
+    ok = checkProgramIn(root, project.bin, modulesOk, &checked, &skipped) && ok;
+
+  ok = checkPrograms(root,
+                     project.examples != NULL ? project.examples
+                                              : PROJECT_DEFAULT_EXAMPLES,
+                     modulesOk, &checked, &skipped) &&
+       ok;
+  ok = checkPrograms(root, "tests", modulesOk, &checked, &skipped) && ok;
+
+  if (skipped > 0)
+    fprintf(stderr, "%d file%s src %s not checked.\n", skipped,
+            skipped == 1 ? " that uses" : "s that use",
+            skipped == 1 ? "was" : "were");
+  else if (ok)
+    fprintf(stderr, "Checked %d file%s!\n", checked, checked == 1 ? "" : "s");
+
+  projectFree(&project);
+  free(root);
+  return ok ? 0 : EXIT_CODE_COMPILER_ERR;
+}
+
 /* The runtime that `krb build` uses when --runtime is not given: krb-runtime in
  * the folder krb runs from. */
 static char *defaultRuntimePath(void) {
@@ -751,11 +876,11 @@ static int cmdLsp(int argc, char *argv[]) {
 }
 
 static const Command commands[] = {
-    {"init", cmdInit},   {"run", cmdRun},       {"example", cmdExample},
-    {"repl", cmdRepl},   {"exec", cmdExec},     {"compile", cmdCompile},
-    {"build", cmdBuild}, {"lex", cmdLex},       {"parse", cmdParse},
-    {"types", cmdTypes}, {"config", cmdConfig}, {"docs", cmdDocs},
-    {"lsp", cmdLsp}};
+    {"init", cmdInit},   {"run", cmdRun},     {"example", cmdExample},
+    {"repl", cmdRepl},   {"exec", cmdExec},   {"compile", cmdCompile},
+    {"check", cmdCheck}, {"build", cmdBuild}, {"lex", cmdLex},
+    {"parse", cmdParse}, {"types", cmdTypes}, {"config", cmdConfig},
+    {"docs", cmdDocs},   {"lsp", cmdLsp}};
 
 static const Command *findCommand(const char *name) {
   size_t count = sizeof(commands) / sizeof(commands[0]);

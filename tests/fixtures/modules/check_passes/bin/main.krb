@@ -1,0 +1,6 @@
+use shop::cart;
+
+fun main(): unit {
+    @println("This is not run");
+    @println(cart::total());
+}

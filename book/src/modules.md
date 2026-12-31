@@ -191,3 +191,6 @@ Two modules can use each other.
 
 A program that uses modules doesn't load the [`libs`](./projects.md#libraries) of
 its project.
+
+`krb check` checks every file of the project: `src`, and each program in `bin`,
+`examples` and `tests`.

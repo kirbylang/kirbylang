@@ -42,6 +42,8 @@ Commands:
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
   compile [-p] <path>    Compile a file without running it
+  check                  Check every file of the project without running
+                         it
   build [-p] <path> -o <output> [--runtime <path>]
                          Build a file into an executable that runs it.
                          The runtime is krb-runtime next to krb, unless
@@ -70,6 +72,7 @@ krb config examples               # print 'examples' kirby.project.toml
 krb config libs                   # print 'libs' kirby.project.toml
 krb repl
 krb compile path/to/file.krb
+krb check                         # checks the whole project
 krb build path/to/file.krb -o app # builds ./app, which runs the file
 krb parse path/to/file.krb
 krb exec '@println("Hello World");'
@@ -83,6 +86,11 @@ The nearest one is used, and the paths in it start from its folder.
 
 `krb compile` on a library of the project checks it together with the
 other libraries, under its own prefix. `-p` is not needed for that.
+
+`krb check` checks every file in `src`, `bin`, `examples` and `tests` of the project,
+and in the folders inside them. The files in `src` are checked together. Each of the
+others is a program, so it needs a `main` and is checked on its own. When `src` has an
+error, the programs that use it are left out. The status is 0 when there is no error.
 
 ## Language Server
 

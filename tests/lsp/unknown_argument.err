@@ -20,6 +20,8 @@ Commands:
   repl                   Start the interactive REPL
   exec <source>          Run source code given as a string
   compile [-p] <path>    Compile a file without running it
+  check                  Check every file of the project without running
+                         it
   build [-p] <path> -o <output> [--runtime <path>]
                          Build a file into an executable that runs it.
                          The runtime is krb-runtime next to krb, unless
@@ -48,6 +50,7 @@ krb config examples               # print 'examples' kirby.project.toml
 krb config libs                   # print 'libs' kirby.project.toml
 krb repl
 krb compile path/to/file.krb
+krb check                         # checks the whole project
 krb build path/to/file.krb -o app # builds ./app, which runs the file
 krb parse path/to/file.krb
 krb exec '@println("Hello World");'

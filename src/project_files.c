@@ -31,7 +31,7 @@ static bool isSource(const char *name) {
          strcmp(name + length - extension, EXTENSION) == 0;
 }
 
-static void addFile(ProjectFiles *files, const char *path, char *module) {
+static void addFile(ProjectFiles *files, const char *path) {
   if (files->count == files->capacity) {
     files->capacity = files->capacity == 0 ? 8 : files->capacity * 2;
     files->items =
@@ -43,8 +43,7 @@ static void addFile(ProjectFiles *files, const char *path, char *module) {
     }
   }
 
-  files->items[files->count++] =
-      (ProjectFile){.path = copyOf(path), .module = module};
+  files->items[files->count++] = (ProjectFile){.path = copyOf(path)};
 }
 
 // `src/cart/discount.krb` as `shop::cart::discount`, or NULL when a part of it
@@ -81,17 +80,31 @@ static char *moduleNameOf(const char *project, const char *path) {
   return result;
 }
 
-static bool addFolder(const FileSource *fileSource, const char *root,
-                      const char *project, const char *folder,
-                      ProjectFiles *files, ProjectError *error) {
+// Whether a folder has a project of its own, which its files belong to
+static bool isProject(const FileSource *fileSource, const char *root,
+                      const char *folder) {
+  StrBuf path;
+  sb_init(&path);
+  sb_append(&path, folder);
+  sb_append(&path, "/kirby.project.toml");
+
+  char *location = projectPath(root, path.data);
+  bool exists = fileSourceExists(fileSource, location);
+
+  free(location);
+  sb_free(&path);
+  return exists;
+}
+
+static void addFolder(const FileSource *fileSource, const char *root,
+                      const char *folder, ProjectFiles *files) {
   char *location = projectPath(root, folder);
   int count = 0;
   char **names = fileSourceList(fileSource, location, &count);
-  bool ok = true;
 
   free(location);
 
-  for (int i = 0; ok && i < count; i++) {
+  for (int i = 0; i < count; i++) {
     if (names[i][0] == '.')
       continue;
 
@@ -101,47 +114,52 @@ static bool addFolder(const FileSource *fileSource, const char *root,
     sb_append(&path, "/");
     sb_append(&path, names[i]);
 
-    if (isSource(names[i])) {
-      char *module = moduleNameOf(project, path.data);
-
-      if (module != NULL) {
-        addFile(files, path.data, module);
-      } else {
-        ok = false;
-        error->exitCode = EXIT_CODE_COMPILER_ERR;
-        snprintf(error->message, sizeof error->message,
-                 "\"%.300s\" can't be a module. The names of the files and "
-                 "folders in src start with a lower case letter and have only "
-                 "lower case letters, digits and '_'. They can't be reserved "
-                 "words.",
-                 path.data);
-      }
-    } else {
-      ok = addFolder(fileSource, root, project, path.data, files, error);
-    }
+    if (isSource(names[i]))
+      addFile(files, path.data);
+    else if (!isProject(fileSource, root, path.data))
+      addFolder(fileSource, root, path.data, files);
 
     sb_free(&path);
   }
 
   fileListFree(names, count);
-  return ok;
 }
 
 static int byPath(const void *a, const void *b) {
   return strcmp(((const ProjectFile *)a)->path, ((const ProjectFile *)b)->path);
 }
 
-bool projectFilesFind(const FileSource *fileSource, const char *root,
-                      const char *name, ProjectFiles *files,
-                      ProjectError *error) {
+void projectFilesIn(const FileSource *fileSource, const char *root,
+                    const char *folder, ProjectFiles *files) {
   *files = (ProjectFiles){0};
-
-  bool ok = addFolder(fileSource, root, name, SOURCE_FOLDER, files, error);
+  addFolder(fileSource, root, folder, files);
 
   if (files->count > 1)
     qsort(files->items, (size_t)files->count, sizeof(ProjectFile), byPath);
+}
 
-  return ok;
+bool projectFilesFind(const FileSource *fileSource, const char *root,
+                      const char *name, ProjectFiles *files,
+                      ProjectError *error) {
+  projectFilesIn(fileSource, root, SOURCE_FOLDER, files);
+
+  for (int i = 0; i < files->count; i++) {
+    ProjectFile *file = &files->items[i];
+    file->module = moduleNameOf(name, file->path);
+
+    if (file->module == NULL) {
+      error->exitCode = EXIT_CODE_COMPILER_ERR;
+      snprintf(
+          error->message, sizeof error->message,
+          "\"%.300s\" can't be a module. The names of the files and folders "
+          "in src start with a lower case letter and have only lower case "
+          "letters, digits and '_'. They can't be reserved words.",
+          file->path);
+      return false;
+    }
+  }
+
+  return true;
 }
 
 void projectFilesFree(ProjectFiles *files) {
