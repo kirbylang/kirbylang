@@ -42,6 +42,7 @@
   - Hover and go to definition on more names: a generic function or a struct or enum name used as a value, the parameters of a trait's method, the built-in type of an `impl`, an enum's `equals`, and a called variable whose type is not known
 - `krb` looks for `kirby.project.toml` in the folders above the file it's given, then in the current folder and the folders above that, so commands work from inside a project
 - The files in `libs` can use each other's names in any order, and `krb compile` and the language server check a library together with the others
+- Definite assignment analysis is much faster in programs with thousands of functions
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it
