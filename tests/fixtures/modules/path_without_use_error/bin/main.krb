@@ -1,0 +1,6 @@
+use shop::cart::total;
+
+fun main(): unit {
+    @println(total());
+    @println(shop::cart::total());
+}

@@ -1,0 +1,16 @@
+pub struct Cart { pub count: i64; }
+
+trait Label {
+    fun label(self): string;
+    fun sample(): Self;
+}
+
+impl Label for Cart {
+    fun label(self): string = "cart";
+    fun sample(): Self = Cart { count: 1 };
+}
+
+impl Label for i64 {
+    fun label(self): string = "number";
+    fun sample(): Self = 1;
+}

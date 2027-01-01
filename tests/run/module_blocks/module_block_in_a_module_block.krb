@@ -1,0 +1,12 @@
+module shop {
+    pub module cart {
+        pub fun total(): i64 = 12;
+    }
+
+    pub fun twice(): i64 = cart::total() * 2;
+}
+
+fun main(): unit {
+    @println(shop::cart::total());
+    @println(shop::twice());
+}

@@ -1,0 +1,8 @@
+pub struct Order {
+    total: i64;
+}
+
+impl Order {
+    pub fun new(total: i64): Self = Order { total: total };
+    pub fun total(self): i64 = self.total + 1;
+}

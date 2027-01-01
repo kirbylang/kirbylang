@@ -1,7 +1,7 @@
 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/tea@house","name":"tea@house"}]}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/kirby.project.toml","languageId":"kirby","version":1,"text":"bin = \"bin/main.krb\"\nlibs = [\"src/menu.krb\"]\n"}}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/src/menu.krb","languageId":"kirby","version":1,"text":"fun special(): string = \"chai\";\n"}}}
-{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/bin/main.krb","languageId":"kirby","version":1,"text":"fun main(): unit {\n  @println(special());\n}\n"}}}
-{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/bin/main.krb"},"position":{"line":1,"character":11},"context":{"includeDeclaration":true}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/kirby.project.toml","languageId":"kirby","version":1,"text":"name = \"tea_house\"\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/src/menu.krb","languageId":"kirby","version":1,"text":"pub fun special(): string = \"chai\";\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/bin/main.krb","languageId":"kirby","version":1,"text":"use tea_house::menu::special;\n\nfun main(): unit {\n  @println(special());\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///home/ana/tea%40house/bin/main.krb"},"position":{"line":3,"character":11},"context":{"includeDeclaration":true}}}
 {"jsonrpc":"2.0","id":99,"method":"shutdown"}
 {"jsonrpc":"2.0","method":"exit"}

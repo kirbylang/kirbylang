@@ -1,0 +1,39 @@
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn shop::cart::total>
+0002    | OP_DEFINE_GLOBAL    0 'shop::cart::total'
+0004    2 OP_UNIT
+0005    | OP_RETURN
+== shop::cart::total ==
+0000    1 OP_CONSTANT         0 '10'
+0002    | OP_RETURN
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn shop::saved::cart::total>
+0002    | OP_DEFINE_GLOBAL    0 'shop::saved::cart::total'
+0004    2 OP_UNIT
+0005    | OP_RETURN
+== shop::saved::cart::total ==
+0000    1 OP_CONSTANT         0 '25'
+0002    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   10 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    6 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::cart::total'
+0004    | OP_CALL             0
+0006    | OP_CALL             1
+0008    | OP_POP
+0009    7 OP_GET_GLOBAL       0 '@println'
+0011    | OP_GET_GLOBAL       2 'shop::saved::cart::total'
+0013    | OP_CALL             0
+0015    | OP_CALL             1
+0017    | OP_POP
+0018    8 OP_GET_GLOBAL       0 '@println'
+0020    | OP_GET_GLOBAL       1 'shop::cart::total'
+0022    | OP_CALL             0
+0024    | OP_CALL             1
+0026    | OP_POP
+0027    9 OP_UNIT
+0028    | OP_RETURN

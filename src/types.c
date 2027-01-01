@@ -490,6 +490,7 @@ static void appendMemberWithVisibility(TypeMember **array, bool **isPublicArray,
 Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount) {
   Type *type = allocType(TYPE_STRUCT);
   typeStructData(type)->name = internTokenName(name);
+  typeStructData(type)->module = name.decl != NULL ? name.decl->module : NULL;
   typeStructData(type)->def = -1;
   typeStructData(type)->fields = internMembers(fields, fieldCount);
   typeStructData(type)->fieldCount = fieldCount;
@@ -500,6 +501,7 @@ Type *typeStruct(Token name, UninternedTypeMember *fields, int fieldCount) {
 Type *typeEnum(Token name, const Token *variants, int count) {
   Type *type = allocType(TYPE_ENUM);
   typeEnumData(type)->name = internTokenName(name);
+  typeEnumData(type)->module = name.decl != NULL ? name.decl->module : NULL;
   typeEnumData(type)->variants =
       (InternedName *)typesAllocRaw((size_t)count * sizeof(InternedName));
   typeEnumData(type)->variantDefs =
@@ -1809,22 +1811,6 @@ int typeDeclaredStaticMethodDef(Type *type, Token methodName) {
                                methods->staticMethodCount, methodName);
 }
 
-int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName) {
-  TypeMethods *methods = typeMethodsOf(type);
-  return methods == NULL
-             ? -1
-             : memberDefLookup(methods->traitInstanceMethods,
-                               methods->traitInstanceMethodCount, methodName);
-}
-
-int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName) {
-  TypeMethods *methods = typeMethodsOf(type);
-  return methods == NULL
-             ? -1
-             : memberDefLookup(methods->traitStaticMethods,
-                               methods->traitStaticMethodCount, methodName);
-}
-
 static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,
                                  int count, Token name) {
   for (int i = 0; i < count; i++) {
@@ -1833,6 +1819,33 @@ static bool memberIsPublicLookup(TypeMember *members, bool *isPublicArray,
   }
 
   return false;
+}
+
+const struct Module *typeDeclaredModule(Type *type) {
+  Type *declaration = typeDeclaration(type);
+
+  return declaration->kind == TYPE_ENUM ? typeEnumData(declaration)->module
+                                        : typeStructData(declaration)->module;
+}
+
+static const struct Module *moduleOfMember(const TypeMember *members, int count,
+                                           Token name) {
+  for (int i = 0; i < count; i++) {
+    if (internedNameEqualsToken(members[i].name, name))
+      return members[i].module;
+  }
+
+  return NULL;
+}
+
+const struct Module *typeDeclaredMethodModule(Type *type, Token name,
+                                              bool isStatic) {
+  const TypeMethods *methods = typeMethodsOf(typeDeclaration(type));
+
+  return isStatic ? moduleOfMember(methods->staticMethods,
+                                   methods->staticMethodCount, name)
+                  : moduleOfMember(methods->instanceMethods,
+                                   methods->instanceMethodCount, name);
 }
 
 bool typeDeclaredInstanceMethodIsPublic(Type *type, Token methodName) {
@@ -1898,33 +1911,6 @@ Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
   }
 
   return NULL;
-}
-
-int typeDeclaredTraitInstanceMethodCandidates(Type *type, Token methodName,
-                                              InternedName *keys,
-                                              Type **methods, int max) {
-  TypeMethods *declared = typeMethodsOf(type);
-
-  if (declared == NULL)
-    return 0;
-
-  int found = 0;
-
-  for (int i = 0; i < declared->traitInstanceMethodCount; i++) {
-    TypeMember *member = &declared->traitInstanceMethods[i];
-
-    if (!internedNameEqualsToken(member->name, methodName))
-      continue;
-
-    if (found < max) {
-      keys[found] = member->trait;
-      methods[found] = instantiateMember(type, member->type);
-    }
-
-    found++;
-  }
-
-  return found;
 }
 
 int typeDeclaredTraitInstanceMethodTraits(Type *type, Token methodName,

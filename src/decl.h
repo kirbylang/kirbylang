@@ -1,6 +1,7 @@
 #ifndef kirby_decl_h
 #define kirby_decl_h
 
+#include <stdbool.h>
 #include <string.h>
 
 #include "span.h"
@@ -19,10 +20,16 @@ typedef struct Decl {
   // The module that declares it
   struct Module *module;
   DeclKind kind;
+  // Whether every module can use it. Otherwise only its own module can, and the
+  // `module` blocks inside that
+  bool isPublic;
   // The name with its module in front, such as `shop::cart::total`. Programs
-  // find globals by it.
+  // find globals by it. The names of `std::prelude` have nothing in front, and
+  // `self` is in front of a program's own name when it is one of those.
   char *fullName;
   int fullLength;
+  // How long the name itself is, which ends `fullName`
+  int nameLength;
   // The name where it is declared
   Span nameSpan;
 } Decl;

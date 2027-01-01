@@ -1,0 +1,5 @@
+fun fee(): i64 = 3;
+
+fun total(money: super::Money): i64 = super::fee();
+
+fun main(): unit {}

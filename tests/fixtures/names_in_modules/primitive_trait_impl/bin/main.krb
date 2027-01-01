@@ -1,0 +1,6 @@
+use shop;
+
+fun main(): unit {
+    @println("sale".shout());
+    @println(shop::Shout.shout("open"));
+}

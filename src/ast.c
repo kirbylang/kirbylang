@@ -188,6 +188,9 @@ static void printNode(StrBuf *sb, AstNode *node) {
     return;
   }
 
+  if (node->isPublic)
+    sb_append(sb, "(pub ");
+
   switch (node->kind) {
   case NODE_ERROR:
     sb_append(sb, "<missing>");
@@ -943,7 +946,47 @@ static void printNode(StrBuf *sb, AstNode *node) {
     sb_append(sb, "]");
     break;
   }
+
+  case NODE_MODULE:
+    sb_append(sb, "(module ");
+    sb_append_token(sb, node->as.module.name);
+
+    for (int i = 0; i < node->as.module.itemCount; i++) {
+      sb_append(sb, " ");
+      printNode(sb, node->as.module.items[i]);
+    }
+
+    sb_append(sb, ")");
+    break;
+
+  case NODE_USE:
+    sb_append(sb, "(use");
+
+    if (node->as.use.path.length > 0) {
+      sb_append(sb, " ");
+      sb_append_token(sb, node->as.use.path);
+    }
+
+    for (int i = 0; i < node->as.use.itemCount; i++) {
+      const UseItem *item = &node->as.use.items[i];
+
+      sb_append(sb, " (");
+      sb_append_token(sb, item->name);
+
+      if (item->alias.start != item->name.start) {
+        sb_append(sb, " as ");
+        sb_append_token(sb, item->alias);
+      }
+
+      sb_append(sb, ")");
+    }
+
+    sb_append(sb, ")");
+    break;
   }
+
+  if (node->isPublic)
+    sb_append(sb, ")");
 }
 
 void print_ast(StrBuf *sb, AstNode *ast) { printNode(sb, ast); }
@@ -976,4 +1019,45 @@ void astPatternForEachName(const AstNode *pattern,
   default:
     break;
   }
+}
+
+static int countWithBlocks(AstNode **ast, int count) {
+  int total = 0;
+
+  for (int i = 0; i < count; i++)
+    total += ast[i]->kind == NODE_MODULE
+                 ? countWithBlocks(ast[i]->as.module.items,
+                                   ast[i]->as.module.itemCount)
+                 : 1;
+
+  return total;
+}
+
+static int addWithBlocks(AstNode **ast, int count, AstNode **out) {
+  int added = 0;
+
+  for (int i = 0; i < count; i++) {
+    if (ast[i]->kind == NODE_MODULE)
+      added += addWithBlocks(ast[i]->as.module.items,
+                             ast[i]->as.module.itemCount, out + added);
+    else
+      out[added++] = ast[i];
+  }
+
+  return added;
+}
+
+AstNode **astOpenBlocks(AstNode **ast, int *count) {
+  int total = countWithBlocks(ast, *count);
+  AstNode **all = (AstNode **)malloc(((size_t)total + 1) * sizeof(AstNode *));
+
+  if (all == NULL) {
+    fprintf(stderr, "Out of memory reading module blocks.\n");
+    exit(EXIT_CODE_OS_ERR);
+  }
+
+  addWithBlocks(ast, *count, all);
+  free(ast);
+  *count = total;
+  return all;
 }

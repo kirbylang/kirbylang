@@ -1,7 +1,9 @@
-struct Point {}
+module shapes {
+    pub struct Point {}
 
-impl Point {
-    fun origin(): Point = Point {};
+    impl Point {
+        fun origin(): Point = Point {};
+    }
 }
 
-fun main(): unit { var origin = Point.origin; }
+fun main(): unit { var origin = shapes::Point.origin; }

@@ -138,7 +138,8 @@ set(KIRBY_FRONTEND_SOURCES
     src/check_program.c
     src/file_source.c
     src/project.c
-    src/project_libs.c
+    src/project_files.c
+    src/project_modules.c
 )
 
 # Only the language server uses these. They are not part of the Kirby libraries.
@@ -160,6 +161,7 @@ set(KIRBY_LSP_SOURCES
     src/lsp_fill_in.c
     src/lsp_hover.c
     src/lsp_indent.c
+    src/lsp_module_name.c
     src/lsp_names.c
     src/lsp_outline.c
     src/lsp_overlay.c
@@ -947,31 +949,53 @@ if(BUILD_TESTS)
         COMMAND kirby-project-unit-test
     )
 
-    add_executable(kirby-project-libs-unit-test
-        unit/project_libs.c
+    add_executable(kirby-project-files-unit-test
+        unit/project_files.c
+        src/project_files.c
         src/project.c
-        src/project_libs.c
         src/file_source.c
     )
 
-    target_link_libraries(kirby-project-libs-unit-test
+    target_link_libraries(kirby-project-files-unit-test
         PRIVATE
             kirby_core_debug
     )
 
-    configure_kirby_target(kirby-project-libs-unit-test)
-    enable_coverage(kirby-project-libs-unit-test)
+    configure_kirby_target(kirby-project-files-unit-test)
+    enable_coverage(kirby-project-files-unit-test)
 
     add_test(
-        NAME kirby-project-libs-unit-test
-        COMMAND kirby-project-libs-unit-test
+        NAME kirby-project-files-unit-test
+        COMMAND kirby-project-files-unit-test
+    )
+
+    add_executable(kirby-project-modules-unit-test
+        unit/project_modules.c
+        src/project.c
+        src/project_files.c
+    src/project_modules.c
+        src/file_source.c
+    )
+
+    target_link_libraries(kirby-project-modules-unit-test
+        PRIVATE
+            kirby_core_debug
+    )
+
+    configure_kirby_target(kirby-project-modules-unit-test)
+    enable_coverage(kirby-project-modules-unit-test)
+
+    add_test(
+        NAME kirby-project-modules-unit-test
+        COMMAND kirby-project-modules-unit-test
     )
 
     add_executable(kirby-check-program-unit-test
         unit/check_program.c
         src/check_program.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_modules.c
         src/file_source.c
     )
 
@@ -1013,7 +1037,8 @@ if(BUILD_TESTS)
         src/lsp_collect_errors.c
         src/check_program.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_modules.c
         src/file_source.c
     )
 
@@ -1035,7 +1060,8 @@ if(BUILD_TESTS)
         src/lsp_outline.c
         src/lsp_text_range.c
         src/project.c
-        src/project_libs.c
+        src/project_files.c
+    src/project_modules.c
         src/file_source.c
     )
 

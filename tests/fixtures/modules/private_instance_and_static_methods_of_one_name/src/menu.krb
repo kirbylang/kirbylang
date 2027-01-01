@@ -1,0 +1,11 @@
+use shop::tea::Tea;
+
+trait Shown {
+    fun mark(self): string;
+}
+
+impl Shown for Tea {
+    fun mark(self): string = "on the menu";
+}
+
+pub fun show(tea: Tea): string = tea.mark();

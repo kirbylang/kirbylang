@@ -1,12 +1,14 @@
-struct Box[T] {
-  pub var value: T;
+module storage {
+    pub struct Box[T] {
+        pub var value: T;
+    }
+
+    impl Box[T] {
+        fun secret(self): T = self.value;
+        pub fun reveal(self): T = self.secret();
+    }
 }
 
-impl Box[T] {
-  fun secret(self): T = self.value;
-  pub fun reveal(self): T = self.secret();
-}
-
-let b = Box { value: 1 };
+let b = storage::Box { value: 1 };
 fun main(): unit { @println(b.reveal());
 @println(b.secret()); }

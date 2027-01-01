@@ -12,6 +12,7 @@
     { "include": "#trait-declaration" },
     { "include": "#native-declaration" },
     { "include": "#function-declaration" },
+    { "include": "#module-path" },
     { "include": "#variant-access" },
     { "include": "#pattern-declaration" },
     { "include": "#keywords" },
@@ -116,6 +117,13 @@
         "1": { "name": "keyword.declaration.enum.krb" },
         "2": { "name": "support.type.primitive.krb" },
         "3": { "name": "entity.name.type.enum.krb" }
+      }
+    },
+    "module-path": {
+      "match": "\\b(?!(?:self|super)\\b)([a-z][a-z0-9_]*)\\s*(::)",
+      "captures": {
+        "1": { "name": "entity.name.namespace.krb" },
+        "2": { "name": "punctuation.separator.namespace.krb" }
       }
     },
     "variant-access": {
@@ -240,7 +248,7 @@
         },
         {
           "name": "keyword.declaration.krb",
-          "match": "\\b(var|let|pub|fun|struct|enum|impl|type|native|const)\\b"
+          "match": "\\b(var|let|pub|fun|struct|enum|impl|type|native|const|use|module)\\b"
         },
         {
           "name": "keyword.operator.logical.krb",
@@ -256,7 +264,7 @@
         },
         {
           "name": "variable.language.self.krb",
-          "match": "\\bself\\b"
+          "match": "\\b(self|super)\\b"
         }
       ]
     },

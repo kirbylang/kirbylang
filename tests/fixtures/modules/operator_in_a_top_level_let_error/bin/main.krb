@@ -1,0 +1,5 @@
+use shop::length;
+
+fun main(): unit {
+    @println(length::total.count);
+}

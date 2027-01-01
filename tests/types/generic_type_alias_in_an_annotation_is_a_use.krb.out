@@ -17,7 +17,7 @@
 8:32-8:37 'value' use 2:10-2:15
 8:39-8:40 '1' expr : i64
 10:2-10:10 '@println' expr : fun (i64) => unit
-10:2-10:10 '@println' use stdlib:1435:11-1435:19
+10:2-10:10 '@println' use stdlib:1448:11-1448:19
 10:2-10:22 '@print...value)' expr : unit
 10:11-10:15 'gift' expr : Box[i64]
 10:11-10:15 'gift' use 8:6-8:10

@@ -1,0 +1,33 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::money::Money'
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::Money'
+0004    | OP_GET_GLOBAL       0 'shop::money::Money'
+0006    | OP_FIELD            1 'cents' private immutable
+0010    | OP_POP
+0011    6 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    4 OP_CLOSURE          2 <fn new>
+0004    | OP_METHOD           1 'new'
+0006    5 OP_POP
+0007    6 OP_UNIT
+0008    | OP_RETURN
+== new ==
+0000    4 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_GET_LOCAL        1
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    4 OP_CLOSURE          2 <fn cents>
+0004    | OP_METHOD           1 'cents'
+0006    5 OP_POP
+0007    6 OP_UNIT
+0008    | OP_RETURN
+== cents ==
+0000    4 OP_CONSTANT         0 'from the report'
+0002    | OP_RETURN
+[bin/main.krb:5:20] Error at 'cents': Field 'cents' is private to src/money.krb.
+[bin/main.krb:6:20] Error at 'cents': Method 'cents' is private to src/report.krb.

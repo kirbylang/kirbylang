@@ -1,0 +1,57 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::order::Order'
+0002    | OP_DEFINE_GLOBAL    0 'shop::order::Order'
+0004    | OP_GET_GLOBAL       0 'shop::order::Order'
+0006    2 OP_FIELD            1 'total' private immutable
+0010    3 OP_POP
+0011    9 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    5 OP_GET_GLOBAL       0 'shop::order::Order'
+0002    6 OP_CLOSURE          2 <fn new>
+0004    | OP_METHOD           1 'new'
+0006    7 OP_CLOSURE          4 <fn total>
+0008    | OP_METHOD           3 'total'
+0010    8 OP_POP
+0011    9 OP_UNIT
+0012    | OP_RETURN
+== new ==
+0000    6 OP_GET_GLOBAL       0 'shop::order::Order'
+0002    | OP_CONSTANT         1 'total'
+0004    | OP_GET_LOCAL        1
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== total ==
+0000    7 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'total'
+0004    | OP_CONSTANT         1 '1'
+0006    | OP_ADD
+0007    | OP_RETURN
+== <script> ==
+0000    3 OP_GET_GLOBAL       0 'shop::order::Order'
+0002    4 OP_CLOSURE          2 <fn twice>
+0004    | OP_METHOD           1 'twice'
+0006    5 OP_POP
+0007    6 OP_UNIT
+0008    | OP_RETURN
+== twice ==
+0000    4 OP_GET_LOCAL        0
+0002    | OP_INVOKE        (0 args)    0 'total'
+0005    | OP_CONSTANT         1 '2'
+0007    | OP_MULTIPLY
+0008    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    4 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::order::Order'
+0004    | OP_CONSTANT         3 '4'
+0006    | OP_INVOKE        (1 args)    2 'new'
+0009    | OP_INVOKE        (0 args)    4 'twice'
+0012    | OP_CALL             1
+0014    | OP_POP
+0015    5 OP_UNIT
+0016    | OP_RETURN

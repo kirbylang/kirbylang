@@ -75,6 +75,7 @@ Print the project settings from
 in the current directory.
 With no key, print the file.
 With
+.BR name ,
 .B bin
 or
 .BR examples ,
@@ -126,6 +127,15 @@ On success print
 .B Compiled!\&
 to standard error.
 A compile error is reported and ends with status 65.
+.TP
+\fBcheck\fR
+Check every file in the src, bin and examples folders of the project without
+running any.
+Each file outside src is a program, and is checked on its own.
+On success print
+.B Checked
+and the number of files to standard error.
+An error is reported and ends with status 65.
 .TP
 \fBbuild\fR \fIpath\fR \fB\-o\fR \fIoutput\fR [\fB\-\-runtime\fR \fIruntime\fR]
 Build the file at
@@ -269,6 +279,7 @@ krb build path/to/file.krb \-o app # make ./app, which runs the file
 krb parse path/to/file.krb
 krb docs                          # open the documentation
 krb init                          # start a project in this folder
+krb config name                   # print the name setting
 krb config bin                    # print the bin setting
 krb repl
 .fi

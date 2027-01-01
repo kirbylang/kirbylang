@@ -1,0 +1,13 @@
+use shop::customer::Customer;
+
+pub struct Order {
+    pub total: i64;
+    pub buyer: Option[Customer];
+}
+
+pub fun count_down(from: i64): i64 = if (from == 0) 0 else shop_step(from);
+
+fun shop_step(from: i64): i64 {
+    let customer = Customer { name: "Ana", orders: [] };
+    customer.after(from)
+}

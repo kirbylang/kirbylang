@@ -1,0 +1,9 @@
+use self::discount::half;
+
+module discount {
+    pub fun half(total: i64): i64 = total / 2;
+}
+
+fun main(): unit {
+    @println(half(10));
+}

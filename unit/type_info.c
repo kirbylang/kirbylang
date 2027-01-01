@@ -1712,6 +1712,7 @@ static int missingIn(const char *source, bool parses) {
   bool hadError = false;
   Span end = {0};
   AstNode **stdlib = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  stdlib = astOpenBlocks(stdlib, &count);
   assert(!hadError);
   assert(typchkCheckStdlibWithInfo(stdlib, count, &info));
 
@@ -1854,6 +1855,7 @@ static int unrecordedNames(const char *source) {
   bool hadError = false;
   Span end = {0};
   AstNode **stdlib = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  stdlib = astOpenBlocks(stdlib, &count);
   assert(!hadError);
   assert(typchkCheckStdlibWithInfo(stdlib, count, &info));
 

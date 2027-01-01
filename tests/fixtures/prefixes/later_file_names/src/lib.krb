@@ -1,6 +1,0 @@
-// Each way of naming what a later file declares
-fun first(book: Book): unit {
-    let level = Level::Low;
-    let price = shop::PRICE;
-    let (open, _) = (OPEN, 0);
-}

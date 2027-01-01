@@ -140,7 +140,6 @@ static void blackenObject(GC *gc, Obj *object) {
   case OBJ_CLOSURE: {
     ObjClosure *closure = (ObjClosure *)object;
     markObject(gc, (Obj *)closure->function);
-    markObject(gc, (Obj *)closure->owner);
 
     for (int i = 0; i < closure->upvalueCount; i++) {
       markObject(gc, (Obj *)closure->upvalues[i]);

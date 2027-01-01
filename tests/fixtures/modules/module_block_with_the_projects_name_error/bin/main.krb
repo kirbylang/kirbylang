@@ -1,0 +1,5 @@
+use shop::cart;
+
+module shop {}
+
+fun main(): unit {}

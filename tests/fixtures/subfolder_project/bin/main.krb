@@ -1,3 +1,5 @@
+use shop::greeting::greeting;
+
 fun main(): unit {
   @println(greeting("shop"));
 }

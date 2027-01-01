@@ -1,0 +1,80 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::money::Money'
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::Money'
+0004    | OP_GET_GLOBAL       0 'shop::money::Money'
+0006    2 OP_FIELD            1 'cents' private immutable
+0010    3 OP_POP
+0011   12 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    5 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    6 OP_CLOSURE          2 <fn new>
+0004    | OP_METHOD           1 'new'
+0006    7 OP_CLOSURE          4 <fn get_cents>
+0008    | OP_METHOD           3 'get_cents'
+0010    8 OP_CLOSURE          6 <fn rounded>
+0012    | OP_METHOD           5 'rounded'
+0014    9 OP_CLOSURE          8 <fn zero>
+0016    | OP_METHOD           7 'zero'
+0018   10 OP_POP
+0019   12 OP_UNIT
+0020    | OP_RETURN
+== new ==
+0000    6 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_GET_LOCAL        1
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== get_cents ==
+0000    7 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'cents'
+0004    | OP_RETURN
+== rounded ==
+0000    8 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'cents'
+0004    | OP_CONSTANT         1 '10'
+0006    | OP_DIVIDE
+0007    | OP_CONSTANT         1 '10'
+0009    | OP_MULTIPLY
+0010    | OP_RETURN
+== zero ==
+0000    9 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_CONSTANT         2 '0'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    4 OP_CLOSURE          2 <fn double>
+0004    | OP_METHOD           1 'double'
+0006    5 OP_CLOSURE          4 <fn times>
+0008    | OP_METHOD           3 'times'
+0010    6 OP_POP
+0011    7 OP_UNIT
+0012    | OP_RETURN
+== double ==
+0000    4 OP_GET_LOCAL        0
+0002    | OP_CONSTANT         1 '2'
+0004    | OP_INVOKE        (1 args)    0 'times'
+0007    | OP_RETURN
+== times ==
+0000    5 OP_GET_LOCAL        0
+0002    | OP_INVOKE        (0 args)    0 'get_cents'
+0005    | OP_GET_LOCAL        1
+0007    | OP_MULTIPLY
+0008    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    4 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::money::Money'
+0004    | OP_CONSTANT         3 '4'
+0006    | OP_INVOKE        (1 args)    2 'new'
+0009    | OP_INVOKE        (0 args)    4 'double'
+0012    | OP_CALL             1
+0014    | OP_POP
+0015    5 OP_UNIT
+0016    | OP_RETURN

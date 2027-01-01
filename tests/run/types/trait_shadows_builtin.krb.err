@@ -1,0 +1,51 @@
+== <script> ==
+0000   21 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    9 OP_STRUCT           2 'Tea'
+0006    | OP_DEFINE_GLOBAL    2 'Tea'
+0008    | OP_GET_GLOBAL       2 'Tea'
+0010   10 OP_FIELD            3 'grams' public immutable
+0014   11 OP_POP
+0015   13 OP_GET_GLOBAL       2 'Tea'
+0017   14 OP_CLOSURE          5 <fn equals_exactly>
+0019    | OP_TRAIT_METHOD     4 'equals_exactly'    6 'self::Eq.equals_exactly'
+0022   15 OP_POP
+0023   17 OP_GET_GLOBAL       2 'Tea'
+0025   18 OP_CLOSURE          8 <fn equals>
+0027    | OP_TRAIT_METHOD     7 'equals'    9 'Eq.equals'
+0030   19 OP_POP
+0031   28 OP_UNIT
+0032    | OP_RETURN
+== main ==
+0000   22 OP_GET_GLOBAL       0 'Tea'
+0002    | OP_CONSTANT         1 'grams'
+0004    | OP_CONSTANT         2 '10'
+0006    | OP_STRUCT_INIT      1
+0008   23 OP_GET_GLOBAL       0 'Tea'
+0010    | OP_CONSTANT         1 'grams'
+0012    | OP_CONSTANT         3 '20'
+0014    | OP_STRUCT_INIT      1
+0016   25 OP_GET_GLOBAL       4 '@println'
+0018    | OP_GET_LOCAL        1
+0020    | OP_GET_LOCAL        2
+0022    | OP_INVOKE        (1 args)    5 'equals_exactly'
+0025    | OP_CALL             1
+0027    | OP_POP
+0028   26 OP_GET_GLOBAL       4 '@println'
+0030    | OP_GET_LOCAL        1
+0032    | OP_GET_LOCAL        2
+0034    | OP_INVOKE        (1 args)    6 'Eq.equals'
+0037    | OP_CALL             1
+0039    | OP_POP
+0040   27 OP_UNIT
+0041    | OP_RETURN
+== equals_exactly ==
+0000   14 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'grams'
+0004    | OP_GET_LOCAL        1
+0006    | OP_GET_PROPERTY     0 'grams'
+0008    | OP_EQUAL
+0009    | OP_RETURN
+== equals ==
+0000   18 OP_TRUE
+0001    | OP_RETURN

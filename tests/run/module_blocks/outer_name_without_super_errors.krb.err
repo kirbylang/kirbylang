@@ -1,0 +1,2 @@
+[./tests/run/module_blocks/outer_name_without_super_errors.krb:9:27] Error at 'Money': 'Money' is in a module around this one. Write 'super::super::Money'.
+[./tests/run/module_blocks/outer_name_without_super_errors.krb:9:41] Error at 'round': 'round' is in a module around this one. Write 'super::super::round'.

@@ -1,0 +1,13 @@
+Content-Length: 142
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/shop","name":"shop"}]}}Content-Length: 185
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/kirby.project.toml","languageId":"toml","version":1,"text":"name = \"shop\"\n"}}}Content-Length: 316
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb","languageId":"kirby","version":1,"text":"pub struct Price {\n  pub let cents: i64;\n}\n\npub fun in_euros(price: Price): i64 {\n  let Price { cents: paid } = price;\n  return paid / 100;\n}\n"}}}Content-Length: 165
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///home/ana/shop/src/pricing.krb"},"position":{"line":5,"character":14}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

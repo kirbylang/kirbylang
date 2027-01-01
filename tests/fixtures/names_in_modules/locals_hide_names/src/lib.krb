@@ -1,0 +1,42 @@
+// A parameter, variable, binding or local function hides the file's own name
+pub let title = "file";
+
+pub fun parameter(title: string): string {
+    return title;
+}
+
+pub fun variable(): string {
+    let title = "variable";
+
+    return title;
+}
+
+pub fun lambda(): string {
+    let shout = fun (title: string): string { return title; };
+
+    return shout("lambda");
+}
+
+pub fun local_function(): string {
+    fun title(depth: i64): string {
+        if (depth == 0) {
+            return "local function";
+        }
+
+        return title(depth - 1);
+    }
+
+    return title(1);
+}
+
+pub fun destructured(): string {
+    let (title, copies) = ("destructured", 2);
+
+    return title;
+}
+
+pub fun matched(): string {
+    return match ("matched") {
+        title => title,
+    };
+}

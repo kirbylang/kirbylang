@@ -1,5 +1,0 @@
-fun main(): unit {
-    @println(shop::summary());
-    @println(shop::SECOND);
-    @println(shop::open);
-}

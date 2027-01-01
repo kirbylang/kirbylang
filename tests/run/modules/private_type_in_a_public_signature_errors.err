@@ -1,0 +1,6 @@
+[src/cart.krb:9:32] Error at 'Receipt': 'Receipt' is private, but 'print_receipt' is 'pub'.
+[src/cart.krb:11:21] Error at 'Priced': 'Priced' is private, but 'cheapest' is 'pub'.
+[src/cart.krb:14:18] Error at 'Receipt': 'Receipt' is private, but 'Order' is 'pub'.
+[src/cart.krb:19:13] Error at 'Receipt': 'Receipt' is private, but 'Paper' is 'pub'.
+[src/cart.krb:22:22] Error at 'Receipt': 'Receipt' is private, but 'Receipts' is 'pub'.
+[src/cart.krb:25:26] Error at 'Receipt': 'Receipt' is private, but 'Order' is 'pub'.

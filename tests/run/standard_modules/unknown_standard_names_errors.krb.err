@@ -1,0 +1,2 @@
+[./tests/run/standard_modules/unknown_standard_names_errors.krb:1:10] Error at 'dates': Module 'std' has no 'dates'.
+[./tests/run/standard_modules/unknown_standard_names_errors.krb:2:16] Error at 'Time': Module 'std::date' has no 'Time'.

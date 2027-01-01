@@ -1,0 +1,8 @@
+// A type written with its module is one use, from the module to the end of the name
+use till::pricing;
+
+fun main(): unit {
+  let price: pricing::Price = pricing::Price { cents: 450 };
+
+  @println(price.cents);
+}

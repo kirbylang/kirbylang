@@ -5,6 +5,7 @@
 
 // The numbers the Language Server Protocol gives each kind of symbol
 typedef enum {
+  LSP_SYMBOL_MODULE = 2,
   LSP_SYMBOL_METHOD = 6,
   LSP_SYMBOL_FIELD = 8,
   LSP_SYMBOL_ENUM = 10,

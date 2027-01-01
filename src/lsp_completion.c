@@ -10,6 +10,7 @@
 #include "lsp_names.h"
 #include "lsp_overlay.h"
 #include "lsp_type_text.h"
+#include "modules.h"
 #include "typecheck.h"
 
 // The standard library is the first file of every check
@@ -21,8 +22,8 @@ typedef struct {
   // Set by the check
   const TypeInfo *info;
   int fileId;
-  // The prefix of the file, or NULL
-  const char *filePrefix;
+  // The module that the cursor is in
+  const Module *module;
 } Request;
 
 static void *checkAllocated(void *allocated) {
@@ -158,42 +159,11 @@ static int namesOfKind(DefKind kind) {
   return 0;
 }
 
-typedef struct {
-  const Request *request;
-  const char *name;
-  // Which kinds of name to look at
-  int names;
-  // Position in the info's `defs`, or -1
-  int def;
-} NameSearch;
-
-static void matchName(const TypeInfo *info, int def, void *context) {
-  NameSearch *search = context;
-  const InfoDef *found = &info->defs[def];
-  size_t wanted = strlen(search->name);
-  int length;
-  const char *inFile =
-      lspNameInFile(search->request->filePrefix, found, &length);
-
-  if (search->def >= 0 || (namesOfKind(found->kind) & search->names) == 0)
-    return;
-
-  // A library's names can be written with the prefix too
-  if (((size_t)length == wanted && memcmp(inFile, search->name, wanted) == 0) ||
-      ((size_t)found->name.length == wanted &&
-       memcmp(internedNameChars(found->name), search->name, wanted) == 0))
-    search->def = def;
-}
-
-// The declaration that `name` refers to at the cursor, looking only at the
-// kinds in `names`, or NULL
+// The declaration that `name` means at the cursor, or NULL
 static const InfoDef *findName(const Request *request, const char *name,
-                               int names) {
-  NameSearch search = {request, name, names, -1};
-
-  typeInfoForEachVisibleName(request->info, request->fileId,
-                             request->cursor->wordStart, matchName, &search);
-  return search.def >= 0 ? &request->info->defs[search.def] : NULL;
+                               bool (*fits)(DefKind kind)) {
+  return lspFindName(request->info, request->fileId, request->module,
+                     request->cursor->wordStart, name, fits);
 }
 
 // The type or trait called `name` at the cursor, or NULL
@@ -201,7 +171,7 @@ static Type *findType(const Request *request, const char *name) {
   if (strcmp(name, "Self") == 0)
     return implTarget(request);
 
-  const InfoDef *def = findName(request, name, CURSOR_TYPES | CURSOR_TRAITS);
+  const InfoDef *def = findName(request, name, lspIsType);
   Token token = tokenFromCString(name);
 
   return def != NULL ? def->type : typchkBuiltinTypeNamed(&token);
@@ -255,7 +225,7 @@ static void addAfterDot(const Request *request) {
   }
 
   // A value hides a type of the same name
-  if (name == NULL || findName(request, name, CURSOR_VALUES) != NULL)
+  if (name == NULL || findName(request, name, lspIsValue) != NULL)
     return;
 
   Type *type = findType(request, name);
@@ -334,56 +304,83 @@ static void addDeclared(const Request *request, const InfoDef *def,
   if (def->kind == DEF_FUNCTION)
     markFunction(added, def->type);
 
-  // A program's own names have no description, even one a library calls
+  // A program's own names have no description, even one it calls
   // `Option`
   if (added != NULL)
     added->isDescribed = def->nameSpan.fileId == STDLIB_FILE_ID &&
                          hoverDocFor(name, (int)length) != NULL;
 }
 
-// Adds the prefix that ends at `end`, of which the part from `part` on is what
-// the cursor's place still needs
-static void addPrefixPart(const Request *request, const char *start,
-                          const char *part, const char *end) {
+typedef struct {
+  const Request *request;
+  // The names that fit
+  int names;
+  bool found;
+} ModuleSearch;
+
+static void matchInModule(const ModuleName *name, void *context) {
+  ModuleSearch *search = context;
+  const InfoDef *def = lspDefOf(search->request->info, name->decl);
+
+  search->found |= def != NULL && (namesOfKind(def->kind) & search->names) != 0;
+}
+
+// Whether a file can write a name that fits after the path of `module`. A
+// module that only has other modules can lead to one
+static bool hasNameThatFits(const Request *request, const ModuleName *module,
+                            const char *path, bool inUseLine) {
+  StrBuf inside;
+  ModuleSearch search = {request, (int)request->cursor->names, false};
+
+  if (inUseLine)
+    return true;
+
+  sb_init(&inside);
+
+  if (path != NULL)
+    sb_appendf(&inside, "%s::", path);
+
+  sb_append(&inside, module->name);
+  moduleForEachName(request->module, inside.data, inUseLine, matchInModule,
+                    &search);
+  sb_free(&inside);
+  return search.found;
+}
+
+static bool isOwnValue(const Request *request, const InfoDef *def);
+
+// Adds a name of a module, or a module
+static void addModuleName(const ModuleName *name, void *context) {
+  const Request *request = context;
+  const LspCursor *cursor = request->cursor;
+  bool inUseLine = cursor->place == CURSOR_USE;
+  const InfoDef *def = lspDefOf(request->info, name->decl);
+
+  if (def != NULL &&
+      (inUseLine || (namesOfKind(def->kind) & (int)cursor->names) != 0) &&
+      !isOwnValue(request, def))
+    addDeclared(request, def, name->name, strlen(name->name));
+
+  if (name->decl != NULL ||
+      !hasNameThatFits(request, name, cursor->before, inUseLine))
+    return;
+
+  const char *path =
+      name->module != NULL ? modulePath(name->module) : name->name;
   StrBuf detail;
 
   sb_init(&detail);
-  sb_appendf(&detail, "prefix %.*s", (int)(end - start), start);
-  addCompletion(request->completions, part, (size_t)(end - part),
+  sb_appendf(&detail, "module %s", path != NULL ? path : name->name);
+  addCompletion(request->completions, name->name, strlen(name->name),
                 LSP_COMPLETION_MODULE, detail);
 }
 
-// Adds a name that starts with the prefix before the cursor. A longer prefix is
-// written one part at a time.
-static void addPrefixedName(const TypeInfo *info, int def, void *context) {
-  const Request *request = context;
-  const InfoDef *found = &info->defs[def];
-  const char *prefix = request->cursor->before;
-  size_t prefixLength = strlen(prefix);
-  size_t length = (size_t)found->name.length;
-  const char *chars = internedNameChars(found->name);
-
-  if ((namesOfKind(found->kind) & (int)request->cursor->names) == 0 ||
-      length <= prefixLength + 2 || memcmp(chars, prefix, prefixLength) != 0 ||
-      memcmp(chars + prefixLength, "::", 2) != 0)
-    return;
-
-  const char *rest = chars + prefixLength + 2;
-  size_t restLength = length - prefixLength - 2;
-  const char *colon = memchr(rest, ':', restLength);
-
-  if (colon == NULL) {
-    addDeclared(request, found, rest, restLength);
-    return;
-  }
-
-  addPrefixPart(request, chars, rest, colon);
-}
-
-static void addPrefixedNames(const Request *request) {
-  typeInfoForEachVisibleName(request->info, request->fileId,
-                             request->cursor->wordStart, addPrefixedName,
-                             (void *)request);
+// Adds what can follow `path::`, or the names of the file when `path` is NULL
+static void addModuleNames(const Request *request, const char *path) {
+  if (request->module != NULL)
+    moduleForEachName(request->module, path,
+                      request->cursor->place == CURSOR_USE, addModuleName,
+                      (void *)request);
 }
 
 // Whether the cursor is in the value of the top level variable `def`, which
@@ -397,23 +394,19 @@ static bool isOwnValue(const Request *request, const InfoDef *def) {
          offset < def->wholeSpan.endOffset;
 }
 
-static void addVisibleName(const TypeInfo *info, int def, void *context) {
+// Adds a variable, a parameter or a type parameter, or a native. Those are the
+// names that no module has
+static void addLocalName(const TypeInfo *info, int def, void *context) {
   const Request *request = context;
   const InfoDef *found = &info->defs[def];
-  int length;
-  const char *name = lspNameInFile(request->filePrefix, found, &length);
-  const char *colon = memchr(name, ':', (size_t)length);
+  const char *name = internedNameChars(found->name);
+  int length = found->name.length;
   bool isLength = found->kind == DEF_GENERIC_PARAM && found->type != NULL &&
                   found->type->as.genericParam.isLength;
 
-  if ((namesOfKind(found->kind) & (int)request->cursor->names) == 0 ||
-      isLength || isOwnValue(request, found) || (length == 1 && name[0] == '_'))
-    return;
-
-  // A library's names are written after its prefix
-  if (colon != NULL)
-    addPrefixPart(request, name, name, colon);
-  else
+  if ((namesOfKind(found->kind) & (int)request->cursor->names) != 0 &&
+      !isLength && !(length == 1 && name[0] == '_') &&
+      (name[0] == '@' || !lspIsTopLevel(info, def)))
     addDeclared(request, found, name, (size_t)length);
 }
 
@@ -430,12 +423,13 @@ static void addNames(const Request *request) {
   const LspCursor *cursor = request->cursor;
 
   if (cursor->before != NULL) {
-    addPrefixedNames(request);
+    addModuleNames(request, cursor->before);
     return;
   }
 
   typeInfoForEachVisibleName(request->info, request->fileId, cursor->wordStart,
-                             addVisibleName, (void *)request);
+                             addLocalName, (void *)request);
+  addModuleNames(request, NULL);
 
   if (cursor->names & CURSOR_BUILTIN_TYPES) {
     addBuiltinType(request, "bool");
@@ -464,7 +458,7 @@ static void addAfterColons(const Request *request) {
   if (type != NULL && typeIsEnum(type))
     addVariants(request, type);
 
-  addPrefixedNames(request);
+  addModuleNames(request, request->cursor->before);
 }
 
 // Adds a field, unless the literal or the pattern has it already
@@ -512,7 +506,8 @@ static void addFields(const Request *request) {
 
   Type *declaration = typeStructDeclaration(type);
   const StructData *data = typeStructData(declaration);
-  bool isInside = insideImplOf(request) == declaration;
+  const Module *owner = typeDeclaredModule(declaration);
+  bool isInside = owner == NULL || moduleIsInside(request->module, owner);
 
   for (int i = 0; i < data->fieldCount; i++) {
     Token name = internedNameToToken(data->fields[i].name);
@@ -531,7 +526,9 @@ static void collect(const TypeInfo *info, int fileId,
 
   request->info = info;
   request->fileId = fileId;
-  request->filePrefix = fileSetGet(files, fileId)->prefix;
+  request->module = moduleHolding(fileSetGet(files, fileId)->module, fileId,
+                                  request->cursor->wordStart);
+  typchkSetMemberModule(typchkSessionEnv(), request->module);
 
   switch (request->cursor->place) {
   case CURSOR_NOTHING:
@@ -547,6 +544,9 @@ static void collect(const TypeInfo *info, int fileId,
     break;
   case CURSOR_FIELD:
     addFields(request);
+    break;
+  case CURSOR_USE:
+    addModuleNames(request, request->cursor->before);
     break;
   }
 }

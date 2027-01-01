@@ -2,7 +2,24 @@
 
 ## Next
 
+- Modules
+  - **Breaking:** The value of a top-level `let` or `var` can't use an operator that calls a method, such as `+` on a struct with `impl Add`. It ran code while the file loaded, and could fail because a name was not there yet
+  - Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page
+    - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
+    - A top-level name is private to its module, unless it is marked `pub`
+    - The methods of a private trait can only be called in its module, so private traits in two modules can give a type methods of the same name
+  - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
+    - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::collections`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
+    - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::collections::ReducerFn;`
+    - **Breaking:** A program can't add methods to a type from the standard library, or implement a standard trait for one. It can give it its own traits
+    - **Breaking:** `use`, `module` and `super` are reserved words
+    - New tokens: `TOKEN_USE`, `TOKEN_MODULE`, `TOKEN_SUPER`
+    - New AST nodes: `NODE_USE`, `NODE_MODULE`
+    - LSP offers complete, hover and go to declaration for modules
 - **Breaking:** Calls to `@print`, `@println`, `@eprint`, `@eprintln`, `@typeof`, `@is`, `@is_bool`, `@is_function`, `@is_number` and `@is_string` are now type checked. A wrong number or type of arguments is a compile error, in place of a runtime error, and their results have a type, so a `match` arm that prints returns `unit`
+- A private field or method can be used by all the code in its module, and not only in the `impl` blocks of its type. A program is one module, so a function in the same file can use them
+  - The error for using one from elsewhere says which module it is private to, as in `Field 'cents' is private to src/money.krb.`
+  - The language server suggests them in the program they are declared in
 - Type check the body of a function, method or lambda when its signature has a type error, such as an unknown type or a missing return type. Before, the body was skipped, so type errors in it were reported only after the signature was fixed
   - Also type check the methods of an `impl` of an unknown type or trait
   - Hover and suggestions work in these bodies
@@ -13,21 +30,23 @@
 - Fix the REPL remembering the names of a line that failed to compile, so declaring a `struct` or function again changed how the first one was type checked
 - A `struct` or `enum` with no body yet no longer swallows the declaration after it
 - A parse error after a string with a missing closing quote now says which line the string started on
+- Add `krb check`, which checks every file in the `src`, `bin` and `examples` of a project without running any
+- An error about a whole file, such as a missing `main`, says which file it is
 - A half written method or `impl` header no longer takes the function or type after it
 - The values given to an unknown struct or an unknown field are now type checked, so mistakes inside them are reported
 - A file with parse errors now has each missing part marked in its syntax tree
 - Better recovery from unfinished code: the parser keeps more of the code around a parse error, including when a `}` is missing
-- The language server shows a file's own parse errors when a library it needs does not load
+- The language server shows a file's own parse errors when a module it needs does not load
 - **Breaking:** When a field and a method share a name, `value.name` is always the field and `value.name()` is always the method, inside and outside the `impl`. Before, it depended on where the code was and on whether the field was private
-- **Breaking:** Using a private field outside its struct's `impl` blocks (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
+- **Breaking:** Using a private field outside its struct's module (creating, reading, writing or destructuring it) is now a compile error, in place of a runtime error
 - `krb types <path>` prints the type of each expression of a file, and each declaration and use of a name, for tooling support
 - Language Server
   - `krb lsp` CLI command for starting the language server
   - VS Code extension supports the language server
   - Hover and go to declaration support, including on `self` and `Self`
   - Hover shows nothing on a blank line, a comment or punctuation between statements. Before, it showed the type of the block around it
-  - Outline of a file, also while the file or a library of its project has errors
-  - Find all references to a name, across the files of a project: its program, its examples and its libraries. A trait's method and the methods that implement it are listed together
+  - Outline of a file, also while the file or another one of its project has errors
+  - Find all references to a name, across the files of a project: its programs, its examples, its tests and `src`. A trait's method and the methods that implement it are listed together
   - Rename a name across the files of a project. A rename is refused when it would not compile or would change what a name refers to, when a checked file has an error, and for names from the standard library. A field and value left with the same name are written as the shorthand, and editors that take `documentChanges` get the version of each open file
   - Suggest what can be written next while code is being typed
   - Show the parameters of a function while its call is being typed, with the one at the cursor marked
@@ -37,12 +56,8 @@
   - Move the selected statements of a function to a new function, or those of a method to a new private method. What they need becomes its parameters, and what is used after them is returned
   - Fill in the missing arms of a `match`, or the missing fields of a struct literal
   - VS Code setting `kirby.completion.addParentheses`, off by default, to write the parentheses of a chosen function too
-  - Fix hover and go to definition in a library with a prefix, where a name was treated as longer than it is written and covered the code after it
-  - Fix error underlines in a library with a prefix, which ran past the name by the length of the prefix
   - Hover and go to definition on more names: a generic function or a struct or enum name used as a value, the parameters of a trait's method, the built-in type of an `impl`, an enum's `equals`, and a called variable whose type is not known
 - `krb` looks for `kirby.project.toml` in the folders above the file it's given, then in the current folder and the folders above that, so commands work from inside a project
-- The files in `libs` can use each other's names in any order, and `krb compile` and the language server check a library together with the others
-- Definite assignment analysis is much faster in programs with thousands of functions
 - Fix a crash when printing a tuple, list or array that holds an undefined variable
 - Fix crashes after an unknown return type, in a trait method or in a function used as a value
 - Fix a crash on a `match` pattern that is a `-` with no number after it

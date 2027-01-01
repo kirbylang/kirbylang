@@ -1,0 +1,5 @@
+fun year(date: Date): i64 = date.get_year();
+
+fun main(): unit {
+    @println(Date.new(0));
+}

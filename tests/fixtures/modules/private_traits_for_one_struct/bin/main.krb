@@ -1,0 +1,8 @@
+use shop::menu;
+use shop::stock;
+use shop::tea::Tea;
+
+fun main(): unit {
+    menu::show(Tea { grams: 100 });
+    stock::show(Tea { grams: 100 });
+}

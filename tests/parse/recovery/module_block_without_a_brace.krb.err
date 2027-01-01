@@ -1,0 +1,1 @@
+[./tests/parse/recovery/module_block_without_a_brace.krb:4:1] Error at 'struct': Expect '}' after module body.

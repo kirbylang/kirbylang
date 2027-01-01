@@ -1,0 +1,1 @@
+[./tests/run/module_blocks/module_block_declared_twice_error.krb:3:8] Error at 'discount': Module 'discount' is already declared.

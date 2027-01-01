@@ -1,1 +1,1 @@
-[./tests/run/destructuring/destructure_wildcard_struct_private_field_errors.krb:12:19] Error at 'balance': Field 'balance' is private to 'Account'.
+[./tests/run/destructuring/destructure_wildcard_struct_private_field_errors.krb:14:25] Error at 'balance': Field 'balance' is private to bank.

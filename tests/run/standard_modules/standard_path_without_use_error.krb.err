@@ -1,0 +1,1 @@
+[./tests/run/standard_modules/standard_path_without_use_error.krb:2:14] Error at 'std::date::Date': Add 'use std::date;' at the top of the file to use 'Date'.

@@ -1,0 +1,7 @@
+use shop::cart
+use shop::money::{};
+use shop::;
+
+fun main(): unit {
+    use shop::cart;
+}

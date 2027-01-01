@@ -1,0 +1,8 @@
+pub struct Book {
+    pub let shop::title: string;
+}
+
+pub enum Order {
+    shop::Empty,
+    Gift { shop::note: string },
+}

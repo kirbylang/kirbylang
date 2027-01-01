@@ -15,7 +15,7 @@
 2:12-2:18 'extras' use 1:23-1:29
 2:12-2:22 'extras.len' expr : fun () => i64
 2:12-2:24 'extras.len()' expr : i64
-2:19-2:22 'len' use stdlib:858:12-858:15
+2:19-2:22 'len' use stdlib:870:16-870:19
 5:4-5:8 'main' def function whole 5:0-7:1 : fun () => unit
 5:12-5:16 'unit' use builtin
 5:17-7:1 '{   le...2)); }' expr : unit

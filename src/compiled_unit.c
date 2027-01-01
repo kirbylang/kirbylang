@@ -244,7 +244,6 @@ static void cuInitFn(CompiledFn *compiledFn) {
   compiledFn->nameOffset = 0;
   compiledFn->nameLength = -1;
   compiledFn->isStatic = false;
-  compiledFn->isPublic = false;
 }
 
 static void *xrealloc(void *ptr, size_t size) {

@@ -1,0 +1,15 @@
+use shop::shelf::{Shelf, describe};
+
+struct Tea {
+    pub name: string;
+}
+
+impl Display for Tea {
+    fun to_string(self): string = self.name;
+}
+
+fun main(): unit {
+    let shelf = Shelf { item: Tea { name: "Oolong" } };
+    @println(describe(shelf));
+    @println(describe(shelf.replace(Tea { name: "Sencha" })));
+}

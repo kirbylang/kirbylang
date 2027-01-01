@@ -4,6 +4,7 @@
 #include "hover_docs.h"
 #include "lsp_check_info.h"
 #include "lsp_hover.h"
+#include "lsp_module_name.h"
 #include "lsp_type_text.h"
 #include "scanner.h"
 #include "strbuf.h"
@@ -48,14 +49,42 @@ static bool spanIsWord(const Span *span, const Token *word) {
          span->endColumn == word->column + word->length;
 }
 
+// Writes the module that the word at the offset names, and returns true if it
+// is one
+static bool describeModule(Lookup *lookup, int fileId,
+                           const SourceFileSet *files) {
+  const char *path = fileSetGet(files, fileId)->module;
+  LspByteRange word;
+  const Module *module =
+      lspModuleNamedAt(moduleHolding(path, fileId, lookup->offset),
+                       lookup->text, lookup->offset, &word);
+
+  if (module == NULL || modulePath(module) == NULL)
+    return false;
+
+  StrBuf out;
+
+  sb_init(&out);
+  sb_appendf(&out, "```kirby\nmodule %s\n```", modulePath(module));
+  lookup->hover->markdown = out.data;
+  lookup->hover->range =
+      (LspTextRange){lspTextPositionFromOffset(lookup->text, word.start),
+                     lspTextPositionFromOffset(lookup->text, word.end)};
+  lookup->found = true;
+  return true;
+}
+
 // Writes what is at the offset. The types are only valid while the check's
 // session is open, so the text is made here. A word that has a description
 // adds it to what the word shows, or shows it alone when the checker found
 // something larger than the word.
 static void describe(const TypeInfo *info, int fileId,
                      const SourceFileSet *files, void *context) {
-  (void)files;
   Lookup *lookup = context;
+
+  if (describeModule(lookup, fileId, files))
+    return;
+
   InfoRef hit = typeInfoFindAt(info, fileId, lookup->offset);
   Token word;
   const char *description = NULL;

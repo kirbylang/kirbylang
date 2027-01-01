@@ -2147,6 +2147,18 @@ static void testAPrivateFieldInAnImplOfTheType(void) {
                "}\n");
 }
 
+static void testAPrivateFieldInTheSameFile(void) {
+  assertChange(
+      "Fill in missing fields",
+      "struct Order { cups: i64; }\n"
+      "\n"
+      "fun main(): unit { let order = Order {‸}; }\n",
+      "struct Order { cups: i64; }\n"
+      "\n"
+      "fun main(): unit { let order = Order { cups: @panic(\"not filled "
+      "in\") }; }\n");
+}
+
 static void testALiteralOfAnAlias(void) {
   assertChange("Fill in missing fields",
                "struct Order { pub item: string; }\n"
@@ -2224,12 +2236,12 @@ static void testACommaAfterTheLastFieldIsKept(void) {
                "@panic(\"not filled in\") }; }\n");
 }
 
-static void testAMissingPrivateFieldOutsideTheImplIsNotOffered(void) {
+static void testAMissingPrivateFieldOfAnotherModuleIsNotOffered(void) {
   assertNotOffered(
       "Fill in missing fields",
-      "struct Order { pub item: string; cups: i64; }\n"
+      "module shop { pub struct Order { pub item: string; cups: i64; } }\n"
       "\n"
-      "fun main(): unit { let order = Order { item: \"Oolong\"‸ }; }\n");
+      "fun main(): unit { let order = shop::Order { item: \"Oolong\"‸ }; }\n");
 }
 
 static void testALiteralWithEveryFieldIsNotOffered(void) {
@@ -2391,12 +2403,13 @@ int main(void) {
   testTheFieldsOfAnEmptyLiteral();
   testAGenericStruct();
   testAPrivateFieldInAnImplOfTheType();
+  testAPrivateFieldInTheSameFile();
   testALiteralOfAnAlias();
   testAVariableWithNoValueYetIsNotUsed();
   testTheInnerLiteralOfTwoIsFilledIn();
   testAnEmptyLiteralOverTwoLines();
   testACommaAfterTheLastFieldIsKept();
-  testAMissingPrivateFieldOutsideTheImplIsNotOffered();
+  testAMissingPrivateFieldOfAnotherModuleIsNotOffered();
   testALiteralWithEveryFieldIsNotOffered();
   testAVariableThatFitsIsUsedNextToOneThatDoesNot();
   testATopLevelValueWhichCanNotCallAnythingIsNotOffered();

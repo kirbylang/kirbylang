@@ -209,7 +209,7 @@ static bool findPlaces(const LspRenameQuery *query, bool oneFile,
 }
 
 // The start of the last part of the name written from `start` to `end`, after
-// any library prefix
+// the path of a module
 static int lastPart(const char *text, int start, int end) {
   for (int i = end - 1; i > start; i--) {
     if (text[i] == ':' && text[i - 1] == ':')
@@ -243,6 +243,11 @@ static char *refusalOfName(const LspReferences *references, const char *name) {
   if (references->facts.outside)
     return format("'%s' can't be renamed: it is built in, or the standard "
                   "library names it.",
+                  name);
+
+  if (references->facts.alias)
+    return format("'%s' is a name that a 'use' line gives with 'as'. Change it "
+                  "there.",
                   name);
 
   if (references->facts.main)
@@ -398,6 +403,10 @@ static bool existsChanged(void *data, const char *path) {
   return fileSourceExists(changed->under, path);
 }
 
+static char **listChanged(void *data, const char *folder, int *count) {
+  return fileSourceList(((const Changed *)data)->under, folder, count);
+}
+
 // The text of a file with its changes, which are in order
 static char *changedText(const char *text, const Change *changes,
                          const LspFileEdit *edits, int count) {
@@ -519,9 +528,10 @@ static bool planChanges(const FileSource *fileSource,
       first = edits->count;
     }
 
-    // `Self` keeps meaning the type it is written in
-    if (!isWritten(text, place->start, place->end, "Self")) {
-      int from = lastPart(text, place->start, place->end);
+    int from = lastPart(text, place->start, place->end);
+
+    // `Self` and a name from `as` keep meaning the same
+    if (isWritten(text, from, place->end, oldName)) {
       Change change = {.path = place->path, .start = from, .end = place->end};
       LspTextRange range = place->range;
       char *written;
@@ -577,8 +587,10 @@ static bool planChanges(const FileSource *fileSource,
 static char *verify(const LspRenameQuery *query, const char *newName,
                     const LspReferences *references, Findings *before,
                     Changed *changed, const Change *changes, int changeCount) {
-  FileSource source = {
-      .read = readChanged, .exists = existsChanged, .data = changed};
+  FileSource source = {.read = readChanged,
+                       .exists = existsChanged,
+                       .data = changed,
+                       .list = listChanged};
   Findings after = {.root = query->root};
   LspCheckObserver observer = observe(&after);
 

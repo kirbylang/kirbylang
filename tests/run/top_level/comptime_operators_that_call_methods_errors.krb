@@ -1,0 +1,24 @@
+// An operator with an `impl` calls a method, so its value is not comptime
+struct Meters {
+    pub let count: i64;
+}
+
+impl Add for Meters {
+    fun add(self, other: Self): Self = Meters { count: self.count + other.count };
+}
+
+impl Neg for Meters {
+    fun neg(self): Self = Meters { count: -self.count };
+}
+
+impl Eq for Meters {
+    fun equals(self, other: Self): bool = self.count == other.count;
+}
+
+let total = Meters { count: 1 } + Meters { count: 2 };
+var back = -Meters { count: 1 };
+let same = (Meters { count: 1 }, 2) == (Meters { count: 1 }, 2);
+let nested = [Option::Some(true and Meters { count: 1 } == Meters { count: 1 })];
+let [first, second] = [Meters { count: 1 } + Meters { count: 1 }, Meters { count: 3 }];
+
+fun main(): unit {}

@@ -1,1 +1,1 @@
-[./tests/run/structs/struct_private_field_init.krb:5:19] Error at 'balance': Field 'balance' is private to 'Account'.
+[./tests/run/structs/struct_private_field_init.krb:7:25] Error at 'balance': Field 'balance' is private to bank.

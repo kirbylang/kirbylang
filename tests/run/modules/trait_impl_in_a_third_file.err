@@ -1,0 +1,41 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::tile::Tile'
+0002    | OP_DEFINE_GLOBAL    0 'shop::tile::Tile'
+0004    | OP_GET_GLOBAL       0 'shop::tile::Tile'
+0006    2 OP_FIELD            1 'side' public immutable
+0010    3 OP_POP
+0011    4 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    4 OP_GET_GLOBAL       0 'shop::tile::Tile'
+0002    5 OP_CLOSURE          2 <fn area>
+0004    | OP_TRAIT_METHOD     1 'area'    3 'shop::shapes::Area.area'
+0007    6 OP_POP
+0008    7 OP_UNIT
+0009    | OP_RETURN
+== area ==
+0000    5 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'side'
+0004    | OP_GET_LOCAL        0
+0006    | OP_GET_PROPERTY     0 'side'
+0008    | OP_MULTIPLY
+0009    | OP_RETURN
+== <script> ==
+0000    4 OP_UNIT
+0001    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    6 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    4 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::tile::Tile'
+0004    | OP_CONSTANT         2 'side'
+0006    | OP_CONSTANT         3 '3'
+0008    | OP_STRUCT_INIT      1
+0010    | OP_INVOKE        (0 args)    4 'area'
+0013    | OP_CALL             1
+0015    | OP_POP
+0016    5 OP_UNIT
+0017    | OP_RETURN

@@ -1,0 +1,8 @@
+use shop::cart;
+use shop::cart::discount::{Coupon, apply};
+
+fun main(): unit {
+    @println(apply(200, Coupon { percent: 25 }));
+    @println(cart::discount::apply(200, Coupon { percent: 10 }));
+    @println(cart::half_price(200));
+}

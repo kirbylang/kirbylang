@@ -34,7 +34,7 @@ fun main(): unit {
     }
 
     // Prints the hangman progress and the word to guess progress
-    fun print_hangman_and_word(): string =
+    fun print_hangman_and_word(): unit =
         @eprintln($"\n{render_hangman(guesses_left)}\n\n{render_word(word_to_guess, guesses)}\n");
 
     // Game starts here
@@ -120,7 +120,7 @@ fun print_help(): unit {
     exit  | Exit this game
 
 -------------------------------------------------------------------------------
-").trim();
+".trim());
 }
 
 // Render the hangman ASCII art

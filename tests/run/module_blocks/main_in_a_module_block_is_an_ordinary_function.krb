@@ -1,0 +1,7 @@
+module tools {
+    pub fun main(count: i64): i64 = count + 1;
+}
+
+fun main(): unit {
+    @println(tools::main(2));
+}

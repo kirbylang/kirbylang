@@ -17,7 +17,7 @@ typedef struct {
 } LspRenameQuery;
 
 /**
- * Where the name at the position is written, without its library prefix.
+ * Where the name at the position is written, without the path of its module.
  * Returns false when there is nothing there that can be renamed. `refusal` is
  * then NULL, or says why nothing could be looked at, and the caller frees it.
  */

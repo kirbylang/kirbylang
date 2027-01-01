@@ -1,0 +1,5 @@
+use shop::cart::total;
+
+fun total(): i64 = 3;
+
+fun main(): unit {}

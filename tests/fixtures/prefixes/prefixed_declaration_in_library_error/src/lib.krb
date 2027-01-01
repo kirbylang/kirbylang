@@ -1,3 +1,0 @@
-fun shop::tax(): i64 {
-    return 2;
-}

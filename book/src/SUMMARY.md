@@ -10,6 +10,7 @@
 - [Destructuring](./destructuring.md)
 - [Programs](./programs.md)
 - [Projects](./projects.md)
+- [Modules](./modules.md)
 - [CLI](./cli.md)
 - [Reference](./reference.md)
   - [Builtin Functions](./reference/builtin-functions.md)

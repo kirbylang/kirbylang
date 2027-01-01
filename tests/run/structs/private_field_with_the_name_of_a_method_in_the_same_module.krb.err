@@ -1,0 +1,70 @@
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    3 OP_STRUCT           2 'Playlist'
+0006    | OP_DEFINE_GLOBAL    2 'Playlist'
+0008    | OP_GET_GLOBAL       2 'Playlist'
+0010    | OP_FIELD            3 'track_count' private mutable
+0014    | OP_POP
+0015    5 OP_GET_GLOBAL       2 'Playlist'
+0017    6 OP_CLOSURE          4 <fn track_count>
+0019    | OP_METHOD           3 'track_count'
+0021    7 OP_POP
+0022   23 OP_UNIT
+0023    | OP_RETURN
+== main ==
+0000   10 OP_GET_GLOBAL       0 'Playlist'
+0002    | OP_CONSTANT         1 'track_count'
+0004    | OP_CONSTANT         2 '12'
+0006    | OP_STRUCT_INIT      1
+0008   11 OP_GET_LOCAL        1
+0010    | OP_CONSTANT         3 '13'
+0012    | OP_SET_PROPERTY     1 'track_count'
+0014    | OP_POP
+0015   12 OP_GET_GLOBAL       4 '@println'
+0017    | OP_GET_LOCAL        1
+0019    | OP_INVOKE        (0 args)    1 'track_count'
+0022    | OP_CALL             1
+0024    | OP_POP
+0025   14 OP_GET_LOCAL        1
+0027    | OP_GET_LOCAL        2
+0029    | OP_GET_PROPERTY     1 'track_count'
+0031   15 OP_GET_GLOBAL       4 '@println'
+0033    | OP_GET_LOCAL        3
+0035    | OP_CONSTANT         5 '1'
+0037    | OP_ADD
+0038    | OP_CALL             1
+0040    | OP_POP
+0041   17 OP_GET_LOCAL        1
+0043   18 OP_GET_LOCAL        4
+0045    | OP_GET_PROPERTY     1 'track_count'
+0047    | OP_CONSTANT         3 '13'
+0049    | OP_EQUAL
+0050    | OP_JUMP_IF_FALSE   50 -> 61
+0053    | OP_POP
+0054    | OP_CONSTANT         6 'thirteen'
+0056    | OP_CLOSE_BLOCK_EXPR    0
+0058    | OP_JUMP            58 -> 71
+0061    | OP_POP
+0062   19 OP_GET_LOCAL        4
+0064    | OP_GET_PROPERTY     1 'track_count'
+0066    | OP_POP
+0067    | OP_CONSTANT         7 'another count'
+0069    | OP_CLOSE_BLOCK_EXPR    0
+0071   20 OP_CLOSE_BLOCK_EXPR    1
+0073   21 OP_GET_GLOBAL       4 '@println'
+0075    | OP_GET_LOCAL        4
+0077    | OP_CALL             1
+0079    | OP_POP
+0080   22 OP_UNIT
+0081    | OP_RETURN
+== track_count ==
+0000    6 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_GET_GLOBAL       1 '@number_to_string'
+0004    | OP_GET_LOCAL        0
+0006    | OP_GET_PROPERTY     2 'track_count'
+0008    | OP_CALL             1
+0010    | OP_CONSTANT         3 ' tracks'
+0012    | OP_LIST             2
+0014    | OP_CALL             1
+0016    | OP_RETURN

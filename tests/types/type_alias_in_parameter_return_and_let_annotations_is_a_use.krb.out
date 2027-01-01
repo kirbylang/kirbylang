@@ -18,7 +18,7 @@
 6:22-6:31 'double(3)' expr : i64
 6:29-6:30 '3' expr : i64
 8:2-8:10 '@println' expr : fun (i64) => unit
-8:2-8:10 '@println' use stdlib:1435:11-1435:19
+8:2-8:10 '@println' use stdlib:1448:11-1448:19
 8:2-8:17 '@println(total)' expr : unit
 8:11-8:16 'total' expr : i64
 8:11-8:16 'total' use 6:6-6:11

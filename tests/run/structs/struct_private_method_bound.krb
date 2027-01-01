@@ -1,7 +1,9 @@
-struct Greeter {}
+module greetings {
+    pub struct Greeter {}
 
-impl Greeter {
-    fun greet(self): string = "Hello World";
+    impl Greeter {
+        fun greet(self): string = "Hello World";
+    }
 }
 
-fun main(): unit { var greet = Greeter {}.greet; }
+fun main(): unit { var greet = greetings::Greeter {}.greet; }

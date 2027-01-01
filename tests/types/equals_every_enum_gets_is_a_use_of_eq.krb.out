@@ -9,13 +9,13 @@
 8:15-8:26 'Seat::Floor' expr : Seat
 8:21-8:26 'Floor' use 3:2-3:7
 9:2-9:10 '@println' expr : fun (bool) => unit
-9:2-9:10 '@println' use stdlib:1435:11-1435:19
+9:2-9:10 '@println' use stdlib:1448:11-1448:19
 9:2-9:40 '@print...cony))' expr : unit
 9:11-9:17 'chosen' expr : Seat
 9:11-9:17 'chosen' use 8:6-8:12
 9:11-9:24 'chosen.equals' expr : fun (Seat) => bool
 9:11-9:39 'chosen...lcony)' expr : bool
-9:18-9:24 'equals' use stdlib:5:8-5:14
+9:18-9:24 'equals' use stdlib:8:12-8:18
 9:25-9:29 'Seat' use 2:5-2:9
 9:25-9:38 'Seat::Balcony' expr : Seat
 9:31-9:38 'Balcony' use 4:2-4:9

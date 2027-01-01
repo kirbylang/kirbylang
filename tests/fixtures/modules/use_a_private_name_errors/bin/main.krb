@@ -1,0 +1,8 @@
+use shop::money;
+use shop::money::symbol;
+
+fun value(coin: money::Coin): i64 = money::RATE;
+
+fun main(): unit {
+    @println(symbol());
+}

@@ -1,4 +1,0 @@
-[./tests/run/types/trait_shadows_builtin_errors.krb:1:7] Error at 'Eq': 'Eq' is a builtin trait and can't be redeclared.
-[./tests/run/types/trait_shadows_builtin_errors.krb:5:7] Error at 'Display': 'Display' is a builtin trait and can't be redeclared.
-[./tests/run/types/trait_shadows_builtin_errors.krb:9:7] Error at 'Default': 'Default' is a builtin trait and can't be redeclared.
-[./tests/run/types/trait_shadows_builtin_errors.krb:13:7] Error at 'Ord': 'Ord' is a builtin trait and can't be redeclared.

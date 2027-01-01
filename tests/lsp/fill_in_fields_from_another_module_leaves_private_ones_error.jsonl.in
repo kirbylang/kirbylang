@@ -1,0 +1,15 @@
+Content-Length: 327
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"textDocument":{"codeAction":{"codeActionLiteralSupport":{"codeActionKind":{"valueSet":["refactor.extract","quickfix"]}}}},"workspace":{"workspaceEdit":{"documentChanges":true}}},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}Content-Length: 194
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"name = \"teahouse\"\n"}}}Content-Length: 430
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb","languageId":"kirby","version":1,"text":"pub struct Tea {\n  pub let cents: i64;\n  let supplier: string;\n}\n\npub enum Size {\n  Small,\n  Large,\n}\n\nimpl Tea {\n  pub fun of(cents: i64): Tea = Tea { cents, supplier: \"Mei\" };\n}\n\npub fun green(): Tea = Tea.of(300);\n\nfun discount(): i64 = 10;\n"}}}Content-Length: 246
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/labels.krb","languageId":"kirby","version":1,"text":"use teahouse::menu::Tea;\n\nimpl Tea {\n  pub fun free(): Tea = Tea { };\n}\n"}}}Content-Length: 241
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/labels.krb"},"range":{"start":{"line":3,"character":30},"end":{"line":3,"character":30}},"context":{"diagnostics":[]}}}Content-Length: 45
+
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}Content-Length: 33
+
+{"jsonrpc":"2.0","method":"exit"}

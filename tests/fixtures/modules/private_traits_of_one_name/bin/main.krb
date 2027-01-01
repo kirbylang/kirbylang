@@ -1,0 +1,7 @@
+use shop::cart;
+use shop::invoice;
+
+fun main(): unit {
+    @println(cart::describe(5));
+    @println(invoice::describe(5));
+}

@@ -1,0 +1,5 @@
+[./tests/run/top_level/comptime_operators_that_call_methods_errors.krb:18:33] Error at '+': A top-level 'let' can only be assigned a comptime value, and '+' calls 'Add.add' here.
+[./tests/run/top_level/comptime_operators_that_call_methods_errors.krb:19:12] Error at '-': A top-level 'var' can only be assigned a comptime value, and '-' calls 'Neg.neg' here.
+[./tests/run/top_level/comptime_operators_that_call_methods_errors.krb:20:37] Error at '==': A top-level 'let' can only be assigned a comptime value, and '==' calls 'Eq.equals' here.
+[./tests/run/top_level/comptime_operators_that_call_methods_errors.krb:21:57] Error at '==': A top-level 'let' can only be assigned a comptime value, and '==' calls 'Eq.equals' here.
+[./tests/run/top_level/comptime_operators_that_call_methods_errors.krb:22:44] Error at '+': A top-level 'let' can only be assigned a comptime value, and '+' calls 'Add.add' here.

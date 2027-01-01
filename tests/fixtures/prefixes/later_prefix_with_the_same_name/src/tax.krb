@@ -1,3 +1,0 @@
-fun tax(): i64 {
-    return 99;
-}

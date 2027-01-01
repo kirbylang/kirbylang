@@ -1,0 +1,5 @@
+use shop::order::Order;
+
+impl Order {
+    pub fun twice(self): i64 = self.total() * 2;
+}

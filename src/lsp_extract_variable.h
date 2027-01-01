@@ -3,16 +3,17 @@
 
 #include "lsp_edit.h"
 #include "lsp_selection.h"
+#include "modules.h"
 #include "type_info.h"
 
 /**
  * Fills in the changes that give the selected expression a name, with a `let`
- * in front of its statement. `prefix` is the prefix of the file, or NULL. False
+ * in front of its statement. `module` is the module the expression is in. False
  * when the expression has no value or its type is not known. `nameAt` gets the
  * offset of the new name in the changed text.
  */
 bool lspExtractVariable(const char *text, const LspSelection *selection,
-                        const TypeInfo *info, int fileId, const char *prefix,
+                        const TypeInfo *info, int fileId, const Module *module,
                         LspByteEdits *edits, int *nameAt);
 
 #endif

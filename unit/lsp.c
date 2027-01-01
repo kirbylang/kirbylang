@@ -56,6 +56,29 @@ static bool fakeExists(void *data, const char *path) {
   return findFile(data, path) != NULL;
 }
 
+// What is directly in `folder`: a file, or the next folder on the way to one
+static char **fakeList(void *data, const char *folder, int *count) {
+  const FakeFolder *files = data;
+  size_t length = strlen(folder);
+  char **names = NULL;
+
+  *count = 0;
+
+  for (int i = 0; i < files->count; i++) {
+    const char *path = files->files[i].path;
+    char name[64];
+
+    if (strncmp(path, folder, length) != 0 || path[length] != '/')
+      continue;
+
+    snprintf(name, sizeof name, "%s", path + length + 1);
+    name[strcspn(name, "/")] = '\0';
+    names = fileListAdd(names, count, name);
+  }
+
+  return names;
+}
+
 /* What the editor sends, built message by message */
 
 typedef struct {
@@ -191,7 +214,7 @@ static void freeOutput(Output *output) {
 
 /* Runs a whole session on `folder`, which stands in for the disk */
 static Output runSession(Input *input, const FakeFolder *folder) {
-  FileSource disk = {fakeRead, fakeExists, (void *)folder, NULL};
+  FileSource disk = {fakeRead, fakeExists, (void *)folder, fakeList};
   Output output = {0};
   char *written = NULL;
   size_t writtenSize = 0;
@@ -270,16 +293,15 @@ static const char *messageAt(const cJSON *diagnostics, int index) {
 #define TILL_URI "file:///work/src/till.krb"
 
 static const char *const PROGRAM =
-    "fun main(): unit {\n  let sum: i64 = total();\n}\n";
+    "use shop::till::total; fun main(): unit {\n  let sum: i64 = total();\n}\n";
 
 static const FakeFile SHOP_FILES[] = {
-    {"/work/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
-    {"/work/src/till.krb", "fun total(): i64 { return 3; }\n"}};
+    {"/work/kirby.project.toml", "name = \"shop\"\n"},
+    {"/work/src/till.krb", "pub fun total(): i64 { return 3; }\n"}};
 
 static const FakeFolder SHOP = {SHOP_FILES, 2};
 
-static void
-test_a_program_is_checked_with_the_libraries_of_the_workspace(void) {
+static void test_a_program_is_checked_with_the_modules_of_the_workspace(void) {
   Input input = {0};
 
   sendInitialize(&input, SHOP_URI);
@@ -296,11 +318,11 @@ test_a_program_is_checked_with_the_libraries_of_the_workspace(void) {
 }
 
 static void
-test_a_program_is_checked_against_the_unsaved_text_of_a_library(void) {
+test_a_program_is_checked_against_the_unsaved_text_of_a_module(void) {
   Input input = {0};
 
   sendInitialize(&input, SHOP_URI);
-  sendOpen(&input, TILL_URI, 1, "fun total(): i64 { return \"three\"; }\n");
+  sendOpen(&input, TILL_URI, 1, "pub fun total(): i64 { return \"three\"; }\n");
   sendOpen(&input, PROGRAM_URI, 1, PROGRAM);
   sendEnd(&input);
 
@@ -309,19 +331,19 @@ test_a_program_is_checked_against_the_unsaved_text_of_a_library(void) {
 
   assert(output.exitCode == 0);
   assert(diagnostics != NULL);
-  assert(cJSON_GetArraySize(diagnostics) == 2);
+  assert(cJSON_GetArraySize(diagnostics) == 1);
   assert(strncmp(messageAt(diagnostics, 0), "src/till.krb:1:", 15) == 0);
   freeOutput(&output);
 }
 
 static const char *const TILL_RETURNING_BOOL =
-    "fun total(): bool { return true; }\n";
+    "pub fun total(): bool { return true; }\n";
 
-static void test_a_program_is_checked_again_when_its_library_is_edited(void) {
+static void test_a_program_is_checked_again_when_its_module_is_edited(void) {
   Input input = {0};
 
   sendInitialize(&input, SHOP_URI);
-  sendOpen(&input, TILL_URI, 1, "fun total(): i64 { return 3; }\n");
+  sendOpen(&input, TILL_URI, 1, "pub fun total(): i64 { return 3; }\n");
   sendOpen(&input, PROGRAM_URI, 1, PROGRAM);
   sendChange(&input, TILL_URI, 2, TILL_RETURNING_BOOL);
   sendEnd(&input);
@@ -337,7 +359,7 @@ static void test_a_program_is_checked_again_when_its_library_is_edited(void) {
 }
 
 static void
-test_a_program_is_checked_again_when_its_edited_library_closes(void) {
+test_a_program_is_checked_again_when_its_edited_module_closes(void) {
   Input input = {0};
 
   sendInitialize(&input, SHOP_URI);
@@ -392,22 +414,22 @@ test_a_program_is_checked_when_the_editor_opened_a_folder_around_its_project(
 
 static void test_a_program_is_checked_with_the_project_nearest_to_it(void) {
   static const FakeFile files[] = {
-      {"/work/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
-      {"/work/src/till.krb", "fun total(): i64 { return 3; }\n"},
-      {"/work/inner/kirby.project.toml", "libs = [\"src/own.krb\"]\n"},
-      {"/work/inner/src/own.krb", "fun other(): i64 { return 1; }\n"}};
+      {"/work/kirby.project.toml", "name = \"shop\"\n"},
+      {"/work/src/till.krb", "pub fun total(): i64 { return 3; }\n"},
+      {"/work/inner/kirby.project.toml", "name = \"shop\"\n"},
+      {"/work/inner/src/own.krb", "pub fun other(): i64 { return 1; }\n"}};
   static const FakeFolder nested = {files, 4};
 
   assert(!programIsClean(SHOP_URI, "file:///work/inner/bin/main.krb", &nested));
 }
 
 static const FakeFile PRICE_FILES[] = {
-    {"/work/my shop/kirby.project.toml", "libs = [\"src/till.krb\"]\n"},
-    {"/work/my shop/src/till.krb", "fun total(): i64 { return 3; }\n"}};
+    {"/work/my shop/kirby.project.toml", "name = \"shop\"\n"},
+    {"/work/my shop/src/till.krb", "pub fun total(): i64 { return 3; }\n"}};
 
 static const FakeFolder PRICE_SHOP = {PRICE_FILES, 2};
 
-static void test_definition_of_a_library_function_is_in_the_library_file(void) {
+static void test_definition_of_a_module_function_is_in_the_module_file(void) {
   Input input = {0};
 
   sendInitialize(&input, SHOP_URI);
@@ -418,11 +440,11 @@ static void test_definition_of_a_library_function_is_in_the_library_file(void) {
   Output output = runSession(&input, &SHOP);
 
   assert(output.exitCode == 0);
-  assert(locationIs(definitionResult(&output), TILL_URI, 0, 4, 9));
+  assert(locationIs(definitionResult(&output), TILL_URI, 0, 8, 13));
   freeOutput(&output);
 }
 
-static void test_definition_in_a_library_uses_the_text_the_editor_holds(void) {
+static void test_definition_in_a_module_uses_the_text_the_editor_holds(void) {
   Input input = {0};
 
   // The name follows a character that takes two UTF-16 units, and the disk's
@@ -430,18 +452,18 @@ static void test_definition_in_a_library_uses_the_text_the_editor_holds(void) {
   sendInitialize(&input, SHOP_URI);
   sendOpen(&input, TILL_URI, 1,
            "fun face(): string { return \"\xf0\x9f\x98\x80\"; } "
-           "fun total(): i64 { return 3; }\n");
+           "pub fun total(): i64 { return 3; }\n");
   sendOpen(&input, PROGRAM_URI, 1, PROGRAM);
   sendDefinition(&input, PROGRAM_URI, 1, 20);
   sendEnd(&input);
 
   Output output = runSession(&input, &SHOP);
 
-  assert(locationIs(definitionResult(&output), TILL_URI, 0, 40, 45));
+  assert(locationIs(definitionResult(&output), TILL_URI, 0, 44, 49));
   freeOutput(&output);
 }
 
-static void test_the_uri_of_a_library_file_encodes_its_path(void) {
+static void test_the_uri_of_a_module_file_encodes_its_path(void) {
   Input input = {0};
 
   sendInitialize(&input, "file:///work/my%20shop");
@@ -452,7 +474,7 @@ static void test_the_uri_of_a_library_file_encodes_its_path(void) {
   Output output = runSession(&input, &PRICE_SHOP);
 
   assert(locationIs(definitionResult(&output),
-                    "file:///work/my%20shop/src/till.krb", 0, 4, 9));
+                    "file:///work/my%20shop/src/till.krb", 0, 8, 13));
   freeOutput(&output);
 }
 
@@ -495,7 +517,7 @@ static void test_definition_of_a_stdlib_enum_is_in_the_cache_file(void) {
   char *uri = lspFileUriFromPath(path);
 
   // `enum Option[T] {` is on line 1468 of the stdlib
-  assert(locationIs(definitionResult(&output), uri, 1467, 5, 11));
+  assert(locationIs(definitionResult(&output), uri, 1481, 13, 19));
   free(uri);
   free(path);
   removeFolder(folder);
@@ -600,15 +622,15 @@ static void test_a_rename_gives_no_version_for_a_file_that_is_not_open(void) {
 }
 
 int main(void) {
-  test_definition_of_a_library_function_is_in_the_library_file();
-  test_definition_in_a_library_uses_the_text_the_editor_holds();
-  test_the_uri_of_a_library_file_encodes_its_path();
+  test_definition_of_a_module_function_is_in_the_module_file();
+  test_definition_in_a_module_uses_the_text_the_editor_holds();
+  test_the_uri_of_a_module_file_encodes_its_path();
   test_definition_of_a_stdlib_enum_is_in_the_cache_file();
   test_definition_of_a_stdlib_enum_is_nothing_without_a_cache();
-  test_a_program_is_checked_with_the_libraries_of_the_workspace();
-  test_a_program_is_checked_against_the_unsaved_text_of_a_library();
-  test_a_program_is_checked_again_when_its_library_is_edited();
-  test_a_program_is_checked_again_when_its_edited_library_closes();
+  test_a_program_is_checked_with_the_modules_of_the_workspace();
+  test_a_program_is_checked_against_the_unsaved_text_of_a_module();
+  test_a_program_is_checked_again_when_its_module_is_edited();
+  test_a_program_is_checked_again_when_its_edited_module_closes();
   test_a_program_is_checked_when_the_editor_opened_its_folder();
   test_a_program_is_checked_when_the_editor_opened_no_folder();
   test_a_program_is_checked_when_the_editor_opened_a_folder_around_its_project();

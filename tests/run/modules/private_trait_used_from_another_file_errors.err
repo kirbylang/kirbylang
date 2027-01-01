@@ -1,0 +1,43 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::cart::Cart'
+0002    | OP_DEFINE_GLOBAL    0 'shop::cart::Cart'
+0004    | OP_GET_GLOBAL       0 'shop::cart::Cart'
+0006    | OP_FIELD            1 'count' public immutable
+0010    | OP_POP
+0011   13 OP_CLOSURE          2 <fn installMethods>
+0013    | OP_CALL             0
+0015    | OP_POP
+0016    8 OP_GET_GLOBAL       0 'shop::cart::Cart'
+0018    9 OP_CLOSURE          4 <fn label>
+0020    | OP_TRAIT_METHOD     3 'label'    5 'shop::cart::Label.label'
+0023   10 OP_CLOSURE          7 <fn sample>
+0025    | OP_TRAIT_METHOD     6 'sample'    8 'shop::cart::Label.sample'
+0028   11 OP_POP
+0029   17 OP_UNIT
+0030    | OP_RETURN
+== installMethods ==
+0000   14 OP_CLOSURE          0 <fn label>
+0002    | OP_DEFINE_GLOBAL    1 'i64.shop::cart::Label.label'
+0004   15 OP_CLOSURE          2 <fn sample>
+0006    | OP_DEFINE_GLOBAL    3 'i64.shop::cart::Label.sample'
+0008   13 OP_UNIT
+0009    | OP_RETURN
+== label ==
+0000   14 OP_CONSTANT         0 'number'
+0002    | OP_RETURN
+== sample ==
+0000   15 OP_CONSTANT         0 '1'
+0002    | OP_RETURN
+== label ==
+0000    9 OP_CONSTANT         0 'cart'
+0002    | OP_RETURN
+== sample ==
+0000   10 OP_GET_GLOBAL       0 'shop::cart::Cart'
+0002    | OP_CONSTANT         1 'count'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+[bin/main.krb:4:32] Error at 'label': shop::cart::Cart has no field or method 'label'.
+[bin/main.krb:5:19] Error at 'sample': shop::cart::Cart has no static method 'sample'.
+[bin/main.krb:6:16] Error at 'label': Can't access '.label' on a i64.
+[bin/main.krb:7:18] Error at 'sample': i64 has no static method 'sample'.

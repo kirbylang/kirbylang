@@ -1,3 +1,0 @@
-trait Display {
-    fun to_string(self): string;
-}

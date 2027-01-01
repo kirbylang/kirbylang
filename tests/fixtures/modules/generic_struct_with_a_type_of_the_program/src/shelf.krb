@@ -1,0 +1,9 @@
+pub struct Shelf[T] {
+    pub item: T;
+}
+
+impl Shelf[T] {
+    pub fun replace(self, item: T): Shelf[T] = Shelf { item: item };
+}
+
+pub fun describe[T: Display](shelf: Shelf[T]): string = $"holds {shelf.item}";

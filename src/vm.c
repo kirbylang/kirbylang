@@ -262,21 +262,6 @@ static bool callValue(Value callee, int argCount) {
   return false;
 }
 
-// The struct or enum whose private members the currently executing code may
-// touch, or NULL at the top level / inside a plain function.
-static Obj *currentOwner(void) {
-  if (vm.frameCount == 0)
-    return NULL;
-
-  return vm.frames[vm.frameCount - 1].closure->owner;
-}
-
-// Visibility is per-type, not per-instance: a method of struct T may read the
-// private fields of any T struct, not only its own `self`.
-static bool canAccess(Obj *declaration, bool isPublic) {
-  return isPublic || currentOwner() == declaration;
-}
-
 // A trait's method is named `Source[i64].next` when the impl gave the trait
 // type arguments. Returns the name as `Source.next`, or NULL when it has none.
 static ObjString *withoutTraitArguments(ObjString *name) {
@@ -342,12 +327,6 @@ static bool invokeFromDeclaration(Obj *declaration, ObjString *name,
     return false;
   }
 
-  if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
-    runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                 declarationName(declaration)->chars);
-    return false;
-  }
-
   return call(AS_CLOSURE(method), argCount);
 }
 
@@ -363,12 +342,6 @@ static bool invokeStatic(Obj *declaration, ObjString *name, int argCount) {
                  "'%s' is an instance method and needs an instance of '%s' to "
                  "be called on.",
                  name->chars, declarationName(declaration)->chars);
-    return false;
-  }
-
-  if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
-    runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                 declarationName(declaration)->chars);
     return false;
   }
 
@@ -536,13 +509,6 @@ static bool invoke(ObjString *name, int argCount) {
                    !AS_CLOSURE(method)->function->isStatic;
 
   if (!hasMethod && structFieldSlot(instance->struct_, name, &slot)) {
-    if (!canAccess((Obj *)instance->struct_,
-                   instance->struct_->fieldPublic[slot])) {
-      runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
-                   instance->struct_->name->chars);
-      return false;
-    }
-
     Value fieldValue = instance->fields[slot];
 
     // Swap the receiver with the field value where the field value is a
@@ -585,17 +551,21 @@ static BindResult bindMethod(Obj *declaration, ObjString *name) {
     return BIND_ERROR;
   }
 
-  if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
-    runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                 declarationName(declaration)->chars);
-    return BIND_ERROR;
-  }
-
   ObjBoundMethod *bound =
       newBoundMethod(vm.gc, peekStack(0), AS_CLOSURE(method));
   popFromStack();
   pushOnStack(OBJ_VAL(bound));
   return BIND_OK;
+}
+
+// Replaces the instance on top of the stack with its method
+static bool bindInstanceMethod(const ObjInstance *instance, ObjString *name) {
+  BindResult bound = bindMethod((Obj *)instance->struct_, name);
+
+  if (bound == BIND_NOT_FOUND)
+    runtimeError(&vm, "Undefined property '%s'.", name->chars);
+
+  return bound == BIND_OK;
 }
 
 static ObjUpvalue *captureUpvalue(Value *local) {
@@ -645,11 +615,6 @@ static bool defineMethod(ObjString *name, ObjString *qualifiedName) {
 
   Obj *declaration = AS_OBJ(target);
   Table *methods = declarationMethods(declaration);
-
-  // Membership is recorded per closure rather than per function so that a
-  // struct declared inside a function (a fresh ObjStruct on every call) still
-  // pairs with the closures created alongside it.
-  AS_CLOSURE(method)->owner = declaration;
 
   Value existing;
 
@@ -1142,10 +1107,6 @@ static InterpretResult run(void) {
       ObjFunction *function = AS_FUNCTION(READ_CONSTANT());
       ObjClosure *closure = newClosure(vm.gc, function);
 
-      // A lambda or nested function written inside a method keeps that
-      // method's access. OP_METHOD overwrites this for the method itself.
-      closure->owner = frame->closure->owner;
-
       pushOnStack(OBJ_VAL(closure));
 
       for (int i = 0; i < closure->upvalueCount; i++) {
@@ -1219,12 +1180,6 @@ static InterpretResult run(void) {
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        if (!canAccess((Obj *)struct_, struct_->fieldPublic[slot])) {
-          runtimeError(&vm, "Field '%s' is private to '%s'.", field->chars,
-                       struct_->name->chars);
-          return INTERPRET_RUNTIME_ERROR;
-        }
-
         provided[slot] = true;
         instance->fields[slot] = pairs[2 * i + 1];
       }
@@ -1267,12 +1222,6 @@ static InterpretResult run(void) {
           return INTERPRET_RUNTIME_ERROR;
         }
 
-        if (!canAccess(declaration, AS_CLOSURE(method)->function->isPublic)) {
-          runtimeError(&vm, "Method '%s' is private to '%s'.", name->chars,
-                       declarationName(declaration)->chars);
-          return INTERPRET_RUNTIME_ERROR;
-        }
-
         popFromStack(); // struct or enum
         pushOnStack(method);
         break;
@@ -1310,13 +1259,6 @@ static InterpretResult run(void) {
       int slot;
 
       if (structFieldSlot(instance->struct_, name, &slot)) {
-        if (!canAccess((Obj *)instance->struct_,
-                       instance->struct_->fieldPublic[slot])) {
-          runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
-                       instance->struct_->name->chars);
-          return INTERPRET_RUNTIME_ERROR;
-        }
-
         Value value = instance->fields[slot];
 
         popFromStack(); // instance
@@ -1324,15 +1266,8 @@ static InterpretResult run(void) {
         break;
       }
 
-      switch (bindMethod((Obj *)instance->struct_, name)) {
-      case BIND_OK:
-        break;
-      case BIND_ERROR:
+      if (!bindInstanceMethod(instance, name))
         return INTERPRET_RUNTIME_ERROR;
-      case BIND_NOT_FOUND:
-        runtimeError(&vm, "Undefined property '%s'.", name->chars);
-        return INTERPRET_RUNTIME_ERROR;
-      }
 
       break;
     }
@@ -1352,13 +1287,6 @@ static InterpretResult run(void) {
         return INTERPRET_RUNTIME_ERROR;
       }
 
-      if (!canAccess((Obj *)instance->struct_,
-                     instance->struct_->fieldPublic[slot])) {
-        runtimeError(&vm, "Field '%s' is private to '%s'.", name->chars,
-                     instance->struct_->name->chars);
-        return INTERPRET_RUNTIME_ERROR;
-      }
-
       if (!instance->struct_->fieldMutable[slot]) {
         runtimeError(&vm, "Field '%s' is immutable", name->chars);
         return INTERPRET_RUNTIME_ERROR;
@@ -1373,7 +1301,8 @@ static InterpretResult run(void) {
     }
     case OP_FIELD: {
       ObjString *field_name = READ_STRING();
-      bool isPublic = READ_BYTE() != 0;
+      (void)
+          READ_BYTE(); // whether it is public, which the type checker enforces
       bool isMutable = READ_BYTE() != 0;
 
       Value value = peekStack(0);
@@ -1400,7 +1329,6 @@ static InterpretResult run(void) {
       tableSet(vm.gc, &struct_->fields, field_name,
                NUMBER_F64_VAL(struct_->fieldCount));
 
-      struct_->fieldPublic[struct_->fieldCount] = isPublic;
       struct_->fieldMutable[struct_->fieldCount] = isMutable;
 
       struct_->fieldCount++;

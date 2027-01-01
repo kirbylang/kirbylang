@@ -1,0 +1,13 @@
+struct Money {
+    pub cents: i64;
+}
+
+fun round(cents: i64): i64 = cents;
+
+module shop {
+    module tax {
+        pub fun of(money: Money): i64 = round(money.cents);
+    }
+}
+
+fun main(): unit {}

@@ -1,15 +1,17 @@
-// An underscore can't take a private field from outside its struct
-struct Account {
-    balance: f64;
-}
+// An underscore can't take a private field from outside its module
+module bank {
+    pub struct Account {
+        balance: f64;
+    }
 
-impl Account {
-    pub fun new(balance: f64): Self = Self { balance: balance };
+    impl Account {
+        pub fun new(balance: f64): Self = Self { balance: balance };
+    }
 }
 
 fun main(): unit {
-    let account = Account.new(1);
-    let Account { balance: _ } = account;
+    let account = bank::Account.new(1);
+    let bank::Account { balance: _ } = account;
 
     @println("not reached");
 }

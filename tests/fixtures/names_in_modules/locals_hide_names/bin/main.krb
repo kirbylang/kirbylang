@@ -1,0 +1,10 @@
+use shop;
+
+fun main(): unit {
+    @println(shop::parameter("parameter"));
+    @println(shop::variable());
+    @println(shop::lambda());
+    @println(shop::local_function());
+    @println(shop::destructured());
+    @println(shop::matched());
+}

@@ -1,0 +1,5 @@
+use shop::length::Meters;
+
+impl Add for Meters {
+    fun add(self, other: Self): Self = Meters { count: self.count + other.count };
+}

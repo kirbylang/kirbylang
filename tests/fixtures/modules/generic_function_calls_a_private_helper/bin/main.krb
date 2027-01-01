@@ -1,0 +1,11 @@
+use shop::label::framed;
+
+struct Tea {}
+
+impl Display for Tea {
+    fun to_string(self): string = "tea";
+}
+
+fun main(): unit {
+    @println(framed(Tea {}));
+}

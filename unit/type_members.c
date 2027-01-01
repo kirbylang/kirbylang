@@ -100,6 +100,7 @@ static void assertMembers(const char *source, const char *receiver,
   bool hadError = false;
   Span end = {0};
   AstNode **stdlib = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  stdlib = astOpenBlocks(stdlib, &count);
   assert(typchkCheckStdlibWithInfo(stdlib, count, &info));
 
   char *program = (char *)malloc(strlen(SHOP) + strlen(source) + 1);

@@ -187,13 +187,14 @@ static char **listOpenOrInFileSource(void *data, const char *folder,
 
   for (int i = 0; i < documents->count; i++) {
     char *path = filePathTidied(documents->items[i].path);
-    char *slash = strrchr(path, '/');
+    size_t length = strlen(wanted);
 
-    if (slash != NULL) {
-      *slash = '\0';
+    // The file, or the next folder on the way to it
+    if (strncmp(path, wanted, length) == 0 && path[length] == '/') {
+      char *name = path + length + 1;
 
-      if (strcmp(path, wanted) == 0)
-        names = fileListAdd(names, count, slash + 1);
+      name[strcspn(name, "/")] = '\0';
+      names = fileListAdd(names, count, name);
     }
 
     free(path);

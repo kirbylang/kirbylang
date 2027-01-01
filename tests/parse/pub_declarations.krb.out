@@ -1,0 +1,8 @@
+(pub (fun total () : i64 3))
+(pub (struct Order (pub-field label : string)))
+(pub (enum Size (variant Small) (variant Large)))
+(pub (trait Priced (method price (self) : i64)))
+(pub (type Orders [Order]))
+(pub (let LIMIT 10))
+(pub (var count 0))
+(pub (let (pattern-tuple WIDTH HEIGHT) (tuple 3 4)))

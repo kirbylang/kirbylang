@@ -1,0 +1,5 @@
+use logger::Logger;
+
+fun main(): unit {
+    @println(Logger { level: 3 }.level);
+}

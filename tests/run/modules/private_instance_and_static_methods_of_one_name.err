@@ -1,0 +1,74 @@
+== <script> ==
+0000    1 OP_ENUM             0 'shop::tea::Tea'
+0002    | OP_DEFINE_GLOBAL    0 'shop::tea::Tea'
+0004    | OP_CLOSURE          1 <fn installMethods>
+0006    | OP_CALL             0
+0008    | OP_POP
+0009    2 OP_UNIT
+0010    | OP_RETURN
+== installMethods ==
+0000    1 OP_GET_GLOBAL       0 'shop::tea::Tea'
+0002    | OP_VARIANT          1 'Green' (0 values)
+0005    | OP_VARIANT          2 'Black' (0 values)
+0008    | OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_UNIT
+0014    | OP_RETURN
+== equals ==
+0000    1 OP_GET_LOCAL        0
+0002    | OP_GET_LOCAL        1
+0004    | OP_EQUAL
+0005    | OP_RETURN
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn shop::menu::show>
+0002    | OP_DEFINE_GLOBAL    0 'shop::menu::show'
+0004    7 OP_GET_GLOBAL       2 'shop::tea::Tea'
+0006    8 OP_CLOSURE          4 <fn mark>
+0008    | OP_TRAIT_METHOD     3 'mark'    5 'shop::menu::Shown.mark'
+0011    9 OP_POP
+0012   12 OP_UNIT
+0013    | OP_RETURN
+== shop::menu::show ==
+0000   11 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'shop::menu::Shown.mark'
+0005    | OP_RETURN
+== mark ==
+0000    8 OP_CONSTANT         0 'on the menu'
+0002    | OP_RETURN
+== <script> ==
+0000   11 OP_CLOSURE          1 <fn shop::stock::show>
+0002    | OP_DEFINE_GLOBAL    0 'shop::stock::show'
+0004    7 OP_GET_GLOBAL       2 'shop::tea::Tea'
+0006    8 OP_CLOSURE          4 <fn mark>
+0008    | OP_TRAIT_METHOD     3 'mark'    5 'shop::stock::Kept.mark'
+0011    9 OP_POP
+0012   12 OP_UNIT
+0013    | OP_RETURN
+== shop::stock::show ==
+0000   11 OP_GET_GLOBAL       0 'shop::tea::Tea'
+0002    | OP_INVOKE        (0 args)    1 'shop::stock::Kept.mark'
+0005    | OP_RETURN
+== mark ==
+0000    8 OP_CONSTANT         0 'in stock'
+0002    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    9 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    6 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::menu::show'
+0004    | OP_GET_GLOBAL       2 'shop::tea::Tea'
+0006    | OP_GET_VARIANT      0 'Green'
+0010    | OP_CALL             1
+0012    | OP_CALL             1
+0014    | OP_POP
+0015    7 OP_GET_GLOBAL       0 '@println'
+0017    | OP_GET_GLOBAL       4 'shop::stock::show'
+0019    | OP_CALL             0
+0021    | OP_CALL             1
+0023    | OP_POP
+0024    8 OP_UNIT
+0025    | OP_RETURN

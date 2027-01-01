@@ -1,0 +1,8 @@
+use shop::cart::Cart;
+
+fun main(): unit {
+    @println(Cart { count: 2 }.label());
+    @println(Cart.sample().count);
+    @println(5.label());
+    @println(i64.sample());
+}

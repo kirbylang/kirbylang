@@ -1,13 +1,15 @@
 // Reading the name means the field, which is private here
-struct ShoppingCart { item_count: i64; }
+module shop {
+    pub struct ShoppingCart { item_count: i64; }
 
-impl ShoppingCart {
-    pub fun new(): ShoppingCart = ShoppingCart { item_count: 3 };
-    pub fun item_count(self): i64 = self.item_count;
+    impl ShoppingCart {
+        pub fun new(): ShoppingCart = ShoppingCart { item_count: 3 };
+        pub fun item_count(self): i64 = self.item_count;
+    }
 }
 
 fun main(): unit {
-    let cart = ShoppingCart.new();
+    let cart = shop::ShoppingCart.new();
     let total: i64 = cart.item_count;
     @println(total + 1);
 }

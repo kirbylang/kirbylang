@@ -8,6 +8,7 @@
 #include "parser.h"
 #include "scanner.h"
 #include "source_error.h"
+#include "strbuf.h"
 
 #define MARKER "kirbyCompletionMarker"
 
@@ -144,19 +145,19 @@ static void visitVariant(Walk *walk, const VariantNode *variant,
 }
 
 // Looks at a name written at `span`, where the names in `names` fit. The parser
-// makes one token of a prefix and the name after it. True when it is the word
-// at the cursor and has no prefix, so a keyword can be there too.
+// makes one token of a path. True when it is the word at the cursor and is not
+// in a path, so a keyword can be there too.
 static bool visitName(Walk *walk, const Token *name, Span span,
                       CursorNames names) {
-  int prefixLength = name->length - (walk->end - walk->start);
+  int pathLength = name->length - (walk->end - walk->start);
 
-  if (span.endOffset != walk->end || prefixLength < 0)
+  if (span.endOffset != walk->end || pathLength < 0)
     return false;
 
-  // The prefix ends with its `::`
-  found(walk, CURSOR_NAME, name->start, prefixLength - 2);
+  // The path ends with its `::`
+  found(walk, CURSOR_NAME, name->start, pathLength - 2);
   walk->cursor->names = names;
-  return prefixLength == 0;
+  return pathLength == 0;
 }
 
 // Finds the fields that are written in the braces of a literal or a pattern,
@@ -279,6 +280,9 @@ static void addTopLevelKeywords(Walk *walk) {
   addKeyword(walk, "type");
   addKeyword(walk, "let");
   addKeyword(walk, "var");
+  addKeyword(walk, "use");
+  addKeyword(walk, "module");
+  addKeyword(walk, "pub");
 }
 
 static void visitVariable(Walk *walk, const VariableNode *variable,
@@ -455,6 +459,35 @@ static void walkImpl(Walk *walk, const ImplNode *impl) {
   walk->implTarget = (Span){0};
 }
 
+// Looks at a name of a `use` line, but not at one after `as`, which is new
+static void visitUse(Walk *walk, const AstNode *node) {
+  const UseNode *use = &node->as.use;
+  LspCursor *cursor = walk->cursor;
+
+  for (int i = 0; i < use->itemCount; i++) {
+    if (!isMarked(walk, use->items[i].nameSpan))
+      continue;
+
+    char *line = cursor->marked + node->span.startOffset;
+
+    found(walk, CURSOR_USE, use->path.start, use->path.length);
+    memset(line, ' ', (size_t)(node->span.endOffset - node->span.startOffset));
+
+    // The files of the project are only loaded for a file that uses it. The
+    // made-up name leaves room for the rest
+    if (cursor->before != NULL) {
+      StrBuf cut;
+
+      sb_init(&cut);
+      sb_appendf(&cut, "use %s::{};", cursor->before);
+      memcpy(line, cut.data, cut.len);
+      sb_free(&cut);
+    }
+
+    return;
+  }
+}
+
 // Has no default case, so the compiler warns about a new kind of node
 static void walkNode(Walk *walk, const AstNode *node) {
   Position position = walk->position;
@@ -467,6 +500,13 @@ static void walkNode(Walk *walk, const AstNode *node) {
     return;
 
   switch (node->kind) {
+  case NODE_MODULE:
+    for (int i = 0; i < node->as.module.itemCount; i++)
+      walkAt(walk, node->as.module.items[i], POSITION_TOP_LEVEL);
+    break;
+  case NODE_USE:
+    visitUse(walk, node);
+    break;
   case NODE_ERROR:
   case NODE_LITERAL:
   case NODE_SELF:

@@ -1,0 +1,2 @@
+name = "logger"
+bin = "bin/main.krb"

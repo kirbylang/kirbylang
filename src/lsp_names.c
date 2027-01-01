@@ -15,20 +15,82 @@ bool lspIsIdentifier(const char *name) {
          strcmp(name, "_") != 0;
 }
 
-const char *lspNameInFile(const char *prefix, const InfoDef *def, int *length) {
-  const char *chars = internedNameChars(def->name);
-  size_t prefixLength = prefix != NULL ? strlen(prefix) : 0;
+char *lspCopyName(InternedName name) {
+  StrBuf copy;
 
-  *length = def->name.length;
+  sb_init(&copy);
+  sb_appendf(&copy, "%.*s", name.length, internedNameChars(name));
+  return copy.data;
+}
 
-  if (prefixLength > 0 && (size_t)*length > prefixLength + 2 &&
-      memcmp(chars, prefix, prefixLength) == 0 &&
-      memcmp(chars + prefixLength, "::", 2) == 0) {
-    *length -= (int)prefixLength + 2;
-    return chars + prefixLength + 2;
+bool lspIsTopLevel(const TypeInfo *info, int def) {
+  for (int i = 0; i < info->scopeNameCount; i++) {
+    if (info->scopeNames[i].def == def &&
+        info->scopes[info->scopeNames[i].scope].isTopLevel)
+      return true;
   }
 
-  return chars;
+  return false;
+}
+
+bool lspIsValue(DefKind kind) {
+  return kind == DEF_VARIABLE || kind == DEF_PARAMETER || kind == DEF_FUNCTION;
+}
+
+bool lspIsType(DefKind kind) {
+  return kind == DEF_STRUCT || kind == DEF_ENUM || kind == DEF_TRAIT ||
+         kind == DEF_TYPE_ALIAS || kind == DEF_GENERIC_PARAM;
+}
+
+const InfoDef *lspDefOf(const TypeInfo *info, const Decl *decl) {
+  for (int i = 0; decl != NULL && i < info->defCount; i++) {
+    const InfoDef *def = &info->defs[i];
+    bool fits =
+        decl->kind == DECL_VALUE ? lspIsValue(def->kind) : lspIsType(def->kind);
+
+    if (fits && def->hasPlace &&
+        def->nameSpan.fileId == decl->nameSpan.fileId &&
+        def->nameSpan.startLine == decl->nameSpan.startLine &&
+        def->nameSpan.startColumn == decl->nameSpan.startColumn)
+      return def;
+  }
+
+  return NULL;
+}
+
+typedef struct {
+  const char *name;
+  bool (*fits)(DefKind kind);
+  const InfoDef *found;
+} LocalSearch;
+
+static void matchLocal(const TypeInfo *info, int def, void *context) {
+  LocalSearch *search = context;
+  const InfoDef *local = &info->defs[def];
+
+  if (search->found == NULL && search->fits(local->kind) &&
+      internedNameEqualsToken(local->name, tokenFromCString(search->name)) &&
+      !lspIsTopLevel(info, def))
+    search->found = local;
+}
+
+const InfoDef *lspFindName(const TypeInfo *info, int fileId,
+                           const Module *module, int offset, const char *name,
+                           bool (*fits)(DefKind kind)) {
+  LocalSearch search = {name, fits, NULL};
+
+  typeInfoForEachVisibleName(info, fileId, offset, matchLocal, &search);
+
+  const DeclKind kinds[] = {DECL_VALUE, DECL_TYPE};
+
+  for (int i = 0; search.found == NULL && module != NULL && i < 2; i++) {
+    const InfoDef *def = lspDefOf(info, moduleFindDecl(module, kinds[i], name));
+
+    if (def != NULL && fits(def->kind))
+      search.found = def;
+  }
+
+  return search.found;
 }
 
 Type *lspTypeOfExpression(const TypeInfo *info, int fileId, Span span) {
@@ -106,46 +168,32 @@ static bool isPlainName(const InfoDef *def) {
   return false;
 }
 
-static bool isNamed(const InfoDef *def, const char *prefix, const char *name) {
-  int length;
-  const char *inFile = lspNameInFile(prefix, def, &length);
+// Whether the name of `def`, without its module, is `name`
+static bool isNamed(const InfoDef *def, const char *name) {
+  const char *chars = internedNameChars(def->name);
+  int length = (int)strlen(name);
+  int start = def->name.length - length;
 
-  return isPlainName(def) && (size_t)length == strlen(name) &&
-         memcmp(inFile, name, (size_t)length) == 0;
+  return isPlainName(def) && start >= 0 &&
+         memcmp(chars + start, name, (size_t)length) == 0 &&
+         (start == 0 || chars[start - 1] == ':');
 }
 
-bool lspIsTopLevel(const TypeInfo *info, int def) {
-  for (int i = 0; i < info->scopeNameCount; i++) {
-    if (info->scopeNames[i].def == def &&
-        info->scopes[info->scopeNames[i].scope].isTopLevel)
-      return true;
-  }
-
-  return false;
-}
-
-static bool isTaken(const TypeInfo *info, int fileId, const char *prefix,
+static bool isTaken(const TypeInfo *info, int fileId, const Module *module,
                     int start, int end, const char *name) {
   for (int i = 0; i < info->defCount; i++) {
     const InfoDef *def = &info->defs[i];
 
     if (def->nameSpan.fileId == fileId && def->nameSpan.startOffset >= start &&
-        def->nameSpan.startOffset < end && isNamed(def, prefix, name))
+        def->nameSpan.startOffset < end && isNamed(def, name))
       return true;
   }
 
-  for (int i = 0; i < info->scopeNameCount; i++) {
-    const InfoScopeName *visible = &info->scopeNames[i];
-
-    if (info->scopes[visible->scope].isTopLevel &&
-        isNamed(&info->defs[visible->def], prefix, name))
-      return true;
-  }
-
-  return false;
+  return moduleFindDecl(module, DECL_VALUE, name) != NULL ||
+         moduleFindDecl(module, DECL_TYPE, name) != NULL;
 }
 
-char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
+char *lspFreeName(const TypeInfo *info, int fileId, const Module *module,
                   int start, int end, const char *name) {
   StrBuf candidate;
 
@@ -153,7 +201,7 @@ char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
   sb_append(&candidate, name);
 
   for (int number = 2;
-       isTaken(info, fileId, prefix, start, end, candidate.data); number++) {
+       isTaken(info, fileId, module, start, end, candidate.data); number++) {
     candidate.len = 0;
     sb_appendf(&candidate, "%s%d", name, number);
   }
@@ -186,8 +234,8 @@ static const InfoDef *paramOfSelection(const LspNameSources *names,
   return function >= 0 && index >= 0 ? lspParamOf(info, function, index) : NULL;
 }
 
-// Replaces `out` with a name, without a library prefix or the `@` of a native.
-// False when it can't name a variable.
+// Replaces `out` with a name, without the path of a module or the `@` of a
+// native. False when it can't name a variable.
 static bool takeName(StrBuf *out, const char *name, int length) {
   int start = length;
 

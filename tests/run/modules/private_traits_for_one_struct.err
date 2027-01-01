@@ -1,0 +1,119 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::tea::Tea'
+0002    | OP_DEFINE_GLOBAL    0 'shop::tea::Tea'
+0004    | OP_GET_GLOBAL       0 'shop::tea::Tea'
+0006    | OP_FIELD            1 'grams' public immutable
+0010    | OP_POP
+0011    2 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000   13 OP_CLOSURE          1 <fn shop::menu::show>
+0002    | OP_DEFINE_GLOBAL    0 'shop::menu::show'
+0004    8 OP_GET_GLOBAL       2 'shop::tea::Tea'
+0006    9 OP_CLOSURE          4 <fn describe>
+0008    | OP_TRAIT_METHOD     3 'describe'    5 'shop::menu::Describe.describe'
+0011   10 OP_CLOSURE          7 <fn sample>
+0013    | OP_TRAIT_METHOD     6 'sample'    8 'shop::menu::Describe.sample'
+0016   11 OP_POP
+0017   19 OP_UNIT
+0018    | OP_RETURN
+== shop::menu::show ==
+0000   14 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'shop::menu::Describe.describe'
+0004   15 OP_GET_GLOBAL       1 '@println'
+0006    | OP_GET_LOCAL        1
+0008    | OP_INVOKE        (0 args)    0 'shop::menu::Describe.describe'
+0011    | OP_CALL             1
+0013    | OP_POP
+0014   16 OP_GET_GLOBAL       1 '@println'
+0016    | OP_GET_LOCAL        2
+0018    | OP_CALL             0
+0020    | OP_CALL             1
+0022    | OP_POP
+0023   17 OP_GET_GLOBAL       1 '@println'
+0025    | OP_GET_GLOBAL       2 'shop::tea::Tea'
+0027    | OP_INVOKE        (0 args)    3 'shop::menu::Describe.sample'
+0030    | OP_GET_PROPERTY     4 'grams'
+0032    | OP_CALL             1
+0034    | OP_POP
+0035   18 OP_UNIT
+0036    | OP_RETURN
+== describe ==
+0000    9 OP_CONSTANT         0 'tea on the menu'
+0002    | OP_RETURN
+== sample ==
+0000   10 OP_GET_GLOBAL       0 'shop::tea::Tea'
+0002    | OP_CONSTANT         1 'grams'
+0004    | OP_CONSTANT         2 '2'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000   13 OP_CLOSURE          1 <fn shop::stock::show>
+0002    | OP_DEFINE_GLOBAL    0 'shop::stock::show'
+0004    8 OP_GET_GLOBAL       2 'shop::tea::Tea'
+0006    9 OP_CLOSURE          4 <fn describe>
+0008    | OP_TRAIT_METHOD     3 'describe'    5 'shop::stock::Count.describe'
+0011   10 OP_CLOSURE          7 <fn sample>
+0013    | OP_TRAIT_METHOD     6 'sample'    8 'shop::stock::Count.sample'
+0016   11 OP_POP
+0017   19 OP_UNIT
+0018    | OP_RETURN
+== shop::stock::show ==
+0000   14 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'shop::stock::Count.describe'
+0004   15 OP_GET_GLOBAL       1 '@println'
+0006    | OP_GET_LOCAL        1
+0008    | OP_INVOKE        (0 args)    0 'shop::stock::Count.describe'
+0011    | OP_CALL             1
+0013    | OP_POP
+0014   16 OP_GET_GLOBAL       1 '@println'
+0016    | OP_GET_LOCAL        2
+0018    | OP_CALL             0
+0020    | OP_CALL             1
+0022    | OP_POP
+0023   17 OP_GET_GLOBAL       1 '@println'
+0025    | OP_GET_GLOBAL       2 'shop::tea::Tea'
+0027    | OP_INVOKE        (0 args)    3 'shop::stock::Count.sample'
+0030    | OP_GET_PROPERTY     4 'grams'
+0032    | OP_CALL             1
+0034    | OP_POP
+0035   18 OP_UNIT
+0036    | OP_RETURN
+== describe ==
+0000    9 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_GET_GLOBAL       1 '@number_to_string'
+0004    | OP_GET_LOCAL        0
+0006    | OP_GET_PROPERTY     2 'grams'
+0008    | OP_CALL             1
+0010    | OP_CONSTANT         3 ' g in stock'
+0012    | OP_LIST             2
+0014    | OP_CALL             1
+0016    | OP_RETURN
+== sample ==
+0000   10 OP_GET_GLOBAL       0 'shop::tea::Tea'
+0002    | OP_CONSTANT         1 'grams'
+0004    | OP_CONSTANT         2 '500'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    9 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    6 OP_GET_GLOBAL       0 'shop::menu::show'
+0002    | OP_GET_GLOBAL       1 'shop::tea::Tea'
+0004    | OP_CONSTANT         2 'grams'
+0006    | OP_CONSTANT         3 '100'
+0008    | OP_STRUCT_INIT      1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013    7 OP_GET_GLOBAL       4 'shop::stock::show'
+0015    | OP_GET_GLOBAL       1 'shop::tea::Tea'
+0017    | OP_CONSTANT         2 'grams'
+0019    | OP_CONSTANT         3 '100'
+0021    | OP_STRUCT_INIT      1
+0023    | OP_CALL             1
+0025    | OP_POP
+0026    8 OP_UNIT
+0027    | OP_RETURN

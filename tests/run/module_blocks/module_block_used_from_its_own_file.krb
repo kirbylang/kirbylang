@@ -1,0 +1,12 @@
+module discount {
+    pub struct Coupon {
+        pub percent: i64;
+    }
+
+    pub fun apply(total: i64, coupon: Coupon): i64 =
+        total - total * coupon.percent / 100;
+}
+
+fun main(): unit {
+    @println(discount::apply(200, discount::Coupon { percent: 50 }));
+}

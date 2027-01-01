@@ -25,7 +25,6 @@ static void assertReceiverReplaced(int argCount) {
   // tableSet can grow the table and collect, so fieldName must stay rooted.
   tableSet(vm.gc, &struct_->fields, fieldName, NUMBER_F64_VAL(0));
   struct_->fieldCount = 1;
-  struct_->fieldPublic[0] = true;
 
   ObjFunction *function = newFunction(vm.gc);
   function->arity = argCount;

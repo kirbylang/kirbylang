@@ -1,0 +1,9 @@
+trait Label {
+    fun label(self): string;
+}
+
+impl Label for i64 {
+    fun label(self): string = $"{self} items";
+}
+
+pub fun describe(count: i64): string = count.label();

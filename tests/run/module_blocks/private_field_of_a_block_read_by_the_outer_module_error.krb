@@ -1,0 +1,11 @@
+module money {
+    pub struct Money {
+        cents: i64;
+    }
+}
+
+impl money::Money {
+    pub fun double(self): i64 = self.cents * 2;
+}
+
+fun main(): unit {}

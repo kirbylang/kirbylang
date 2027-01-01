@@ -229,9 +229,6 @@ static void visitLiteral(Walk *walk, const AstNode *node) {
   *literal = (LspLiteral){.typeName = rangeOf(init->nameSpan)};
   walk->selection->isInLiteral = true;
 
-  if (walk->impl != NULL)
-    literal->implTarget = rangeOf(walk->impl->as.impl.targetNameSpan);
-
   for (int i = 0; i < init->fieldCount; i++) {
     LspByteRange field = rangeOf(init->fields[i].nameSpan);
 
@@ -582,7 +579,16 @@ static void walkNode(Walk *walk, const AstNode *node) {
     return;
 
   switch (node->kind) {
+  case NODE_MODULE:
+    for (int i = 0; i < node->as.module.itemCount; i++) {
+      const AstNode *item = node->as.module.items[i];
+
+      walk->declaration = rangeOf(item->span);
+      walkStatement(walk, item, /*isDiscarded=*/true);
+    }
+    break;
   case NODE_ERROR:
+  case NODE_USE:
   case NODE_STRUCT:
   case NODE_ENUM:
   // Its methods have no bodies

@@ -1,0 +1,5 @@
+use shop;
+
+fun main(): unit {
+    @println(shop::featured().title);
+}

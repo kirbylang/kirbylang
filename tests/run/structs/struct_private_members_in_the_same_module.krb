@@ -1,0 +1,37 @@
+// Without `pub`, a field or a method can be used by all the code of its module
+struct Account {
+    owner: string;
+    var balance: i64;
+}
+
+impl Account {
+    fun empty(owner: string): Self = Self { owner: owner, balance: 0 };
+    fun describe(self): string = $"{self.owner}: {self.balance}";
+}
+
+struct Teller { name: string; }
+
+impl Teller {
+    fun deposit(self, account: Account, amount: i64): unit {
+        account.balance = account.balance + amount;
+    }
+}
+
+fun open_with_bonus(owner: string): Account = Account { owner, balance: 50 };
+
+fun main(): unit {
+    let ana = open_with_bonus("Ana");
+    let sam = Account.empty("Sam");
+
+    Teller { name: "Kim" }.deposit(sam, 20);
+    @println(ana.describe());
+    @println(sam.describe());
+
+    let Account { owner, balance } = ana;
+    @println($"{owner} has {balance}");
+
+    let describe_later = sam.describe;
+    let open = Account.empty;
+    @println(describe_later());
+    @println(open("Lee").owner);
+}

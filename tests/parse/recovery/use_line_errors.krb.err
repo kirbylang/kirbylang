@@ -1,0 +1,4 @@
+[./tests/parse/recovery/use_line_errors.krb:2:1] Error at 'use': Expect ';' after 'use'.
+[./tests/parse/recovery/use_line_errors.krb:2:19] Error at '}': Expect a name between '{' and '}'.
+[./tests/parse/recovery/use_line_errors.krb:3:11] Error at ';': Expect a name after '::'.
+[./tests/parse/recovery/use_line_errors.krb:6:5] Error at 'use': A 'use' line goes at the top of a file, not in a block.

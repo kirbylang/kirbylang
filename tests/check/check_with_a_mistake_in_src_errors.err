@@ -1,0 +1,4 @@
+[src/tax.krb:1:23] Error at 'missing': Undefined variable 'missing'.
+[src/cart.krb:1:24] Error: Expected i64, got string. 'total' returns i64.
+[bin/hello.krb:2:14] Error at 'name': Undefined variable 'name'.
+1 file that uses src was not checked.

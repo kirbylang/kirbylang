@@ -1,0 +1,60 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::cart::Line'
+0002    | OP_DEFINE_GLOBAL    0 'shop::cart::Line'
+0004    | OP_GET_GLOBAL       0 'shop::cart::Line'
+0006    | OP_FIELD            1 'price' public immutable
+0010    | OP_POP
+0011    4 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::tax::Line'
+0002    | OP_DEFINE_GLOBAL    0 'shop::tax::Line'
+0004    | OP_GET_GLOBAL       0 'shop::tax::Line'
+0006    | OP_FIELD            1 'rate' public immutable
+0010    | OP_POP
+0011    4 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn shop::cart::total>
+0002    | OP_DEFINE_GLOBAL    0 'shop::cart::total'
+0004    4 OP_UNIT
+0005    | OP_RETURN
+== shop::cart::total ==
+0000    3 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'price'
+0004    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn shop::tax::total>
+0002    | OP_DEFINE_GLOBAL    0 'shop::tax::total'
+0004    4 OP_UNIT
+0005    | OP_RETURN
+== shop::tax::total ==
+0000    3 OP_GET_LOCAL        1
+0002    | OP_GET_PROPERTY     0 'rate'
+0004    | OP_RETURN
+== <script> ==
+0000    4 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    8 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    5 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::cart::total'
+0004    | OP_GET_GLOBAL       2 'shop::cart::Line'
+0006    | OP_CONSTANT         3 'price'
+0008    | OP_CONSTANT         4 '40'
+0010    | OP_STRUCT_INIT      1
+0012    | OP_CALL             1
+0014    | OP_CALL             1
+0016    | OP_POP
+0017    6 OP_GET_GLOBAL       0 '@println'
+0019    | OP_GET_GLOBAL       5 'shop::tax::total'
+0021    | OP_GET_GLOBAL       6 'shop::tax::Line'
+0023    | OP_CONSTANT         7 'rate'
+0025    | OP_CONSTANT         8 '7'
+0027    | OP_STRUCT_INIT      1
+0029    | OP_CALL             1
+0031    | OP_CALL             1
+0033    | OP_POP
+0034    7 OP_UNIT
+0035    | OP_RETURN

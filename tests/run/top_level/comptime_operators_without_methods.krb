@@ -1,0 +1,27 @@
+// An operator on built-in types calls no method, and a lambda only runs later
+struct Meters {
+    pub let count: i64;
+}
+
+impl Add for Meters {
+    fun add(self, other: Self): Self = Meters { count: self.count + other.count };
+}
+
+enum Size {
+    Small,
+    Large,
+}
+
+let seconds = 24 * 60 * 60;
+let title = "tea" + " " + "house";
+let same = (1, "a") == (1, "a");
+let sizes = Size::Small == Size::Large;
+let sum = fun (a: Meters, b: Meters): Meters { a + b };
+
+fun main(): unit {
+    @println(seconds);
+    @println(title);
+    @println(same);
+    @println(sizes);
+    @println(sum(Meters { count: 1 }, Meters { count: 2 }).count);
+}

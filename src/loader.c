@@ -88,7 +88,6 @@ static void allocateFunctions(GC *gc, const CompiledUnit *compiledUnit,
     fnObj->arity = compiledFn->arity;
     fnObj->upvalueCount = compiledFn->upvalueCount;
     fnObj->isStatic = compiledFn->isStatic;
-    fnObj->isPublic = compiledFn->isPublic;
 
     if (compiledFn->nameLength >= 0) {
       fnObj->name =

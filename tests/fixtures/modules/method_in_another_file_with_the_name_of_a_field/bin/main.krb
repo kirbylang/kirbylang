@@ -1,0 +1,6 @@
+use shop::money::{Money, show};
+
+fun main(): unit {
+    show(Money.new(3));
+    @println(Money.new(3).cents());
+}

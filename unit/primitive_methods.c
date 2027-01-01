@@ -39,6 +39,7 @@ static InterpretResult run(const char *source, bool isStdlib) {
   Span end = {0};
   AstNode **ast = isStdlib ? parseStdlib(source, 0, &count, &hadError, &end)
                            : parse(source, 0, &count, &hadError, &end);
+  ast = astOpenBlocks(ast, &count);
 
   if (hadError) {
     astFreeAll();

@@ -1,0 +1,2 @@
+[./tests/run/standard_modules/date_without_use_errors.krb:1:16] Error at 'Date': Add 'use std::date::Date;' at the top of the file to use it.
+[./tests/run/standard_modules/date_without_use_errors.krb:4:14] Error at 'Date': Add 'use std::date::Date;' at the top of the file to use it.

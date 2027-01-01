@@ -1,0 +1,6 @@
+use shop;
+
+fun main(): unit {
+    @println(shop::discounted());
+    @println(shop::can_sell(3));
+}

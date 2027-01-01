@@ -1,0 +1,3 @@
+[./tests/run/standard_modules/impl_for_a_standard_type_errors.krb:6:6] Error at 'Option': Only the standard library can add methods to 'Option'.
+[./tests/run/standard_modules/impl_for_a_standard_type_errors.krb:11:6] Error at 'Day': Only the standard library can add methods to 'Day'.
+[./tests/run/standard_modules/impl_for_a_standard_type_errors.krb:16:6] Error at 'Default': Only the standard library can implement 'Default' for 'Date'.

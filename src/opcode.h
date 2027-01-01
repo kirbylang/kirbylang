@@ -40,7 +40,7 @@ typedef enum {
   OP_STRUCT,        // 30
   OP_STRUCT_INIT,   // 31; The struct's { field: value, } initializer
   OP_FIELD, // operands: name constant index, visibility flag (0 = private, 1 =
-            // public)
+            // public), which only the disassembly shows
   OP_GET_PROPERTY,     // 33
   OP_SET_PROPERTY,     // 34
   OP_METHOD,           // 35

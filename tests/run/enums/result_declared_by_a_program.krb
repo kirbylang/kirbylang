@@ -1,0 +1,15 @@
+// A program's own Result wins over the standard library's
+enum Result[T, E] {
+  Failure(E),
+  Success(T),
+}
+
+fun main(): unit {
+  let saved: Result[i64, string] = Result::Failure("full");
+
+  match (saved) {
+    Result::Failure(reason) => @println(reason),
+    Result::Success(count) => @println(count),
+  };
+  @println(@parse_int("x").is_err());
+}

@@ -2,3 +2,7 @@
 title = "Kirby Programming Language"
 authors = ["Kylee Tilley"]
 language = "en"
+
+
+[output.html]
+additional-css = ["style.css"]

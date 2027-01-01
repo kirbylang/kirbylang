@@ -106,8 +106,6 @@ typedef struct {
   // The names of the type and of the fields that are written
   LspByteRange typeName;
   LspByteRanges fields;
-  // The type that the `impl` around it is for, or empty
-  LspByteRange implTarget;
 } LspLiteral;
 
 // What an editor's selection covers, without the blanks at its ends

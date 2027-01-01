@@ -28,6 +28,7 @@ static void readDeclaredNatives(void) {
   bool hadError = false;
   Span end = {0};
   AstNode **ast = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  ast = astOpenBlocks(ast, &count);
   assert(!hadError);
 
   for (int i = 0; i < count; i++) {
@@ -119,6 +120,7 @@ static void checkStdlibIntoSession(void) {
   bool hadError = false;
   Span end = {0};
   AstNode **ast = parseStdlib(KIRBY_STDLIB, 0, &count, &hadError, &end);
+  ast = astOpenBlocks(ast, &count);
   assert(!hadError);
   assert(typchkCheckStdlib(ast, count));
   free(ast);

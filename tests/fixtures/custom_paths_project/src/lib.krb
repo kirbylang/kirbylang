@@ -1,0 +1,3 @@
+pub fun greeting(): string {
+    return "welcome";
+}

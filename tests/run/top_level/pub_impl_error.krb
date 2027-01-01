@@ -1,0 +1,8 @@
+struct Order {}
+
+// Error: the methods of an impl are marked one by one
+pub impl Order {
+    fun label(self): string = "order";
+}
+
+fun main(): unit {}

@@ -158,8 +158,8 @@ static void test_an_error_about_the_whole_file_has_no_position(void) {
   Received r = collect(reportWithoutPosition);
 
   assert(r.startLine == NO_LINE && r.startColumn == NO_COLUMN);
-  assert(strcmp(r.path, "(none)") == 0);
-  assert(strcmp(r.text, "Error: No 'main' function.\n") == 0);
+  assert(strcmp(r.path, "shop/till.krb") == 0);
+  assert(strcmp(r.text, "[shop/till.krb] Error: No 'main' function.\n") == 0);
 }
 
 static void test_the_sink_is_removed_by_setting_it_to_null(void) {

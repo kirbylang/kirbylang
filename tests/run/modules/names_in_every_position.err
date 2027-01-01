@@ -1,0 +1,221 @@
+== <script> ==
+0000    1 OP_ENUM             0 'shop::shapes::Shape'
+0002    | OP_DEFINE_GLOBAL    0 'shop::shapes::Shape'
+0004    5 OP_CLOSURE          1 <fn installMethods>
+0006    | OP_CALL             0
+0008    | OP_POP
+0009    7 OP_STRUCT           2 'shop::shapes::Point'
+0011    | OP_DEFINE_GLOBAL    2 'shop::shapes::Point'
+0013    | OP_GET_GLOBAL       2 'shop::shapes::Point'
+0015    8 OP_FIELD            3 'x' public immutable
+0019    9 OP_FIELD            4 'y' public immutable
+0023   10 OP_POP
+0024   22 OP_GET_GLOBAL       2 'shop::shapes::Point'
+0026    | OP_CONSTANT         3 'x'
+0028    | OP_CONSTANT         6 '0'
+0030    | OP_CONSTANT         4 'y'
+0032    | OP_CONSTANT         6 '0'
+0034    | OP_STRUCT_INIT      2
+0036    | OP_DEFINE_GLOBAL    5 'shop::shapes::ORIGIN'
+0038   24 OP_CONSTANT         6 '0'
+0040    | OP_DEFINE_GLOBAL    7 'shop::shapes::moves'
+0042   25 OP_UNIT
+0043    | OP_RETURN
+== installMethods ==
+0000    1 OP_GET_GLOBAL       0 'shop::shapes::Shape'
+0002    2 OP_VARIANT          1 'Circle' (1 values)
+0005    3 OP_VARIANT          2 'Rect' (2 values)
+0008    4 OP_VARIANT          3 'Empty' (0 values)
+0011    5 OP_CLOSURE          4 <fn equals>
+0013    | OP_METHOD           5 'Eq.equals'
+0015    | OP_POP
+0016    | OP_UNIT
+0017    | OP_RETURN
+== equals ==
+0000    2 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     0 'Circle'
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     0 'Circle'
+0016    | OP_JUMP_IF_FALSE   16 -> 80
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    3 OP_GET_LOCAL        0
+0033    | OP_TEST_VARIANT     1 'Rect'
+0037    | OP_JUMP_IF_FALSE   37 -> 74
+0040    | OP_POP
+0041    | OP_GET_LOCAL        1
+0043    | OP_TEST_VARIANT     1 'Rect'
+0047    | OP_JUMP_IF_FALSE   47 -> 80
+0050    | OP_POP
+0051    | OP_GET_LOCAL        0
+0053    | OP_GET_VARIANT_VALUE    0
+0055    | OP_GET_LOCAL        1
+0057    | OP_GET_VARIANT_VALUE    0
+0059    | OP_EQUAL
+0060    | OP_JUMP_IF_FALSE   60 -> 80
+0063    | OP_POP
+0064    | OP_GET_LOCAL        0
+0066    | OP_GET_VARIANT_VALUE    1
+0068    | OP_GET_LOCAL        1
+0070    | OP_GET_VARIANT_VALUE    1
+0072    | OP_EQUAL
+0073    | OP_RETURN
+0074    | OP_POP
+0075    5 OP_GET_LOCAL        0
+0077    | OP_GET_LOCAL        1
+0079    | OP_EQUAL
+0080    | OP_RETURN
+== <script> ==
+0000   15 OP_CLOSURE          1 <fn area_of>
+0002    | OP_DEFINE_GLOBAL    0 'area_of'
+0004   17 OP_CLOSURE          3 <fn size>
+0006    | OP_DEFINE_GLOBAL    2 'size'
+0008   25 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012    3 OP_STRUCT           6 'Board'
+0014    | OP_DEFINE_GLOBAL    6 'Board'
+0016    | OP_GET_GLOBAL       6 'Board'
+0018    4 OP_FIELD            7 'points' public immutable
+0022    5 OP_POP
+0023    7 OP_GET_GLOBAL       6 'Board'
+0025    8 OP_CLOSURE          9 <fn area>
+0027    | OP_TRAIT_METHOD     8 'area'   10 'shop::shapes::Area.area'
+0030    9 OP_POP
+0031   11 OP_GET_GLOBAL       6 'Board'
+0033   12 OP_CLOSURE         12 <fn next>
+0035    | OP_TRAIT_METHOD    11 'next'   13 'shop::shapes::Source[i64].next'
+0038   13 OP_POP
+0039   39 OP_UNIT
+0040    | OP_RETURN
+== area_of ==
+0000   15 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'shop::shapes::Area.area'
+0005    | OP_RETURN
+== size ==
+0000   18 OP_GET_LOCAL        1
+0002   19 OP_GET_LOCAL        2
+0004    | OP_TEST_VARIANT     0 'Circle'
+0008    | OP_JUMP_IF_FALSE    8 -> 23
+0011    | OP_POP
+0012    | OP_GET_LOCAL        2
+0014    | OP_GET_VARIANT_VALUE    0
+0016    | OP_GET_LOCAL        3
+0018    | OP_CLOSE_BLOCK_EXPR    1
+0020    | OP_JUMP            20 -> 73
+0023    | OP_POP
+0024   20 OP_GET_LOCAL        2
+0026    | OP_TEST_VARIANT     1 'Rect'
+0030    | OP_JUMP_IF_FALSE   30 -> 52
+0033    | OP_POP
+0034    | OP_GET_LOCAL        2
+0036    | OP_GET_VARIANT_VALUE    0
+0038    | OP_GET_LOCAL        2
+0040    | OP_GET_VARIANT_VALUE    1
+0042    | OP_GET_LOCAL        3
+0044    | OP_GET_LOCAL        4
+0046    | OP_MULTIPLY
+0047    | OP_CLOSE_BLOCK_EXPR    2
+0049    | OP_JUMP            49 -> 73
+0052    | OP_POP
+0053   21 OP_GET_LOCAL        2
+0055    | OP_GET_GLOBAL       2 'shop::shapes::Shape'
+0057    | OP_GET_VARIANT      2 'Empty'
+0061    | OP_EQUAL
+0062    | OP_JUMP_IF_FALSE   62 -> 71
+0065    | OP_POP
+0066    | OP_CONSTANT         4 '0'
+0068    | OP_JUMP            68 -> 73
+0071    | OP_POP
+0072   18 OP_NO_MATCH
+0073   22 OP_CLOSE_BLOCK_EXPR    1
+0075   23 OP_RETURN
+== main ==
+0000   26 OP_GET_GLOBAL       0 'shop::shapes::Point'
+0002    | OP_CONSTANT         1 'x'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_CONSTANT         3 'y'
+0008    | OP_CONSTANT         4 '2'
+0010    | OP_STRUCT_INIT      2
+0012    | OP_GET_LOCAL        1
+0014    | OP_GET_PROPERTY     1 'x'
+0016    | OP_GET_LOCAL        1
+0018    | OP_GET_PROPERTY     3 'y'
+0020   27 OP_GET_GLOBAL       5 'Board'
+0022    | OP_CONSTANT         6 'points'
+0024    | OP_GET_GLOBAL       7 'shop::shapes::ORIGIN'
+0026    | OP_GET_GLOBAL       0 'shop::shapes::Point'
+0028    | OP_CONSTANT         1 'x'
+0030    | OP_GET_LOCAL        2
+0032    | OP_CONSTANT         3 'y'
+0034    | OP_GET_LOCAL        3
+0036    | OP_STRUCT_INIT      2
+0038    | OP_LIST             2
+0040    | OP_STRUCT_INIT      1
+0042   29 OP_GET_GLOBAL       8 'shop::shapes::moves'
+0044    | OP_CONSTANT         2 '1'
+0046    | OP_ADD
+0047    | OP_SET_GLOBAL       8 'shop::shapes::moves'
+0049    | OP_POP
+0050   31 OP_GET_GLOBAL       9 '@println'
+0052    | OP_GET_GLOBAL      10 'area_of'
+0054    | OP_GET_LOCAL        4
+0056    | OP_CALL             1
+0058    | OP_CALL             1
+0060    | OP_POP
+0061   32 OP_GET_GLOBAL       9 '@println'
+0063    | OP_GET_LOCAL        4
+0065    | OP_INVOKE        (0 args)   11 'shop::shapes::Area.area'
+0068    | OP_CALL             1
+0070    | OP_POP
+0071   33 OP_GET_GLOBAL       9 '@println'
+0073    | OP_GET_LOCAL        4
+0075    | OP_INVOKE        (0 args)   12 'shop::shapes::Source[i64].next'
+0078    | OP_CALL             1
+0080    | OP_POP
+0081   34 OP_GET_GLOBAL       9 '@println'
+0083    | OP_GET_GLOBAL      13 'size'
+0085    | OP_GET_GLOBAL      14 'shop::shapes::Shape'
+0087    | OP_CONSTANT        15 '5'
+0089    | OP_NEW_VARIANT      0 'Circle' (1 values)
+0094    | OP_CALL             1
+0096    | OP_CALL             1
+0098    | OP_POP
+0099   35 OP_GET_GLOBAL       9 '@println'
+0101    | OP_GET_GLOBAL      13 'size'
+0103    | OP_GET_GLOBAL      14 'shop::shapes::Shape'
+0105    | OP_CONSTANT         4 '2'
+0107    | OP_CONSTANT        17 '3'
+0109    | OP_NEW_VARIANT      1 'Rect' (2 values)
+0114    | OP_CALL             1
+0116    | OP_CALL             1
+0118    | OP_POP
+0119   36 OP_GET_GLOBAL       9 '@println'
+0121    | OP_GET_GLOBAL      13 'size'
+0123    | OP_GET_GLOBAL      14 'shop::shapes::Shape'
+0125    | OP_GET_VARIANT      2 'Empty'
+0129    | OP_CALL             1
+0131    | OP_CALL             1
+0133    | OP_POP
+0134   37 OP_GET_GLOBAL       9 '@println'
+0136    | OP_GET_GLOBAL       8 'shop::shapes::moves'
+0138    | OP_CALL             1
+0140    | OP_POP
+0141   38 OP_UNIT
+0142    | OP_RETURN
+== area ==
+0000    8 OP_GET_GLOBAL       0 'list.len'
+0002    | OP_GET_LOCAL        0
+0004    | OP_GET_PROPERTY     1 'points'
+0006    | OP_CALL             1
+0008    | OP_RETURN
+== next ==
+0000   12 OP_CONSTANT         0 '4'
+0002    | OP_RETURN

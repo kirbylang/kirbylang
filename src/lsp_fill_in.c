@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "lsp_fill_in.h"
@@ -79,23 +80,6 @@ static void endLines(StrBuf *out, const char *text, const LspBraces *braces) {
   appendRange(out, text, lspIndentationOf(text, braces->range.start));
 }
 
-// Adds `pattern` without `prefix`, which the file's own names are written
-// without
-static void appendPattern(StrBuf *out, const char *pattern,
-                          const char *prefix) {
-  size_t length = prefix != NULL ? strlen(prefix) : 0;
-
-  for (const char *at = pattern; *at != '\0'; at++) {
-    bool startsName = at == pattern || strchr(" ([", at[-1]) != NULL;
-
-    if (length > 0 && startsName && strncmp(at, prefix, length) == 0 &&
-        strncmp(at + length, "::", 2) == 0)
-      at += length + 2;
-
-    sb_append_bytes(out, at, 1);
-  }
-}
-
 // What the match at `range` leaves out, or NULL when it covers everything
 static const InfoMatch *missingFrom(const TypeInfo *info, int fileId,
                                     LspByteRange range) {
@@ -111,7 +95,7 @@ static const InfoMatch *missingFrom(const TypeInfo *info, int fileId,
 }
 
 bool lspFillInArms(const char *text, const LspSelection *selection,
-                   const TypeInfo *info, int fileId, const char *prefix,
+                   const TypeInfo *info, int fileId, const Module *module,
                    LspByteEdits *edits, LspByteEdits *standIn) {
   const InfoMatch *match = NULL;
   const LspBraces *braces = NULL;
@@ -132,7 +116,7 @@ bool lspFillInArms(const char *text, const LspSelection *selection,
 
   for (int i = 0; i < match->missingCount; i++) {
     appendItemLine(out, text, selection, braces);
-    appendPattern(out, match->missing[i], prefix);
+    moduleWriteTypes(module, match->missing[i], out);
     sb_append(out, " => " PLACEHOLDER ",");
   }
 
@@ -160,41 +144,24 @@ static bool isWritten(const char *text, const LspLiteral *literal,
   return false;
 }
 
-typedef struct {
-  const char *prefix;
-  InternedName name;
-  // The first declaration with the name, which hides the others, or NULL
-  const InfoDef *found;
-} VariableSearch;
-
-static void matchVariable(const TypeInfo *info, int def, void *context) {
-  VariableSearch *search = context;
-  int length;
-  const char *name = lspNameInFile(search->prefix, &info->defs[def], &length);
-
-  if (search->found == NULL && length == search->name.length &&
-      memcmp(name, internedNameChars(search->name), (size_t)length) == 0)
-    search->found = &info->defs[def];
-}
-
 // Whether `field`, of the type `type`, can be given the variable with its name.
 // The type of a field with a type parameter is only known afterwards.
-static bool hasVariableFor(const TypeInfo *info, int fileId, const char *prefix,
-                           int offset, InternedName field, Type *type) {
-  VariableSearch search = {.prefix = prefix, .name = field};
-
-  typeInfoForEachVisibleName(info, fileId, offset, matchVariable, &search);
-
-  const InfoDef *found = search.found;
+static bool hasVariableFor(const TypeInfo *info, int fileId,
+                           const Module *module, int offset, InternedName field,
+                           Type *type) {
+  char *name = lspCopyName(field);
+  const InfoDef *found =
+      lspFindName(info, fileId, module, offset, name, lspIsValue);
   bool isVariable = found != NULL && (found->kind == DEF_VARIABLE ||
                                       found->kind == DEF_PARAMETER);
 
+  free(name);
   return isVariable && found->type != NULL && type != NULL &&
          (typeGenericParamCount(type) > 0 || typesEqual(found->type, type));
 }
 
 bool lspFillInFields(const char *text, const LspSelection *selection,
-                     const TypeInfo *info, int fileId, const char *prefix,
+                     const TypeInfo *info, int fileId, const Module *module,
                      bool usesVariables, LspByteEdits *edits,
                      bool *hasVariable) {
   const LspLiteral *literal = &selection->literal;
@@ -205,9 +172,8 @@ bool lspFillInFields(const char *text, const LspSelection *selection,
     return false;
 
   Type *declaration = typeStructDeclaration(type);
-  Type *target = typeNamedIn(info, fileId, literal->implTarget);
-  bool isInside = target != NULL && target->kind == TYPE_STRUCT &&
-                  typeStructDeclaration(target) == declaration;
+  const Module *owner = typeDeclaredModule(declaration);
+  bool isInside = owner == NULL || moduleIsInside(module, owner);
   const StructData *data = typeStructData(declaration);
   bool onLines = hasNewLine(text, braces->open, braces->close);
   StrBuf fields;
@@ -235,7 +201,7 @@ bool lspFillInFields(const char *text, const LspSelection *selection,
     sb_appendf(&fields, "%.*s", name.length, internedNameChars(name));
 
     if (usesVariables &&
-        hasVariableFor(info, fileId, prefix, braces->range.start, name,
+        hasVariableFor(info, fileId, module, braces->range.start, name,
                        typeStructFieldLookup(type, token)))
       *hasVariable = true;
     else

@@ -1,0 +1,3 @@
+use shop::cart::total;
+
+fun main(): unit {}

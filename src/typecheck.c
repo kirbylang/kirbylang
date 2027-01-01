@@ -573,6 +573,8 @@ typedef struct PrimitiveMethod {
   bool hasSelf;
   bool isTrait;
   InternedName trait;
+  // Where that trait is declared, or NULL
+  const Decl *traitDecl;
   // For a list or array impl: the receiver as the impl wrote it, such as
   // `[T]`, and how many type parameters the impl declared. The method's own
   // type parameters are numbered after them. NULL for other owners.
@@ -654,6 +656,8 @@ struct TypeEnv {
   Type *_currentReturnType; // NULL when not checking a function/method body, or
                             // its return type didn't resolve.
   Type *_currentImplTargetType; // NULL when not checking an impl block
+  // The module of the declaration being checked, or NULL
+  const struct Module *_implModule;
   bool _resolvingNative;        // Allows `number` and `integer`
   bool _isStdlib; // The unit being checked is the standard library
   // Where to record what the check finds, or NULL to record nothing
@@ -4809,13 +4813,67 @@ static bool typchkIsSameTrait(InternedName a, InternedName b) {
 // The most impls of one trait that a call can pick from
 enum { MAX_SEVERAL_IMPLS = 16 };
 
+static const TypeMethods *typchkMethodsOf(Type *type);
+
+// Whether one of the methods is called `name` and comes from a trait that the
+// code being checked can't use
+static bool typchkHasHiddenMethod(TypeEnv *env, const TypeMember *methods,
+                                  int count, Token name) {
+  for (int i = 0; i < count; i++) {
+    if (internedNameEqualsToken(methods[i].name, name) &&
+        !moduleCanUse(env->_implModule, methods[i].traitDecl))
+      return true;
+  }
+
+  return false;
+}
+
+// The methods `name` that a struct or an enum has from traits that the code
+// being checked can use. Returns how many there are, and writes the first
+// MAX_SEVERAL_IMPLS to `keys` and `methods`. `isNameShared` is set to whether a
+// trait it can't use has one too, static or not.
+static int typchkTraitMethods(TypeEnv *env, Type *type, Token name,
+                              bool hasSelf, InternedName *keys, Type **methods,
+                              bool *isNameShared) {
+  const TypeMethods *declared = typchkMethodsOf(type);
+  const TypeMember *members =
+      hasSelf ? declared->traitInstanceMethods : declared->traitStaticMethods;
+  int count = hasSelf ? declared->traitInstanceMethodCount
+                      : declared->traitStaticMethodCount;
+  int found = 0;
+
+  *isNameShared =
+      typchkHasHiddenMethod(env, declared->traitInstanceMethods,
+                            declared->traitInstanceMethodCount, name) ||
+      typchkHasHiddenMethod(env, declared->traitStaticMethods,
+                            declared->traitStaticMethodCount, name);
+
+  for (int i = 0; i < count; i++) {
+    if (!internedNameEqualsToken(members[i].name, name) ||
+        !moduleCanUse(env->_implModule, members[i].traitDecl))
+      continue;
+
+    if (found < MAX_SEVERAL_IMPLS) {
+      keys[found] = members[i].trait;
+      methods[found] =
+          typeDeclaredTraitMethodOf(type, members[i].trait, name, hasSelf);
+    }
+
+    found++;
+  }
+
+  return found;
+}
+
 // Whether the method `name` comes from two impls or more, all of one trait.
 // Writes the impls' keys and the method's type in each to `keys` and `methods`,
 // which have room for MAX_SEVERAL_IMPLS, and how many there are to `count`.
-static bool typchkHasSeveralImpls(Type *type, Token name, InternedName *keys,
-                                  Type **methods, int *count) {
-  *count = typeDeclaredTraitInstanceMethodCandidates(type, name, keys, methods,
-                                                     MAX_SEVERAL_IMPLS);
+static bool typchkHasSeveralImpls(TypeEnv *env, Type *type, Token name,
+                                  InternedName *keys, Type **methods,
+                                  int *count) {
+  bool isNameShared;
+  *count = typchkTraitMethods(env, type, name, /*hasSelf=*/true, keys, methods,
+                              &isNameShared);
 
   if (*count < 2 || *count > MAX_SEVERAL_IMPLS)
     return false;
@@ -4853,7 +4911,7 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   Type *methods[MAX_SEVERAL_IMPLS];
   int found;
 
-  if (!typchkHasSeveralImpls(objectType, get->name, keys, methods, &found))
+  if (!typchkHasSeveralImpls(env, objectType, get->name, keys, methods, &found))
     return false;
 
   // The object is checked for real now, inside the callee
@@ -5657,7 +5715,8 @@ typchkPrimitiveTraitMethodLookup(TypeEnv *env, const char *owner, Token name,
 
     if (method->isTrait && strcmp(method->owner, owner) == 0 &&
         internedNamesEqual(method->name, interned) &&
-        (trait == NULL || internedNamesEqual(method->trait, *trait)))
+        (trait == NULL ? moduleCanUse(env->_implModule, method->traitDecl)
+                       : internedNamesEqual(method->trait, *trait)))
       return method;
   }
 
@@ -5673,7 +5732,8 @@ typchkPrimitiveOtherTraitMethod(TypeEnv *env, const PrimitiveMethod *found) {
 
     if (method->isTrait && strcmp(method->owner, found->owner) == 0 &&
         internedNamesEqual(method->name, found->name) &&
-        !internedNamesEqual(method->trait, found->trait))
+        !internedNamesEqual(method->trait, found->trait) &&
+        moduleCanUse(env->_implModule, method->traitDecl))
       return method;
   }
 
@@ -5767,6 +5827,7 @@ static void typchkPrimitiveMethodAdd(TypeEnv *env, const char *owner,
                         true,
                         false,
                         {0},
+                        NULL,
                         env->_currentImplReceiver,
                         env->_implGenericCount,
                         def};
@@ -5774,7 +5835,8 @@ static void typchkPrimitiveMethodAdd(TypeEnv *env, const char *owner,
 
 static void typchkPrimitiveTraitMethodAdd(TypeEnv *env, const char *owner,
                                           Token name, Type *type, bool hasSelf,
-                                          InternedName trait, int def) {
+                                          InternedName trait,
+                                          const Decl *traitDecl, int def) {
   *typchkPrimitiveMethodAppend(env) =
       (PrimitiveMethod){owner,
                         internTokenName(name),
@@ -5783,6 +5845,7 @@ static void typchkPrimitiveTraitMethodAdd(TypeEnv *env, const char *owner,
                         hasSelf,
                         true,
                         trait,
+                        traitDecl,
                         env->_currentImplReceiver,
                         env->_implGenericCount,
                         def};
@@ -6653,13 +6716,46 @@ static Member typchkFindPrimitiveMember(TypeEnv *env, Type *receiver,
   return member;
 }
 
-static Member typchkFindField(Type *receiver, Token name, bool isInside) {
+void typchkSetMemberModule(TypeEnv *env, const struct Module *module) {
+  env->_implModule = module;
+}
+
+// Whether the code being checked can use a private member of `type` that
+// belongs to the module `owner`: it is in that module, or in a `module` block
+// inside it. An `impl` of the type can when a module is not known
+static bool typchkCanUsePrivate(TypeEnv *env, Type *type,
+                                const struct Module *owner,
+                                const Type *insideImplOf) {
+  if (owner != NULL && moduleIsInside(env->_implModule, owner))
+    return true;
+
+  return insideImplOf == typeDeclaration(type) &&
+         (env->_implModule == NULL || owner == NULL);
+}
+
+// Reports the use of a private member, and says which module can use it
+static void typchkErrorPrivate(const char *kind, Token *name, Type *type,
+                               const struct Module *owner) {
+  const char *place = owner != NULL ? modulePlace(owner) : NULL;
+
+  if (place != NULL)
+    typchkErrorAtTokenFmt(name, "%s '%.*s' is private to %s.", kind,
+                          name->length, name->start, place);
+  else
+    typchkErrorAtTokenFmt(name, "%s '%.*s' is private to '%s'.", kind,
+                          name->length, name->start, typeToStringUnbound(type));
+}
+
+static Member typchkFindField(TypeEnv *env, Type *receiver, Token name,
+                              const Type *insideImplOf) {
   Type *type = typeStructFieldLookup(receiver, name);
 
   if (type == NULL)
     return (Member){.status = MEMBER_MISSING, .def = -1};
 
-  bool canUse = isInside || typeStructFieldIsPublic(receiver, name);
+  bool canUse = typeStructFieldIsPublic(receiver, name) ||
+                typchkCanUsePrivate(env, receiver, typeDeclaredModule(receiver),
+                                    insideImplOf);
 
   return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
                   .source = MEMBER_OF_FIELD,
@@ -6668,44 +6764,59 @@ static Member typchkFindField(Type *receiver, Token name, bool isInside) {
 }
 
 static Member typchkFindDeclaredMethod(TypeEnv *env, Type *receiver, Token name,
-                                       bool isInside) {
+                                       const Type *insideImplOf) {
   Type *type = typeDeclaredInstanceMethodLookup(receiver, name);
+  Member own = {.status = MEMBER_MISSING, .def = -1};
 
   if (type != NULL) {
-    bool canUse =
-        isInside || typeDeclaredInstanceMethodIsPublic(receiver, name);
+    bool canUse = typeDeclaredInstanceMethodIsPublic(receiver, name) ||
+                  typchkCanUsePrivate(env, receiver,
+                                      typeDeclaredMethodModule(
+                                          receiver, name, /*isStatic=*/false),
+                                      insideImplOf);
 
-    return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
-                    .source = MEMBER_OF_IMPL,
-                    .type = type,
-                    .def = typeDeclaredInstanceMethodDef(receiver, name)};
+    own = (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
+                   .source = MEMBER_OF_IMPL,
+                   .type = type,
+                   .def = typeDeclaredInstanceMethodDef(receiver, name)};
+
+    if (canUse)
+      return own;
   }
 
   // Then methods that came from an `impl Trait for X` block
-  type = typeDeclaredTraitInstanceMethodLookup(receiver, name);
+  InternedName keys[MAX_SEVERAL_IMPLS];
+  Type *methods[MAX_SEVERAL_IMPLS];
+  bool isNameShared;
+  int count = typchkTraitMethods(env, receiver, name, /*hasSelf=*/true, keys,
+                                 methods, &isNameShared);
 
-  if (type != NULL) {
-    Member member = {.status = MEMBER_FOUND,
-                     .source = MEMBER_OF_TRAIT_IMPL,
-                     .type = type,
-                     .def = typeDeclaredTraitInstanceMethodDef(receiver, name)};
+  if (count > 0) {
+    Member member = {
+        .status = MEMBER_FOUND,
+        .source = MEMBER_OF_TRAIT_IMPL,
+        .type = methods[0],
+        .def = typeDeclaredTraitMethodDefOf(receiver, keys[0], name,
+                                            /*hasSelf=*/true),
+        .trait = keys[0],
+        .isNameShared = isNameShared || own.status == MEMBER_PRIVATE};
 
-    InternedName keys[MAX_SEVERAL_IMPLS];
-    Type *methods[MAX_SEVERAL_IMPLS];
-    int count;
-
-    if (typeDeclaredTraitInstanceMethodTraits(receiver, name, &member.trait,
-                                              &member.otherTrait) > 1)
+    if (count > 1) {
+      member.otherTrait = keys[1];
       member.status =
-          typchkHasSeveralImpls(receiver, name, keys, methods, &count)
+          typchkHasSeveralImpls(env, receiver, name, keys, methods, &count)
               ? MEMBER_SEVERAL_IMPLS
               : MEMBER_AMBIGUOUS;
-    else if (!typchkStructImplBoundsMet(env, receiver, member.trait, NULL,
-                                        NULL))
+    } else if (!typchkStructImplBoundsMet(env, receiver, member.trait, NULL,
+                                          NULL)) {
       member.status = MEMBER_BOUND_NOT_MET;
+    }
 
     return member;
   }
+
+  if (own.status == MEMBER_PRIVATE)
+    return own;
 
   InternedName eq = internTokenName(tokenFromCString("Eq"));
 
@@ -6721,28 +6832,34 @@ static Member typchkFindDeclaredMethod(TypeEnv *env, Type *receiver, Token name,
                     .trait = eq};
   }
 
-  return (Member){.status = MEMBER_MISSING, .def = -1};
+  return (Member){
+      .status = MEMBER_MISSING, .def = -1, .isNameShared = isNameShared};
 }
 
 static Member typchkFindDeclaredMember(TypeEnv *env, Type *receiver, Token name,
                                        MemberUse use,
                                        const Type *insideImplOf) {
-  bool isInside = insideImplOf == typeDeclaration(receiver);
-  Member field = typchkFindField(receiver, name, isInside);
+  Member field = typchkFindField(env, receiver, name, insideImplOf);
 
   if (use == MEMBER_READ && field.status != MEMBER_MISSING)
     return field;
 
-  Member method = typchkFindDeclaredMethod(env, receiver, name, isInside);
+  Member method = typchkFindDeclaredMethod(env, receiver, name, insideImplOf);
 
   if (method.status != MEMBER_MISSING)
     return method;
 
-  if (field.status != MEMBER_MISSING)
+  if (field.status != MEMBER_MISSING) {
+    field.isNameShared = method.isNameShared;
     return field;
+  }
 
+  InternedName keys[MAX_SEVERAL_IMPLS];
+  Type *methods[MAX_SEVERAL_IMPLS];
+  bool isNameShared;
   bool isStatic = typeDeclaredStaticMethodLookup(receiver, name) != NULL ||
-                  typeDeclaredTraitStaticMethodLookup(receiver, name) != NULL;
+                  typchkTraitMethods(env, receiver, name, /*hasSelf=*/false,
+                                     keys, methods, &isNameShared) > 0;
 
   return (Member){.status = isStatic ? MEMBER_IS_STATIC : MEMBER_MISSING,
                   .def = -1};
@@ -6792,23 +6909,40 @@ Member typchkFindStaticMember(TypeEnv *env, Type *type, Token name,
     return (Member){.status = MEMBER_MISSING, .def = -1};
 
   Type *method = typeDeclaredStaticMethodLookup(type, name);
+  Member own = {.status = MEMBER_MISSING, .def = -1};
 
   if (method != NULL) {
-    bool canUse = insideImplOf == typeDeclaration(type) ||
-                  typeDeclaredStaticMethodIsPublic(type, name);
+    bool canUse =
+        typeDeclaredStaticMethodIsPublic(type, name) ||
+        typchkCanUsePrivate(
+            env, type, typeDeclaredMethodModule(type, name, /*isStatic=*/true),
+            insideImplOf);
 
-    return (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
-                    .source = MEMBER_OF_IMPL,
-                    .type = method,
-                    .def = typeDeclaredStaticMethodDef(type, name)};
+    own = (Member){.status = canUse ? MEMBER_FOUND : MEMBER_PRIVATE,
+                   .source = MEMBER_OF_IMPL,
+                   .type = method,
+                   .def = typeDeclaredStaticMethodDef(type, name)};
+
+    if (canUse)
+      return own;
   }
 
-  method = typeDeclaredTraitStaticMethodLookup(type, name);
+  // Two traits that the same code can use never both have it
+  InternedName keys[MAX_SEVERAL_IMPLS];
+  Type *methods[MAX_SEVERAL_IMPLS];
+  bool isNameShared;
 
-  return (Member){.status = method != NULL ? MEMBER_FOUND : MEMBER_MISSING,
+  if (typchkTraitMethods(env, type, name, /*hasSelf=*/false, keys, methods,
+                         &isNameShared) == 0)
+    return own;
+
+  return (Member){.status = MEMBER_FOUND,
                   .source = MEMBER_OF_TRAIT_IMPL,
-                  .type = method,
-                  .def = typeDeclaredTraitStaticMethodDef(type, name)};
+                  .type = methods[0],
+                  .def = typeDeclaredTraitMethodDefOf(type, keys[0], name,
+                                                      /*hasSelf=*/false),
+                  .trait = keys[0],
+                  .isNameShared = isNameShared || own.status == MEMBER_PRIVATE};
 }
 
 // The names a type may have members for, each one once
@@ -7012,10 +7146,16 @@ static void typchkErrorMember(TypeEnv *env, Type *type, Token *name,
     if (typchkIsInUnknownImpl(env))
       break;
 
-    typchkErrorAtTokenFmt(
-        name, "%s '%.*s' is private to '%s'.",
-        member->source == MEMBER_OF_FIELD ? "Field" : "Method", name->length,
-        name->start, owner != NULL ? owner : typeToStringUnbound(type));
+    if (owner != NULL)
+      typchkErrorAtTokenFmt(name, "Method '%.*s' is private to '%s'.",
+                            name->length, name->start, owner);
+    else if (member->source == MEMBER_OF_FIELD)
+      typchkErrorPrivate("Field", name, type, typeDeclaredModule(type));
+    else
+      typchkErrorPrivate("Method", name, type,
+                         typeDeclaredMethodModule(type, *name,
+                                                  /*isStatic=*/false));
+
     break;
   case MEMBER_AMBIGUOUS:
   case MEMBER_SEVERAL_IMPLS:
@@ -7069,6 +7209,7 @@ static void typchkUseMember(TypeEnv *env, GetNode *get, Type *type,
 
   switch (member->source) {
   case MEMBER_OF_FIELD:
+    get->isFieldCall = get->isCalled && member->isNameShared;
     typchkRememberStructMember(
         env, type,
         typeStructFieldLookup(typeStructDeclaration(type), get->name));
@@ -7079,6 +7220,8 @@ static void typchkUseMember(TypeEnv *env, GetNode *get, Type *type,
         typeDeclaredInstanceMethodLookup(typeDeclaration(type), get->name));
     break;
   case MEMBER_OF_TRAIT_IMPL:
+    if (member->isNameShared)
+      typchkMarkViaTrait(get, member->trait);
     break;
   case MEMBER_OF_BOUND:
     typchkMarkViaTrait(get, typchkBoundKey(type, member->trait));
@@ -7210,9 +7353,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
           return NULL;
 
         if (member.status == MEMBER_PRIVATE) {
-          typchkErrorAtTokenFmt(&get->name, "Method '%.*s' is private to '%s'.",
-                                get->name.length, get->name.start,
-                                typeToStringUnbound(declaredType));
+          typchkErrorPrivate("Method", &get->name, declaredType,
+                             typeDeclaredMethodModule(declaredType, get->name,
+                                                      /*isStatic=*/true));
           return NULL;
         }
 
@@ -7231,6 +7374,9 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
                                 get->name.length, get->name.start);
           return NULL;
         }
+
+        if (member.isNameShared)
+          typchkMarkViaTrait(get, member.trait);
 
         // An alias such as `type Numbers = Box[i64];` fills the struct's
         // parameters for the method
@@ -7597,14 +7743,14 @@ static Type *typchkStructInitDeclaration(TypeEnv *env, StructInitNode *si,
   return typeDeclaration(target);
 }
 
-// Reports the use of a private field outside its struct's impls
+// Reports the use of a private field outside its struct's module
 static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field) {
   if (typeStructFieldIsPublic(type, *field) || typchkIsInUnknownImpl(env) ||
-      typchkTypeEnvGetImplTargetType(env) == typeStructDeclaration(type))
+      typchkCanUsePrivate(env, type, typeDeclaredModule(type),
+                          typchkTypeEnvGetImplTargetType(env)))
     return true;
 
-  typchkErrorAtTokenFmt(field, "Field '%.*s' is private to '%s'.",
-                        field->length, field->start, typeToStringUnbound(type));
+  typchkErrorPrivate("Field", field, type, typeDeclaredModule(type));
   return false;
 }
 
@@ -10932,18 +11078,36 @@ static Type *typchkResolveImplTarget(TypeEnv *env, Token name) {
   return typeIsDeclared(type) ? typeDeclaration(type) : NULL;
 }
 
-// True if the struct or enum has a method of this name, from any impl, in the
-// category opposite to `hasSelf`. An instance method and a static method
-// share one namespace at run time, so a name can't be both
-static bool typchkHasOtherCategory(Type *declaredType, Token name,
-                                   bool hasSelf) {
-  if (hasSelf) {
-    return typeDeclaredStaticMethodLookup(declaredType, name) != NULL ||
-           typeDeclaredTraitStaticMethodLookup(declaredType, name) != NULL;
+// Whether the type has the method `name` from a trait, when some code can use
+// both that trait and the one `trait` declares
+static bool typchkTraitMethodClashes(Type *type, Token name, bool hasSelf,
+                                     const Decl *trait) {
+  const TypeMethods *methods = typchkMethodsOf(type);
+  const TypeMember *members =
+      hasSelf ? methods->traitInstanceMethods : methods->traitStaticMethods;
+  int count = hasSelf ? methods->traitInstanceMethodCount
+                      : methods->traitStaticMethodCount;
+
+  for (int i = 0; i < count; i++) {
+    if (internedNameEqualsToken(members[i].name, name) &&
+        moduleCanUseBoth(members[i].traitDecl, trait))
+      return true;
   }
 
-  return typeDeclaredInstanceMethodLookup(declaredType, name) != NULL ||
-         typeDeclaredTraitInstanceMethodLookup(declaredType, name) != NULL;
+  return false;
+}
+
+// True if the struct or enum has a method of this name, from any impl that
+// code using `trait` can use, in the category opposite to `hasSelf`. An
+// instance method and a static method share one namespace at run time, so a
+// name can't be both
+static bool typchkHasOtherCategory(Type *declaredType, Token name, bool hasSelf,
+                                   const Decl *trait) {
+  Type *own = hasSelf ? typeDeclaredStaticMethodLookup(declaredType, name)
+                      : typeDeclaredInstanceMethodLookup(declaredType, name);
+
+  return own != NULL ||
+         typchkTraitMethodClashes(declaredType, name, !hasSelf, trait);
 }
 
 static void typchkErrorInstanceAndStatic(Token *name, Token *typeName) {
@@ -11122,6 +11286,31 @@ static bool typchkTraitImplHasAllMethods(ImplNode *impl, Type *traitType) {
 static void typchkRegisterListOrArrayImpl(TypeEnv *env, AstNode *node,
                                           Type *traitType);
 
+// The method `name` that a built-in type has from a trait, when some code can
+// use both that trait and the one `trait` declares
+static const PrimitiveMethod *
+typchkPrimitiveTraitMethodClash(TypeEnv *env, const char *owner, Token name,
+                                const Decl *trait) {
+  for (int i = 0; i < env->primitiveMethodCount; i++) {
+    const PrimitiveMethod *method = &env->primitiveMethods[i];
+
+    if (method->isTrait && strcmp(method->owner, owner) == 0 &&
+        internedNameEqualsToken(method->name, name) &&
+        moduleCanUseBoth(method->traitDecl, trait))
+      return method;
+  }
+
+  return NULL;
+}
+
+// Whether a program is being checked, and the struct or enum `type` belongs to
+// the standard library. A program can give it its own traits and nothing else,
+// so that two projects never add the same thing.
+static bool typchkIsStandardForProgram(TypeEnv *env, Type *type) {
+  const struct Module *module = typeDeclaredModule(type);
+  return !env->_isStdlib && module != NULL && moduleIsStandard(module);
+}
+
 // `impl Trait for string { ... }`. Only the standard library can write one.
 static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
                                              Type *traitType, Type *primitive) {
@@ -11177,8 +11366,8 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
       continue;
     }
 
-    PrimitiveMethod *provided =
-        typchkPrimitiveTraitMethodLookup(env, owner, method->name, NULL);
+    const PrimitiveMethod *provided = typchkPrimitiveTraitMethodClash(
+        env, owner, method->name, impl->traitName.decl);
 
     if (typchkPrimitiveTraitMethodLookup(env, owner, method->name,
                                          &traitName) != NULL) {
@@ -11217,7 +11406,8 @@ static void typchkRegisterPrimitiveTraitImpl(TypeEnv *env, AstNode *node,
                                           concreteMethodType);
     typchkLinkTraitMethod(env, def, traitType, method);
     typchkPrimitiveTraitMethodAdd(env, owner, method->name, concreteMethodType,
-                                  method->hasSelf, traitName, def);
+                                  method->hasSelf, traitName,
+                                  impl->traitName.decl, def);
   }
 
   env->_currentImplSelfType = NULL;
@@ -11267,6 +11457,17 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
                             impl->targetName.length, impl->targetName.start);
     }
 
+    return;
+  }
+
+  if (typeTraitIsBuiltin(traitType) &&
+      typchkIsStandardForProgram(env, targetType)) {
+    typchkErrorAtTokenFmt(
+        &impl->traitName,
+        "Only the standard library can implement '%.*s' for '%.*s'.",
+        impl->traitName.length, impl->traitName.start, impl->targetName.length,
+        impl->targetName.start);
+    impl->isRejected = true;
     return;
   }
 
@@ -11396,8 +11597,9 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
     // Two traits can share an instance method's name. A static method has no
     // value to pick the trait by, so its name has to be one trait's alone
-    if (typeDeclaredTraitStaticMethodLookup(targetType, method->name) != NULL &&
-        !method->hasSelf) {
+    if (!method->hasSelf &&
+        typchkTraitMethodClashes(targetType, method->name, /*hasSelf=*/false,
+                                 impl->traitName.decl)) {
       typchkErrorAtTokenFmt(&method->name,
                             "'%.*s' is already provided to '%.*s' by another "
                             "trait.",
@@ -11416,7 +11618,8 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
       continue;
     }
 
-    if (typchkHasOtherCategory(targetType, method->name, method->hasSelf)) {
+    if (typchkHasOtherCategory(targetType, method->name, method->hasSelf,
+                               impl->traitName.decl)) {
       typchkErrorInstanceAndStatic(&method->name, &impl->targetName);
       ok = false;
       continue;
@@ -11424,9 +11627,10 @@ static void typchkRegisterTraitImpl(TypeEnv *env, AstNode *node) {
 
     int def = typchkAddMethodDef(env, targetType, method, concreteMethodType);
     typchkLinkTraitMethod(env, def, traitType, method);
-    typeDeclaredAddTraitMethod(targetType, key, method->name,
-                               concreteMethodType, method->hasSelf)
-        ->def = def;
+    TypeMember *member = typeDeclaredAddTraitMethod(
+        targetType, key, method->name, concreteMethodType, method->hasSelf);
+    member->def = def;
+    member->traitDecl = impl->traitName.decl;
   }
 
   typchkTypeEnvSetImplTargetType(env, NULL);
@@ -11874,6 +12078,15 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
     return;
   }
 
+  if (typchkIsStandardForProgram(env, declaredType)) {
+    typchkErrorAtTokenFmt(&impl->targetName,
+                          "Only the standard library can add methods to "
+                          "'%.*s'.",
+                          impl->targetName.length, impl->targetName.start);
+    impl->isRejected = true;
+    return;
+  }
+
   impl->targetType = declaredType;
 
   int declaredCount = typeDeclaredGenericParamCount(declaredType);
@@ -11933,22 +12146,22 @@ static void typchkRegisterImplMethods(TypeEnv *env, AstNode *node) {
       continue;
     }
 
-    if (typchkHasOtherCategory(declaredType, method->name, method->hasSelf)) {
+    if (typchkHasOtherCategory(declaredType, method->name, method->hasSelf,
+                               /*trait=*/NULL)) {
       typchkErrorInstanceAndStatic(&method->name, &impl->targetName);
       continue;
     }
 
     int def = typchkAddMethodDef(env, declaredType, method, methodType);
 
-    if (method->hasSelf) {
-      typeDeclaredAddInstanceMethod(declaredType, method->name, methodType,
-                                    method->isPublic)
-          ->def = def;
-    } else {
-      typeDeclaredAddStaticMethod(declaredType, method->name, methodType,
-                                  method->isPublic)
-          ->def = def;
-    }
+    TypeMember *member =
+        method->hasSelf
+            ? typeDeclaredAddInstanceMethod(declaredType, method->name,
+                                            methodType, method->isPublic)
+            : typeDeclaredAddStaticMethod(declaredType, method->name,
+                                          methodType, method->isPublic);
+    member->def = def;
+    member->module = node->module;
   }
 
   typchkTypeEnvSetImplTargetType(env, NULL);
@@ -12622,6 +12835,8 @@ static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
           holdsLambda[i] != (phase == 1))
         continue;
 
+      env->_implModule = node->module;
+
       if (node->kind == NODE_PATTERN_DECL) {
         typchkCheckStmt(env, node);
         continue;
@@ -12645,6 +12860,37 @@ static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
   free(declared);
   free(written);
   stringSetFree(&lambdaGlobals);
+}
+
+// Records what each name of a `use` line refers to
+static void typchkRecordUseItem(TypeEnv *env, const Token *name, Span span) {
+  if (name->decl->kind == DECL_VALUE) {
+    typchkRecordUse(env, span, *name);
+    return;
+  }
+
+  Type *trait = typchkTypeEnvLookupTrait(env, *name);
+  typchkRecordUseOfDef(env, span,
+                       trait != NULL ? typeTraitDef(trait)
+                                     : typchkTypeNameDef(env, *name));
+}
+
+static void typchkRecordUseLine(TypeEnv *env, const UseNode *use) {
+  if (env->_info == NULL)
+    return;
+
+  for (int i = 0; i < use->itemCount; i++) {
+    const UseItem *item = &use->items[i];
+
+    // The name of a module, or one that is not known
+    if (item->name.decl == NULL)
+      continue;
+
+    typchkRecordUseItem(env, &item->name, item->nameSpan);
+
+    if (item->alias.start != item->name.start)
+      typchkRecordUseItem(env, &item->name, item->aliasSpan);
+  }
 }
 
 // Checks one unit. The traits the standard library declares are builtin, so a
@@ -12913,6 +13159,7 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
 
   for (int i = 0; i < count; i++) {
     AstNode *node = program[i];
+    env->_implModule = node->module;
 
     switch (node->kind) {
     case NODE_FUNCTION:
@@ -12927,6 +13174,10 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
     case NODE_PATTERN_DECL:
       break;
 
+    case NODE_USE:
+      typchkRecordUseLine(env, &node->as.use);
+      break;
+
     default:
       typchkCheckStmt(env, node);
       break;
@@ -12934,6 +13185,8 @@ static bool typchkCheckUnit(AstNode **program, int count, bool isStdlib,
 
     daaCheckTopLevel(env->_daa, node);
   }
+
+  env->_implModule = NULL;
 
   // Clean Up
 

@@ -108,9 +108,10 @@ static bool hasNewMessage(Messages *before, Messages *after) {
 static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
                  void *context) {
   Request *request = context;
-  const char *prefix = fileSetGet(files, fileId)->prefix;
   const char *text = request->query->text;
   const LspSelection *selection = request->selection;
+  const Module *module = moduleHolding(fileSetGet(files, fileId)->module,
+                                       fileId, selection->range.start);
   Plan variable = {.title = "Extract variable", .kind = LSP_ACTION_EXTRACT};
   Plan function = {.title = selection->statements.areInMethod
                                 ? "Extract method"
@@ -123,16 +124,16 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
   bool fixes = (request->query->kinds & LSP_ACTION_QUICK_FIX) != 0;
 
   if (extracts && selection->isExpression &&
-      lspExtractVariable(text, selection, info, fileId, prefix, &variable.edits,
+      lspExtractVariable(text, selection, info, fileId, module, &variable.edits,
                          &variable.nameAt))
     request->plans[request->planCount++] = variable;
 
   if (extracts && selection->isStatements &&
-      lspExtractFunction(text, selection, info, fileId, prefix, &function.edits,
+      lspExtractFunction(text, selection, info, fileId, module, &function.edits,
                          &function.nameAt))
     request->plans[request->planCount++] = function;
 
-  if (fixes && lspFillInArms(text, selection, info, fileId, prefix, &arms.edits,
+  if (fixes && lspFillInArms(text, selection, info, fileId, module, &arms.edits,
                              &arms.standIn))
     request->plans[request->planCount++] = arms;
 
@@ -151,7 +152,7 @@ static void plan(const TypeInfo *info, int fileId, const SourceFileSet *files,
 
     hasVariable = false;
 
-    if (lspFillInFields(text, selection, info, fileId, prefix,
+    if (lspFillInFields(text, selection, info, fileId, module,
                         /*usesVariables=*/i == 0, &fields.edits, &hasVariable))
       request->plans[request->planCount++] = fields;
   }

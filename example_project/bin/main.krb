@@ -1,7 +1,8 @@
+use example_project::get_input;
+
 fun main(): unit {
     for (;;) {
-        let input = @prompt("Echo: ")
-            .expect("should have response from user");
+        let input = get_input();
 
         if (input == "/exit") {
             break;

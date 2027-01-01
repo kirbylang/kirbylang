@@ -1,0 +1,5 @@
+use shop::tile::Tile;
+
+fun main(): unit {
+    @println(Tile { side: 3 }.area());
+}

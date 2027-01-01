@@ -1,0 +1,1 @@
+"Tea-House" in kirby.project.toml can't be a project's name. A name starts with a lower case letter and has only lower case letters, digits and '_'. It can't be "std" or a reserved word.

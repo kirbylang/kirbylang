@@ -1,1 +1,1 @@
-[./tests/run/structs/struct_private_field_from_other_struct.krb:14:55] Error at 'value': Field 'value' is private to 'Secret'.
+[./tests/run/structs/struct_private_field_from_other_struct.krb:16:62] Error at 'value': Field 'value' is private to vault.

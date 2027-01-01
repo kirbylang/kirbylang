@@ -49,11 +49,16 @@ typedef struct {
   Type *type;
   // The trait a struct got the method from. Unset for every other member.
   InternedName trait;
+  // Where that trait is declared, or NULL when it is not known
+  const struct Decl *traitDecl;
   // The position of the member's declaration in a TypeInfo's `defs`, or -1.
   // See typeStructSetFieldDef.
   int def;
   // Set for fields. Methods keep this in the arrays beside them.
   bool isPublic;
+  // For a method, the module of the `impl` that has it, or NULL when it is not
+  // known. A field belongs to the module of its struct.
+  const struct Module *module;
 } TypeMember;
 
 // A whole number of any kind, as its sign and size
@@ -131,6 +136,8 @@ typedef struct {
 // What a struct type records. Read it with typeStructData.
 typedef struct {
   InternedName name;
+  // The module that declares it, or NULL when it is not known
+  const struct Module *module;
   // The position of the struct's declaration in a TypeInfo's `defs`, or -1.
   // See typeStructSetDef.
   int def;
@@ -148,6 +155,8 @@ typedef struct {
 // What an enum type records. Read it with typeEnumData.
 typedef struct {
   InternedName name;
+  // The module that declares it, or NULL when it is not known
+  const struct Module *module;
   // See typeStructSetDef.
   int def;
   TypeMethods methods;
@@ -617,8 +626,14 @@ Type *typeDeclaredTraitStaticMethodLookup(Type *type, Token methodName);
 // there is no such method or no position was set.
 int typeDeclaredInstanceMethodDef(Type *type, Token methodName);
 int typeDeclaredStaticMethodDef(Type *type, Token methodName);
-int typeDeclaredTraitInstanceMethodDef(Type *type, Token methodName);
-int typeDeclaredTraitStaticMethodDef(Type *type, Token methodName);
+// The module of the `impl` that gives a struct or an enum its own method
+// `name`, or NULL when it is not known
+const struct Module *typeDeclaredMethodModule(Type *type, Token name,
+                                              bool isStatic);
+
+// The module that declares a struct or an enum, or NULL when it is not known
+const struct Module *typeDeclaredModule(Type *type);
+
 // As typeDeclaredTraitMethodOf() finds it.
 int typeDeclaredTraitMethodDefOf(Type *type, InternedName trait,
                                  Token methodName, bool hasSelf);
@@ -627,12 +642,6 @@ Type *typeDeclaredTraitMethodOf(Type *type, InternedName trait,
                                 Token methodName, bool hasSelf);
 // How many traits gave the struct an instance method of this name. Writes the
 // first two to `first` and `second`.
-// The instance methods named `methodName` that traits gave the struct, with
-// the run-time name of the impl each came from. At most `max` are written to
-// `keys` and `methods`, and the number found is returned.
-int typeDeclaredTraitInstanceMethodCandidates(Type *type, Token methodName,
-                                              InternedName *keys,
-                                              Type **methods, int max);
 int typeDeclaredTraitInstanceMethodTraits(Type *type, Token methodName,
                                           InternedName *first,
                                           InternedName *second);

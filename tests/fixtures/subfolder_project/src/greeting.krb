@@ -1,1 +1,1 @@
-fun greeting(name: string): string = "Hello, " + name;
+pub fun greeting(name: string): string = "Hello, " + name;

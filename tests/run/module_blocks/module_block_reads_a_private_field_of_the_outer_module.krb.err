@@ -1,0 +1,40 @@
+== <script> ==
+0000   15 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    1 OP_STRUCT           2 'Money'
+0006    | OP_DEFINE_GLOBAL    2 'Money'
+0008    | OP_GET_GLOBAL       2 'Money'
+0010    2 OP_FIELD            3 'cents' private immutable
+0014    3 OP_POP
+0015    5 OP_GET_GLOBAL       2 'Money'
+0017    6 OP_CLOSURE          5 <fn new>
+0019    | OP_METHOD           4 'new'
+0021    7 OP_POP
+0022   10 OP_GET_GLOBAL       2 'Money'
+0024   11 OP_CLOSURE          7 <fn double>
+0026    | OP_METHOD           6 'double'
+0028   12 OP_POP
+0029   18 OP_UNIT
+0030    | OP_RETURN
+== main ==
+0000   16 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'Money'
+0004    | OP_CONSTANT         3 '4'
+0006    | OP_INVOKE        (1 args)    2 'new'
+0009    | OP_INVOKE        (0 args)    4 'double'
+0012    | OP_CALL             1
+0014    | OP_POP
+0015   17 OP_UNIT
+0016    | OP_RETURN
+== new ==
+0000    6 OP_GET_GLOBAL       0 'Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_GET_LOCAL        1
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== double ==
+0000   11 OP_GET_LOCAL        0
+0002    | OP_GET_PROPERTY     0 'cents'
+0004    | OP_CONSTANT         1 '2'
+0006    | OP_MULTIPLY
+0007    | OP_RETURN

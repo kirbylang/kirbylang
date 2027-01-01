@@ -72,6 +72,12 @@ const char *tokenTypeToString(TokenType type) {
     return "TOKEN_ENUM";
   case TOKEN_MATCH:
     return "TOKEN_MATCH";
+  case TOKEN_USE:
+    return "TOKEN_USE";
+  case TOKEN_MODULE:
+    return "TOKEN_MODULE";
+  case TOKEN_SUPER:
+    return "TOKEN_SUPER";
   case TOKEN_INTERP_STRING:
     return "TOKEN_INTERP_STRING";
   case TOKEN_INTERP_START:

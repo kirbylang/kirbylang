@@ -1,3 +1,0 @@
-struct Price {
-    pub let cents: i64;
-}

@@ -311,7 +311,15 @@ static TokenType identifierType(Scanner *scanner) {
   case 'l':
     return checkKeyword(scanner, 1, 2, "et", TOKEN_LET);
   case 'm':
-    return checkKeyword(scanner, 1, 4, "atch", TOKEN_MATCH);
+    if (scanner->current - scanner->start > 1) {
+      switch (scanner->start[1]) {
+      case 'a':
+        return checkKeyword(scanner, 2, 3, "tch", TOKEN_MATCH);
+      case 'o':
+        return checkKeyword(scanner, 2, 4, "dule", TOKEN_MODULE);
+      }
+    }
+    break;
   case 'n':
     return checkKeyword(scanner, 1, 5, "ative", TOKEN_NATIVE);
   case 'o':
@@ -334,6 +342,8 @@ static TokenType identifierType(Scanner *scanner) {
         return checkKeyword(scanner, 2, 2, "lf", TOKEN_SELF);
       case 't':
         return checkKeyword(scanner, 2, 4, "ruct", TOKEN_STRUCT);
+      case 'u':
+        return checkKeyword(scanner, 2, 3, "per", TOKEN_SUPER);
       }
     }
     break;
@@ -355,6 +365,8 @@ static TokenType identifierType(Scanner *scanner) {
       }
     }
     break;
+  case 'u':
+    return checkKeyword(scanner, 1, 2, "se", TOKEN_USE);
   case 'v':
     return checkKeyword(scanner, 1, 2, "ar", TOKEN_VAR);
   case 'w':

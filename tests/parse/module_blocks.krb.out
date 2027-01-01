@@ -1,0 +1,1 @@
+(pub (module shop (use super (Money)) (module cart (fun total () : super::super::Money self::ZERO)) (let ZERO (struct-init super::Money (field cents 0)))))

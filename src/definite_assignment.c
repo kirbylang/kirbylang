@@ -79,17 +79,6 @@ static void slotSetAdd(SlotSet *set, int slot) {
   set->slots[set->count++] = slot;
 }
 
-// Makes `set` the same as `other`, whose slots are all different already
-static void slotSetCopy(SlotSet *set, const SlotSet *other) {
-  while (set->capacity < other->count)
-    set->slots = growArray(set->slots, &set->capacity, sizeof(int));
-
-  if (other->count > 0)
-    memcpy(set->slots, other->slots, sizeof(int) * (size_t)other->count);
-
-  set->count = other->count;
-}
-
 // Keeps only the slots that are also in `other`
 static void slotSetIntersect(SlotSet *set, const SlotSet *other) {
   int kept = 0;
@@ -128,7 +117,10 @@ static void join(LocalState *self, const LocalState *other) {
   }
 
   self->reachable = true;
-  slotSetCopy(&self->assigned, &other->assigned);
+  self->assigned.count = 0;
+
+  for (int i = 0; i < other->assigned.count; i++)
+    slotSetAdd(&self->assigned, other->assigned.slots[i]);
 }
 
 static LocalState cloneState(const LocalState *state) {
@@ -634,6 +626,8 @@ static void visit(DefiniteAssignmentPass *daa, AstNode *node) {
   case NODE_ENUM:
   case NODE_TRAIT: // methods are signatures with no body
   case NODE_TYPE:
+  case NODE_USE:
+  case NODE_MODULE:
   case NODE_TYPE_ALIAS:
   case NODE_TYPE_FUNCTION:
   case NODE_TYPE_LIST:

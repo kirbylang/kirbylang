@@ -4,17 +4,32 @@
 #include <stdbool.h>
 
 #include "lsp_selection.h"
+#include "modules.h"
 #include "type_info.h"
 
 // Whether `name` can name a declaration, which a keyword, `Self` and `_` can't
 bool lspIsIdentifier(const char *name);
 
+// The name as a string, which the caller frees
+char *lspCopyName(InternedName name);
+
+// Whether a declaration of the kind is used where a value is
+bool lspIsValue(DefKind kind);
+
+// Whether a declaration of the kind is used where a type or a trait is
+bool lspIsType(DefKind kind);
+
+// The declaration that the names pass made `decl`, or NULL. `decl` can be NULL.
+const InfoDef *lspDefOf(const TypeInfo *info, const Decl *decl);
+
 /**
- * What `def` is called in a file with the prefix `prefix`, which can be NULL. A
- * library's own names are written there without its prefix. The result is not
- * null terminated: `length` gets its length.
+ * The declaration that `name` means at the byte `offset` of the file `fileId`,
+ * or NULL. `module` is the module the offset is in. `name` can be a path such
+ * as `money::format`. Only a kind that `fits` is looked at.
  */
-const char *lspNameInFile(const char *prefix, const InfoDef *def, int *length);
+const InfoDef *lspFindName(const TypeInfo *info, int fileId,
+                           const Module *module, int offset, const char *name,
+                           bool (*fits)(DefKind kind));
 
 // The type of the expression at `span` of the file `fileId`, or NULL
 Type *lspTypeOfExpression(const TypeInfo *info, int fileId, Span span);
@@ -29,12 +44,12 @@ Type *lspTypeNamedAt(const TypeInfo *info, int fileId, Span span);
 const InfoDef *lspParamOf(const TypeInfo *info, int function, int index);
 
 /**
- * `name`, or `name2` and up when it is taken. A name is taken by a declaration
- * at the top level or between the bytes `start` and `end` of the file `fileId`,
- * even one further down: a function can't declare a name twice. `prefix` is as
- * for lspNameInFile(). The caller frees the result.
+ * `name`, or `name2` and up when it is taken. A name is taken by what
+ * it means in `module`, or by a declaration between the bytes `start` and `end`
+ * of the file `fileId`, even one further down: a function can't declare a name
+ * twice. The caller frees the result.
  */
-char *lspFreeName(const TypeInfo *info, int fileId, const char *prefix,
+char *lspFreeName(const TypeInfo *info, int fileId, const Module *module,
                   int start, int end, const char *name);
 
 // Whether the declaration at position `def` of `info->defs` is at the top level

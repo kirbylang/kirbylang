@@ -1,0 +1,12 @@
+pub struct Money {
+    cents: i64;
+}
+
+impl Money {
+    pub fun new(cents: i64): Self = Money { cents: cents };
+    pub fun get_cents(self): i64 = self.cents;
+}
+
+pub fun format(money: Money): string = $"{symbol()}{money.get_cents()}";
+
+fun symbol(): string = "$";

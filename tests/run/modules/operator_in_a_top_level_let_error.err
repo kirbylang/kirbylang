@@ -1,0 +1,1 @@
+[src/length.krb:5:37] Error at '+': A top-level 'let' can only be assigned a comptime value, and '+' calls 'Add.add' here.

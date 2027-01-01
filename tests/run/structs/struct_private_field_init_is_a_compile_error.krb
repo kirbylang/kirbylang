@@ -1,11 +1,13 @@
-// Creating a struct from outside its impl is rejected before the program runs
-struct BankAccount {
-    pub owner: string;
-    balance_in_cents: i64;
+// Creating a struct from outside its module is rejected before the program runs
+module bank {
+    pub struct BankAccount {
+        pub owner: string;
+        balance_in_cents: i64;
+    }
 }
 
-fun open_with_bonus(owner: string): BankAccount =
-    BankAccount { owner: owner, balance_in_cents: 5000 };
+fun open_with_bonus(owner: string): bank::BankAccount =
+    bank::BankAccount { owner: owner, balance_in_cents: 5000 };
 
 fun main(): unit {
     @println("open for business");

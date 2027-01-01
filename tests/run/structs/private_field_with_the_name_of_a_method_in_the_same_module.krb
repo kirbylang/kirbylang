@@ -1,0 +1,22 @@
+// The name means the method after `.`, and the field in a pattern, a literal and
+// an assignment
+struct Playlist { var track_count: i64; }
+
+impl Playlist {
+    fun track_count(self): string = $"{self.track_count} tracks";
+}
+
+fun main(): unit {
+    let road_trip = Playlist { track_count: 12 };
+    road_trip.track_count = 13;
+    @println(road_trip.track_count());
+
+    let Playlist { track_count } = road_trip;
+    @println(track_count + 1);
+
+    let words = match (road_trip) {
+        Playlist { track_count: 13 } => "thirteen",
+        Playlist { track_count: _ } => "another count",
+    };
+    @println(words);
+}

@@ -1,0 +1,47 @@
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn shop::label::framed>
+0002    | OP_DEFINE_GLOBAL    0 'shop::label::framed'
+0004    3 OP_CLOSURE          3 <fn shop::label::add_frame>
+0006    | OP_DEFINE_GLOBAL    2 'shop::label::add_frame'
+0008    4 OP_UNIT
+0009    | OP_RETURN
+== shop::label::framed ==
+0000    1 OP_GET_GLOBAL       0 'shop::label::add_frame'
+0002    | OP_GET_LOCAL        1
+0004    | OP_INVOKE        (0 args)    1 'Display.to_string'
+0007    | OP_CALL             1
+0009    | OP_RETURN
+== shop::label::add_frame ==
+0000    3 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 '['
+0004    | OP_GET_LOCAL        1
+0006    | OP_CONSTANT         2 ']'
+0008    | OP_LIST             3
+0010    | OP_CALL             1
+0012    | OP_RETURN
+== <script> ==
+0000    9 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    3 OP_STRUCT           2 'Tea'
+0006    | OP_DEFINE_GLOBAL    2 'Tea'
+0008    | OP_GET_GLOBAL       2 'Tea'
+0010    | OP_POP
+0011    5 OP_GET_GLOBAL       2 'Tea'
+0013    6 OP_CLOSURE          4 <fn to_string>
+0015    | OP_TRAIT_METHOD     3 'to_string'    5 'Display.to_string'
+0018    7 OP_POP
+0019   12 OP_UNIT
+0020    | OP_RETURN
+== main ==
+0000   10 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::label::framed'
+0004    | OP_GET_GLOBAL       2 'Tea'
+0006    | OP_STRUCT_INIT      0
+0008    | OP_CALL             1
+0010    | OP_CALL             1
+0012    | OP_POP
+0013   11 OP_UNIT
+0014    | OP_RETURN
+== to_string ==
+0000    6 OP_CONSTANT         0 'tea'
+0002    | OP_RETURN

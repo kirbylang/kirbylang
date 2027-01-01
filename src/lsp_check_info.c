@@ -34,8 +34,8 @@ void lspCheckWithInfoAndErrors(const FileSource *fileSource, const char *root,
 
   typeInfoInit(&info);
   sourceErrorSetSink(sink != NULL ? sink : ignoreError, sinkData);
-  checkProgramWithInfo(fileSource, root, path, SOURCE_LIBRARY_FILE, false,
-                       problem, /*checkBroken=*/true, &info, reader, context);
+  checkProgramWithInfo(fileSource, root, path, SOURCE_LIBRARY_FILE, problem,
+                       /*checkBroken=*/true, &info, reader, context);
   sourceErrorSetSink(NULL, NULL);
   typeInfoFree(&info);
 }

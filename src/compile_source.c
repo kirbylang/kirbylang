@@ -13,17 +13,16 @@
 
 CompiledUnit *compileSource(const char *source, SourceFileSet *files,
                             SourceKind kind, const char *sourceName,
-                            const char *prefix, bool typecheck) {
-  return compileSourceWithInfo(source, files, kind, sourceName, prefix,
-                               typecheck, NULL,
+                            bool typecheck) {
+  return compileSourceWithInfo(source, files, kind, sourceName, typecheck, NULL,
                                /*checkBroken=*/false);
 }
 
 CompiledUnit *compileSourceWithInfo(const char *source, SourceFileSet *files,
                                     SourceKind kind, const char *sourceName,
-                                    const char *prefix, bool typecheck,
-                                    TypeInfo *info, bool checkBroken) {
-  Source only = {source, sourceName, prefix, kind};
+                                    bool typecheck, TypeInfo *info,
+                                    bool checkBroken) {
+  Source only = {.text = source, .name = sourceName, .kind = kind};
   CompiledUnits units;
 
   compileSources(&only, 1, files, typecheck, info, checkBroken, &units);
@@ -62,7 +61,7 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
     bool hadError = false;
     int fileId = fileSetAdd(files, source->name);
 
-    fileSetSetPrefix(files, fileId, source->prefix);
+    fileSetSetModule(files, fileId, source->module);
     result->ast = (source->kind == SOURCE_STDLIB ? parseStdlib : parse)(
         source->text, fileId, &result->count, &hadError, &result->end);
     ok = ok && !hadError;
@@ -74,7 +73,11 @@ static bool parseAll(const Source *sources, int count, SourceFileSet *files,
 static NamesResult worse(NamesResult a, NamesResult b) { return a > b ? a : b; }
 
 static Module *moduleOf(const Source *source) {
-  return source->prefix != NULL ? moduleAt(source->prefix) : moduleUnnamed();
+  if (source->kind == SOURCE_STDLIB)
+    return moduleOfFile("std", source->name);
+
+  return source->module != NULL ? moduleOfFile(source->module, source->name)
+                                : moduleOfProgram();
 }
 
 // Declares the names of every source before looking any up
@@ -87,15 +90,14 @@ static NamesResult applyNames(const Source *sources, int count,
     moduleOf(&sources[i]);
 
   for (int i = 0; i < count; i++) {
-    if (sources[i].kind != SOURCE_STDLIB)
-      result = worse(result, modulesDeclare(moduleOf(&sources[i]),
-                                            parsed[i].ast, parsed[i].count));
+    result = worse(result, modulesDeclare(moduleOf(&sources[i]), parsed[i].ast,
+                                          parsed[i].count));
   }
 
   for (int i = 0; i < count; i++) {
-    if (sources[i].kind != SOURCE_STDLIB)
-      result = worse(result, modulesResolve(moduleOf(&sources[i]),
-                                            parsed[i].ast, parsed[i].count));
+    result = worse(result, modulesResolve(moduleOf(&sources[i]), parsed[i].ast,
+                                          parsed[i].count,
+                                          sources[i].kind == SOURCE_SNIPPET));
   }
 
   return result;
@@ -131,6 +133,9 @@ typedef enum {
 } SourcePart;
 
 static bool isInPart(const AstNode *node, SourcePart part) {
+  if (node->kind == NODE_USE)
+    return false;
+
   bool isType = node->kind == NODE_STRUCT || node->kind == NODE_ENUM;
   return part == PART_ALL || isType == (part == PART_TYPES);
 }
@@ -199,6 +204,11 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   errorSetFiles(files);
 
   SessionNames namesBefore = typchkSessionNames();
+  SessionModules modulesBefore = {0};
+
+  if (sources[0].kind == SOURCE_SNIPPET)
+    modulesBefore = modulesInSession();
+
   ParsedSource *parsed = allocate((size_t)count, sizeof(ParsedSource));
   bool ok = parseAll(sources, count, files, parsed);
   NamesResult names =
@@ -210,6 +220,9 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   // An undefined name does not stop the later checks, so one run shows both
   // kinds of error
   ok = ok && names == NAMES_OK;
+
+  for (int i = 0; i < count; i++)
+    parsed[i].ast = astOpenBlocks(parsed[i].ast, &parsed[i].count);
 
   // Only files are held to declarations. The type checker still runs after a
   // top-level error, for the same reason
@@ -223,11 +236,22 @@ bool compileSources(const Source *sources, int count, SourceFileSet *files,
   if (check && typecheck && !checkTypes(sources, count, parsed, info))
     ok = false;
 
+  // It needs the methods that the type checker found
+  bool checkOperators = ok && typecheck;
+
+  for (int i = 0; checkOperators && i < count; i++) {
+    if (sources[i].kind != SOURCE_SNIPPET &&
+        !topLevelCheckOperators(parsed[i].ast, parsed[i].count))
+      ok = false;
+  }
+
   ok = ok && compileAll(sources, count, parsed, units);
 
   // The next snippet of the session can't use what a failed one declared
-  if (!ok && sources[0].kind == SOURCE_SNIPPET)
+  if (!ok && sources[0].kind == SOURCE_SNIPPET) {
     typchkSessionForgetNamesAfter(namesBefore);
+    modulesForgetAfter(modulesBefore);
+  }
 
   astFreeAll();
 

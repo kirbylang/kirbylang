@@ -1,2 +1,1 @@
-bin = "bin/main.krb"
-libs = ["src/shop.krb", ["pricing", "src/pricing.krb"]]
+name = "till"

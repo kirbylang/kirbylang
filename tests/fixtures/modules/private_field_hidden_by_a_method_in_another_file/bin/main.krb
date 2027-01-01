@@ -1,0 +1,5 @@
+use shop::order::Order;
+
+fun main(): unit {
+    @println(Order.new(4).twice());
+}

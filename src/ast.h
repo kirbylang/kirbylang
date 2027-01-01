@@ -62,6 +62,8 @@ typedef enum {
   NODE_MATCH,
   NODE_PATTERN_LITERAL, // a number, string or bool in a pattern
   NODE_PATTERN_VARIANT, // a variant of an enum in a pattern
+  NODE_USE,             // `use shop::cart;`
+  NODE_MODULE,          // `module discount { ... }`
   // Sentinel
   NODE_COUNT
 } NodeKind;
@@ -195,7 +197,7 @@ typedef struct {
 
 typedef struct {
   Token name;
-  // The name as written, which in a library with a prefix is shorter than
+  // The name as written, which without its module is shorter than
   // `name`
   Span nameSpan;
   /**
@@ -328,6 +330,9 @@ typedef struct {
   const char *viaTrait;
   // It is called, as in `a.b()`, so a method comes before a field
   bool isCalled;
+  // Set by the type checker on a call of the function in a field, when the name
+  // alone would run a method that the code can't use
+  bool isFieldCall;
 } GetNode;
 
 typedef struct {
@@ -943,6 +948,37 @@ void arrayNodeDataInit(ArrayNodeData *and);
 void arrayNodeDataWrite(ArrayNodeData *and, AstNode *item);
 void arrayNodeDataFree(ArrayNodeData *and);
 
+// One name of a `use` line, as `format as show`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // The name after `as`, or `name` again when there is none
+  Token alias;
+  Span aliasSpan;
+} UseItem;
+
+// `use shop::money::{Money, format as show};`
+typedef struct {
+  // What comes before the names, as `shop::money`. Its length is 0 when nothing
+  // does, as in `use shop;`
+  Token path;
+  Span pathSpan;
+  bool hasBraces;
+  UseItem *items;
+  int itemCount;
+} UseNode;
+
+// `module discount { ... }`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // `use` lines and declarations
+  AstNode **items;
+  int itemCount;
+  // Set when its names are declared
+  struct Module *module;
+} ModuleNode;
+
 struct AstNode {
   NodeKind kind;
   Span span;
@@ -951,6 +987,10 @@ struct AstNode {
   // Found at the top level of a file with a parse error, where it may not
   // belong
   bool misplaced;
+  // A top-level declaration that is marked `pub`
+  bool isPublic;
+  // The module of a top-level declaration, set when its names are looked up
+  const struct Module *module;
   union {
     LiteralNode literal;
     UnaryNode unary;
@@ -999,8 +1039,17 @@ struct AstNode {
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
     MatchNode match_;
+    UseNode use;
+    ModuleNode module;
   } as;
 };
+
+/**
+ * Puts what each `module` block declares in the place of the block, after the
+ * names are looked up. Takes the list that parse() gave and returns a new one,
+ * which the caller frees.
+ */
+AstNode **astOpenBlocks(AstNode **ast, int *count);
 
 // Calls `visit` with each name a pattern declares, in the order written.
 void astPatternForEachName(const AstNode *pattern,

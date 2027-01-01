@@ -1,0 +1,6 @@
+// Reading a field of a struct in another module is a use of the field that module declares
+use till::shop::Item;
+
+fun label(item: Item): string = item.name;
+
+fun main(): unit {}

@@ -66,6 +66,8 @@ A struct's field and an enum's variant are not nodes, so each holds its own
 struct AstNode {
   NodeKind kind;
   Span span;
+  // A top-level declaration that is marked `pub`
+  bool isPublic;
   union {
     LiteralNode literal;
     UnaryNode unary;
@@ -114,6 +116,8 @@ struct AstNode {
     PatternTupleNode patternTuple;
     PatternArrayNode patternArray;
     MatchNode match_;
+    UseNode use;
+    ModuleNode module;
   } as;
 };
 ```
@@ -603,6 +607,8 @@ typedef struct {
    * pattern is checked.
    */
   int *positions;
+  // Whether it is written in an arm of a match, or in a `let`
+  bool isInArm;
 } PatternVariantNode;
 ```
 
@@ -1055,6 +1061,45 @@ typedef struct {
 } CastNode;
 ```
 
+### Module Blocks
+
+```c
+// `module discount { ... }`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // `use` lines and declarations
+  AstNode **items;
+  int itemCount;
+  // Set when its names are declared
+  struct Module *module;
+} ModuleNode;
+```
+
+### Use Lines
+
+```c
+// One name of a `use` line, as `format as show`
+typedef struct {
+  Token name;
+  Span nameSpan;
+  // The name after `as`, or `name` again when there is none
+  Token alias;
+  Span aliasSpan;
+} UseItem;
+
+// `use shop::money::{Money, format as show};`
+typedef struct {
+  // What comes before the names, as `shop::money`. Its length is 0 when nothing
+  // does, as in `use shop;`
+  Token path;
+  Span pathSpan;
+  bool hasBraces;
+  UseItem *items;
+  int itemCount;
+} UseNode;
+```
+
 ### Interpolated Strings
 
 `$"Hello {name}!"`. The type checker sets each part's `conversion`, and the
@@ -1155,3 +1200,5 @@ void arrayNodeDataFree(ArrayNodeData *and);
 |  47 | `NODE_MATCH`          |
 |  48 | `NODE_PATTERN_LITERAL` |
 |  49 | `NODE_PATTERN_VARIANT` |
+|  50 | `NODE_USE`            |
+|  51 | `NODE_MODULE`         |

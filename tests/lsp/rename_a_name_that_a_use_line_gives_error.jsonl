@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"workspaceFolders":[{"uri":"file:///home/ana/teahouse","name":"teahouse"}]}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/kirby.project.toml","languageId":"kirby","version":1,"text":"name = \"teahouse\"\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/src/menu.krb","languageId":"kirby","version":1,"text":"pub struct Tea {\n  pub let cents: i64;\n  let supplier: string;\n}\n\npub enum Size {\n  Small,\n  Large,\n}\n\nimpl Tea {\n  pub fun of(cents: i64): Tea = Tea { cents, supplier: \"Mei\" };\n}\n\npub fun green(): Tea = Tea.of(300);\n\nfun discount(): i64 = 10;\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb","languageId":"kirby","version":1,"text":"use teahouse::menu::{Tea, green as sencha};\n\nfun main(): unit {\n  let tea: Tea = sencha();\n  @println(tea.cents);\n}\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/rename","params":{"textDocument":{"uri":"file:///home/ana/teahouse/bin/main.krb"},"position":{"line":3,"character":20},"newName":"jasmine"}}
+{"jsonrpc":"2.0","id":99,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

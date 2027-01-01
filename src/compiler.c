@@ -1095,7 +1095,8 @@ static void compileCall(CallNode *c) {
 
   // `pair.0()` calls the value of an item, so it isn't a method call
   bool isMember = c->callee->kind == NODE_GET &&
-                  c->callee->as.get.name.type != TOKEN_NUMBER;
+                  c->callee->as.get.name.type != TOKEN_NUMBER &&
+                  !c->callee->as.get.isFieldCall;
 
   if (isMember) {
     receiver = c->callee->as.get.object;
@@ -2250,8 +2251,7 @@ static void compilePatternPartIn(AstNode *part, uint8_t slot, bool isMutable,
        part->as.patternVariant.itemCount == 0))
     return;
 
-  // `_` takes no value. A struct field is still read and dropped, so a private
-  // field fails the same way as for a name.
+  // `_` takes no value, but a struct field is still read and dropped
   if (part->kind == NODE_PATTERN_WILDCARD) {
     if (readOp == OP_GET_PROPERTY) {
       emitBytes(OP_GET_LOCAL, slot);
@@ -2382,7 +2382,6 @@ static void compileFunction(FunctionNode *fn, FunctionType type) {
 
   FnCompiler compiler;
   initCompiler(&compiler, type, fn->isLambda ? NULL : &fn->name);
-  current->fn->isPublic = fn->isPublic;
   beginScope();
 
   int receiverCount = type == TYPE_PRIMITIVE_METHOD ? 1 : 0;
@@ -2555,7 +2554,6 @@ static void emitDefaultEnumEquals(void) {
   FnCompiler compiler;
   Token name = tokenFromCString("equals");
   initCompiler(&compiler, TYPE_METHOD, &name);
-  current->fn->isPublic = true;
   current->fn->arity = 1;
   beginScope();
 
@@ -2584,7 +2582,6 @@ static void emitEnumValuesEquals(const EnumNode *en, Span enumEnd) {
   FnCompiler compiler;
   Token name = tokenFromCString("equals");
   initCompiler(&compiler, TYPE_METHOD, &name);
-  current->fn->isPublic = true;
   current->fn->arity = 1;
   beginScope();
 
@@ -2973,6 +2970,9 @@ static void compileStmtNode(AstNode *node) {
   int localsBefore = current->localCount;
 
   switch (node->kind) {
+  case NODE_USE:
+    break;
+
   case NODE_EXPR_STMT:
     compileExpr(node->as.exprStmt.expr);
     emitByte(OP_POP);

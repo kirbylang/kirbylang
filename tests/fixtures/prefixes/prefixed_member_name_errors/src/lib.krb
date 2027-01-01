@@ -1,8 +1,0 @@
-struct Book {
-    pub let shop::title: string;
-}
-
-enum Order {
-    shop::Empty,
-    Gift { shop::note: string },
-}

@@ -1,1 +1,1 @@
-Error: No 'main' function. Running a file needs 'fun main(): unit'.
+[./tests/types/locals_and_parameters.krb] Error: No 'main' function. Running a file needs 'fun main(): unit'.

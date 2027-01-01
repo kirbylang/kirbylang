@@ -1,0 +1,1 @@
+[<code>:1:5] Error at 'shop': Unknown project 'shop'. The REPL and 'krb exec' can only use 'std'.

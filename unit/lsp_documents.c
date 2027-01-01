@@ -499,11 +499,20 @@ static void test_listing_a_folder_includes_documents_not_saved_yet(void) {
 
   char **names = fileSourceList(&source, folder, &count);
 
-  assert(count == 2);
-  assert(strcmp(names[0], "morning.krb") == 0 ||
-         strcmp(names[1], "morning.krb") == 0);
-  assert(strcmp(names[0], "evening.krb") == 0 ||
-         strcmp(names[1], "evening.krb") == 0);
+  // `old` is the folder of noon.krb
+  const char *expected[] = {"morning.krb", "evening.krb", "old"};
+
+  assert(count == 3);
+
+  for (int i = 0; i < count; i++) {
+    bool found = false;
+
+    for (int j = 0; j < count; j++)
+      found = found || strcmp(names[j], expected[i]) == 0;
+
+    assert(found);
+  }
+
   fileListFree(names, count);
   lspDocumentsFree(&documents);
   removeFolder(folder);

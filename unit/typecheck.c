@@ -34,6 +34,7 @@ static void checkStdlibIntoSession(void) {
   bool hadParseError = false;
   Span end = {0};
   AstNode **ast = parseStdlib(KIRBY_STDLIB, 0, &count, &hadParseError, &end);
+  ast = astOpenBlocks(ast, &count);
   assert(!hadParseError);
   assert(typchkCheckStdlib(ast, count));
   astFreeAll();

@@ -1,0 +1,9 @@
+use shop::cart;
+use shop::saved::cart as saved_cart;
+use shop::cart::{total as cart_total};
+
+fun main(): unit {
+    @println(cart::total());
+    @println(saved_cart::total());
+    @println(cart_total());
+}

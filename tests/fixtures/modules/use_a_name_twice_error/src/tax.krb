@@ -1,0 +1,1 @@
+pub fun total(): i64 = 2;

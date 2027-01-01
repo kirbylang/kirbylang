@@ -5,8 +5,10 @@
 
 #include "common.h"
 #include "lsp_check_info.h"
+#include "lsp_module_name.h"
 #include "lsp_references.h"
 #include "project.h"
+#include "project_files.h"
 #include "stdlib_source.h"
 #include "types.h"
 
@@ -55,9 +57,10 @@ typedef struct {
   // Something found can be used by another file of the project
   bool shared;
   bool found;
-  // The project's libraries, when it has any
-  char **libs;
-  int libCount;
+  // The files in src, whose names other files can use. Checking one brings in
+  // all the others
+  char **modules;
+  int moduleCount;
 } Search;
 
 // The files of one check, with the path and text of each once it is needed
@@ -252,8 +255,8 @@ static bool isShared(const Search *search, const InfoDef *def,
   if (target->path == NULL)
     return true;
 
-  for (int i = 0; i < search->libCount; i++) {
-    if (strcmp(search->libs[i], target->path) == 0)
+  for (int i = 0; i < search->moduleCount; i++) {
+    if (strcmp(search->modules[i], target->path) == 0)
       return true;
   }
 
@@ -267,9 +270,26 @@ static bool isNamed(const InfoDef *def, const char *name) {
          memcmp(internedNameChars(def->name), name, (size_t)length) == 0;
 }
 
+// Whether the name asked for is not the one the declaration has
+static bool isAlias(const Search *search, const InfoDef *def) {
+  const char *chars = internedNameChars(def->name);
+  int length = 0;
+
+  while (search->askedEnd - length > search->askedStart &&
+         isNameByte(search->text[search->askedEnd - length - 1]))
+    length++;
+
+  int start = def->name.length - length;
+
+  return start < 0 || (start > 0 && chars[start - 1] != ':') ||
+         memcmp(chars + start, search->text + search->askedEnd - length,
+                (size_t)length) != 0;
+}
+
 static void addFacts(Search *search, const InfoDef *def, const Target *target) {
   bool topLevel = def->parent.index < 0;
 
+  search->facts.alias |= isAlias(search, def);
   search->facts.outside |= target->path == NULL;
   search->facts.self |= def->kind == DEF_PARAMETER && isNamed(def, "self");
   search->facts.function |= def->kind == DEF_FUNCTION && topLevel;
@@ -316,7 +336,14 @@ static bool markAsked(Search *search, Checked *checked, const TypeInfo *info,
                       bool *wanted) {
   int fileId = checked->checkedId;
   int offset = search->offset;
+  const char *path = fileSetGet(checked->files, fileId)->module;
+  LspByteRange word;
   Span name;
+
+  // The name of a file or a folder, and not of what is in it
+  if (lspModuleNamedAt(moduleHolding(path, fileId, offset), search->text,
+                       offset, &word) != NULL)
+    return false;
 
   if (!nameAt(info, fileId, offset, &name)) {
     // The cursor just after a name's last letter is on the name too
@@ -430,28 +457,21 @@ static void readCheck(const TypeInfo *info, int fileId,
   free(wanted);
 }
 
-// Fills in `libs` with the full paths of the project's libraries
-static void readLibraries(Search *search, const KirbyProject *project) {
-  ProjectError ignored = {0};
+// Fills in `modules` with the full paths of the files in src
+static void readModules(Search *search) {
+  ProjectFiles files;
 
-  if (project->libs == NULL) {
-    char *location = fullPath(search->root, PROJECT_DEFAULT_LIB);
+  projectFilesIn(search->fileSource, search->root, "src", &files);
 
-    if (fileSourceExists(search->fileSource, location))
-      search->libs = fileListAdd(search->libs, &search->libCount, location);
+  for (int i = 0; i < files.count; i++) {
+    char *location = fullPath(search->root, files.items[i].path);
 
-    free(location);
-    return;
-  }
-
-  if (!projectCheckLibs(project, &ignored))
-    return;
-
-  for (int i = 0; i < project->libCount; i++) {
-    char *location = fullPath(search->root, project->libs[i].path);
-    search->libs = fileListAdd(search->libs, &search->libCount, location);
+    search->modules =
+        fileListAdd(search->modules, &search->moduleCount, location);
     free(location);
   }
+
+  projectFilesFree(&files);
 }
 
 static void reportError(const SourceError *error, void *data) {
@@ -512,40 +532,56 @@ static void checkAlso(Search *search, const char *asked, const char *path) {
   if (strcmp(path, asked) == 0 || !fileSourceExists(search->fileSource, path))
     return;
 
+  for (int i = 0; i < search->checkedCount; i++) {
+    if (strcmp(search->checked[i], path) == 0)
+      return;
+  }
+
   checkFile(search, path);
 }
 
-// Checks the files of the project that load its libraries
+// Checks the files in `folder`, or only the ones that use the project
+static void checkFilesIn(Search *search, const char *folder, bool onlyUsers,
+                         const char *asked) {
+  ProjectFiles files;
+
+  projectFilesIn(search->fileSource, search->root, folder, &files);
+
+  for (int i = 0; i < files.count; i++) {
+    char *path = fullPath(search->root, files.items[i].path);
+    char *source = onlyUsers ? fileSourceRead(search->fileSource, path) : NULL;
+
+    if (!onlyUsers || (source != NULL && sourceUsesProject(source)))
+      checkAlso(search, asked, path);
+
+    free(source);
+    free(path);
+  }
+
+  projectFilesFree(&files);
+}
+
+// Checks the files of the project that can name what was asked for
 static void checkUsers(Search *search, const KirbyProject *project,
                        const char *asked) {
+  // Every file can name what the standard library declares
+  bool onlyUsers = !search->facts.outside;
   char *bin = fullPath(
       search->root, project->bin != NULL ? project->bin : PROJECT_DEFAULT_BIN);
+
   checkAlso(search, asked, bin);
   free(bin);
 
-  char *folder = fullPath(search->root, project->examples != NULL
-                                            ? project->examples
-                                            : PROJECT_DEFAULT_EXAMPLES);
-  int count = 0;
-  char **names = fileSourceList(search->fileSource, folder, &count);
+  checkFilesIn(search, "bin", onlyUsers, asked);
+  checkFilesIn(search,
+               project->examples != NULL ? project->examples
+                                         : PROJECT_DEFAULT_EXAMPLES,
+               onlyUsers, asked);
+  // Tests can be made to fail, which would stop a rename
+  checkFilesIn(search, "tests", /*onlyUsers=*/true, asked);
 
-  for (int i = 0; i < count; i++) {
-    size_t length = strlen(names[i]);
-
-    if (length < 4 || strcmp(names[i] + length - 4, ".krb") != 0)
-      continue;
-
-    char *example = projectPath(folder, names[i]);
-    checkAlso(search, asked, example);
-    free(example);
-  }
-
-  fileListFree(names, count);
-  free(folder);
-
-  // The last library loads all the others
-  if (search->libCount > 0)
-    checkAlso(search, asked, search->libs[search->libCount - 1]);
+  if (search->moduleCount > 0)
+    checkAlso(search, asked, search->modules[0]);
 }
 
 static int comparePlaces(const void *a, const void *b) {
@@ -595,7 +631,7 @@ static void freeSearch(Search *search) {
   fileListFree(search->checked, search->checkedCount);
   free(search->targets);
   free(search->places);
-  fileListFree(search->libs, search->libCount);
+  fileListFree(search->modules, search->moduleCount);
 }
 
 void lspReferencesFree(LspReferences *references) {
@@ -626,8 +662,8 @@ bool lspReferences(const LspReferenceQuery *query, LspReferences *references) {
 
   free(projectFile);
 
-  if (hasProject)
-    readLibraries(&search, &project);
+  if (hasProject && project.name != NULL)
+    readModules(&search);
 
   checkFile(&search, query->path);
 

@@ -148,6 +148,9 @@ typedef struct {
   InternedName otherTrait;
   // The method of a built-in type, or NULL
   const struct PrimitiveMethod *primitive;
+  // The type also has a method of this name that the code can't use, so the
+  // name alone could run the wrong one
+  bool isNameShared;
 } Member;
 
 // How a name after a `.` is used
@@ -171,6 +174,11 @@ Member typchkFindStaticMember(TypeEnv *env, Type *type, Token name,
 
 typedef void (*MemberVisitor)(InternedName name, const Member *member,
                               void *context);
+
+// Says which module the code that uses a member is in, or NULL when it is not
+// known. It decides which private members of a type an `impl` can use.
+struct Module;
+void typchkSetMemberModule(TypeEnv *env, const struct Module *module);
 
 // Gives `visit` each member that typchkFindMember finds with MEMBER_FOUND or
 // MEMBER_SEVERAL_IMPLS, once. A field and a method of one name are two members

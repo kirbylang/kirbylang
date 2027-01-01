@@ -1,0 +1,62 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::money::Money'
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::Money'
+0004    | OP_GET_GLOBAL       0 'shop::money::Money'
+0006    | OP_FIELD            1 'cents' private immutable
+0010    | OP_POP
+0011    8 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn shop::money::show>
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::show'
+0004    3 OP_GET_GLOBAL       2 'shop::money::Money'
+0006    4 OP_CLOSURE          4 <fn new>
+0008    | OP_METHOD           3 'new'
+0010    5 OP_POP
+0011    8 OP_UNIT
+0012    | OP_RETURN
+== shop::money::show ==
+0000    7 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_PROPERTY     1 'cents'
+0006    | OP_CALL             1
+0008    | OP_POP
+0009    | OP_UNIT
+0010    | OP_RETURN
+== new ==
+0000    4 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_GET_LOCAL        1
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    4 OP_CLOSURE          2 <fn cents>
+0004    | OP_METHOD           1 'cents'
+0006    5 OP_POP
+0007    6 OP_UNIT
+0008    | OP_RETURN
+== cents ==
+0000    4 OP_CONSTANT         0 'from the report'
+0002    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004    7 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    4 OP_GET_GLOBAL       0 'shop::money::show'
+0002    | OP_GET_GLOBAL       1 'shop::money::Money'
+0004    | OP_CONSTANT         3 '3'
+0006    | OP_INVOKE        (1 args)    2 'new'
+0009    | OP_CALL             1
+0011    | OP_POP
+0012    5 OP_GET_GLOBAL       4 '@println'
+0014    | OP_GET_GLOBAL       1 'shop::money::Money'
+0016    | OP_CONSTANT         3 '3'
+0018    | OP_INVOKE        (1 args)    2 'new'
+0021    | OP_INVOKE        (0 args)    5 'cents'
+0024    | OP_CALL             1
+0026    | OP_POP
+0027    6 OP_UNIT
+0028    | OP_RETURN

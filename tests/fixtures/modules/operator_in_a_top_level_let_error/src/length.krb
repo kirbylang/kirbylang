@@ -1,0 +1,5 @@
+pub struct Meters {
+    pub let count: i64;
+}
+
+pub let total = Meters { count: 1 } + Meters { count: 2 };
