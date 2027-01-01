@@ -1,0 +1,7 @@
+pub trait Label {
+    fun label(self): string;
+}
+
+impl Label for i64 {
+    fun label(self): string = "cart";
+}

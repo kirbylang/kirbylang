@@ -1,112 +1,166 @@
 #!/usr/bin/env krb run
 
-fun main(): unit {
-    let word_to_guess = pick_random_word();
-    
-    // Track what letters of the word have been discovered
-    var letters_to_guess = word_to_guess.split("");
-    fun filter_characters_left(guess: string): unit {
-        letters_to_guess = letters_to_guess
-            .filter(fun (word_char) { word_char != guess });
+fun main(): unit =
+    game::Game.default().run();
+
+module game {
+    use super::{ui, words};
+
+    pub struct Game {
+        // Random word to guess
+        word_to_guess: string;
+        // Letters left to guess
+        var letters_to_guess: [string];
+        // What guesses have been made
+        guesses: [string];
     }
+    
+    impl Game {
+        pub fun run(self): never {
+            ui::print_game_header();
+            ui::print_hangman_and_word(
+                self.guesses, self.guesses_left(), self.word_to_guess);
+    
+            while (self.has_guesses_left()) {
+                let guess = @prompt("> ")
+                    .expect("should have response from user")
+                    .to_lower();
 
-    // Track the user's guesses
-    let guesses: [string] = [];
-    var guesses_left = MAX_GUESSES;
+                match (guess) {
+                    "exit" => {
+                        ui::print_exiting();
+                        @exit(0);
+                    }
+                    "about" => {
+                        ui::print_about();
+                        continue;
+                    }
+                    "help" => {
+                        ui::print_help();
+                        continue;
+                    }
+                    _ => {
+                        if (guess.len() != 1) {
+                            ui::print_help();
+                            continue;
+                        }
 
-    // Check if the letter guessed is one of the remaining letters to guess
-    fun check_guess(guess: string): unit {
-        if (!letters_to_guess.contains(guess)) {
-            guesses_left = guesses_left - 1;
+                        self.check_guess(guess);
+    
+                        ui::print_hangman_and_word(
+                            self.guesses, self.guesses_left(), self.word_to_guess);
+            
+                        self.check_for_winner();  
+                    },
+                }                    
+            }
+    
+            ui::print_you_lose(self.word_to_guess);
+            @exit(1);
         }
 
-        guesses.push(guess);
+        fun has_guesses_left(self): bool = self.guesses_left() > 0;
 
-        filter_characters_left(guess);
+        fun guesses_left(self): i64 = MAX_GUESSES - self.guesses.len();
+    
+        fun filter_characters_left(self, guess: string): unit {
+            self.letters_to_guess = self.letters_to_guess
+                .filter(fun (word_char) { word_char != guess });
+        }
+    
+        // Check if the letter guessed is one of the remaining letters to guess
+        fun check_guess(self, guess: string): unit {
+            self.guesses.push(guess);
+    
+            self.filter_characters_left(guess);
+        }
+    
+        // Check if all the letters to guess have been guessed
+        fun check_for_winner(self): unit {
+            if (self.letters_to_guess.is_empty()) {
+                ui::print_you_win();
+                @exit(0);
+            } 
+        }
+    }
+    
+    impl Default for Game {
+        fun default(): Self {
+            let word_to_guess = words::pick_random_word();
+    
+            Self {
+                word_to_guess,
+                letters_to_guess: word_to_guess.split(""),
+                guesses: [],
+            }
+        }
     }
 
-    // Check if all the letters to guess have been guessed
-    fun check_for_winner(): unit {
-        if (letters_to_guess.is_empty()) {
-            @eprintln("You win!");
-            @exit(0);
-        } 
+    let MAX_GUESSES = 6;
+}
+
+module words {
+    // Pick a random word from the word list
+    pub fun pick_random_word(): string {
+        let random_idx = @rand_between(0, POSSIBLE_WORDS.len() - 1);
+        
+        POSSIBLE_WORDS[random_idx]
     }
 
+    let POSSIBLE_WORDS: [string; 16] = [
+        "taco",
+        "burger",
+        "fries",
+        "hotdog",
+        "soup",
+        "sandwich",
+        "sushi",
+        "coffee",
+        "tea",
+        "cheese",
+        "potato",
+        "tomato",
+        "onion",
+        "milk",
+        "eggs",
+        "pizza"
+    ];
+}
+
+module ui {
     // Prints the hangman progress and the word to guess progress
-    fun print_hangman_and_word(): unit =
-        @eprintln($"\n{render_hangman(guesses_left)}\n\n{render_word(word_to_guess, guesses)}\n");
+    pub fun print_hangman_and_word(guesses: [string], guesses_left: i64, word_to_guess: string): unit {
+        let hangman: string = render_hangman(guesses_left);
+        let word: string = render_word(word_to_guess, guesses);
 
-    // Game starts here
-
-    print_game_header();
-    print_hangman_and_word();
-
-    while (guesses_left > 0) {
-        let guess = prompt_for_guess();
-
-        if (guess == "exit" or guess == "quit") {
-            @eprintln("Exiting...");
-            @exit(0);
-        }
-
-        if (guess == "about") {
-            print_about();
-            continue;
-        }
-
-        if (guess == "help" or guess.len() != 1) {
-            print_help();
-            continue;
-        }
-
-        check_guess(guess);
-
-        print_hangman_and_word();
-
-        check_for_winner();      
+        @eprintln($"\n{hangman}\n\n{word}\n");
     }
 
-    @eprintln($"You lose! The word was: '{word_to_guess}'");
-    @exit(1);
-}
+    pub fun print_game_header(): unit {
+        @eprintln("-------------------------------------------------------------------------------");
+        @eprintln("Hangman!\n");
+        @eprintln("Enter a letter to guess");
+        @eprintln("You can also try 'help', 'about', or 'exit'");
+        @eprintln("-------------------------------------------------------------------------------");
+    }
 
-// Prompt user for their guess
-fun prompt_for_guess(): string {
-    let input: string = @prompt("> ")
-        .expect("should have response from user");
+    pub fun print_exiting(): unit = @eprintln("Exiting...");
+    pub fun print_you_win(): unit = @eprintln("You win!");
+    pub fun print_you_lose(correct_word: string): unit =
+        @eprintln($"You lose! The word was: '{correct_word}'");
 
-    input.to_lower()
-}
-
-// Pick a random word from the word list
-fun pick_random_word(): string {
-    let list: [string] = @arr_to_list(POSSIBLE_WORDS);
-    let random_idx = list_rand_index(list);
-    
-    POSSIBLE_WORDS[random_idx]
-}
-
-fun print_game_header(): unit {
-    @eprintln("-------------------------------------------------------------------------------");
-    @eprintln("Hangman!\n");
-    @eprintln("Enter a letter to guess");
-    @eprintln("You can also try 'help', 'about', or 'exit'");
-    @eprintln("-------------------------------------------------------------------------------");
-}
-
-fun print_about(): unit {
-    @eprintln("
+    pub fun print_about(): unit {
+        @eprintln("
 -------------------------------------------------------------------------------
- (c) 2026 Kylee Tilley <kyleetilley@gmail.com>
+(c) 2026 Kylee Tilley <kyleetilley@gmail.com>
 -------------------------------------------------------------------------------
-".trim());
-}
+    ".trim());
+    }
 
-fun print_help(): unit {
-    @eprintln("
+    pub fun print_help(): unit {
+        @eprintln("
 -------------------------------------------------------------------------------
- Hangman! Help
+Hangman! Help
 -------------------------------------------------------------------------------
 
     Guess using single letters
@@ -120,55 +174,32 @@ fun print_help(): unit {
     exit  | Exit this game
 
 -------------------------------------------------------------------------------
-".trim());
-}
-
-// Render the hangman ASCII art
-fun render_hangman(guesses_left: i64): string {
-    let stage: string = HANGMAN_STAGES[guesses_left];
-    
-    stage.trim()
-}
-
-// Render the current word being guessed
-// 
-// _ello _o_ld
-fun render_word(word: string, guesses: [string]): string {
-    let chars: [string] = [];
-
-    for (var i = 0; i < word.len(); i = i + 1) {
-        let word_char: string = word.slice(i, i + 1);
-
-        chars.push(
-            if (guesses.contains(word_char)) word_char
-            else "_"
-        );
+    ".trim());
     }
 
-    $"Word: {chars.join("")}"
-}
+    // Render the hangman ASCII art
+    fun render_hangman(guesses_left: i64): string =
+        HANGMAN_STAGES[guesses_left].trim();
 
-let MAX_GUESSES = 6;
+    // Render the current word being guessed
+    // 
+    // _ello _o_ld
+    fun render_word(word: string, guesses: [string]): string {
+        let chars: [string] = [];
 
-let POSSIBLE_WORDS: [string; 15] = [
-    "taco",
-    "burger",
-    "fries",
-    "hotdog",
-    "soup",
-    "sandwich",
-    "sushi",
-    "coffee",
-    "tea",
-    "cheese",
-    "potato",
-    "tomato",
-    "onion",
-    "milk",
-    "eggs"
-];
+        for (var i = 0; i < word.len(); i = i + 1) {
+            let word_char: string = word.slice(i, i + 1);
 
- let HANGMAN_STAGES: [string; 7] = [
+            chars.push(
+                if (guesses.contains(word_char)) word_char
+                else "_"
+            );
+        }
+
+        $"Word: {chars.join("")}"
+    }
+
+    let HANGMAN_STAGES: [string; 7] = [
                 "
 --+---+
   |   |
@@ -226,10 +257,4 @@ let POSSIBLE_WORDS: [string; 15] = [
       |
 ========="
     ];
-
-// Get a random index from a list
-fun list_rand_index[T](list: [T]): i64 {
-     let random_idx = @rand_between(0, list.len() - 1);
-
-     random_idx
 }

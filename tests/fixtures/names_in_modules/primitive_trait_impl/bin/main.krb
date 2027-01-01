@@ -1,4 +1,5 @@
 use shop;
+use shop::Shout;
 
 fun main(): unit {
     @println("sale".shout());

@@ -1,0 +1,82 @@
+#!/usr/bin/env krb run
+
+// Modules are a way to organize Kirby code
+// 
+// They can be files (this file) or module blocks (see name & rgb)
+
+
+// Import the Colors struct and Name trait
+// 
+// The `self` here refers to this file as a module
+use self::colors::ToColor;
+
+fun main(): unit {
+    @assert(colors::RED.eqs(rgb::Colors::Red), "should be be true");
+    @assert(colors::GREEN.eqs(rgb::Colors::Green), "should be be true");
+    @assert(colors::BLUE.eqs(rgb::Colors::Blue), "should be be true");
+}
+
+// This represents a fictional std colors module
+module colors {
+    pub let RED = Color { r: 255, g: 0, b: 0 };
+    pub let GREEN = Color { r: 0, g: 255, b: 0 };
+    pub let BLUE = Color { r: 0, g: 0, b: 255 };
+    pub let WHITE = Color { r: 255, g: 255, b: 255 };
+    pub let BLACK = Color { r: 0, g: 0, b: 0 };
+
+    pub struct Color {
+        pub r: u8;
+        pub g: u8;
+        pub b: u8;
+    }
+
+    impl Color {
+        pub fun eqs[T: ToColor](self, other: T): bool = self == other.to_color();
+    }
+
+    impl Eq for Color {
+        fun equals(self, other: Self): bool =
+            self.r == other.r and
+            self.g == other.g and
+            self.b == other.b;
+    }
+
+    impl Add for Color {
+        fun add(self, other: Self): Self = Self {
+            r: self.r + self.r,
+            g: self.g + self.g,
+            b: self.b + self.b,
+        };
+    }
+
+    pub trait ToColor {
+        fun to_color(self): Color;
+    }
+}
+
+// This represents some 3rd party color related module
+module rgb {
+    // Import the Name trait to use it
+    // 
+    // The `super` here refers to the immediate outer scope. In this case it's
+    // this file.
+    use super::colors;
+
+    pub enum Colors {
+        Red,
+        Blue,
+        Green,
+        White,
+        Black,
+    }
+
+    impl colors::ToColor for Colors {
+        fun to_color(self): colors::Color = match (self) {
+          Colors::Red => colors::RED,
+          Colors::Blue => colors::BLUE,
+          Colors::Green => colors::GREEN,
+          Colors::White => colors::WHITE,
+          Colors::Black => colors::GREEN,
+        };
+    }
+}

@@ -1,0 +1,22 @@
+// A block has its own `use` lines, also for the traits of the file around it
+trait Label {
+    fun label(self): string;
+}
+
+impl Label for i64 {
+    fun label(self): string = "file";
+}
+
+module invoice {
+    pub trait Mark {
+        fun mark(self): string;
+    }
+
+    impl Mark for i64 {
+        fun mark(self): string = "block";
+    }
+
+    pub fun describe(number: i64): string = number.label();
+}
+
+fun main(): unit { @println(5.mark()); }

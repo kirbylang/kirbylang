@@ -1,3 +1,4 @@
+use shop::shapes::Area;
 use shop::tile::Tile;
 
 fun main(): unit {

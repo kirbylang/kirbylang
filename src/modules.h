@@ -60,6 +60,14 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
 // which stands for one that is not known
 bool moduleCanUse(const Module *from, const Decl *decl);
 
+// Whether the code in `from` can call the methods of a trait without naming it:
+// it declares the trait, has a `use` line for it, or the trait is in
+// `std::prelude`. True when either is NULL, which is one that is not known
+bool moduleHasTrait(const Module *from, const Decl *trait);
+
+// Adds the path of `decl` for a `use` line of `from`
+void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out);
+
 // Whether there is code that can use both declarations. NULL is one that every
 // module can use
 bool moduleCanUseBoth(const Decl *a, const Decl *b);

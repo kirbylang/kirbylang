@@ -1,0 +1,9 @@
+trait Label {
+    fun label(self): string;
+}
+
+impl Label for i64 {
+    fun label(self): string = "invoice";
+}
+
+pub fun describe(number: i64): string = number.label();

@@ -1,0 +1,8 @@
+use shop::labels;
+
+fun show[T: labels::Label](value: T): string = value.name() + ": " + value.label();
+
+fun main(): unit {
+    @println(show(5));
+    @println(labels::Label.label(5));
+}

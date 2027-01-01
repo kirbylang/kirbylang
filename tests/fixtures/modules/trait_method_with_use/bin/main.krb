@@ -1,0 +1,10 @@
+use shop::labels::{Label, Tea};
+use shop::receipt;
+
+fun main(): unit {
+    @println(Tea { grams: 5 }.label());
+    @println(Tea.sample().grams);
+    @println(5.label());
+    @println(i64.sample());
+    @println(receipt::line(7));
+}

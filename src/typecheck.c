@@ -13,6 +13,7 @@
 #include "native_signatures.h"
 #include "object.h"
 #include "source_error.h"
+#include "strbuf.h"
 #include "stringset.h"
 #include "type_info.h"
 #include "typecheck.h"
@@ -2160,8 +2161,8 @@ static Type *typchkInferTraitMethod(TypeEnv *env, GetNode *get,
 static void typchkMarkViaTrait(GetNode *get, InternedName trait);
 static PrimitiveMethod *
 typchkPrimitiveOtherTraitMethod(TypeEnv *env, const PrimitiveMethod *found);
-static void typchkErrorAmbiguousMethod(Token *method, InternedName first,
-                                       InternedName second);
+static void typchkErrorAmbiguousMethod(TypeEnv *env, Token *method,
+                                       InternedName first, InternedName second);
 static const char *typchkPrimitiveOwner(const Type *type);
 static PrimitiveMethod *
 typchkPrimitiveMethodLookup(TypeEnv *env, const char *owner, Token name);
@@ -2174,6 +2175,8 @@ static Type *typchkInferIndexGet(TypeEnv *env, AstNode *node);
 static Type *typchkInferIndexSet(TypeEnv *env, AstNode *node);
 static bool typchkCheckFieldAccess(TypeEnv *env, Type *type, Token *field);
 static Type *typchkInsideImplOf(TypeEnv *env);
+static bool typchkErrorTraitNeedsUse(TypeEnv *env, Type *type, Token *name,
+                                     bool hasSelf);
 static Type *typchkInferStructInit(TypeEnv *env, AstNode *node);
 static Type *typchkInferVariantCall(TypeEnv *env, AstNode *node,
                                     Type *expected);
@@ -4816,12 +4819,12 @@ enum { MAX_SEVERAL_IMPLS = 16 };
 static const TypeMethods *typchkMethodsOf(Type *type);
 
 // Whether one of the methods is called `name` and comes from a trait that the
-// code being checked can't use
+// code being checked has no `use` line for
 static bool typchkHasHiddenMethod(TypeEnv *env, const TypeMember *methods,
                                   int count, Token name) {
   for (int i = 0; i < count; i++) {
     if (internedNameEqualsToken(methods[i].name, name) &&
-        !moduleCanUse(env->_implModule, methods[i].traitDecl))
+        !moduleHasTrait(env->_implModule, methods[i].traitDecl))
       return true;
   }
 
@@ -4829,9 +4832,9 @@ static bool typchkHasHiddenMethod(TypeEnv *env, const TypeMember *methods,
 }
 
 // The methods `name` that a struct or an enum has from traits that the code
-// being checked can use. Returns how many there are, and writes the first
-// MAX_SEVERAL_IMPLS to `keys` and `methods`. `isNameShared` is set to whether a
-// trait it can't use has one too, static or not.
+// being checked declares or has a `use` line for. Returns how many there are,
+// and writes the first MAX_SEVERAL_IMPLS to `keys` and `methods`.
+// `isNameShared` is set to whether a another trait has one too, static or not.
 static int typchkTraitMethods(TypeEnv *env, Type *type, Token name,
                               bool hasSelf, InternedName *keys, Type **methods,
                               bool *isNameShared) {
@@ -4850,7 +4853,7 @@ static int typchkTraitMethods(TypeEnv *env, Type *type, Token name,
 
   for (int i = 0; i < count; i++) {
     if (!internedNameEqualsToken(members[i].name, name) ||
-        !moduleCanUse(env->_implModule, members[i].traitDecl))
+        !moduleHasTrait(env->_implModule, members[i].traitDecl))
       continue;
 
     if (found < MAX_SEVERAL_IMPLS) {
@@ -5000,7 +5003,7 @@ static bool typchkInferSeveralImplsCall(TypeEnv *env, AstNode *node,
   }
 
   if (second >= 0) {
-    typchkErrorAmbiguousMethod(&get->name, keys[first], keys[second]);
+    typchkErrorAmbiguousMethod(env, &get->name, keys[first], keys[second]);
 
     for (int a = 0; a < c->argCount; a++)
       typchkInfer(env, c->args[a]);
@@ -5715,7 +5718,7 @@ typchkPrimitiveTraitMethodLookup(TypeEnv *env, const char *owner, Token name,
 
     if (method->isTrait && strcmp(method->owner, owner) == 0 &&
         internedNamesEqual(method->name, interned) &&
-        (trait == NULL ? moduleCanUse(env->_implModule, method->traitDecl)
+        (trait == NULL ? moduleHasTrait(env->_implModule, method->traitDecl)
                        : internedNamesEqual(method->trait, *trait)))
       return method;
   }
@@ -5733,7 +5736,7 @@ typchkPrimitiveOtherTraitMethod(TypeEnv *env, const PrimitiveMethod *found) {
     if (method->isTrait && strcmp(method->owner, found->owner) == 0 &&
         internedNamesEqual(method->name, found->name) &&
         !internedNamesEqual(method->trait, found->trait) &&
-        moduleCanUse(env->_implModule, method->traitDecl))
+        moduleHasTrait(env->_implModule, method->traitDecl))
       return method;
   }
 
@@ -5928,6 +5931,10 @@ static Type *typchkInferPrimitiveStaticGet(TypeEnv *env, GetNode *get,
     return NULL;
   }
 
+  if (member.status != MEMBER_FOUND &&
+      typchkErrorTraitNeedsUse(env, primitive, &get->name, /*hasSelf=*/false))
+    return NULL;
+
   if (member.status != MEMBER_FOUND) {
     typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.", owner,
                           get->name.length, get->name.start);
@@ -5951,14 +5958,25 @@ static const char *typchkTraitCallText(InternedName key) {
                       key.length - (int)(bracket - chars), bracket);
 }
 
-static void typchkErrorAmbiguousMethod(Token *method, InternedName first,
+static void typchkErrorAmbiguousMethod(TypeEnv *env, Token *method,
+                                       InternedName first,
                                        InternedName second) {
+  const char *call = typchkTraitCallText(first);
+  StrBuf written;
+  sb_init(&written);
+
+  if (env->_implModule != NULL)
+    moduleWriteTypes(env->_implModule, call, &written);
+  else
+    sb_append(&written, call);
+
   typchkErrorAtTokenFmt(
       method,
       "Method '%.*s' is in both %.*s and %.*s. Call it as '%s.%.*s(value)'.",
       method->length, method->start, first.length, internedNameChars(first),
-      second.length, internedNameChars(second), typchkTraitCallText(first),
-      method->length, method->start);
+      second.length, internedNameChars(second), written.data, method->length,
+      method->start);
+  sb_free(&written);
 }
 
 // Makes the compiler run `trait`'s version of the method the get names. The
@@ -7135,6 +7153,51 @@ static void typchkErrorBoundNotMet(TypeEnv *env, Type *type, InternedName trait,
 }
 
 // Reports why the member `name` can't be used on a value of type `type`
+// Reports a method of a trait that the code being checked can use but has no
+// `use` line for, and returns true if there is one
+static bool typchkErrorTraitNeedsUse(TypeEnv *env, Type *type, Token *name,
+                                     bool hasSelf) {
+  const Decl *trait = NULL;
+  const char *owner = typchkPrimitiveOwner(type);
+
+  for (int i = 0; owner != NULL && i < env->primitiveMethodCount; i++) {
+    const PrimitiveMethod *method = &env->primitiveMethods[i];
+
+    if (method->isTrait && method->hasSelf == hasSelf &&
+        strcmp(method->owner, owner) == 0 &&
+        internedNameEqualsToken(method->name, *name) &&
+        moduleCanUse(env->_implModule, method->traitDecl))
+      trait = method->traitDecl;
+  }
+
+  if (typeIsDeclared(type)) {
+    const TypeMethods *methods = typchkMethodsOf(type);
+    const TypeMember *members =
+        hasSelf ? methods->traitInstanceMethods : methods->traitStaticMethods;
+    int count = hasSelf ? methods->traitInstanceMethodCount
+                        : methods->traitStaticMethodCount;
+
+    for (int i = 0; i < count; i++) {
+      if (internedNameEqualsToken(members[i].name, *name) &&
+          moduleCanUse(env->_implModule, members[i].traitDecl))
+        trait = members[i].traitDecl;
+    }
+  }
+
+  if (trait == NULL || moduleHasTrait(env->_implModule, trait))
+    return false;
+
+  StrBuf path;
+  sb_init(&path);
+  moduleWriteUsePath(env->_implModule, trait, &path);
+  typchkErrorAtTokenFmt(
+      name, "Add 'use %s;' at the top of the %s to use '%.*s'.", path.data,
+      moduleBlockName(env->_implModule) != NULL ? "module" : "file",
+      name->length, name->start);
+  sb_free(&path);
+  return true;
+}
+
 static void typchkErrorMember(TypeEnv *env, Type *type, Token *name,
                               const Member *member) {
   bool isBound =
@@ -7165,7 +7228,7 @@ static void typchkErrorMember(TypeEnv *env, Type *type, Token *name,
           name->start, member->trait.length, internedNameChars(member->trait),
           member->otherTrait.length, internedNameChars(member->otherTrait));
     else
-      typchkErrorAmbiguousMethod(name, member->trait, member->otherTrait);
+      typchkErrorAmbiguousMethod(env, name, member->trait, member->otherTrait);
     break;
   case MEMBER_BOUND_NOT_MET:
     if (member->primitive != NULL)
@@ -7190,6 +7253,8 @@ static void typchkErrorMember(TypeEnv *env, Type *type, Token *name,
   default:
     if (isBound)
       typchkErrorBoundHasNoMethod(env, type, name);
+    else if (typchkErrorTraitNeedsUse(env, type, name, /*hasSelf=*/true))
+      break;
     else if (!typeIsDeclared(type))
       typchkErrorAtTokenFmt(name, "Can't access '.%.*s' on a %s.", name->length,
                             name->start, typeToStringUnbound(type));
@@ -7367,6 +7432,11 @@ static Type *typchkInferGet(TypeEnv *env, AstNode *node) {
               objIdentifier->start, get->name.length, get->name.start);
           return NULL;
         }
+
+        if (member.status != MEMBER_FOUND &&
+            typchkErrorTraitNeedsUse(env, declaredType, &get->name,
+                                     /*hasSelf=*/false))
+          return NULL;
 
         if (member.status != MEMBER_FOUND) {
           typchkErrorAtTokenFmt(&get->name, "%s has no static method '%.*s'.",

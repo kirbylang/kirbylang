@@ -23,7 +23,7 @@ use shop::money::{format as show};   // show
   needs `use shop::cart;` and is then written `cart::total()`.
 - A file can't use one name twice, or use a name that it also declares. Give one
   of them another name with `as`.
-- The methods of a `pub` trait can be called without a `use` line for the trait.
+- User traits must be imported with a `use` statement to call their methods
 
 ### What is loaded
 
@@ -44,6 +44,10 @@ files to run.
 `examples`.
 
 ## Creating Modules
+
+### Visibility
+
+Module items (includes modules) are private by default. Items must be declared with `pub` to be public.
 
 ### Project Files
 
@@ -104,13 +108,37 @@ use shop::cart::discount::{Coupon, apply};
 
 A program can have `module` blocks too. Only its own file can use them.
 
-## Who can write an impl
+## Traits
 
-- `impl Trait for Type` needs a trait or a type that the project declares. Any file
-  of the project can hold it.
-- `impl Type` needs a type that the project declares.
-- An `impl` in another module than its type can use only the `pub` fields and methods
-  of the type, and what it declares itself.
+### Methods of a trait {#trait-methods}
 
-To implement a standard trait for a standard type, put the value in a struct of your
-own.
+A file can call a method that comes from a trait when it declares the trait or has a
+`use` line for it.
+
+```kirby
+// src/labels.krb
+pub trait Label {
+    fun label(self): string;
+}
+
+impl Label for i64 {
+    fun label(self): string = $"Number {self}";
+}
+```
+
+```kirby
+// bin/main.krb
+use shop::labels::Label;
+
+fun main(): unit {
+    @println(5.label()); // Number 5
+}
+```
+
+- `use shop::labels;` is not enough, as it names the module and not the trait.
+- A `module` block needs its own line, also for a trait of the file around it, such
+  as `use super::Label;`.
+- `labels::Label.label(5)` names the trait, so it needs no line for `Label`. In a
+  function with `T: labels::Label`, a value of type `T` has the trait's methods.
+- Two modules can have a trait that gives a type a method of one name. A file that
+  uses both writes `Label.label(5)` to pick one.
