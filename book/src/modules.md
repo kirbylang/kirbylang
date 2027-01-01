@@ -1,52 +1,12 @@
 # Modules
 
-A module is a `.krb` file in the `src` folder of a [project](./projects.md). Other
-files use its names with a `use` line.
+Modules are a tool for organizing Kirby code into addressable collections of declarations: variables, functions, structs, enums, traits, modules, etc.
 
-```toml
-# kirby.project.toml
-name = "shop"
-bin = "bin/main.krb"
-```
+## Using Modules
 
-```kirby
-// src/money.krb
-pub struct Money {
-    pub let cents: i64;
-}
+A module is addressed by it's path: `$root::segments::in::path::MyItem`, where `$root` is project's `name` in `kirby.project.toml`. See: `krb config name`
 
-pub fun format(money: Money): string = $"${money.cents}";
-```
-
-```kirby
-// bin/main.krb
-use shop::money;
-use shop::money::{Money, format};
-
-fun main(): unit {
-    @println(format(Money { cents: 250 }));
-    @println(money::format(Money { cents: 100 }));
-}
-```
-
-## Names
-
-A module is named by its place in `src`, with the project's `name` first.
-
-| File                    | Module                 |
-| ----------------------- | ---------------------- |
-| `src/cart.krb`          | `shop::cart`           |
-| `src/cart/discount.krb` | `shop::cart::discount` |
-| `src/lib.krb`           | `shop`                 |
-
-- `src/cart.krb` and `src/cart/discount.krb` can both exist, and `src/cart` needs
-  no file of its own.
-- The name of a file or folder in `src` starts with a lower case letter and has
-  only lower case letters, digits and `_`. It can't be a reserved word.
-- Files in `bin`, `examples` and `tests` are programs. No file can use their
-  names.
-
-## Use
+The `use` statement allows modules and their items to be imported and used.
 
 ```kirby
 use shop::cart;                      // cart::total()
@@ -65,38 +25,44 @@ use shop::money::{format as show};   // show
   of them another name with `as`.
 - The methods of a `pub` trait can be called without a `use` line for the trait.
 
-## Public and private
+### What is loaded
 
-A declaration can only be used in its own module, unless it is marked `pub`.
+When a program has a `use` line for the project, `krb` loads every file in `src`.
+A mistake in any of them is an error, also in a file that nothing uses, and an
+`impl` works whichever file it is in. A program without such a line loads
+nothing from `src`.
 
-```kirby
-// src/money.krb
-pub fun format(cents: i64): string = $"{symbol()}{cents}";
+Two modules can use each other. A top-level `let` or `var` can't use a value from
+another file.
 
-fun symbol(): string = "$";
-```
+`krb compile` on a file in `src` checks it with the rest of `src`.
 
-```kirby
-// bin/main.krb
-use shop::money;
+A program that `krb build` makes carries the modules with it, so it doesn't need the
+files to run.
 
-fun main(): unit {
-    @println(money::format(250));
-    @println(money::symbol()); // Error: 'symbol' is private to src/money.krb.
-}
-```
+`krb check` checks the files of the project: `src`, and each program in `bin` and
+`examples`.
 
-- `pub` goes in front of `fun`, `struct`, `enum`, `trait`, `type`, `let`, `var`
-  and `module`.
-- The variants of a `pub` enum and the methods of a `pub` trait are public. Fields
-  and methods have a `pub` of their own. Without it, any code in the module of the
-  struct can use them, and no other module can.
-- A `pub` declaration can't have a private type in its signature, as other modules
-  could not name it.
-- The methods of a private trait can only be called in its own module. Two modules
-  can each have a private trait that gives the same type a method of one name.
+## Creating Modules
 
-## Modules inside a file
+### Project Files
+
+In a [project](./projects.md), the `*.krb` files in `src/` are treated as modules. File paths dictating the module paths.
+
+| File                    | Module                         |
+| :---------------------- | :----------------------------- |
+| `src/cart.krb`          | `project_name::cart`           |
+| `src/cart/discount.krb` | `project_name::cart::discount` |
+| `src/lib.krb`           | `project_name`                 |
+
+- `src/cart.krb` and `src/cart/discount.krb` can both exist, and `src/cart` needs
+  no file of its own.
+- The name of a file or folder in `src` starts with a lower case letter and has
+  only lower case letters, digits and `_`. It can't be a reserved word.
+- Files in `bin`, `examples` and `tests` are programs. No file can use their
+  names.
+
+### Blocks
 
 A `module` block is a module of its own, inside the file or block it is written
 in.
@@ -148,68 +114,3 @@ A program can have `module` blocks too. Only its own file can use them.
 
 To implement a standard trait for a standard type, put the value in a struct of your
 own.
-
-## The standard library
-
-The standard library is the project `std`.
-
-| Module             | Holds                                            |
-| ------------------ | ------------------------------------------------ |
-| `std::option`      | `Option`                                         |
-| `std::result`      | `Result`                                         |
-| `std::ops`         | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Neg`         |
-| `std::cmp`         | `Eq`, `Ord`                                      |
-| `std::display`     | `Display`                                        |
-| `std::default`     | `Default`                                        |
-| `std::date`        | `Date`                                           |
-| `std::collections` | `ReducerFn`, and the methods of lists and arrays |
-
-`Option`, `Result` and the traits are in every file, without a `use` line. They are
-the names of the module `std::prelude`. The others need one:
-
-```kirby
-use std::date::Date;
-
-fun main(): unit {
-    @println(Date.new(0)); // 1970-01-01 00:00:00
-}
-```
-
-A file can declare any of these names itself. Its own then wins in that file, and
-the standard one still has its full name, such as `use std::option::Option as Maybe;`.
-
-Native functions such as `@println` belong to no module.
-
-## What is loaded
-
-When a program has a `use` line for the project, `krb` loads every file in `src`.
-A mistake in any of them is an error, also in a file that nothing uses, and an
-`impl` works whichever file it is in. A program without such a line loads
-nothing from `src`.
-
-Two modules can use each other. A top-level `let` or `var` can't use a value from
-another file.
-
-`krb compile` on a file in `src` checks it with the rest of `src`.
-
-A program that `krb build` makes carries the modules with it, so it doesn't need the
-files to run.
-
-`krb check` checks the files of the project: `src`, and each program in `bin` and
-`examples`.
-
-## Moving from libs
-
-`libs` in `kirby.project.toml` and the `-p` option shared code before modules.
-Setting `libs` is now an error. To move a project:
-
-1. Give the project a `name` in `kirby.project.toml`, and remove `libs`.
-2. Move each file from `libs` into `src`, if it isn't there.
-3. Mark the declarations that other files use with `pub`.
-4. Add `use` lines. A file that had the prefix `logger` is used with
-   `use shop::logger;`, and the rest of the code stays the same. The names of a file
-   that had no prefix are brought in with `use shop::money::{Money, format};`.
-5. Run `krb check`.
-
-`src/lib.krb` is not loaded by itself any more. It is the module with the name of the
-project: `use shop;`.

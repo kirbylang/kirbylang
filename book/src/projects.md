@@ -1,6 +1,6 @@
 # Projects
 
-A project in Kirby is still an early concept.
+A project in Kirby is a collection of [modules](./modules.md).
 
 ## New Project
 

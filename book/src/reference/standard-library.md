@@ -5,6 +5,22 @@ the `krb` binary. It is split into [modules](../modules.md#the-standard-library)
 `Option`, `Result` and the traits are available in every file. The functions
 written in C are listed under [builtin functions](./builtin-functions.md).
 
+## Modules
+
+| Module             | Holds                                            |
+| ------------------ | ------------------------------------------------ |
+| `std::option`      | `Option`                                         |
+| `std::result`      | `Result`                                         |
+| `std::ops`         | `Add`, `Sub`, `Mul`, `Div`, `Mod`, `Neg`         |
+| `std::cmp`         | `Eq`, `Ord`                                      |
+| `std::display`     | `Display`                                        |
+| `std::default`     | `Default`                                        |
+| `std::date`        | `Date`                                           |
+| `std::collections` | `ReducerFn`, and the methods of lists and arrays |
+
+`Option`, `Result` and the traits are in every file, without a `use` line. They are
+the names of the module `std::prelude`. The others need one:
+
 ## Traits
 
 `Display`, `Eq`, `Ord`, `Default`, `Add`, `Sub`, `Mul`, `Div`, `Mod` and `Neg`.

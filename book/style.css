@@ -1,0 +1,8 @@
+/* :root {
+  --content-max-width: max(750px, 80%);
+} */
+
+.content table {
+  width: 100%;
+  display: table;
+}
