@@ -1782,6 +1782,53 @@ bool moduleCanUse(const Module *from, const Decl *decl) {
   return reach == NULL || isInside(from, reach);
 }
 
+bool moduleHasTrait(const Module *from, const Decl *trait) {
+  if (from == NULL || trait == NULL || trait->module == from)
+    return true;
+
+  for (int i = 0; i < from->importCount; i++) {
+    if (from->imports[i].decl == trait)
+      return true;
+  }
+
+  const Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
+
+  for (int i = 0; prelude != NULL && i < prelude->declCount; i++) {
+    if (prelude->decls[i] == trait)
+      return true;
+  }
+
+  return false;
+}
+
+void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out) {
+  const Module *file = decl->module;
+
+  while (file->isBlock)
+    file = file->parent;
+
+  // Only a program has no path, so the path is from the block or file that
+  // both are in
+  if (file->path == NULL) {
+    const Module *shared = from;
+
+    for (; !isInside(decl->module, shared); shared = shared->parent)
+      sb_append(out, "super::");
+
+    if (shared == from)
+      sb_append(out, "self::");
+
+    if (decl->module != shared) {
+      size_t skipped = shared->path != NULL ? strlen(shared->path) + 2 : 0;
+      sb_appendf(out, "%s::", decl->module->path + skipped);
+    }
+  } else {
+    sb_appendf(out, "%s::", decl->module->path);
+  }
+
+  sb_append(out, nameOf(decl));
+}
+
 bool moduleCanUseBoth(const Decl *a, const Decl *b) {
   const Module *reachOfA = a != NULL ? reachOf(a) : NULL;
   const Module *reachOfB = b != NULL ? reachOf(b) : NULL;

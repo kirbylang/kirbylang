@@ -7,6 +7,8 @@ impl Label for i64 {
 }
 
 module invoice {
+    use super::Label as FileLabel;
+
     trait Label {
         fun mark(self): string;
     }

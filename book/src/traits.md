@@ -35,7 +35,22 @@ fun main(): unit {
 }
 ```
 
-### Calling A Trait's Method By Name
+## Implementing Traits
+
+Traits can be implemented on [structs](./structs.md), [enums](./enums.md), or [primitives](#primitives).
+
+### Implementation Rules
+
+- `impl Trait for Type` needs a trait or a type that the project declares. Any file
+  of the project can hold it.
+- `impl Type` needs a type that the project declares.
+- An `impl` in another module than its type can use only the `pub` fields and methods
+  of the type, and what it declares itself.
+
+To implement a standard trait for a standard type, put the value in a struct of your
+own.
+
+## Fully Qualified Trait Methods
 
 A type's own method wins over a trait's method with the same name.
 `Trait.method(value)` calls the trait's version.
@@ -65,114 +80,6 @@ fun main(): unit {
     @println(Display.to_string(p)); // trait
 }
 ```
-
-### Traits On Primitive Types
-
-A trait you declare can be implemented for `string`, `bool`, `unit` and every
-number type.
-
-```kirby
-trait Describe {
-    fun describe(self): string;
-}
-
-impl Describe for i64 {
-    fun describe(self): string = $"number {self}";
-}
-
-impl Describe for string {
-    fun describe(self): string = "text " + self;
-}
-
-fun main(): unit {
-    @println(7.describe()); // number 7
-    @println("hi".describe()); // text hi
-}
-```
-
-The builtin traits below are already implemented for these types by the standard
-library, and you can't implement them yourself.
-
-### Traits On Lists And Arrays
-
-A trait you declare can be implemented for every list, and for every array. The
-item type is a type parameter, which can have bounds. An array's length is a
-`const` parameter.
-
-```kirby
-trait Describe {
-    fun describe(self): string;
-}
-
-impl[T: Display] Describe for [T] {
-    fun describe(self): string = "items: " + self.join(", ");
-}
-
-impl[T: Display, const N] Describe for [T; N] {
-    fun describe(self): string = $"{self.len()} items: " + self.join(", ");
-}
-
-fun main(): unit {
-    let scores: [i64] = [90, 85, 70];
-
-    @println(scores.describe()); // items: 90, 85, 70
-    @println(["Ada", "Grace"].describe()); // 2 items: Ada, Grace
-}
-```
-
-The method can be called only when the items meet the bounds. A list also fills
-a bound such as `T: Describe` when its items do. An impl can't name the item
-type, so `impl Describe for [string]` is an error, and you can't add methods of
-your own to a list or implement a builtin trait for one.
-
-### Traits On Tuples
-
-A tuple works the same way, with one type parameter for each item. Each size is
-its own impl, up to 8 items, and a tuple of one item keeps its comma.
-
-```kirby
-trait Describe {
-    fun describe(self): string;
-}
-
-impl[A: Display, B: Display] Describe for (A, B) {
-    fun describe(self): string = $"{self.0} then {self.1}";
-}
-
-fun main(): unit {
-    @println(("Ada", 90).describe()); // Ada then 90
-}
-```
-
-Tuples of up to 8 items already implement `Display`, `Eq` and `Ord` when their
-items do, so `(1, 9) < (2, 0)` is `true` and a list of pairs has `contains`.
-
-### Traits On Generic Structs
-
-A generic struct can implement a trait. Write the struct's type parameters after `impl`, with
-the bounds the impl needs, and repeat them on the struct in the same order:
-
-```krb
-struct Box[T] {
-    pub var value: T;
-}
-
-impl[T: Display] Display for Box[T] {
-    pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
-}
-
-fun main(): unit {
-    @println(Box { value: 1 }.to_string()); // Box(1)
-}
-```
-
-The struct needs no bound. `Box[Point]` has `to_string` only if `Point` implements `Display`.
-Calling it on one that doesn't is `Can't call 'to_string' on Box[Point]: Point doesn't implement
-Display, required by T.`. A trait with parameters works too: `impl[T] Source[T] for Box[T]`.
-
-Not supported yet: an impl for some arguments only, such as `impl Display for Box[string]`.
-Leaving out the parameters, as in `impl Display for Box`, is
-`'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.`
 
 ## Traits With Type Parameters
 
@@ -277,6 +184,89 @@ Not supported yet:
 - A trait with parameters can't be another trait's super trait.
 - A struct, type alias or impl can't have a bound with arguments, as in `struct Holder[S: Source[i64]]`.
   Only a function or method can.
+
+## Traits On Built In Types
+
+### Primitives
+
+A trait you declare can be implemented for `string`, `bool`, `unit` and every
+number type.
+
+```kirby
+trait Describe {
+    fun describe(self): string;
+}
+
+impl Describe for i64 {
+    fun describe(self): string = $"number {self}";
+}
+
+impl Describe for string {
+    fun describe(self): string = "text " + self;
+}
+
+fun main(): unit {
+    @println(7.describe()); // number 7
+    @println("hi".describe()); // text hi
+}
+```
+
+The builtin traits below are already implemented for these types by the standard
+library, and you can't implement them yourself.
+
+### Lists And Arrays
+
+A trait you declare can be implemented for every list, and for every array. The
+item type is a type parameter, which can have bounds. An array's length is a
+`const` parameter.
+
+```kirby
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[T: Display] Describe for [T] {
+    fun describe(self): string = "items: " + self.join(", ");
+}
+
+impl[T: Display, const N] Describe for [T; N] {
+    fun describe(self): string = $"{self.len()} items: " + self.join(", ");
+}
+
+fun main(): unit {
+    let scores: [i64] = [90, 85, 70];
+
+    @println(scores.describe()); // items: 90, 85, 70
+    @println(["Ada", "Grace"].describe()); // 2 items: Ada, Grace
+}
+```
+
+The method can be called only when the items meet the bounds. A list also fills
+a bound such as `T: Describe` when its items do. An impl can't name the item
+type, so `impl Describe for [string]` is an error, and you can't add methods of
+your own to a list or implement a builtin trait for one.
+
+### Tuples
+
+A tuple works the same way, with one type parameter for each item. Each size is
+its own impl, up to 8 items, and a tuple of one item keeps its comma.
+
+```kirby
+trait Describe {
+    fun describe(self): string;
+}
+
+impl[A: Display, B: Display] Describe for (A, B) {
+    fun describe(self): string = $"{self.0} then {self.1}";
+}
+
+fun main(): unit {
+    @println(("Ada", 90).describe()); // Ada then 90
+}
+```
+
+Tuples of up to 8 items already implement `Display`, `Eq` and `Ord` when their
+items do, so `(1, 9) < (2, 0)` is `true` and a list of pairs has `contains`.
 
 ## Builtin Traits
 
@@ -486,3 +476,30 @@ fun main(): unit {
     @println(show_all(["Ada", "Grace"])); // Ada Grace
 }
 ```
+
+## Traits On Generic Structs
+
+A generic struct can implement a trait. Write the struct's type parameters after `impl`, with
+the bounds the impl needs, and repeat them on the struct in the same order:
+
+```krb
+struct Box[T] {
+    pub var value: T;
+}
+
+impl[T: Display] Display for Box[T] {
+    pub fun to_string(self): string = "Box(" + self.value.to_string() + ")";
+}
+
+fun main(): unit {
+    @println(Box { value: 1 }.to_string()); // Box(1)
+}
+```
+
+The struct needs no bound. `Box[Point]` has `to_string` only if `Point` implements `Display`.
+Calling it on one that doesn't is `Can't call 'to_string' on Box[Point]: Point doesn't implement
+Display, required by T.`. A trait with parameters works too: `impl[T] Source[T] for Box[T]`.
+
+Not supported yet: an impl for some arguments only, such as `impl Display for Box[string]`.
+Leaving out the parameters, as in `impl Display for Box`, is
+`'Box' takes 1 type parameter(s), so list them after 'impl', as in 'impl[T] Display for Box[T]'.`

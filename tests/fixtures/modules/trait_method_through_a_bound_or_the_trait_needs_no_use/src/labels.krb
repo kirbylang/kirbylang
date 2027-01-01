@@ -1,0 +1,15 @@
+pub trait Named {
+    fun name(self): string;
+}
+
+pub trait Label: Named {
+    fun label(self): string;
+}
+
+impl Named for i64 {
+    fun name(self): string = "number";
+}
+
+impl Label for i64 {
+    fun label(self): string = $"Number {self}";
+}

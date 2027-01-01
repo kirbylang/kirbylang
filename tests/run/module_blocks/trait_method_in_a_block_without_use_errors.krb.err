@@ -1,0 +1,2 @@
+[./tests/run/module_blocks/trait_method_in_a_block_without_use_errors.krb:19:52] Error at 'label': Add 'use super::Label;' at the top of the module to use 'label'.
+[./tests/run/module_blocks/trait_method_in_a_block_without_use_errors.krb:22:31] Error at 'mark': Add 'use self::invoice::Mark;' at the top of the file to use 'mark'.
