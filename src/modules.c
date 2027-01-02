@@ -418,11 +418,11 @@ static const char *nameOf(const Decl *decl) {
   return decl->fullName + decl->fullLength - decl->nameLength;
 }
 
-static Decl *declIn(const Module *module, DeclKind kind, const Token *name) {
+static Decl *declIn(const Module *module, Namespace ns, const Token *name) {
   for (int i = 0; i < module->declCount; i++) {
     Decl *decl = module->decls[i];
 
-    if (decl->kind == kind && decl->nameLength == name->length &&
+    if (decl->ns == ns && decl->nameLength == name->length &&
         memcmp(nameOf(decl), name->start, (size_t)name->length) == 0)
       return decl;
   }
@@ -431,21 +431,20 @@ static Decl *declIn(const Module *module, DeclKind kind, const Token *name) {
 }
 
 // What `name`, written without a `::`, means where it is not a local
-static Decl *lookUp(Walker *w, DeclKind kind, const Token *name) {
-  Decl *decl = declIn(w->module, kind, name);
+static Decl *lookUp(Walker *w, Namespace ns, const Token *name) {
+  Decl *decl = declIn(w->module, ns, name);
 
   for (int i = 0; decl == NULL && i < w->module->importCount; i++) {
     const Import *import = &w->module->imports[i];
 
-    if (import->decl != NULL && import->decl->kind == kind &&
-        isNamed(import, name))
+    if (import->decl != NULL && import->decl->ns == ns && isNamed(import, name))
       decl = import->decl;
   }
 
   Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
 
   if (decl == NULL && prelude != NULL)
-    decl = declIn(prelude, kind, name);
+    decl = declIn(prelude, ns, name);
 
   return decl;
 }
@@ -454,7 +453,7 @@ static bool isTypeInScope(Walker *w, const Token *name) {
   TypeEnv *env = typchkSessionEnv();
 
   return containsToken(&w->typeLocals, name) ||
-         lookUp(w, DECL_TYPE, name) != NULL ||
+         lookUp(w, NS_TYPE, name) != NULL ||
          typchkTypeEnvLookupDeclared(env, *name) != NULL;
 }
 
@@ -486,16 +485,15 @@ static bool startsWithProject(const Token *path) {
 
 // Reports a path that means nothing. The later checks can still run: they say
 // nothing about a type with no name, and nothing more about a value.
-static void reportPath(Walker *w, DeclKind kind, Token *name,
-                       const char *format, const Token *before,
-                       const Token *last) {
+static void reportPath(Walker *w, Namespace ns, Token *name, const char *format,
+                       const Token *before, const Token *last) {
   typchkErrorAtTokenFmt(name, format, before->length, before->start,
                         last->length, last->start);
 
   if (w->result == NAMES_OK)
     w->result = NAMES_UNDEFINED;
 
-  if (kind == DECL_TYPE)
+  if (ns == NS_TYPE)
     name->length = 0;
 }
 
@@ -595,7 +593,7 @@ static bool hasBadSuper(Walker *w, const Token *path) {
 
 // Reports a name that only a module around this one has, and returns true if
 // there is one
-static bool reportOuterName(Walker *w, DeclKind kind, Token *name) {
+static bool reportOuterName(Walker *w, Namespace ns, Token *name) {
   StrBuf path;
   bool found = false;
 
@@ -604,14 +602,14 @@ static bool reportOuterName(Walker *w, DeclKind kind, Token *name) {
   for (Module *module = moduleAround(w->module); !found && module != NULL;
        module = moduleAround(module)) {
     sb_append(&path, "super::");
-    found = declIn(module, kind, name) != NULL ||
-            (kind == DECL_VALUE && declIn(module, DECL_TYPE, name) != NULL);
+    found = declIn(module, ns, name) != NULL ||
+            (ns == NS_VALUE && declIn(module, NS_TYPE, name) != NULL);
   }
 
   if (found) {
     sb_append_bytes(&path, name->start, (size_t)name->length);
     Token text = tokenFromCString(path.data);
-    reportPath(w, kind, name,
+    reportPath(w, ns, name,
                "'%.*s' is in a module around this one. Write '%.*s'.", name,
                &text);
   }
@@ -621,7 +619,7 @@ static bool reportOuterName(Walker *w, DeclKind kind, Token *name) {
 }
 
 // Finds what the path `name` means, or reports why it means nothing
-static void usePath(Walker *w, DeclKind kind, Token *name) {
+static void usePath(Walker *w, Namespace ns, Token *name) {
   Token before;
   Token last;
 
@@ -634,7 +632,7 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
   }
 
   if (hasBadSuper(w, name)) {
-    if (kind == DECL_TYPE)
+    if (ns == NS_TYPE)
       name->length = 0;
 
     return;
@@ -650,22 +648,22 @@ static void usePath(Walker *w, DeclKind kind, Token *name) {
     else if (startsWithProject(&before))
       format = "Add 'use %.*s;' at the top of the file to use '%.*s'.";
 
-    reportPath(w, kind, name, format, &before, &last);
+    reportPath(w, ns, name, format, &before, &last);
     return;
   }
 
-  name->decl = declIn(module, kind, &last);
+  name->decl = declIn(module, ns, &last);
 
   // A value position can also name a type, as in `shop::Cart.new()`
-  if (name->decl == NULL && kind == DECL_VALUE)
-    name->decl = declIn(module, DECL_TYPE, &last);
+  if (name->decl == NULL && ns == NS_VALUE)
+    name->decl = declIn(module, NS_TYPE, &last);
 
   if (name->decl != NULL) {
     reportIfHidden(w, name, module, name->decl);
     return;
   }
 
-  reportPath(w, kind, name,
+  reportPath(w, ns, name,
              module->path != NULL ? "Module '%.*s' has no '%.*s'."
                                   : "The file has no '%.*s'.",
              module->path != NULL ? &before : &last, &last);
@@ -698,12 +696,12 @@ static bool isModule(Walker *w, const Token *owner) {
 
   if (!splitPath(owner, &before, &last)) {
     if (containsToken(&w->typeLocals, owner) ||
-        lookUp(w, DECL_TYPE, owner) != NULL)
+        lookUp(w, NS_TYPE, owner) != NULL)
       return false;
   } else {
     Module *parent = moduleWritten(w, &before);
 
-    if (parent != NULL && declIn(parent, DECL_TYPE, &last) != NULL)
+    if (parent != NULL && declIn(parent, NS_TYPE, &last) != NULL)
       return false;
   }
 
@@ -740,17 +738,17 @@ static bool isTypeNameVariable(const AstNode *node) {
 
 // Reports a name of the standard library that needs a `use` line, and returns
 // true if it is one
-static bool reportStandardName(Walker *w, DeclKind kind, Token *name) {
+static bool reportStandardName(Walker *w, Namespace ns, Token *name) {
   for (int i = 0; i < modules.count; i++) {
     const Module *module = modules.items[i];
     const Decl *decl =
-        moduleIsStandard(module) ? declIn(module, DECL_TYPE, name) : NULL;
+        moduleIsStandard(module) ? declIn(module, NS_TYPE, name) : NULL;
 
     if (decl == NULL || !decl->isPublic)
       continue;
 
     Token path = tokenFromCString(module->path);
-    reportPath(w, kind, name,
+    reportPath(w, ns, name,
                "Add 'use %.*s::%.*s;' at the top of the file to use it.", &path,
                name);
     return true;
@@ -901,13 +899,13 @@ static void useType(Walker *w, Token *name) {
     return;
 
   if (isPath(name))
-    usePath(w, DECL_TYPE, name);
+    usePath(w, NS_TYPE, name);
   else
-    name->decl = lookUp(w, DECL_TYPE, name);
+    name->decl = lookUp(w, NS_TYPE, name);
 
   if (name->decl == NULL && name->length > 0 && !isStandard(name) &&
-      !reportOuterName(w, DECL_TYPE, name))
-    reportStandardName(w, DECL_TYPE, name);
+      !reportOuterName(w, NS_TYPE, name))
+    reportStandardName(w, NS_TYPE, name);
 
   addInterfaceType(w, name);
 }
@@ -919,18 +917,18 @@ static void useValue(Walker *w, Token *name) {
     return;
 
   if (isPath(name)) {
-    usePath(w, DECL_VALUE, name);
+    usePath(w, NS_VALUE, name);
     return;
   }
 
-  name->decl = lookUp(w, DECL_VALUE, name);
+  name->decl = lookUp(w, NS_VALUE, name);
 
   if (name->decl == NULL)
-    name->decl = lookUp(w, DECL_TYPE, name);
+    name->decl = lookUp(w, NS_TYPE, name);
 
   if (name->decl == NULL && !isStandard(name) &&
-      !reportOuterName(w, DECL_VALUE, name) &&
-      !reportStandardName(w, DECL_VALUE, name))
+      !reportOuterName(w, NS_VALUE, name) &&
+      !reportStandardName(w, NS_VALUE, name))
     reportUndefined(w, name);
 }
 
@@ -965,7 +963,7 @@ static void addToModule(Module *module, Decl *decl) {
   module->decls[module->declCount++] = decl;
 }
 
-static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
+static void addDecl(Module *module, Namespace ns, bool isPublic, Token *name) {
   Decl *decl = checkAllocated(calloc(1, sizeof(Decl)));
   bool isInPrelude = moduleIsStandard(module) && isPreludeName(name);
   const char *path = module->path;
@@ -984,7 +982,7 @@ static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
   sb_append_bytes(&full, name->start, (size_t)name->length);
 
   decl->module = module;
-  decl->kind = kind;
+  decl->ns = ns;
   decl->isPublic = isPublic;
   decl->fullLength = (int)full.len;
   decl->fullName = copyOf(full.data != NULL ? full.data : "", full.len);
@@ -1007,7 +1005,7 @@ static void declareType(Walker *w, Token *name) {
   if (typchkIsBuiltinTypeName(name))
     return;
 
-  addDecl(w->module, DECL_TYPE, w->isPublic, name);
+  addDecl(w->module, NS_TYPE, w->isPublic, name);
 
   // `cart::Name` would be a variant and a name of the module
   if (childNamed(w->module, name) != NULL)
@@ -1032,7 +1030,7 @@ static void declareModule(Walker *w, ModuleNode *node, Span span) {
   else if (same != NULL)
     reportUse(w, &node->name, "Module '%.*s' is already declared.",
               node->name.length, node->name.start);
-  else if (declIn(w->module, DECL_TYPE, &node->name) != NULL)
+  else if (declIn(w->module, NS_TYPE, &node->name) != NULL)
     reportUse(w, &node->name, "'%.*s' is also the name of a type.",
               node->name.length, node->name.start);
   else if (isProgram && (tokenTextEquals(&node->name, STANDARD) ||
@@ -1215,7 +1213,7 @@ static void walkVariant(Walker *w, AstNode *node) {
   if (!isModule(w, &variant->owner)) {
     if (isMissingUse(w, &variant->owner)) {
       Token path = wholePath(variant);
-      usePath(w, DECL_VALUE, &path);
+      usePath(w, NS_VALUE, &path);
       node->kind = NODE_ERROR;
     } else {
       useType(w, &variant->owner);
@@ -1572,7 +1570,7 @@ static void declareName(Walker *w, Token *name, bool isType) {
   if (isType)
     declareType(w, name);
   else
-    addDecl(w->module, DECL_VALUE, w->isPublic, name);
+    addDecl(w->module, NS_VALUE, w->isPublic, name);
 }
 
 NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
@@ -1767,10 +1765,10 @@ static bool isNameTaken(Walker *w, const Token *name, const Decl *value,
     return true;
   }
 
-  Decl *own = declIn(w->module, DECL_VALUE, name);
+  Decl *own = declIn(w->module, NS_VALUE, name);
 
   if (own == NULL)
-    own = declIn(w->module, DECL_TYPE, name);
+    own = declIn(w->module, NS_TYPE, name);
 
   if (own == NULL)
     return false;
@@ -1795,8 +1793,8 @@ static void useItem(Walker *w, Module *parent, UseItem *item) {
 
   Module *module = parent != NULL ? childNamed(parent, &item->name)
                                   : rootOfUse(w, &item->name);
-  Decl *value = parent != NULL ? declIn(parent, DECL_VALUE, &item->name) : NULL;
-  Decl *type = parent != NULL ? declIn(parent, DECL_TYPE, &item->name) : NULL;
+  Decl *value = parent != NULL ? declIn(parent, NS_VALUE, &item->name) : NULL;
+  Decl *type = parent != NULL ? declIn(parent, NS_TYPE, &item->name) : NULL;
 
   if (module == NULL && value == NULL && type == NULL) {
     if (parent != NULL && (parent->isBlock || parent->path == NULL))
@@ -2032,7 +2030,7 @@ const char *moduleFile(const Module *module) {
   return module->file;
 }
 
-const Decl *moduleFindDecl(const Module *module, DeclKind kind,
+const Decl *moduleFindDecl(const Module *module, Namespace ns,
                            const char *name) {
   Walker w = {.module = (Module *)module};
   Token token = tokenFromCString(name);
@@ -2040,14 +2038,14 @@ const Decl *moduleFindDecl(const Module *module, DeclKind kind,
   Token last;
 
   if (!splitPath(&token, &before, &last))
-    return lookUp(&w, kind, &token);
+    return lookUp(&w, ns, &token);
 
   const Module *owner = moduleWritten(&w, &before);
 
   if (owner == NULL || hiddenModule(&w, owner) != NULL)
     return NULL;
 
-  const Decl *decl = declIn(owner, kind, &last);
+  const Decl *decl = declIn(owner, ns, &last);
   return decl != NULL && canUse(&w, decl) ? decl : NULL;
 }
 
@@ -2174,7 +2172,7 @@ static bool appendModule(StrBuf *out, const Walker *w, const Module *module) {
 static void appendWritten(StrBuf *out, Walker *w, const Decl *decl) {
   Token name = tokenFromCString(nameOf(decl));
 
-  if (lookUp(w, decl->kind, &name) == decl) {
+  if (lookUp(w, decl->ns, &name) == decl) {
     sb_append(out, nameOf(decl));
     return;
   }
@@ -2203,7 +2201,7 @@ static const Decl *typeWithFullName(const char *name, size_t length) {
     for (int j = 0; j < module->declCount; j++) {
       const Decl *decl = module->decls[j];
 
-      if (decl->kind == DECL_TYPE && (size_t)decl->fullLength == length &&
+      if (decl->ns == NS_TYPE && (size_t)decl->fullLength == length &&
           memcmp(decl->fullName, name, length) == 0)
         return decl;
     }

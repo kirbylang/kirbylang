@@ -120,7 +120,7 @@ const char *moduleFile(const Module *module);
 
 // What `name` means in `module`, which can be a path such as `cart::total`.
 // NULL when it means nothing, or something that `module` can't use.
-const Decl *moduleFindDecl(const Module *module, DeclKind kind,
+const Decl *moduleFindDecl(const Module *module, Namespace ns,
                            const char *name);
 
 // The module that `path` means in `from`, or NULL. A `use` line writes the path

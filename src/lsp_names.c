@@ -46,7 +46,7 @@ const InfoDef *lspDefOf(const TypeInfo *info, const Decl *decl) {
   for (int i = 0; decl != NULL && i < info->defCount; i++) {
     const InfoDef *def = &info->defs[i];
     bool fits =
-        decl->kind == DECL_VALUE ? lspIsValue(def->kind) : lspIsType(def->kind);
+        decl->ns == NS_VALUE ? lspIsValue(def->kind) : lspIsType(def->kind);
 
     if (fits && def->hasPlace &&
         def->nameSpan.fileId == decl->nameSpan.fileId &&
@@ -81,10 +81,10 @@ const InfoDef *lspFindName(const TypeInfo *info, int fileId,
 
   typeInfoForEachVisibleName(info, fileId, offset, matchLocal, &search);
 
-  const DeclKind kinds[] = {DECL_VALUE, DECL_TYPE};
-
-  for (int i = 0; search.found == NULL && module != NULL && i < 2; i++) {
-    const InfoDef *def = lspDefOf(info, moduleFindDecl(module, kinds[i], name));
+  for (int ns = 0; search.found == NULL && module != NULL && ns < NS_COUNT;
+       ns++) {
+    const InfoDef *def =
+        lspDefOf(info, moduleFindDecl(module, (Namespace)ns, name));
 
     if (def != NULL && fits(def->kind))
       search.found = def;
@@ -189,8 +189,8 @@ static bool isTaken(const TypeInfo *info, int fileId, const Module *module,
       return true;
   }
 
-  return moduleFindDecl(module, DECL_VALUE, name) != NULL ||
-         moduleFindDecl(module, DECL_TYPE, name) != NULL;
+  return moduleFindDecl(module, NS_VALUE, name) != NULL ||
+         moduleFindDecl(module, NS_TYPE, name) != NULL;
 }
 
 char *lspFreeName(const TypeInfo *info, int fileId, const Module *module,

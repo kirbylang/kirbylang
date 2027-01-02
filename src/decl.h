@@ -9,11 +9,13 @@
 
 struct Module;
 
-// Which uses of a name can mean the declaration
+// A value and a type can have one name, as they are in different namespaces. A
+// module is in the same one as a type
 typedef enum {
-  DECL_VALUE, // a function or a variable
-  DECL_TYPE,  // a struct, an enum, a trait or a type alias
-} DeclKind;
+  NS_VALUE, // a function or a variable
+  NS_TYPE,  // a struct, an enum, a trait or a type alias
+  NS_COUNT,
+} Namespace;
 
 // The modules that can use something
 typedef struct {
@@ -37,7 +39,7 @@ typedef struct {
 typedef struct Decl {
   // The module that declares it
   struct Module *module;
-  DeclKind kind;
+  Namespace ns;
   // Whether it is marked `pub`. Otherwise only its own module can use it, and
   // the `module` blocks inside that
   bool isPublic;

@@ -12934,7 +12934,7 @@ static void typchkCheckGlobals(TypeEnv *env, AstNode **program, int count) {
 
 // Records what each name of a `use` line refers to
 static void typchkRecordUseItem(TypeEnv *env, const Token *name, Span span) {
-  if (name->decl->kind == DECL_VALUE) {
+  if (name->decl->ns == NS_VALUE) {
     typchkRecordUse(env, span, *name);
     return;
   }
