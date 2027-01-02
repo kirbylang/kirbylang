@@ -1,0 +1,8 @@
+use shop::cart;
+
+fun main(): unit {
+    let coupon = cart::best();
+
+    @println(coupon.percent);
+    @println(coupon.half());
+}

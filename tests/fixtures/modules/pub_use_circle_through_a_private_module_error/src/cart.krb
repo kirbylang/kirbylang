@@ -1,0 +1,5 @@
+pub use shop::cart::rates::total;
+
+module rates {
+    pub use shop::order::total;
+}

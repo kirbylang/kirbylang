@@ -1,0 +1,4 @@
+pub use std::date::{Date as Day, Nothing};
+pub use std::date::Date as Day;
+module plans { pub use super::Day; }
+@println(plans::Day.new(0));

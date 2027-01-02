@@ -1,0 +1,13 @@
+pub struct Tea { pub grams: i64; }
+
+pub enum Size { Small, Large(i64) }
+
+pub trait Named {
+    fun name(self): string;
+}
+
+pub type Order = (Tea, Size);
+
+pub let limit = 9;
+
+pub fun brew(grams: i64): Tea = Tea { grams };

@@ -1,0 +1,3 @@
+use shop::Money;
+
+fun main(): unit {}

@@ -1,0 +1,2 @@
+[src/tea.krb:4:12] Error at 'Tea': 'Tea' is also the name of a 'use' line. Give that one another name with 'as'.
+[src/tea.krb:2:20] Error at 'Tea': 'Tea' is not in src/tea.krb, and there is no file src/tea/Tea.krb.

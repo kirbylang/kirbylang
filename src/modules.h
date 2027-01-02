@@ -56,6 +56,11 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count);
 NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet);
 
+// Reports the private types in the interfaces of `pub` declarations that are
+// reachable from further than the types are, after the names of every file that
+// is checked together are looked up
+NamesResult modulesCheckPrivateInPublic(void);
+
 // Whether the code in `from` can use a declaration. True when either is NULL,
 // which stands for one that is not known
 bool moduleCanUse(const Module *from, const Decl *decl);
@@ -65,7 +70,8 @@ bool moduleCanUse(const Module *from, const Decl *decl);
 // `std::prelude`. True when either is NULL, which is one that is not known
 bool moduleHasTrait(const Module *from, const Decl *trait);
 
-// Adds the path of `decl` for a `use` line of `from`
+// Adds the path of `decl` for a `use` line of `from`, which is that of a
+// `pub use` when `from` can't use the one where it is declared
 void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out);
 
 // Whether there is code that can use both declarations. NULL is one that every
@@ -115,7 +121,7 @@ const char *moduleFile(const Module *module);
 
 // What `name` means in `module`, which can be a path such as `cart::total`.
 // NULL when it means nothing, or something that `module` can't use.
-const Decl *moduleFindDecl(const Module *module, DeclKind kind,
+const Decl *moduleFindDecl(const Module *module, Namespace ns,
                            const char *name);
 
 // The module that `path` means in `from`, or NULL. A `use` line writes the path

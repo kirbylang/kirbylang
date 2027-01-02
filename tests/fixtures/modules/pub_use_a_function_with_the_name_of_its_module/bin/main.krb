@@ -1,0 +1,6 @@
+use shop::money;
+
+fun main(): unit {
+    @println(money(5));
+    @println(money::money(6));
+}

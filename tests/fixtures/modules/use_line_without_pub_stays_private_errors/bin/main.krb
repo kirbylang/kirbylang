@@ -1,0 +1,6 @@
+use shop;
+use shop::Money;
+
+fun main(): unit {
+    @println(shop::Money { cents: 5 }.cents);
+}

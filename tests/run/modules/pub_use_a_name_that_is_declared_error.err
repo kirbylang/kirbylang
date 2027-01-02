@@ -1,0 +1,1 @@
+[src/lib.krb:3:12] Error at 'Money': 'Money' is also the name of a 'use' line. Give that one another name with 'as'.

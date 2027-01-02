@@ -1,0 +1,3 @@
+pub use shop::cart::rounded;
+
+pub fun total(): i64 = rounded(15);

@@ -1,0 +1,11 @@
+module kitchen {
+    pub use self::shelf::Cup;
+
+    module shelf {
+        pub struct Cup { pub size: i64; }
+    }
+}
+
+fun main(): unit {
+    @println(kitchen::Cup { size: 3 }.size);
+}

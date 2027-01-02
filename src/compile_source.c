@@ -100,7 +100,7 @@ static NamesResult applyNames(const Source *sources, int count,
                                           sources[i].kind == SOURCE_SNIPPET));
   }
 
-  return result;
+  return worse(result, modulesCheckPrivateInPublic());
 }
 
 // Checks the declarations of all sources as if they were one file

@@ -1,0 +1,5 @@
+use shop::cart;
+
+fun main(): unit {
+    @println(cart::percent());
+}

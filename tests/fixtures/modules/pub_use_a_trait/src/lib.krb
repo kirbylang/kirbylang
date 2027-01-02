@@ -1,0 +1,3 @@
+pub use shop::labels::Label;
+
+pub fun line(number: i64): string = number.label();

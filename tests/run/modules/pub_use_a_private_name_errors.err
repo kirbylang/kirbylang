@@ -1,0 +1,4 @@
+[src/cart.krb:1:15] Error at 'discount': 'discount' is private, so a 'pub use' can't bring it in. Mark it 'pub' where it is declared.
+[src/cart.krb:2:25] Error at 'half': 'half' is private to the module 'shop::cart::discount'.
+[src/cart.krb:3:15] Error at 'round': 'round' is private, so a 'pub use' can't bring it in. Mark it 'pub' where it is declared.
+[src/cart.krb:4:22] Error at 'Coin': 'Coin' is private to src/money.krb.

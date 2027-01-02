@@ -1,0 +1,7 @@
+use self::rates::Coupon;
+
+module rates {
+    pub struct Coupon {}
+}
+
+fun count(coupons: [Coupon]): i64 = coupons.len();

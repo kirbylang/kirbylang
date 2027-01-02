@@ -955,6 +955,8 @@ typedef struct {
   // The name after `as`, or `name` again when there is none
   Token alias;
   Span aliasSpan;
+  // Set by the pass over names
+  struct Import *import;
 } UseItem;
 
 // `use shop::money::{Money, format as show};`

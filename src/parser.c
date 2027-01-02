@@ -3828,6 +3828,7 @@ static bool canBePublic(TokenType type) {
   case TOKEN_LET:
   case TOKEN_VAR:
   case TOKEN_MODULE:
+  case TOKEN_USE:
     return true;
   default:
     return false;
@@ -3844,8 +3845,9 @@ static AstNode *declaration(Parser *p) {
     isPublic = p->blockDepth == 0 && canBePublic(tsPeek(p->tokens).type);
 
     if (!isPublic)
-      error_at_current(p, "'pub' is only valid on top-level declarations, "
-                          "struct fields and 'impl' methods.");
+      error_at_current(p,
+                       "'pub' is only valid on top-level declarations, 'use' "
+                       "lines, struct fields and 'impl' methods.");
 
     advance(p); // 'pub', so the rest of the declaration still parses
   }

@@ -49,6 +49,10 @@ files to run.
 
 Module items (includes modules) are private by default. Items must be declared with `pub` to be public.
 
+A `pub` declaration can have a type of a private `module` block in its signature, when
+that type is `pub`. Others can use its values, but can't write its name. A type without
+`pub` in such a signature is an error.
+
 ### Project Files
 
 In a [project](./projects.md), the `*.krb` files in `src/` are treated as modules. File paths dictating the module paths.
@@ -107,6 +111,29 @@ use shop::cart::discount::{Coupon, apply};
   module can't either.
 
 A program can have `module` blocks too. Only its own file can use them.
+
+### Re-exporting
+
+Adding `pub` to a `use` statement makes the imported items public items of the importing module.
+
+```kirby
+// src/money.krb
+pub struct Money { pub cents: i64; }
+```
+
+```kirby
+// src/lib.krb, the module shop
+pub use shop::money::Money;
+```
+
+```kirby
+// bin/main.krb
+use shop::Money;
+
+fun main(): unit {
+    @println(Money { cents: 5 }.cents); // 5
+}
+```
 
 ## Traits
 

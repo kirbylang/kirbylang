@@ -1,0 +1,2 @@
+[src/cart.krb:4:39] Error at 'super::Discount': 'Discount' is private, but 'Coupon' is 'pub'.
+[src/cart.krb:7:30] Error at 'super::Discount': 'Discount' is private, but 'Coupon' is 'pub'.

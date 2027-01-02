@@ -1,0 +1,5 @@
+use shop::Date;
+
+fun main(): unit {
+    @println(Date.new(0));
+}

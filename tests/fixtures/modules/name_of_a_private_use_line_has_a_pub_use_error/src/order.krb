@@ -1,0 +1,3 @@
+use shop::cart::Voucher;
+
+pub fun print_voucher(voucher: Voucher): unit = @println(voucher);

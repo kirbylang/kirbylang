@@ -1,0 +1,5 @@
+use shop::order::Voucher;
+
+fun main(): unit {
+    @println(Voucher {});
+}

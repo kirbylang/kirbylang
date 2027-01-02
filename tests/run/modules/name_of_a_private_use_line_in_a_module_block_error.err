@@ -1,0 +1,1 @@
+[bin/main.krb:12:14] Error at 'kitchen::Cup': 'Cup' is private to the module 'kitchen', which has it from a 'use' line. Write 'use self::kitchen::shelf::Cup;' instead.

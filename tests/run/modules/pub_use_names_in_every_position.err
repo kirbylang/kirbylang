@@ -1,0 +1,142 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::menu::Tea'
+0002    | OP_DEFINE_GLOBAL    0 'shop::menu::Tea'
+0004    | OP_GET_GLOBAL       0 'shop::menu::Tea'
+0006    | OP_FIELD            1 'grams' public immutable
+0010    | OP_POP
+0011    3 OP_ENUM             2 'shop::menu::Size'
+0013    | OP_DEFINE_GLOBAL    2 'shop::menu::Size'
+0015    | OP_CLOSURE          3 <fn installMethods>
+0017    | OP_CALL             0
+0019    | OP_POP
+0020   14 OP_UNIT
+0021    | OP_RETURN
+== installMethods ==
+0000    3 OP_GET_GLOBAL       0 'shop::menu::Size'
+0002    | OP_VARIANT          1 'Small' (0 values)
+0005    | OP_VARIANT          2 'Large' (1 values)
+0008    | OP_CLOSURE          3 <fn equals>
+0010    | OP_METHOD           4 'Eq.equals'
+0012    | OP_POP
+0013    | OP_UNIT
+0014    | OP_RETURN
+== equals ==
+0000    3 OP_GET_LOCAL        0
+0002    | OP_TEST_VARIANT     1 'Large'
+0006    | OP_JUMP_IF_FALSE    6 -> 30
+0009    | OP_POP
+0010    | OP_GET_LOCAL        1
+0012    | OP_TEST_VARIANT     1 'Large'
+0016    | OP_JUMP_IF_FALSE   16 -> 36
+0019    | OP_POP
+0020    | OP_GET_LOCAL        0
+0022    | OP_GET_VARIANT_VALUE    0
+0024    | OP_GET_LOCAL        1
+0026    | OP_GET_VARIANT_VALUE    0
+0028    | OP_EQUAL
+0029    | OP_RETURN
+0030    | OP_POP
+0031    | OP_GET_LOCAL        0
+0033    | OP_GET_LOCAL        1
+0035    | OP_EQUAL
+0036    | OP_RETURN
+== <script> ==
+0000   13 OP_CLOSURE          1 <fn shop::menu::brew>
+0002    | OP_DEFINE_GLOBAL    0 'shop::menu::brew'
+0004   11 OP_CONSTANT         3 '9'
+0006    | OP_DEFINE_GLOBAL    2 'shop::menu::limit'
+0008   14 OP_UNIT
+0009    | OP_RETURN
+== shop::menu::brew ==
+0000   13 OP_GET_GLOBAL       0 'shop::menu::Tea'
+0002    | OP_CONSTANT         1 'grams'
+0004    | OP_GET_LOCAL        1
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000    7 OP_CLOSURE          1 <fn show>
+0002    | OP_DEFINE_GLOBAL    0 'show'
+0004    9 OP_CLOSURE          3 <fn size_of>
+0006    | OP_DEFINE_GLOBAL    2 'size_of'
+0008   14 OP_CLOSURE          5 <fn main>
+0010    | OP_DEFINE_GLOBAL    4 'main'
+0012    3 OP_GET_GLOBAL       6 'shop::menu::Tea'
+0014    4 OP_CLOSURE          8 <fn name>
+0016    | OP_TRAIT_METHOD     7 'name'    9 'shop::menu::Named.name'
+0019    5 OP_POP
+0020   23 OP_UNIT
+0021    | OP_RETURN
+== show ==
+0000    7 OP_GET_LOCAL        1
+0002    | OP_INVOKE        (0 args)    0 'shop::menu::Named.name'
+0005    | OP_RETURN
+== size_of ==
+0000    9 OP_GET_LOCAL        1
+0002   10 OP_GET_LOCAL        2
+0004    | OP_GET_GLOBAL       0 'shop::menu::Size'
+0006    | OP_GET_VARIANT      0 'Small'
+0010    | OP_EQUAL
+0011    | OP_JUMP_IF_FALSE   11 -> 20
+0014    | OP_POP
+0015    | OP_CONSTANT         2 '1'
+0017    | OP_JUMP            17 -> 47
+0020    | OP_POP
+0021   11 OP_GET_LOCAL        2
+0023    | OP_TEST_VARIANT     1 'Large'
+0027    | OP_JUMP_IF_FALSE   27 -> 45
+0030    | OP_POP
+0031    | OP_GET_LOCAL        2
+0033    | OP_GET_VARIANT_VALUE    0
+0035    | OP_CONSTANT         4 '2'
+0037    | OP_GET_LOCAL        3
+0039    | OP_ADD
+0040    | OP_CLOSE_BLOCK_EXPR    1
+0042    | OP_JUMP            42 -> 47
+0045    | OP_POP
+0046    9 OP_NO_MATCH
+0047   12 OP_CLOSE_BLOCK_EXPR    1
+0049    | OP_RETURN
+== main ==
+0000   15 OP_GET_GLOBAL       0 'shop::menu::Tea'
+0002    | OP_CONSTANT         1 'grams'
+0004    | OP_CONSTANT         2 '3'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_GET_GLOBAL       3 'shop::menu::Size'
+0010    | OP_CONSTANT         4 '4'
+0012    | OP_NEW_VARIANT      1 'Large' (1 values)
+0017    | OP_TUPLE            2
+0019   16 OP_GET_GLOBAL       6 'shop::menu::brew'
+0021    | OP_GET_GLOBAL       7 'shop::menu::limit'
+0023    | OP_CALL             1
+0025    | OP_GET_LOCAL        2
+0027    | OP_GET_PROPERTY     1 'grams'
+0029   18 OP_GET_GLOBAL       8 '@println'
+0031    | OP_GET_GLOBAL       9 'show'
+0033    | OP_GET_LOCAL        1
+0035    | OP_GET_TUPLE_ITEM    0
+0037    | OP_CALL             1
+0039    | OP_CALL             1
+0041    | OP_POP
+0042   19 OP_GET_GLOBAL       8 '@println'
+0044    | OP_GET_GLOBAL      10 'size_of'
+0046    | OP_GET_LOCAL        1
+0048    | OP_GET_TUPLE_ITEM    1
+0050    | OP_CALL             1
+0052    | OP_CALL             1
+0054    | OP_POP
+0055   20 OP_GET_GLOBAL       8 '@println'
+0057    | OP_GET_GLOBAL      10 'size_of'
+0059    | OP_GET_GLOBAL       3 'shop::menu::Size'
+0061    | OP_GET_VARIANT      0 'Small'
+0065    | OP_CALL             1
+0067    | OP_CALL             1
+0069    | OP_POP
+0070   21 OP_GET_GLOBAL       8 '@println'
+0072    | OP_GET_LOCAL        3
+0074    | OP_CALL             1
+0076    | OP_POP
+0077   22 OP_UNIT
+0078    | OP_RETURN
+== name ==
+0000    4 OP_CONSTANT         0 'tea'
+0002    | OP_RETURN

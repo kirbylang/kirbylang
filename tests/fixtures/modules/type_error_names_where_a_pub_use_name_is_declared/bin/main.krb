@@ -1,0 +1,5 @@
+use shop::Money;
+
+fun main(): unit {
+    let cents: i64 = Money { cents: 5 };
+}

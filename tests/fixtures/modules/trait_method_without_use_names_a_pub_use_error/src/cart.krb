@@ -1,0 +1,11 @@
+pub use self::labels::Label as Printed;
+
+module labels {
+    pub trait Label {
+        fun label(self): string;
+    }
+
+    impl Label for i64 {
+        fun label(self): string = $"Number {self}";
+    }
+}

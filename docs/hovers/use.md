@@ -1,4 +1,4 @@
-Brings a name of another module into a file.
+Import an item from another module. These `use` statements go at the top of the file.
 
 ```kirby
 use shop::money;
@@ -9,5 +9,14 @@ fun main(): unit {
 }
 ```
 
-The path starts with the project's `name`, or with `std` for the standard
-library. The lines go at the top of the file.
+Imported items can be re-exported by prepending `pub` to the `use` statement.
+
+```kirby
+// src/lib.krb
+pub use shop::money::Money;
+```
+
+```kirby
+// bin/main.krb
+use shop::Money; // Re-exported from shop::money
+```

@@ -1,0 +1,35 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::money::Money'
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::Money'
+0004    | OP_GET_GLOBAL       0 'shop::money::Money'
+0006    | OP_FIELD            1 'cents' public immutable
+0010    | OP_POP
+0011    4 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn shop::free>
+0002    | OP_DEFINE_GLOBAL    0 'shop::free'
+0004    4 OP_UNIT
+0005    | OP_RETURN
+== shop::free ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_CONSTANT         2 '0'
+0006    | OP_STRUCT_INIT      1
+0008    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn shop::money::double>
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::double'
+0004    4 OP_UNIT
+0005    | OP_RETURN
+== shop::money::double ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_GET_LOCAL        1
+0006    | OP_GET_PROPERTY     1 'cents'
+0008    | OP_CONSTANT         2 '2'
+0010    | OP_MULTIPLY
+0011    | OP_STRUCT_INIT      1
+0013    | OP_RETURN
+[bin/main.krb:2:11] Error at 'Money': 'Money' is private to src/lib.krb, which has it from a 'use' line. Write 'use shop::money::Money;' instead.
+[bin/main.krb:5:14] Error at 'shop::Money': 'Money' is private to src/lib.krb, which has it from a 'use' line. Write 'use shop::money::Money;' instead.

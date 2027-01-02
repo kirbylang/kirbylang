@@ -1,0 +1,9 @@
+struct Discount { percent: i64; }
+
+module rates {
+    pub struct Coupon { pub discount: super::Discount; }
+
+    pub fun best(): Coupon = Coupon { discount: super::Discount { percent: 5 } };
+}
+
+pub fun percent(): i64 = rates::best().discount.percent;
