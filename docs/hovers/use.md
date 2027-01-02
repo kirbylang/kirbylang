@@ -9,7 +9,7 @@ fun main(): unit {
 }
 ```
 
-Imported items can be re-exported be prepending `pub` to the `use` statement.
+Imported items can be re-exported by prepending `pub` to the `use` statement.
 
 ```kirby
 // src/lib.krb
