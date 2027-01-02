@@ -56,6 +56,11 @@ NamesResult modulesDeclare(Module *module, AstNode **ast, int count);
 NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet);
 
+// Reports the private types in the interfaces of `pub` declarations that are
+// reachable from further than the types are, after the names of every file that
+// is checked together are looked up
+NamesResult modulesCheckPrivateInPublic(void);
+
 // Whether the code in `from` can use a declaration. True when either is NULL,
 // which stands for one that is not known
 bool moduleCanUse(const Module *from, const Decl *decl);

@@ -15,14 +15,33 @@ typedef enum {
   DECL_TYPE,  // a struct, an enum, a trait or a type alias
 } DeclKind;
 
+// The modules that can use something
+typedef struct {
+  enum {
+    VISIBILITY_RESTRICTED, // `module` and the `module` blocks in it
+    VISIBILITY_PUBLIC,
+  } kind;
+  const struct Module *module;
+} Visibility;
+
+// Who can use something in the end, which can differ from how it is marked. A
+// `pub` function in a private `module` block can't be used everywhere
+typedef struct {
+  // By naming it, also through a re-export
+  Visibility reexported;
+  // Also without naming it, such as a type that a function returns
+  Visibility reachable;
+} EffectiveVisibility;
+
 // A top-level declaration. It lives until the end of the session.
 typedef struct Decl {
   // The module that declares it
   struct Module *module;
   DeclKind kind;
-  // Whether every module can use it. Otherwise only its own module can, and the
-  // `module` blocks inside that
+  // Whether it is marked `pub`. Otherwise only its own module can use it, and
+  // the `module` blocks inside that
   bool isPublic;
+  EffectiveVisibility effectiveVis;
   // The name with its module in front, such as `shop::cart::total`. Programs
   // find globals by it. The names of `std::prelude` have nothing in front, and
   // `self` is in front of a program's own name when it is one of those.

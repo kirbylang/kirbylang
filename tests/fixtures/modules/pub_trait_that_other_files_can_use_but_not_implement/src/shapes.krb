@@ -1,0 +1,15 @@
+module hidden {
+    pub trait Sealed {}
+}
+
+pub trait Shape: hidden::Sealed {
+    fun sides(self): i64;
+}
+
+pub struct Square {}
+
+impl hidden::Sealed for Square {}
+
+impl Shape for Square {
+    fun sides(self): i64 = 4;
+}

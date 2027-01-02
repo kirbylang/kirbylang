@@ -1,0 +1,5 @@
+use shop::shapes::{Shape, Square};
+
+fun main(): unit {
+    @println(Square {}.sides());
+}

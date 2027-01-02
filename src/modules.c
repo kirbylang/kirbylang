@@ -50,7 +50,11 @@ struct Module {
   Span nameSpan;
   // Whether a block is marked `pub`. Every file can be used
   bool isPublic;
+  EffectiveVisibility effectiveVis;
 };
+
+// Whether something was declared since resolveNewNames()
+static bool hasNewNames;
 
 // Every module of the session
 static struct {
@@ -64,6 +68,22 @@ static struct {
   bool exists;
   char *name; // NULL when it has none
 } project;
+
+// A type in the interface of a `pub` declaration, such as what a function
+// returns
+typedef struct {
+  const Decl *item;
+  Decl *type;
+  // Where the type is written
+  Token at;
+} InterfaceType;
+
+// Those of the files that are checked together
+static struct {
+  InterfaceType *items;
+  int count;
+  int capacity;
+} interfaceTypes;
 
 typedef struct {
   Module *module;
@@ -142,6 +162,12 @@ static Module *findModule(const char *path, size_t length) {
   return NULL;
 }
 
+static const Visibility PUBLIC = {.kind = VISIBILITY_PUBLIC};
+
+static Visibility restrictedTo(const Module *module) {
+  return (Visibility){.kind = VISIBILITY_RESTRICTED, .module = module};
+}
+
 static Module *addModule(Module *parent, const char *path, size_t length) {
   Module *module = checkAllocated(calloc(1, sizeof(Module)));
 
@@ -151,6 +177,10 @@ static Module *addModule(Module *parent, const char *path, size_t length) {
   }
 
   module->parent = parent;
+  // Private until computeEffectiveVisibilities() finds who else can use it
+  module->effectiveVis.reexported =
+      restrictedTo(parent != NULL ? parent : module);
+  module->effectiveVis.reachable = module->effectiveVis.reexported;
 
   if (modules.count == modules.capacity)
     modules.items = grow(modules.items, &modules.capacity, sizeof(Module *));
@@ -305,12 +335,30 @@ static bool isInside(const Module *module, const Module *outer) {
   return module == outer;
 }
 
+static bool isAccessibleFrom(Visibility vis, const Module *from) {
+  return vis.kind == VISIBILITY_PUBLIC || isInside(from, vis.module);
+}
+
+static bool isGreaterThan(Visibility a, Visibility b) {
+  return b.kind == VISIBILITY_RESTRICTED && isAccessibleFrom(a, b.module) &&
+         (a.kind == VISIBILITY_PUBLIC || a.module != b.module);
+}
+
+static Visibility minVis(Visibility a, Visibility b) {
+  return isGreaterThan(a, b) ? b : a;
+}
+
+// The visibility that a declaration is marked with
+static Visibility nominalVis(const Decl *decl) {
+  return decl->isPublic ? PUBLIC : restrictedTo(decl->module);
+}
+
 const char *modulePlace(const Module *module) {
   return module->file != NULL ? module->file : module->path;
 }
 
 static bool canUse(const Walker *w, const Decl *decl) {
-  return decl->isPublic || isInside(w->module, decl->module);
+  return isAccessibleFrom(nominalVis(decl), w->module);
 }
 
 // The block around `module`, or `module` itself, that this file can't use, or
@@ -722,39 +770,130 @@ static void reportUndefined(Walker *w, const Token *name) {
     w->result = NAMES_UNDEFINED;
 }
 
-// The modules that can use a declaration are this one and the blocks in it, or
-// every one for NULL
-static const Module *reachOf(const Decl *decl) {
-  if (!decl->isPublic)
-    return decl->module;
+// From the most direct to the least
+typedef enum {
+  LEVEL_REEXPORTED,
+  LEVEL_REACHABLE,
+} Level;
 
-  for (const Module *module = decl->module; module->isBlock;
-       module = module->parent) {
-    if (!module->isPublic)
-      return module->parent;
-  }
+static bool updateVis(Visibility *vis, Visibility inherited,
+                      Visibility nominal) {
+  Visibility calculated = minVis(inherited, nominal);
 
-  return NULL;
+  if (!isGreaterThan(calculated, *vis))
+    return false;
+
+  *vis = calculated;
+  return true;
 }
 
-// Reports a type in the signature of a `pub` declaration that some users of the
-// declaration can't name
-static void checkExposed(Walker *w, const Token *name) {
+// Widens the effective visibility of something marked `nominal`, which it has
+// from something with the visibility `inherited`. Returns whether it changes
+static bool updateEffectiveVis(EffectiveVisibility *effectiveVis,
+                               Visibility nominal,
+                               EffectiveVisibility inherited, Level level) {
+  bool isReexportedChanged =
+      level == LEVEL_REEXPORTED &&
+      updateVis(&effectiveVis->reexported, inherited.reexported, nominal);
+  bool isReachableChanged =
+      updateVis(&effectiveVis->reachable, inherited.reachable, nominal);
+
+  return isReexportedChanged || isReachableChanged;
+}
+
+// Widens what the module has by who can use the module itself
+static bool setBindingsEffectiveVisibilities(Module *module) {
+  bool changed = false;
+
+  // Every file can be used
+  if (!module->isBlock)
+    changed |= updateEffectiveVis(&module->effectiveVis, PUBLIC,
+                                  (EffectiveVisibility){PUBLIC, PUBLIC},
+                                  LEVEL_REEXPORTED);
+  else if (module->isPublic)
+    changed |=
+        updateEffectiveVis(&module->effectiveVis, PUBLIC,
+                           module->parent->effectiveVis, LEVEL_REEXPORTED);
+
+  for (int i = 0; i < module->declCount; i++) {
+    Decl *decl = module->decls[i];
+
+    changed |= updateEffectiveVis(&decl->effectiveVis, nominalVis(decl),
+                                  module->effectiveVis, LEVEL_REEXPORTED);
+  }
+
+  return changed;
+}
+
+// A module that becomes more visible makes what it has more visible, so this
+// repeats until nothing changes
+static void computeEffectiveVisibilities(void) {
+  bool changed = true;
+
+  while (changed) {
+    changed = false;
+
+    for (int i = 0; i < modules.count; i++)
+      changed |= setBindingsEffectiveVisibilities(modules.items[i]);
+  }
+}
+
+// Works out who can use what, when there is something new
+static void resolveNewNames(void) {
+  if (!hasNewNames)
+    return;
+
+  hasNewNames = false;
+  computeEffectiveVisibilities();
+}
+
+static void addInterfaceType(const Walker *w, const Token *name) {
   if (w->exposedBy == NULL || name->decl == NULL)
     return;
 
-  const Module *typeReach = reachOf(name->decl);
-  const Module *reach = reachOf(w->exposedBy);
+  if (interfaceTypes.count == interfaceTypes.capacity)
+    interfaceTypes.items = grow(interfaceTypes.items, &interfaceTypes.capacity,
+                                sizeof(InterfaceType));
 
-  if (typeReach == NULL || (reach != NULL && isInside(reach, typeReach)))
-    return;
+  interfaceTypes.items[interfaceTypes.count++] = (InterfaceType){
+      .item = w->exposedBy, .type = (Decl *)name->decl, .at = *name};
+}
 
-  const char *type = nameOf(name->decl);
-  typchkErrorAtTokenFmt((Token *)name, "'%s' is private, but '%s' is 'pub'.",
-                        type, nameOf(w->exposedBy));
+NamesResult modulesCheckPrivateInPublic(void) {
+  NamesResult result = NAMES_OK;
 
-  if (w->result == NAMES_OK)
-    w->result = NAMES_UNDEFINED;
+  // Whoever can reach an item can reach the types in its interface, and then
+  // those in theirs
+  for (bool changed = true; changed;) {
+    changed = false;
+
+    for (int i = 0; i < interfaceTypes.count; i++) {
+      const InterfaceType *interface = &interfaceTypes.items[i];
+
+      changed |= updateEffectiveVis(
+          &interface->type->effectiveVis, nominalVis(interface->type),
+          interface->item->effectiveVis, LEVEL_REACHABLE);
+    }
+  }
+
+  for (int i = 0; i < interfaceTypes.count; i++) {
+    const InterfaceType *interface = &interfaceTypes.items[i];
+
+    if (!isGreaterThan(interface->item->effectiveVis.reachable,
+                       nominalVis(interface->type)))
+      continue;
+
+    typchkErrorAtTokenFmt((Token *)&interface->at,
+                          "'%s' is private, but '%s' is 'pub'.",
+                          nameOf(interface->type), nameOf(interface->item));
+    result = NAMES_UNDEFINED;
+  }
+
+  free(interfaceTypes.items);
+  interfaceTypes.items = NULL;
+  interfaceTypes.count = 0;
+  interfaceTypes.capacity = 0;
+  return result;
 }
 
 static void useType(Walker *w, Token *name) {
@@ -770,7 +909,7 @@ static void useType(Walker *w, Token *name) {
       !reportOuterName(w, DECL_TYPE, name))
     reportStandardName(w, DECL_TYPE, name);
 
-  checkExposed(w, name);
+  addInterfaceType(w, name);
 }
 
 // A value position can also name a type, as in `Logger.default()`
@@ -849,6 +988,8 @@ static void addDecl(Module *module, DeclKind kind, bool isPublic, Token *name) {
   decl->isPublic = isPublic;
   decl->fullLength = (int)full.len;
   decl->fullName = copyOf(full.data != NULL ? full.data : "", full.len);
+  decl->effectiveVis.reexported = restrictedTo(module);
+  decl->effectiveVis.reachable = restrictedTo(module);
   decl->nameLength = name->length;
   decl->nameSpan = spanOfStart(name->line, name->column);
   decl->nameSpan.fileId = (int)name->file - 1;
@@ -1436,6 +1577,7 @@ static void declareName(Walker *w, Token *name, bool isType) {
 
 NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
   Walker w = {.module = module};
+  hasNewNames = true;
   forEachDeclaration(&w, ast, count, declareName);
 
   for (int i = 0; i < count; i++) {
@@ -1738,6 +1880,7 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
                            bool isSnippet) {
   Walker w = {.module = module, .isSnippet = isSnippet};
 
+  resolveNewNames();
   readUseLines(&w, ast, count);
 
   for (int i = 0; i < count; i++) {
@@ -1778,8 +1921,7 @@ bool moduleCanUse(const Module *from, const Decl *decl) {
   if (from == NULL || decl == NULL)
     return true;
 
-  const Module *reach = reachOf(decl);
-  return reach == NULL || isInside(from, reach);
+  return isAccessibleFrom(decl->effectiveVis.reexported, from);
 }
 
 bool moduleHasTrait(const Module *from, const Decl *trait) {
@@ -1830,11 +1972,15 @@ void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out) {
 }
 
 bool moduleCanUseBoth(const Decl *a, const Decl *b) {
-  const Module *reachOfA = a != NULL ? reachOf(a) : NULL;
-  const Module *reachOfB = b != NULL ? reachOf(b) : NULL;
+  if (a == NULL || b == NULL)
+    return true;
 
-  return reachOfA == NULL || reachOfB == NULL || isInside(reachOfA, reachOfB) ||
-         isInside(reachOfB, reachOfA);
+  Visibility visOfA = a->effectiveVis.reexported;
+  Visibility visOfB = b->effectiveVis.reexported;
+
+  return visOfA.kind == VISIBILITY_PUBLIC ||
+         isAccessibleFrom(visOfB, visOfA.module) ||
+         isAccessibleFrom(visOfA, visOfB.module);
 }
 
 bool moduleIsInside(const Module *module, const Module *outer) {

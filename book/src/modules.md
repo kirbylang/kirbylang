@@ -49,6 +49,10 @@ files to run.
 
 Module items (includes modules) are private by default. Items must be declared with `pub` to be public.
 
+A `pub` declaration can have a type of a private `module` block in its signature, when
+that type is `pub`. Others can use its values, but can't write its name. A type without
+`pub` in such a signature is an error.
+
 ### Project Files
 
 In a [project](./projects.md), the `*.krb` files in `src/` are treated as modules. File paths dictating the module paths.

@@ -1,0 +1,12 @@
+struct Discount {}
+
+module rates {
+    pub struct Coupon { pub discount: super::Discount; }
+
+    impl Coupon {
+        pub fun again(self): super::Discount = self.discount;
+    }
+}
+
+pub fun best(): rates::Coupon =
+    rates::Coupon { discount: Discount {} };
