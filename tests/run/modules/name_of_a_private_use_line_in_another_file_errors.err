@@ -1,0 +1,70 @@
+== <script> ==
+0000    1 OP_STRUCT           0 'shop::money::Money'
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::Money'
+0004    | OP_GET_GLOBAL       0 'shop::money::Money'
+0006    | OP_FIELD            1 'cents' public immutable
+0010    | OP_POP
+0011    4 OP_UNIT
+0012    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn shop::cart::price>
+0002    | OP_DEFINE_GLOBAL    0 'shop::cart::price'
+0004    6 OP_CLOSURE          3 <fn shop::cart::line>
+0006    | OP_DEFINE_GLOBAL    2 'shop::cart::line'
+0008    7 OP_UNIT
+0009    | OP_RETURN
+== shop::cart::price ==
+0000    5 OP_GET_GLOBAL       0 'shop::money::double'
+0002    | OP_GET_GLOBAL       1 'shop::money::Money'
+0004    | OP_CONSTANT         2 'cents'
+0006    | OP_GET_LOCAL        1
+0008    | OP_STRUCT_INIT      1
+0010    | OP_CALL             1
+0012    | OP_RETURN
+== shop::cart::line ==
+0000    6 OP_GET_GLOBAL       0 'i64.shop::labels::Label.label'
+0002    | OP_GET_LOCAL        1
+0004    | OP_GET_PROPERTY     1 'cents'
+0006    | OP_CALL             1
+0008    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          0 <fn installMethods>
+0002    | OP_CALL             0
+0004    | OP_POP
+0005    8 OP_UNIT
+0006    | OP_RETURN
+== installMethods ==
+0000    6 OP_CLOSURE          0 <fn label>
+0002    | OP_DEFINE_GLOBAL    1 'i64.shop::labels::Label.label'
+0004    5 OP_UNIT
+0005    | OP_RETURN
+== label ==
+0000    6 OP_GET_GLOBAL       0 '@str_concat'
+0002    | OP_CONSTANT         1 'Number '
+0004    | OP_GET_GLOBAL       2 '@number_to_string'
+0006    | OP_GET_LOCAL        1
+0008    | OP_CALL             1
+0010    | OP_LIST             2
+0012    | OP_CALL             1
+0014    | OP_RETURN
+== <script> ==
+0000    3 OP_CLOSURE          1 <fn shop::money::double>
+0002    | OP_DEFINE_GLOBAL    0 'shop::money::double'
+0004    4 OP_UNIT
+0005    | OP_RETURN
+== shop::money::double ==
+0000    3 OP_GET_GLOBAL       0 'shop::money::Money'
+0002    | OP_CONSTANT         1 'cents'
+0004    | OP_GET_LOCAL        1
+0006    | OP_GET_PROPERTY     1 'cents'
+0008    | OP_CONSTANT         2 '2'
+0010    | OP_MULTIPLY
+0011    | OP_STRUCT_INIT      1
+0013    | OP_RETURN
+[bin/main.krb:2:18] Error at 'double': 'double' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::money::double;' instead.
+[bin/main.krb:2:26] Error at 'Label': 'Label' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::labels::Label;' instead.
+[bin/main.krb:3:17] Error at 'money': 'money' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::money;' instead.
+[bin/main.krb:4:17] Error at 'money': 'money' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::money;' instead.
+[bin/main.krb:7:16] Error at 'cart::Price': 'Price' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::money::Money;' instead.
+[bin/main.krb:10:14] Error at 'cart::double': 'double' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::money::double;' instead.
+[bin/main.krb:11:14] Error at 'cart::money': 'money' is private to src/cart.krb, which has it from a 'use' line. Write 'use shop::money;' instead.

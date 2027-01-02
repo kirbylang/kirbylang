@@ -1,0 +1,13 @@
+module kitchen {
+    use self::shelf::Cup;
+
+    pub module shelf {
+        pub struct Cup {}
+    }
+
+    pub fun clean(): Cup = Cup {};
+}
+
+fun main(): unit {
+    @println(kitchen::Cup {});
+}

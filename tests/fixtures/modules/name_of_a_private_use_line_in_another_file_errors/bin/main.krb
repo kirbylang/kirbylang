@@ -1,0 +1,13 @@
+use shop::cart;
+use shop::cart::{double, Label};
+use shop::cart::money::Money;
+use shop::cart::money;
+
+fun main(): unit {
+    let price: cart::Price = cart::price(5);
+
+    @println(double(price).cents);
+    @println(cart::double(price).cents);
+    @println(cart::money::double(price).cents);
+    @println(5.label());
+}

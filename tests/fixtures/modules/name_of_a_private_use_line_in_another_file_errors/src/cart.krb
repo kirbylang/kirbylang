@@ -1,0 +1,6 @@
+use shop::labels::Label;
+use shop::money::{Money as Price, double};
+use shop::money;
+
+pub fun price(cents: i64): Price = double(Price { cents });
+pub fun line(price: money::Money): string = price.cents.label();

@@ -31,5 +31,5 @@
 0010    | OP_MULTIPLY
 0011    | OP_STRUCT_INIT      1
 0013    | OP_RETURN
-[bin/main.krb:2:11] Error at 'Money': 'Money' is not in src/lib.krb, and there is no file src/Money.krb.
-[bin/main.krb:5:14] Error at 'shop::Money': Module 'shop' has no 'Money'.
+[bin/main.krb:2:11] Error at 'Money': 'Money' is private to src/lib.krb, which has it from a 'use' line. Write 'use shop::money::Money;' instead.
+[bin/main.krb:5:14] Error at 'shop::Money': 'Money' is private to src/lib.krb, which has it from a 'use' line. Write 'use shop::money::Money;' instead.

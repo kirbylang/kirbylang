@@ -1,0 +1,3 @@
+use shop::cart::Coupon;
+
+fun main(): unit {}

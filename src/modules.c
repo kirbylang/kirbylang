@@ -904,10 +904,88 @@ static bool isFailedReexport(Walker *w, const Module *module,
   return true;
 }
 
+static bool appendVisibleModulePath(StrBuf *out, const Walker *w,
+                                    Module *module, bool inUseLine);
+static bool appendVisibleDeclPath(StrBuf *out, const Walker *w,
+                                  const Decl *decl, bool inUseLine);
+
+// The import of `module` called `name` when it is private to `module` and this
+// file is somewhere else. Otherwise NULL
+static const Import *privateImportIn(const Walker *w, const Module *module,
+                                     const Token *name) {
+  for (int i = 0; i < module->importCount; i++) {
+    const Import *import = module->imports[i];
+
+    if (!isReexport(import) && isNamed(import, name))
+      return isAccessibleFrom(import->vis, w->module) ? NULL : import;
+  }
+
+  return NULL;
+}
+
 static const Decl *declOfImport(const Import *import) {
   const Decl *value = import->sourceBindings[NS_VALUE].binding.decl;
 
   return value != NULL ? value : import->sourceBindings[NS_TYPE].binding.decl;
+}
+
+// Reports a name that `module` has from a `use` line of its own, with the line
+// that this file can write in its place
+static void reportPrivateImport(Walker *w, const Token *at,
+                                const Module *module, const Import *import) {
+  if (w->result == NAMES_OK)
+    w->result = NAMES_UNDEFINED;
+
+  const Decl *decl = declOfImport(import);
+  Module *imported = import->sourceBindings[NS_TYPE].binding.module;
+  StrBuf message;
+
+  sb_init(&message);
+  sb_appendf(&message, "'%s' is private to ", import->target);
+
+  if (module->file == NULL && module->path != NULL)
+    sb_appendf(&message, "the module '%s'", module->path);
+  else
+    sb_append(&message, module->file != NULL ? module->file : "its file");
+
+  sb_append(&message, ", which has it from a 'use' line.");
+
+  StrBuf path;
+  sb_init(&path);
+
+  if ((decl != NULL &&
+       appendVisibleDeclPath(&path, w, decl, /*inUseLine=*/true)) ||
+      (imported != NULL &&
+       appendVisibleModulePath(&path, w, imported, /*inUseLine=*/true)))
+    sb_appendf(&message, " Write 'use %s;' instead.", path.data);
+
+  sb_free(&path);
+
+  typchkErrorAtToken((Token *)at, message.data);
+  sb_free(&message);
+}
+
+// Reports the first segment of `path` that is a private import, at `at`, and
+// returns true if there is one
+static bool reportPrivateSegment(Walker *w, const Token *at,
+                                 const Token *path) {
+  Token before;
+  Token last;
+
+  if (!splitPath(path, &before, &last))
+    return false;
+
+  const Module *parent = moduleWritten(w, &before, NULL);
+
+  if (parent == NULL)
+    return reportPrivateSegment(w, at, &before);
+
+  const Import *import = privateImportIn(w, parent, &last);
+
+  if (import != NULL)
+    reportPrivateImport(w, at, parent, import);
+
+  return import != NULL;
 }
 
 // Finds what the path `name` means, or reports why it means nothing
@@ -933,6 +1011,13 @@ static void usePath(Walker *w, Namespace ns, Token *name) {
   const Module *inaccessible = NULL;
   Module *module = moduleWritten(w, &before, &inaccessible);
 
+  if (module == NULL && reportPrivateSegment(w, name, &before)) {
+    if (ns == NS_TYPE)
+      name->length = 0;
+
+    return;
+  }
+
   if (module == NULL) {
     const char *format = "Unknown module '%.*s'.";
 
@@ -956,8 +1041,16 @@ static void usePath(Walker *w, Namespace ns, Token *name) {
     return;
   }
 
-  if (isFailedReexport(w, module, &last)) {
-    if (ns == NS_TYPE)
+  const Import *import = privateImportIn(w, module, &last);
+
+  if (import != NULL) {
+    reportPrivateImport(w, name, module, import);
+    name->decl = ns == NS_TYPE ? import->sourceBindings[NS_TYPE].binding.decl
+                               : declOfImport(import);
+  }
+
+  if (import != NULL || isFailedReexport(w, module, &last)) {
+    if (ns == NS_TYPE && name->decl == NULL)
       name->length = 0;
 
     return;
@@ -2049,8 +2142,11 @@ static void reportMissingInBlock(Walker *w, const Token *name,
 static void reportUnresolvedImport(Walker *w, const Token *name,
                                    Module *parent) {
   const Import *failed = failedReexport(parent, name);
+  const Import *private = privateImportIn(w, parent, name);
 
-  if (failed != NULL && isIndeterminate(failed))
+  if (private != NULL)
+    reportPrivateImport(w, name, parent, private);
+  else if (failed != NULL && isIndeterminate(failed))
     reportUse(w, name,
               "Nothing declares '%.*s'. The 'pub use' line for it in %s never "
               "leads to a declaration.",
@@ -2190,6 +2286,11 @@ static void finalizeFailedImport(Walker *w, Module *parent, Import *import,
                    declOfImport(import));
     return;
   }
+
+  const Import *private = privateImportIn(w, parent, name);
+
+  for (int ns = 0; private != NULL && ns < NS_COUNT; ns++)
+    import->sourceBindings[ns].binding = importBinding(private, (Namespace)ns);
 
   reportUnresolvedImport(w, name, parent);
 }
