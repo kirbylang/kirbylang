@@ -1530,6 +1530,16 @@ pub module option {
                     none
                 },
             };
+
+        pub fun flat_map[U](self, fn: fun (T) => Option[U]): Option[U] =
+            match (self) {
+                Option::Some(value) => fn(value),
+                Option::None => {
+                    let none: Option[U] = Option::None;
+
+                    none
+                },
+            };
     }
 
     impl[T: Display] Display for Option[T] {

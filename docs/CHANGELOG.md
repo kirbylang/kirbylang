@@ -2,6 +2,7 @@
 
 ## Next
 
+- Add `flat_map` to `Option[T]`
 - Modules
   - **Breaking:** The value of a top-level `let` or `var` can't use an operator that calls a method, such as `+` on a struct with `impl Add`. It ran code while the file loaded, and could fail because a name was not there yet
   - Add modules: a file in a project's `src` folder is a module, and `use shop::cart;` lets another file use its names. See the [Modules](https://kirbylang.github.io/kirbylang/modules.html) page

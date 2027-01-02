@@ -1,0 +1,12 @@
+fun main(): unit {
+    let value: Option[i64] = Option::Some(123);
+
+    @println(value.flat_map(is_odd).is_some());
+    @println(value.flat_map(is_even).is_some());
+}
+
+fun is_odd(value: i64): Option[i64] =
+    if (value % 2 != 0) Option::Some(value) else Option::None;
+
+fun is_even(value: i64): Option[i64] =
+    if (value % 2 == 0) Option::Some(value) else Option::None;

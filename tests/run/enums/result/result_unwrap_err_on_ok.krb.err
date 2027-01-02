@@ -52,5 +52,5 @@
 0022    9 OP_CLOSE_BLOCK_EXPR    1
 0024    | OP_RETURN
 panic: Trying to unwrap error on Result::Ok
-[stdlib/stdlib.krb:1573:34] in unwrap_err()
+[stdlib/stdlib.krb:1583:34] in unwrap_err()
 [./tests/run/enums/result/result_unwrap_err_on_ok.krb:15:20] in main()

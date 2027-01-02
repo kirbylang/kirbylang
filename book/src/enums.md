@@ -303,6 +303,29 @@ fun main(): unit {
 
 If the `Option` is `None`, the function doesn't run.
 
+### Option[T].flat_map
+
+Similar to [map](#optiontmap) but the function returns `Option[U]` instead of `U`. Calling `map` on the same `Option` would return `Option[Option[U]]`.
+
+> pub fun flat_map[U](Option[T], fn: fun (T) => Option[U]): Option[U]
+
+```krb
+fun main(): unit {
+    let value: Option[i64] = Option::Some(123);
+
+    @println(value.flat_map(is_odd).is_some());
+    @println(value.flat_map(is_even).is_some());
+}
+
+fun is_odd(value: i64): Option[i64] =
+    if (value % 2 != 0) Option::Some(value) else Option::None;
+
+fun is_even(value: i64): Option[i64] =
+    if (value % 2 == 0) Option::Some(value) else Option::None;
+```
+
+If the `Option` is `None`, the function doesn't run.
+
 ### Option[T].unwrap
 
 Returns the value held by `Some`. If the `Option` is `None`, the program panics.
