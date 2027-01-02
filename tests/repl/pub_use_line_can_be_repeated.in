@@ -1,0 +1,3 @@
+pub use std::date::Date as Day;
+pub use std::date::Date as Day;
+@println(Day.new(0));

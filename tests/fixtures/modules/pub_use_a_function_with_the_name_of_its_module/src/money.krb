@@ -1,0 +1,1 @@
+pub fun money(cents: i64): string = $"{cents} cents";

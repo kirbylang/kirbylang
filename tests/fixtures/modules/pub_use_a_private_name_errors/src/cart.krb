@@ -1,0 +1,10 @@
+pub use self::discount;
+pub use self::discount::half as halved;
+pub use self::round as rounded;
+pub use shop::money::Coin;
+
+module discount {
+    fun half(total: i64): i64 = total / 2;
+}
+
+fun round(cents: i64): i64 = cents / 10 * 10;

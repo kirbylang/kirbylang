@@ -1,0 +1,6 @@
+use shop::z_order::{Cup, Tea};
+
+fun main(): unit {
+    @println(Tea { grams: 5 }.grams);
+    @println(Cup { size: 2 }.size);
+}

@@ -1,4 +1,5 @@
 #include <ctype.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,14 +18,37 @@ typedef struct {
   int capacity;
 } Tokens;
 
-// A name from a `use` line
+typedef struct Import Import;
+
+// What a name refers to in one namespace: a declaration or a module. Both are
+// NULL when it refers to nothing
 typedef struct {
-  char *name;
-  // What it means: a declaration or a module, and the other is NULL. A name
-  // that means both has two entries
   Decl *decl;
   Module *module;
-} Import;
+  // The import that brings it in, or NULL when it is defined where it was found
+  const Import *import;
+  Visibility vis;
+} Binding;
+
+// What an import gets in one namespace
+typedef struct {
+  // Whether it is known. It can be known to be nothing
+  bool isReady;
+  Binding binding;
+} PendingBinding;
+
+// One name of a `use` line: `source` in `use modulePath::source as target;`
+struct Import {
+  Module *parentModule;
+  Visibility vis;
+  // These two are only valid until it is resolved
+  Token modulePath;
+  Token source;
+  char *target;
+  // What `source` refers to in the module at `modulePath`. The `import` of each
+  // is the next step on the way to the definition
+  PendingBinding sourceBindings[NS_COUNT];
+};
 
 struct Module {
   // The module that comes before it in its path, or NULL
@@ -35,7 +59,7 @@ struct Module {
   Decl **decls;
   int declCount;
   int declCapacity;
-  Import *imports;
+  Import **imports;
   int importCount;
   int importCapacity;
   // The project's file it is, or NULL for a folder without one
@@ -51,6 +75,8 @@ struct Module {
   // Whether a block is marked `pub`. Every file can be used
   bool isPublic;
   EffectiveVisibility effectiveVis;
+  // Whether a search for its path was here
+  bool isVisited;
 };
 
 // Whether something was declared since resolveNewNames()
@@ -68,6 +94,13 @@ static struct {
   bool exists;
   char *name; // NULL when it has none
 } project;
+
+// The imports that are not resolved yet
+static struct {
+  Import **items;
+  int count;
+  int capacity;
+} indeterminateImports;
 
 // A type in the interface of a `pub` declaration, such as what a function
 // returns
@@ -303,6 +336,17 @@ static bool splitPath(const Token *path, Token *before, Token *last) {
   return false;
 }
 
+static bool startsRelative(const Token *path) {
+  Token first = *path;
+  Token before;
+  Token last;
+
+  while (splitPath(&first, &before, &last))
+    first = before;
+
+  return tokenTextEquals(&first, "self") || tokenTextEquals(&first, "super");
+}
+
 static Module *childNamed(Module *parent, const Token *name) {
   for (int i = 0; i < modules.count; i++) {
     Module *module = modules.items[i];
@@ -373,45 +417,8 @@ static const Module *hiddenModule(const Walker *w, const Module *module) {
 }
 
 static bool isNamed(const Import *import, const Token *name) {
-  return strlen(import->name) == (size_t)name->length &&
-         memcmp(import->name, name->start, (size_t)name->length) == 0;
-}
-
-// The module that `path` names in the source, or NULL. A path starts with a
-// name from a `use` line.
-static Module *moduleWritten(Walker *w, const Token *path) {
-  Token before;
-  Token last;
-
-  if (!splitPath(path, &before, &last)) {
-    if (tokenTextEquals(path, "self"))
-      return w->module;
-
-    if (tokenTextEquals(path, "super"))
-      return moduleAround(w->module);
-
-    Module *block = childNamed(w->module, path);
-
-    if (block != NULL && block->isBlock)
-      return block;
-
-    for (int i = 0; i < w->module->importCount; i++) {
-      const Import *import = &w->module->imports[i];
-
-      if (import->module != NULL && isNamed(import, path))
-        return import->module;
-    }
-
-    return NULL;
-  }
-
-  Module *parent = moduleWritten(w, &before);
-
-  if (parent == NULL)
-    return NULL;
-
-  return tokenTextEquals(&last, "super") ? moduleAround(parent)
-                                         : childNamed(parent, &last);
+  return strlen(import->target) == (size_t)name->length &&
+         memcmp(import->target, name->start, (size_t)name->length) == 0;
 }
 
 static const char *nameOf(const Decl *decl) {
@@ -430,15 +437,282 @@ static Decl *declIn(const Module *module, Namespace ns, const Token *name) {
   return NULL;
 }
 
+static bool isFound(Binding binding) {
+  return binding.decl != NULL || binding.module != NULL;
+}
+
+// What an import adds to its own module. It is no more visible than what it
+// imports
+static Binding importBinding(const Import *import, Namespace ns) {
+  Binding binding = import->sourceBindings[ns].binding;
+
+  binding.import = import;
+  binding.vis = minVis(binding.vis, import->vis);
+  return binding;
+}
+
+// Whether an import found something, or something that other modules can use
+static bool hasBinding(const Import *import, bool onlyPublic) {
+  for (int ns = 0; ns < NS_COUNT; ns++) {
+    Binding binding = import->sourceBindings[ns].binding;
+
+    if (isFound(binding) &&
+        (!onlyPublic || binding.vis.kind == VISIBILITY_PUBLIC))
+      return true;
+  }
+
+  return false;
+}
+
+static bool isReexport(const Import *import) {
+  return import->vis.kind == VISIBILITY_PUBLIC;
+}
+
+// What `name` refers to after the path of `module`: a definition, or a `pub
+// use`. `module` is NULL for the start of a path.
+static Binding resolveNameInModule(Module *module, Namespace ns,
+                                   const Token *name) {
+  Module *child = ns == NS_TYPE ? childNamed(module, name) : NULL;
+
+  if (child != NULL)
+    return (Binding){.module = child,
+                     .vis = child->isBlock && !child->isPublic
+                                ? restrictedTo(module)
+                                : PUBLIC};
+
+  if (module == NULL)
+    return (Binding){0};
+
+  Decl *decl = declIn(module, ns, name);
+
+  if (decl != NULL)
+    return (Binding){.decl = decl, .vis = nominalVis(decl)};
+
+  for (int i = 0; i < module->importCount; i++) {
+    Binding binding = importBinding(module->imports[i], ns);
+
+    if (binding.vis.kind == VISIBILITY_PUBLIC && isFound(binding) &&
+        isNamed(module->imports[i], name))
+      return binding;
+  }
+
+  return (Binding){0};
+}
+
+// Whether an import of `module` can still add `name`
+static bool importCanDefineName(const Module *module, Namespace ns,
+                                const Token *name) {
+  for (int i = 0; i < module->importCount; i++) {
+    const Import *import = module->imports[i];
+
+    if (isReexport(import) && !import->sourceBindings[ns].isReady &&
+        isNamed(import, name))
+      return true;
+  }
+
+  return false;
+}
+
+// The module called `name` after the path of `parent`, or NULL. `inaccessible`,
+// unless it is NULL or set, gets the module if this file can't use it.
+static Module *resolveSegment(const Walker *w, Module *parent,
+                              const Token *name, const Module **inaccessible) {
+  Binding binding = resolveNameInModule(parent, NS_TYPE, name);
+
+  if (binding.module != NULL && inaccessible != NULL && *inaccessible == NULL &&
+      !isAccessibleFrom(binding.vis, w->module))
+    *inaccessible = binding.module;
+
+  return binding.module;
+}
+
+// The module that `path` names in the source, or NULL. A path starts with a
+// name from a `use` line. `inaccessible` is as in resolveSegment().
+static Module *moduleWritten(Walker *w, const Token *path,
+                             const Module **inaccessible) {
+  Token before;
+  Token last;
+
+  if (!splitPath(path, &before, &last)) {
+    if (tokenTextEquals(path, "self"))
+      return w->module;
+
+    if (tokenTextEquals(path, "super"))
+      return moduleAround(w->module);
+
+    Module *block = childNamed(w->module, path);
+
+    if (block != NULL && block->isBlock)
+      return block;
+
+    for (int i = 0; i < w->module->importCount; i++) {
+      const Import *import = w->module->imports[i];
+      Module *module = import->sourceBindings[NS_TYPE].binding.module;
+
+      if (module != NULL && isNamed(import, path))
+        return module;
+    }
+
+    return NULL;
+  }
+
+  Module *parent = moduleWritten(w, &before, inaccessible);
+
+  if (parent == NULL)
+    return NULL;
+
+  if (tokenTextEquals(&last, "super"))
+    return moduleAround(parent);
+
+  return resolveSegment(w, parent, &last, inaccessible);
+}
+
+// The module that a path of a `use` line names, or NULL. `inaccessible` is as
+// in resolveSegment().
+static Module *resolveUsePath(Walker *w, const Token *path,
+                              const Module **inaccessible) {
+  Token before;
+  Token last;
+
+  if (startsRelative(path))
+    return moduleWritten(w, path, inaccessible);
+
+  if (!splitPath(path, &before, &last))
+    return childNamed(NULL, path);
+
+  Module *parent = resolveUsePath(w, &before, inaccessible);
+  return parent != NULL ? resolveSegment(w, parent, &last, inaccessible) : NULL;
+}
+
+// Whether an import that is not resolved yet can still add a part of `path`
+static bool isPathIndeterminate(Walker *w, const Token *path) {
+  Token before;
+  Token last;
+
+  if (resolveUsePath(w, path, NULL) != NULL || !splitPath(path, &before, &last))
+    return false;
+
+  const Module *parent = resolveUsePath(w, &before, NULL);
+
+  return parent != NULL ? importCanDefineName(parent, NS_TYPE, &last)
+                        : isPathIndeterminate(w, &before);
+}
+
+// Looks up what an import names, with what is known of the others. Returns in
+// how many namespaces that is still indeterminate
+static int resolveImport(Import *import) {
+  Walker w = {.module = import->parentModule};
+  const Module *inaccessible = NULL;
+  Module *module = NULL;
+  int indeterminateCount = 0;
+
+  if (import->modulePath.length > 0) {
+    module = resolveUsePath(&w, &import->modulePath, &inaccessible);
+
+    if (module == NULL && isPathIndeterminate(&w, &import->modulePath))
+      return NS_COUNT;
+  }
+
+  bool isFailed =
+      import->modulePath.length > 0 && (module == NULL || inaccessible != NULL);
+
+  for (int ns = 0; ns < NS_COUNT; ns++) {
+    PendingBinding *source = &import->sourceBindings[ns];
+
+    if (source->isReady)
+      continue;
+
+    Binding binding = {0};
+
+    if (!isFailed)
+      binding = resolveNameInModule(module, (Namespace)ns, &import->source);
+
+    if (!isFound(binding) && !isFailed && module != NULL &&
+        importCanDefineName(module, (Namespace)ns, &import->source)) {
+      indeterminateCount++;
+      continue;
+    }
+
+    source->isReady = true;
+
+    if (isFound(binding) && isAccessibleFrom(binding.vis, import->parentModule))
+      source->binding = binding;
+  }
+
+  return indeterminateCount;
+}
+
+// Resolves every import that is new. One can name what another brings in, in
+// any order, so this goes over those that are left until a pass gets no
+// further. What is still indeterminate then only leads to other imports.
+static void resolveImports(void) {
+  int previousCount = INT_MAX;
+  int indeterminateCount = indeterminateImports.count * NS_COUNT;
+
+  while (indeterminateCount < previousCount) {
+    int left = 0;
+
+    previousCount = indeterminateCount;
+    indeterminateCount = 0;
+
+    for (int i = 0; i < indeterminateImports.count; i++) {
+      Import *import = indeterminateImports.items[i];
+      int count = resolveImport(import);
+
+      indeterminateCount += count;
+
+      if (count > 0)
+        indeterminateImports.items[left++] = import;
+    }
+
+    indeterminateImports.count = left;
+  }
+
+  free(indeterminateImports.items);
+  indeterminateImports.items = NULL;
+  indeterminateImports.count = 0;
+  indeterminateImports.capacity = 0;
+}
+
+// The `pub use` of `name` in `module`, when it gives other modules nothing.
+// Otherwise NULL
+static const Import *failedReexport(const Module *module, const Token *name) {
+  const Import *failed = NULL;
+
+  for (int i = 0; i < module->importCount; i++) {
+    const Import *import = module->imports[i];
+
+    if (!isReexport(import) || !isNamed(import, name))
+      continue;
+
+    if (hasBinding(import, /*onlyPublic=*/true))
+      return NULL;
+
+    if (failed == NULL)
+      failed = import;
+  }
+
+  return failed;
+}
+
+static bool isIndeterminate(const Import *import) {
+  for (int ns = 0; ns < NS_COUNT; ns++) {
+    if (!import->sourceBindings[ns].isReady)
+      return true;
+  }
+
+  return false;
+}
+
 // What `name`, written without a `::`, means where it is not a local
 static Decl *lookUp(Walker *w, Namespace ns, const Token *name) {
   Decl *decl = declIn(w->module, ns, name);
 
   for (int i = 0; decl == NULL && i < w->module->importCount; i++) {
-    const Import *import = &w->module->imports[i];
+    const Import *import = w->module->imports[i];
 
-    if (import->decl != NULL && import->decl->ns == ns && isNamed(import, name))
-      decl = import->decl;
+    if (isNamed(import, name))
+      decl = import->sourceBindings[ns].binding.decl;
   }
 
   Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
@@ -525,15 +799,13 @@ static const char *ownName(const char *path) {
   return own;
 }
 
-// Reports a module or a declaration in it that this file can't use. `decl` can
-// be NULL. Returns true if there is one
-static bool reportIfHidden(Walker *w, const Token *at, const Module *module,
-                           const Decl *decl) {
-  const Module *hidden = hiddenModule(w, module);
-
-  if (hidden != NULL) {
-    const char *own = ownName(hidden->path);
-    reportPrivate(w, at, own, (int)strlen(own), hidden->parent);
+// Reports `inaccessible`, a module that this file can't use, or else `decl`
+// when it can't use that. Both can be NULL. Returns true if there is one
+static bool reportIfHidden(Walker *w, const Token *at,
+                           const Module *inaccessible, const Decl *decl) {
+  if (inaccessible != NULL) {
+    const char *own = ownName(inaccessible->path);
+    reportPrivate(w, at, own, (int)strlen(own), inaccessible->parent);
     return true;
   }
 
@@ -602,8 +874,9 @@ static bool reportOuterName(Walker *w, Namespace ns, Token *name) {
   for (Module *module = moduleAround(w->module); !found && module != NULL;
        module = moduleAround(module)) {
     sb_append(&path, "super::");
-    found = declIn(module, ns, name) != NULL ||
-            (ns == NS_VALUE && declIn(module, NS_TYPE, name) != NULL);
+    found = resolveNameInModule(module, ns, name).decl != NULL ||
+            (ns == NS_VALUE &&
+             resolveNameInModule(module, NS_TYPE, name).decl != NULL);
   }
 
   if (found) {
@@ -616,6 +889,25 @@ static bool reportOuterName(Walker *w, Namespace ns, Token *name) {
 
   sb_free(&path);
   return found;
+}
+
+// Whether `name` is a `pub use` of `module` that failed. That is reported at
+// its line, so a use of the name is not
+static bool isFailedReexport(Walker *w, const Module *module,
+                             const Token *name) {
+  if (failedReexport(module, name) == NULL)
+    return false;
+
+  if (w->result == NAMES_OK)
+    w->result = NAMES_UNDEFINED;
+
+  return true;
+}
+
+static const Decl *declOfImport(const Import *import) {
+  const Decl *value = import->sourceBindings[NS_VALUE].binding.decl;
+
+  return value != NULL ? value : import->sourceBindings[NS_TYPE].binding.decl;
 }
 
 // Finds what the path `name` means, or reports why it means nothing
@@ -638,7 +930,8 @@ static void usePath(Walker *w, Namespace ns, Token *name) {
     return;
   }
 
-  Module *module = moduleWritten(w, &before);
+  const Module *inaccessible = NULL;
+  Module *module = moduleWritten(w, &before, &inaccessible);
 
   if (module == NULL) {
     const char *format = "Unknown module '%.*s'.";
@@ -652,14 +945,21 @@ static void usePath(Walker *w, Namespace ns, Token *name) {
     return;
   }
 
-  name->decl = declIn(module, ns, &last);
+  name->decl = resolveNameInModule(module, ns, &last).decl;
 
   // A value position can also name a type, as in `shop::Cart.new()`
   if (name->decl == NULL && ns == NS_VALUE)
-    name->decl = declIn(module, NS_TYPE, &last);
+    name->decl = resolveNameInModule(module, NS_TYPE, &last).decl;
 
   if (name->decl != NULL) {
-    reportIfHidden(w, name, module, name->decl);
+    reportIfHidden(w, name, inaccessible, name->decl);
+    return;
+  }
+
+  if (isFailedReexport(w, module, &last)) {
+    if (ns == NS_TYPE)
+      name->length = 0;
+
     return;
   }
 
@@ -675,7 +975,7 @@ static bool isMissingUse(Walker *w, const Token *owner) {
   Token last;
 
   if (splitPath(owner, &before, &last))
-    return startsWithProject(owner) && moduleWritten(w, &before) == NULL;
+    return startsWithProject(owner) && moduleWritten(w, &before, NULL) == NULL;
 
   // `super` alone is a module that is not there
   return tokenTextEquals(owner, "super") ||
@@ -699,13 +999,14 @@ static bool isModule(Walker *w, const Token *owner) {
         lookUp(w, NS_TYPE, owner) != NULL)
       return false;
   } else {
-    Module *parent = moduleWritten(w, &before);
+    Module *parent = moduleWritten(w, &before, NULL);
 
-    if (parent != NULL && declIn(parent, NS_TYPE, &last) != NULL)
+    if (parent != NULL &&
+        resolveNameInModule(parent, NS_TYPE, &last).decl != NULL)
       return false;
   }
 
-  return moduleWritten(w, owner) != NULL;
+  return moduleWritten(w, owner, NULL) != NULL;
 }
 
 static bool isNative(const Token *name) {
@@ -820,6 +1121,21 @@ static bool setBindingsEffectiveVisibilities(Module *module) {
                                   module->effectiveVis, LEVEL_REEXPORTED);
   }
 
+  for (int i = 0; i < module->importCount; i++) {
+    for (int ns = 0; ns < NS_COUNT; ns++) {
+      Binding binding = importBinding(module->imports[i], (Namespace)ns);
+
+      if (binding.decl != NULL)
+        changed |= updateEffectiveVis(&binding.decl->effectiveVis, binding.vis,
+                                      module->effectiveVis, LEVEL_REEXPORTED);
+
+      if (binding.module != NULL)
+        changed |=
+            updateEffectiveVis(&binding.module->effectiveVis, binding.vis,
+                               module->effectiveVis, LEVEL_REEXPORTED);
+    }
+  }
+
   return changed;
 }
 
@@ -836,12 +1152,14 @@ static void computeEffectiveVisibilities(void) {
   }
 }
 
-// Works out who can use what, when there is something new
+// Works out what the `use` lines mean and who can use what, when there is
+// something new
 static void resolveNewNames(void) {
   if (!hasNewNames)
     return;
 
   hasNewNames = false;
+  resolveImports();
   computeEffectiveVisibilities();
 }
 
@@ -910,6 +1228,19 @@ static void useType(Walker *w, Token *name) {
   addInterfaceType(w, name);
 }
 
+// Whether `name` is an import of this file that failed, which is reported at
+// its line
+static bool isFailedImport(const Walker *w, const Token *name) {
+  for (int i = 0; i < w->module->importCount; i++) {
+    const Import *import = w->module->imports[i];
+
+    if (isNamed(import, name) && !hasBinding(import, /*onlyPublic=*/false))
+      return true;
+  }
+
+  return false;
+}
+
 // A value position can also name a type, as in `Logger.default()`
 static void useValue(Walker *w, Token *name) {
   if (containsToken(&w->valueLocals, name) ||
@@ -928,7 +1259,7 @@ static void useValue(Walker *w, Token *name) {
 
   if (name->decl == NULL && !isStandard(name) &&
       !reportOuterName(w, NS_VALUE, name) &&
-      !reportStandardName(w, NS_VALUE, name))
+      !reportStandardName(w, NS_VALUE, name) && !isFailedImport(w, name))
     reportUndefined(w, name);
 }
 
@@ -1179,7 +1510,8 @@ static void walkAssignTarget(Walker *w, Token *name) {
   Token before;
   Token last;
 
-  if (splitPath(name, &before, &last) && moduleWritten(w, &before) == NULL) {
+  if (splitPath(name, &before, &last) &&
+      moduleWritten(w, &before, NULL) == NULL) {
     typchkErrorAtToken(name, "Invalid assignment target.");
     w->result = NAMES_INVALID;
   } else if (name->start[0] != '@') {
@@ -1573,10 +1905,53 @@ static void declareName(Walker *w, Token *name, bool isType) {
     addDecl(w->module, NS_VALUE, w->isPublic, name);
 }
 
+static void addImport(Module *module, const UseNode *use, UseItem *item,
+                      Visibility vis) {
+  Import *import = checkAllocated(calloc(1, sizeof(Import)));
+
+  import->parentModule = module;
+  import->vis = vis;
+  import->modulePath = use->path;
+  import->source = item->name;
+  import->target = copyOf(item->alias.start, (size_t)item->alias.length);
+  item->import = import;
+
+  if (module->importCount == module->importCapacity)
+    module->imports =
+        grow(module->imports, &module->importCapacity, sizeof(Import *));
+
+  module->imports[module->importCount++] = import;
+
+  if (indeterminateImports.count == indeterminateImports.capacity)
+    indeterminateImports.items =
+        grow(indeterminateImports.items, &indeterminateImports.capacity,
+             sizeof(Import *));
+
+  indeterminateImports.items[indeterminateImports.count++] = import;
+}
+
+static void addImports(Module *module, const AstNode *node) {
+  const UseNode *use = &node->as.use;
+
+  for (int i = 0; i < use->itemCount; i++) {
+    UseItem *item = &use->items[i];
+
+    // Skips a missing name, which the parser reported
+    if (item->name.length > 0 && item->alias.length > 0)
+      addImport(module, use, item,
+                node->isPublic ? PUBLIC : restrictedTo(module));
+  }
+}
+
 NamesResult modulesDeclare(Module *module, AstNode **ast, int count) {
   Walker w = {.module = module};
   hasNewNames = true;
   forEachDeclaration(&w, ast, count, declareName);
+
+  for (int i = 0; i < count; i++) {
+    if (ast[i]->kind == NODE_USE)
+      addImports(module, ast[i]);
+  }
 
   for (int i = 0; i < count; i++) {
     if (ast[i]->kind != NODE_MODULE)
@@ -1661,17 +2036,6 @@ static Module *rootOfUse(Walker *w, const Token *name) {
   return NULL;
 }
 
-static bool startsRelative(const Token *path) {
-  Token first = *path;
-  Token before;
-  Token last;
-
-  while (splitPath(&first, &before, &last))
-    first = before;
-
-  return tokenTextEquals(&first, "self") || tokenTextEquals(&first, "super");
-}
-
 static void reportMissingInBlock(Walker *w, const Token *name,
                                  const Module *parent) {
   if (parent->path != NULL)
@@ -1681,27 +2045,51 @@ static void reportMissingInBlock(Walker *w, const Token *name,
     reportUse(w, name, "The file has no '%.*s'.", name->length, name->start);
 }
 
+// Reports a name of a `use` line that is not in `parent`
+static void reportUnresolvedImport(Walker *w, const Token *name,
+                                   Module *parent) {
+  const Import *failed = failedReexport(parent, name);
+
+  if (failed != NULL && isIndeterminate(failed))
+    reportUse(w, name,
+              "Nothing declares '%.*s'. The 'pub use' line for it in %s never "
+              "leads to a declaration.",
+              name->length, name->start,
+              modulePlace(parent) != NULL ? modulePlace(parent) : "this file");
+  else if (failed != NULL)
+    w->result = NAMES_INVALID; // reported at the `pub use` line
+  else if (parent->isBlock || parent->path == NULL)
+    reportMissingInBlock(w, name, parent);
+  else
+    reportMissingModule(w, name, parent);
+}
+
+// The module called `name` after the path of `parent` in a `use` line, or NULL
+// when it can't be used, which is reported
+static Module *finalizeSegment(Walker *w, Module *parent, const Token *name) {
+  const Module *inaccessible = NULL;
+  Module *module = resolveSegment(w, parent, name, &inaccessible);
+
+  if (module == NULL)
+    reportUnresolvedImport(w, name, parent);
+
+  return reportIfHidden(w, name, inaccessible, NULL) ? NULL : module;
+}
+
 // The module of a path that starts with `self` or `super`
 static Module *relativeModuleOfUse(Walker *w, const Token *path) {
   Token before;
   Token last;
 
   if (!splitPath(path, &before, &last) || tokenTextEquals(&last, "super"))
-    return moduleWritten(w, path);
+    return moduleWritten(w, path, NULL);
 
   Module *parent = relativeModuleOfUse(w, &before);
 
   if (parent == NULL)
     return NULL;
 
-  Module *module = childNamed(parent, &last);
-
-  if (module == NULL)
-    reportMissingInBlock(w, &last, parent);
-  else if (reportIfHidden(w, &last, module, NULL))
-    return NULL;
-
-  return module;
+  return finalizeSegment(w, parent, &last);
 }
 
 static Module *moduleOfUse(Walker *w, const Token *path) {
@@ -1719,50 +2107,51 @@ static Module *moduleOfUse(Walker *w, const Token *path) {
   if (parent == NULL)
     return NULL;
 
-  Module *module = childNamed(parent, &last);
-
-  if (module == NULL)
-    reportMissingModule(w, &last, parent);
-  else if (reportIfHidden(w, &last, module, NULL))
-    return NULL;
-
-  return module;
+  return finalizeSegment(w, parent, &last);
 }
 
-static void addImport(Module *module, const Token *name, Decl *decl,
-                      Module *imported) {
-  if (module->importCount == module->importCapacity)
-    module->imports =
-        grow(module->imports, &module->importCapacity, sizeof(Import));
+static bool haveSameBinding(const Import *a, const Import *b) {
+  for (int ns = 0; ns < NS_COUNT; ns++) {
+    Binding first = a->sourceBindings[ns].binding;
+    Binding second = b->sourceBindings[ns].binding;
 
-  module->imports[module->importCount++] =
-      (Import){.name = copyOf(name->start, (size_t)name->length),
-               .decl = decl,
-               .module = imported};
+    if (isFound(first) && first.decl == second.decl &&
+        first.module == second.module)
+      return true;
+  }
+
+  return false;
 }
 
-// Reports a name that the file has another meaning for
-static bool isNameTaken(Walker *w, const Token *name, const Decl *value,
-                        const Decl *type, const Module *module) {
-  for (int i = 0; i < w->module->importCount; i++) {
-    const Import *import = &w->module->imports[i];
+// Reports an import whose name the file has already. The first one keeps the
+// name
+static void reportConflict(Walker *w, const Token *name, const Import *import) {
+  for (int i = 0; w->module->imports[i] != import; i++) {
+    const Import *earlier = w->module->imports[i];
 
-    if (!isNamed(import, name))
+    if (!isNamed(earlier, name) || !hasBinding(earlier, /*onlyPublic=*/false))
       continue;
 
     // A session can repeat a line
-    if ((import->decl != NULL &&
-         (import->decl == value || import->decl == type)) ||
-        (import->module != NULL && import->module == module)) {
-      if (w->isSnippet)
-        return true;
-    }
+    if (w->isSnippet && haveSameBinding(earlier, import))
+      return;
 
     reportUse(w, name,
               "'%.*s' is already used from another line. Give one of them "
               "another name with 'as'.",
               name->length, name->start);
-    return true;
+    return;
+  }
+
+  const Module *block = childNamed(w->module, name);
+
+  // `cart::Name` would be a variant and a name of the module
+  if (isReexport(import) && block != NULL &&
+      block != import->sourceBindings[NS_TYPE].binding.module &&
+      isFound(import->sourceBindings[NS_TYPE].binding)) {
+    reportUse(w, name, "'%.*s' is also the name of a module.", name->length,
+              name->start);
+    return;
   }
 
   Decl *own = declIn(w->module, NS_VALUE, name);
@@ -1771,7 +2160,7 @@ static bool isNameTaken(Walker *w, const Token *name, const Decl *value,
     own = declIn(w->module, NS_TYPE, name);
 
   if (own == NULL)
-    return false;
+    return;
 
   Token declared = {.start = nameOf(own),
                     .type = TOKEN_IDENTIFIER,
@@ -1783,58 +2172,52 @@ static bool isNameTaken(Walker *w, const Token *name, const Decl *value,
             "'%.*s' is also the name of a 'use' line. Give that one another "
             "name with 'as'.",
             name->length, name->start);
-  return true;
 }
 
-static void useItem(Walker *w, Module *parent, UseItem *item) {
-  // A missing name, which the parser reported
-  if (item->name.length == 0 || item->alias.length == 0)
-    return;
+// Reports an import that found nothing it can use. It still gets what it can't
+// use, so that the uses of its name are not reported too
+static void finalizeFailedImport(Walker *w, Module *parent, Import *import,
+                                 const Token *name) {
+  for (int ns = 0; ns < NS_COUNT; ns++) {
+    Binding *binding = &import->sourceBindings[ns].binding;
 
-  Module *module = parent != NULL ? childNamed(parent, &item->name)
-                                  : rootOfUse(w, &item->name);
-  Decl *value = parent != NULL ? declIn(parent, NS_VALUE, &item->name) : NULL;
-  Decl *type = parent != NULL ? declIn(parent, NS_TYPE, &item->name) : NULL;
+    *binding = resolveNameInModule(parent, (Namespace)ns, name);
+    binding->vis = restrictedTo(import->parentModule);
+  }
 
-  if (module == NULL && value == NULL && type == NULL) {
-    if (parent != NULL && (parent->isBlock || parent->path == NULL))
-      reportMissingInBlock(w, &item->name, parent);
-    else if (parent != NULL)
-      reportMissingModule(w, &item->name, parent);
-
+  if (hasBinding(import, /*onlyPublic=*/false)) {
+    reportIfHidden(w, name, import->sourceBindings[NS_TYPE].binding.module,
+                   declOfImport(import));
     return;
   }
 
-  item->name.decl = value != NULL ? value : type;
-
-  bool canUseModule = module != NULL && hiddenModule(w, module) == NULL;
-  bool canUseValue = value != NULL && canUse(w, value);
-  bool canUseType = type != NULL && canUse(w, type);
-
-  if (canUseModule || canUseValue || canUseType) {
-    module = canUseModule ? module : NULL;
-    value = canUseValue ? value : NULL;
-    type = canUseType ? type : NULL;
-  } else {
-    // Still brought in, so that its uses are not reported too
-    reportIfHidden(w, &item->name, module != NULL ? module : parent,
-                   item->name.decl);
-  }
-
-  if (isNameTaken(w, &item->alias, value, type, module))
-    return;
-
-  if (module != NULL)
-    addImport(w->module, &item->alias, NULL, module);
-
-  if (value != NULL)
-    addImport(w->module, &item->alias, value, NULL);
-
-  if (type != NULL)
-    addImport(w->module, &item->alias, type, NULL);
+  reportUnresolvedImport(w, name, parent);
 }
 
-static void readUseLines(Walker *w, AstNode **ast, int count) {
+// Reports what is wrong with an import, after all of them are resolved
+static void finalizeImport(Walker *w, Module *parent, UseItem *item) {
+  Import *import = item->import;
+
+  if (import == NULL)
+    return;
+
+  if (!hasBinding(import, /*onlyPublic=*/false) && parent == NULL)
+    rootOfUse(w, &item->name);
+  else if (!hasBinding(import, /*onlyPublic=*/false))
+    finalizeFailedImport(w, parent, import, &item->name);
+  else if (isReexport(import) && !hasBinding(import, /*onlyPublic=*/true))
+    reportUse(w, &item->name,
+              "'%.*s' is private, so a 'pub use' can't bring it in. Mark it "
+              "'pub' where it is declared.",
+              item->name.length, item->name.start);
+
+  item->name.decl = declOfImport(import);
+
+  if (hasBinding(import, /*onlyPublic=*/false))
+    reportConflict(w, &item->alias, import);
+}
+
+static void finalizeImports(Walker *w, AstNode **ast, int count) {
   for (int i = 0; i < count; i++) {
     if (ast[i]->kind != NODE_USE)
       continue;
@@ -1850,7 +2233,7 @@ static void readUseLines(Walker *w, AstNode **ast, int count) {
     }
 
     for (int j = 0; j < use->itemCount; j++)
-      useItem(w, parent, &use->items[j]);
+      finalizeImport(w, parent, &use->items[j]);
   }
 }
 
@@ -1879,7 +2262,7 @@ NamesResult modulesResolve(Module *module, AstNode **ast, int count,
   Walker w = {.module = module, .isSnippet = isSnippet};
 
   resolveNewNames();
-  readUseLines(&w, ast, count);
+  finalizeImports(&w, ast, count);
 
   for (int i = 0; i < count; i++) {
     AstNode *node = ast[i];
@@ -1927,7 +2310,7 @@ bool moduleHasTrait(const Module *from, const Decl *trait) {
     return true;
 
   for (int i = 0; i < from->importCount; i++) {
-    if (from->imports[i].decl == trait)
+    if (from->imports[i]->sourceBindings[NS_TYPE].binding.decl == trait)
       return true;
   }
 
@@ -1939,34 +2322,6 @@ bool moduleHasTrait(const Module *from, const Decl *trait) {
   }
 
   return false;
-}
-
-void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out) {
-  const Module *file = decl->module;
-
-  while (file->isBlock)
-    file = file->parent;
-
-  // Only a program has no path, so the path is from the block or file that
-  // both are in
-  if (file->path == NULL) {
-    const Module *shared = from;
-
-    for (; !isInside(decl->module, shared); shared = shared->parent)
-      sb_append(out, "super::");
-
-    if (shared == from)
-      sb_append(out, "self::");
-
-    if (decl->module != shared) {
-      size_t skipped = shared->path != NULL ? strlen(shared->path) + 2 : 0;
-      sb_appendf(out, "%s::", decl->module->path + skipped);
-    }
-  } else {
-    sb_appendf(out, "%s::", decl->module->path);
-  }
-
-  sb_append(out, nameOf(decl));
 }
 
 bool moduleCanUseBoth(const Decl *a, const Decl *b) {
@@ -1986,8 +2341,16 @@ bool moduleIsInside(const Module *module, const Module *outer) {
 }
 
 SessionModules modulesInSession(void) {
+  // First, as it adds the module when there is none yet
+  const Module *program = moduleOfProgram();
+
   return (SessionModules){.modules = modules.count,
-                          .imports = moduleOfProgram()->importCount};
+                          .imports = program->importCount};
+}
+
+static void freeImport(Import *import) {
+  free(import->target);
+  free(import);
 }
 
 void modulesForgetAfter(SessionModules before) {
@@ -1997,7 +2360,7 @@ void modulesForgetAfter(SessionModules before) {
     modules.items[i]->isForgotten = true;
 
   while (program->importCount > before.imports)
-    free(program->imports[--program->importCount].name);
+    freeImport(program->imports[--program->importCount]);
 }
 
 const Module *moduleHolding(const char *path, int fileId, int offset) {
@@ -2040,32 +2403,27 @@ const Decl *moduleFindDecl(const Module *module, Namespace ns,
   if (!splitPath(&token, &before, &last))
     return lookUp(&w, ns, &token);
 
-  const Module *owner = moduleWritten(&w, &before);
+  const Module *inaccessible = NULL;
+  Module *owner = moduleWritten(&w, &before, &inaccessible);
 
-  if (owner == NULL || hiddenModule(&w, owner) != NULL)
+  if (owner == NULL || inaccessible != NULL)
     return NULL;
 
-  const Decl *decl = declIn(owner, ns, &last);
+  const Decl *decl = resolveNameInModule(owner, ns, &last).decl;
   return decl != NULL && canUse(&w, decl) ? decl : NULL;
+}
+
+static Module *resolvePath(Walker *w, const char *path, bool inUseLine,
+                           const Module **inaccessible) {
+  Token token = tokenFromCString(path);
+
+  return (inUseLine ? resolveUsePath : moduleWritten)(w, &token, inaccessible);
 }
 
 const Module *moduleFind(const Module *from, const char *path, bool inUseLine) {
   Walker w = {.module = (Module *)from};
-  Token token = tokenFromCString(path);
-  Token before;
-  Token last;
 
-  if (!inUseLine || startsRelative(&token))
-    return moduleWritten(&w, &token);
-
-  if (!splitPath(&token, &before, &last))
-    return childNamed(NULL, &token);
-
-  char *outer = copyOf(before.start, (size_t)before.length);
-  const Module *parent = moduleFind(from, outer, inUseLine);
-
-  free(outer);
-  return parent != NULL ? childNamed((Module *)parent, &last) : NULL;
+  return resolvePath(&w, path, inUseLine, NULL);
 }
 
 static void visitModule(const Module *module, const char *name,
@@ -2073,12 +2431,23 @@ static void visitModule(const Module *module, const char *name,
   visit(&(ModuleName){.name = name, .module = module}, context);
 }
 
+static void visitImport(const Import *import, bool onlyPublic,
+                        ModuleNameVisitor visit, void *context) {
+  for (int ns = 0; ns < NS_COUNT; ns++) {
+    Binding binding = importBinding(import, (Namespace)ns);
+
+    if (isFound(binding) &&
+        (!onlyPublic || binding.vis.kind == VISIBILITY_PUBLIC))
+      visit(&(ModuleName){.name = import->target,
+                          .decl = binding.decl,
+                          .module = binding.module},
+            context);
+  }
+}
+
 // The names after `path::`
 static void visitInside(Walker *w, const Module *module,
                         ModuleNameVisitor visit, void *context) {
-  if (hiddenModule(w, module) != NULL)
-    return;
-
   for (int i = module->declCount - 1; i >= 0; i--) {
     const Decl *decl = module->decls[i];
 
@@ -2090,10 +2459,13 @@ static void visitInside(Walker *w, const Module *module,
     const Module *child = modules.items[i];
 
     // Its names need no path
-    if (child->parent == module && hiddenModule(w, child) == NULL &&
+    if (child->parent == module && hiddenModule(w, child) != child &&
         strcmp(child->path, PRELUDE) != 0)
       visitModule(child, ownName(child->path), visit, context);
   }
+
+  for (int i = 0; i < module->importCount; i++)
+    visitImport(module->imports[i], /*onlyPublic=*/true, visit, context);
 }
 
 // The names that a `use` line can start with
@@ -2114,9 +2486,10 @@ void moduleForEachName(const Module *from, const char *path, bool inUseLine,
   Walker w = {.module = (Module *)from};
 
   if (path != NULL) {
-    const Module *module = moduleFind(from, path, inUseLine);
+    const Module *inaccessible = NULL;
+    const Module *module = resolvePath(&w, path, inUseLine, &inaccessible);
 
-    if (module != NULL)
+    if (module != NULL && inaccessible == NULL)
       visitInside(&w, module, visit, context);
 
     return;
@@ -2129,14 +2502,8 @@ void moduleForEachName(const Module *from, const char *path, bool inUseLine,
 
   visitInside(&w, from, visit, context);
 
-  for (int i = 0; i < from->importCount; i++) {
-    const Import *import = &from->imports[i];
-
-    visit(&(ModuleName){.name = import->name,
-                        .decl = import->decl,
-                        .module = import->module},
-          context);
-  }
+  for (int i = 0; i < from->importCount; i++)
+    visitImport(from->imports[i], /*onlyPublic=*/false, visit, context);
 
   const Module *prelude = findModule(PRELUDE, strlen(PRELUDE));
 
@@ -2144,27 +2511,125 @@ void moduleForEachName(const Module *from, const char *path, bool inUseLine,
     visitInside(&w, prelude, visit, context);
 }
 
-// Adds how `module` is written in a file of `w->module`. False when it can't be
-static bool appendModule(StrBuf *out, const Walker *w, const Module *module) {
-  for (int i = 0; i < w->module->importCount; i++) {
-    const Import *import = &w->module->imports[i];
+// Adds the path of `module` for a `use` line of `from`, through the modules it
+// is in
+static void appendDeclaredPath(StrBuf *out, const Module *from,
+                               const Module *module) {
+  const Module *file = module;
 
-    if (import->module == module) {
-      sb_append(out, import->name);
+  while (file->isBlock)
+    file = file->parent;
+
+  if (file->path != NULL) {
+    sb_append(out, module->path);
+    return;
+  }
+
+  // Only a program has no path, so the path is from the block or file that
+  // both are in
+  const Module *shared = from;
+
+  for (; !isInside(module, shared); shared = shared->parent)
+    sb_append(out, shared == from ? "super" : "::super");
+
+  if (shared == from)
+    sb_append(out, "self");
+
+  if (module != shared) {
+    size_t skipped = shared->path != NULL ? strlen(shared->path) + 2 : 0;
+    sb_appendf(out, "::%s", module->path + skipped);
+  }
+}
+
+// Adds how `module` is written in a `use` line of `w->module`, or in its code.
+// False when there is no way to. A module that isVisited is not tried again
+static bool appendModule(StrBuf *out, const Walker *w, Module *module,
+                         bool inUseLine) {
+  if (inUseLine && hiddenModule(w, module) == NULL) {
+    appendDeclaredPath(out, w->module, module);
+    return true;
+  }
+
+  for (int i = 0; !inUseLine && i < w->module->importCount; i++) {
+    const Import *import = w->module->imports[i];
+
+    if (import->sourceBindings[NS_TYPE].binding.module == module) {
+      sb_append(out, import->target);
       return true;
     }
   }
 
-  if (module->isBlock && module->parent == w->module) {
+  if (!inUseLine && module->isBlock && module->parent == w->module) {
     sb_append(out, ownName(module->path));
     return true;
   }
 
-  if (module->parent == NULL || !appendModule(out, w, module->parent))
+  if (module->isVisited)
     return false;
 
-  sb_appendf(out, "::%s", ownName(module->path));
-  return true;
+  module->isVisited = true;
+
+  if (module->parent != NULL && hiddenModule(w, module) != module &&
+      appendModule(out, w, module->parent, inUseLine)) {
+    sb_appendf(out, "::%s", ownName(module->path));
+    return true;
+  }
+
+  for (int i = 0; i < modules.count; i++) {
+    for (int j = 0; j < modules.items[i]->importCount; j++) {
+      const Import *import = modules.items[i]->imports[j];
+      Binding binding = importBinding(import, NS_TYPE);
+
+      if (binding.vis.kind == VISIBILITY_PUBLIC && binding.module == module &&
+          appendModule(out, w, modules.items[i], inUseLine)) {
+        sb_appendf(out, "::%s", import->target);
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+static bool appendVisibleModulePath(StrBuf *out, const Walker *w,
+                                    Module *module, bool inUseLine) {
+  for (int i = 0; i < modules.count; i++)
+    modules.items[i]->isVisited = false;
+
+  return appendModule(out, w, module, inUseLine);
+}
+
+// Adds a path to `decl`: through the module that declares it, or else through
+// one with a `pub use` for it. False when there is none
+static bool appendVisibleDeclPath(StrBuf *out, const Walker *w,
+                                  const Decl *decl, bool inUseLine) {
+  if (canUse(w, decl) &&
+      appendVisibleModulePath(out, w, decl->module, inUseLine)) {
+    sb_appendf(out, "::%s", nameOf(decl));
+    return true;
+  }
+
+  for (int i = 0; i < modules.count; i++) {
+    for (int j = 0; j < modules.items[i]->importCount; j++) {
+      const Import *import = modules.items[i]->imports[j];
+      Binding binding = importBinding(import, decl->ns);
+
+      if (binding.vis.kind == VISIBILITY_PUBLIC && binding.decl == decl &&
+          appendVisibleModulePath(out, w, modules.items[i], inUseLine)) {
+        sb_appendf(out, "::%s", import->target);
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out) {
+  Walker w = {.module = (Module *)from};
+
+  if (!appendVisibleDeclPath(out, &w, decl, /*inUseLine=*/true))
+    sb_append(out, decl->fullName);
 }
 
 // Adds how `decl` is written in a file of `w->module`: its full name when there
@@ -2178,20 +2643,16 @@ static void appendWritten(StrBuf *out, Walker *w, const Decl *decl) {
   }
 
   for (int i = 0; i < w->module->importCount; i++) {
-    const Import *import = &w->module->imports[i];
+    const Import *import = w->module->imports[i];
 
-    if (import->decl == decl) {
-      sb_append(out, import->name);
+    if (import->sourceBindings[decl->ns].binding.decl == decl) {
+      sb_append(out, import->target);
       return;
     }
   }
 
-  if (!appendModule(out, w, decl->module)) {
+  if (!appendVisibleDeclPath(out, w, decl, /*inUseLine=*/false))
     sb_append(out, decl->fullName);
-    return;
-  }
-
-  sb_appendf(out, "::%s", nameOf(decl));
 }
 
 static const Decl *typeWithFullName(const char *name, size_t length) {
@@ -2266,7 +2727,7 @@ void modulesEnd(void) {
     }
 
     for (int j = 0; j < module->importCount; j++)
-      free(module->imports[j].name);
+      freeImport(module->imports[j]);
 
     free(module->imports);
     free(module->decls);

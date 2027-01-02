@@ -1,0 +1,6 @@
+use shop::{Label, line};
+
+fun main(): unit {
+    @println(5.label());
+    @println(line(6));
+}

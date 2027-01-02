@@ -70,7 +70,8 @@ bool moduleCanUse(const Module *from, const Decl *decl);
 // `std::prelude`. True when either is NULL, which is one that is not known
 bool moduleHasTrait(const Module *from, const Decl *trait);
 
-// Adds the path of `decl` for a `use` line of `from`
+// Adds the path of `decl` for a `use` line of `from`, which is that of a
+// `pub use` when `from` can't use the one where it is declared
 void moduleWriteUsePath(const Module *from, const Decl *decl, StrBuf *out);
 
 // Whether there is code that can use both declarations. NULL is one that every

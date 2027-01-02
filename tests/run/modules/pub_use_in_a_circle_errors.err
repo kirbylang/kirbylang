@@ -1,0 +1,4 @@
+[src/cart.krb:1:21] Error at 'Tea': Nothing declares 'Tea'. The 'pub use' line for it in src/menu.krb never leads to a declaration.
+[src/menu.krb:1:23] Error at 'Tea': Nothing declares 'Tea'. The 'pub use' line for it in src/orders.krb never leads to a declaration.
+[src/orders.krb:1:21] Error at 'Tea': Nothing declares 'Tea'. The 'pub use' line for it in src/cart.krb never leads to a declaration.
+[src/shelf.krb:1:15] Error at 'Cup': Nothing declares 'Cup'. The 'pub use' line for it in src/shelf.krb never leads to a declaration.

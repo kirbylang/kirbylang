@@ -1,0 +1,6 @@
+use shop::{Price, free, twice};
+
+fun main(): unit {
+    @println(twice(Price { cents: 4 }).cents);
+    @println(free().cents);
+}

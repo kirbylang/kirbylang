@@ -1,1 +1,1 @@
-[./tests/run/top_level/pub_local_variable_error.krb:3:5] Error at 'pub': 'pub' is only valid on top-level declarations, struct fields and 'impl' methods.
+[./tests/run/top_level/pub_local_variable_error.krb:3:5] Error at 'pub': 'pub' is only valid on top-level declarations, 'use' lines, struct fields and 'impl' methods.

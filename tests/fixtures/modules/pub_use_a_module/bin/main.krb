@@ -1,0 +1,9 @@
+use shop;
+use shop::math;
+use shop::sums::add as sum;
+
+fun main(): unit {
+    @println(math::add(1, 2));
+    @println(shop::math::add(3, 4));
+    @println(sum(5, 6));
+}

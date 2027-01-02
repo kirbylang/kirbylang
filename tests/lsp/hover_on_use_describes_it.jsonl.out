@@ -6,8 +6,8 @@ Content-Length: 418
 
 {"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/bin/main.krb","version":1,"diagnostics":[]}}Content-Length: 300
 
-{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":7},"end":{"line":0,"character":17}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 469
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file:///home/ana/teahouse/kirby.project.toml","version":1,"diagnostics":[{"range":{"start":{"line":0,"character":7},"end":{"line":0,"character":17}},"severity":1,"source":"kirby","message":"Expect ';' after expression."}]}}Content-Length: 627
 
-{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"Brings a name of another module into a file.\n\n```kirby\nuse shop::money;\nuse shop::money::{Money, format as show};\n\nfun main(): unit {\n    @println(money::format(Money.of(250)));\n}\n```\n\nThe path starts with the project's `name`, or with `std` for the standard\nlibrary. The lines go at the top of the file.\n"},"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":3}}}}Content-Length: 39
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"Brings a name of another module into a file.\n\n```kirby\nuse shop::money;\nuse shop::money::{Money, format as show};\n\nfun main(): unit {\n    @println(money::format(Money.of(250)));\n}\n```\n\nThe path starts with the project's `name`, or with `std` for the standard\nlibrary. The lines go at the top of the file.\n\n`pub use` also makes the name a `pub` name of this file's module, so\n`pub use shop::money::Money;` in `src/lib.krb` lets others write `use shop::Money;`.\n"},"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":3}}}}Content-Length: 39
 
 {"jsonrpc":"2.0","id":99,"result":null}

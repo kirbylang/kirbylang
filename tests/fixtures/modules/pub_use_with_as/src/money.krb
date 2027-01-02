@@ -1,0 +1,3 @@
+pub struct Money { pub cents: i64; }
+
+pub fun double(money: Money): Money = Money { cents: money.cents * 2 };

@@ -1,0 +1,22 @@
+use shop;
+
+impl shop::Named for shop::Tea {
+    fun name(self): string = "tea";
+}
+
+fun show[T: shop::Named](item: T): string = item.name();
+
+fun size_of(size: shop::Size): i64 = match (size) {
+    shop::Size::Small => 1,
+    shop::Size::Large(extra) => 2 + extra,
+};
+
+fun main(): unit {
+    let order: shop::Order = (shop::Tea { grams: 3 }, shop::Size::Large(4));
+    let shop::Tea { grams } = shop::brew(shop::limit);
+
+    @println(show(order.0));
+    @println(size_of(order.1));
+    @println(size_of(shop::Size::Small));
+    @println(grams);
+}

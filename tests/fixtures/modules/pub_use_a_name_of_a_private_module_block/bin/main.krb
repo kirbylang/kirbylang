@@ -1,0 +1,10 @@
+use shop::cart;
+use shop::cart::{Coupon, tables};
+
+fun main(): unit {
+    let coupon: Coupon = cart::best();
+
+    @println(coupon.percent);
+    @println(tables::highest());
+    @println(cart::tables::highest());
+}

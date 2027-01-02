@@ -1,0 +1,11 @@
+pub use self::rates::best;
+
+module rates {
+    pub struct Coupon { pub percent: i64; }
+
+    impl Coupon {
+        pub fun half(self): i64 = self.percent / 2;
+    }
+
+    pub fun best(): Coupon = Coupon { percent: 50 };
+}

@@ -1,0 +1,6 @@
+use shop::cart;
+use shop::cart::rates::Coupon;
+
+fun main(): unit {
+    @println(cart::rates::Coupon { percent: 5 }.percent);
+}

@@ -1,0 +1,5 @@
+pub use shop::money as discount;
+pub use shop::money::Money as rates;
+
+pub module discount {}
+pub module rates {}

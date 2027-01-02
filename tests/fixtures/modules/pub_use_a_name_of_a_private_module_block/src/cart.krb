@@ -1,0 +1,12 @@
+pub use self::rates::Coupon;
+pub use self::rates::tables;
+
+module rates {
+    pub struct Coupon { pub percent: i64; }
+
+    pub module tables {
+        pub fun highest(): i64 = 50;
+    }
+}
+
+pub fun best(): Coupon = Coupon { percent: tables::highest() };

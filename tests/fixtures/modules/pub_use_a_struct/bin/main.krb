@@ -1,0 +1,8 @@
+use shop::Money;
+use shop::money;
+
+fun main(): unit {
+    let price: money::Money = Money { cents: 5 };
+
+    @println(money::double(price).cents);
+}

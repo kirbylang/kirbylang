@@ -1,0 +1,7 @@
+use shop::tea::{Cup, brew};
+
+fun main(): unit {
+    let cup: Cup = brew();
+
+    @println(cup);
+}

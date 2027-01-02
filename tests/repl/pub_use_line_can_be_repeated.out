@@ -1,0 +1,5 @@
+> pub use std::date::Date as Day;
+> pub use std::date::Date as Day;
+> @println(Day.new(0));
+1970-01-01 00:00:00
+> 

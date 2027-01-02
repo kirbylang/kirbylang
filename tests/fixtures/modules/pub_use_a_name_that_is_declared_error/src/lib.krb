@@ -1,0 +1,3 @@
+pub use shop::money::Money;
+
+pub struct Money {}

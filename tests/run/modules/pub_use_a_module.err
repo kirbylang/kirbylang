@@ -1,0 +1,39 @@
+== <script> ==
+0000    1 OP_CLOSURE          1 <fn shop::internal::math::add>
+0002    | OP_DEFINE_GLOBAL    0 'shop::internal::math::add'
+0004    2 OP_UNIT
+0005    | OP_RETURN
+== shop::internal::math::add ==
+0000    1 OP_GET_LOCAL        1
+0002    | OP_GET_LOCAL        2
+0004    | OP_ADD
+0005    | OP_RETURN
+== <script> ==
+0000    5 OP_CLOSURE          1 <fn main>
+0002    | OP_DEFINE_GLOBAL    0 'main'
+0004   10 OP_UNIT
+0005    | OP_RETURN
+== main ==
+0000    6 OP_GET_GLOBAL       0 '@println'
+0002    | OP_GET_GLOBAL       1 'shop::internal::math::add'
+0004    | OP_CONSTANT         2 '1'
+0006    | OP_CONSTANT         3 '2'
+0008    | OP_CALL             2
+0010    | OP_CALL             1
+0012    | OP_POP
+0013    7 OP_GET_GLOBAL       0 '@println'
+0015    | OP_GET_GLOBAL       1 'shop::internal::math::add'
+0017    | OP_CONSTANT         4 '3'
+0019    | OP_CONSTANT         5 '4'
+0021    | OP_CALL             2
+0023    | OP_CALL             1
+0025    | OP_POP
+0026    8 OP_GET_GLOBAL       0 '@println'
+0028    | OP_GET_GLOBAL       1 'shop::internal::math::add'
+0030    | OP_CONSTANT         6 '5'
+0032    | OP_CONSTANT         7 '6'
+0034    | OP_CALL             2
+0036    | OP_CALL             1
+0038    | OP_POP
+0039    9 OP_UNIT
+0040    | OP_RETURN
