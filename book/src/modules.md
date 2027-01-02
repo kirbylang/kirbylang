@@ -53,39 +53,6 @@ A `pub` declaration can have a type of a private `module` block in its signature
 that type is `pub`. Others can use its values, but can't write its name. A type without
 `pub` in such a signature is an error.
 
-### `pub use` {#pub-use}
-
-`pub use` brings a name into a module, and also makes it a `pub` name of that module.
-So a project can offer a name from one place and declare it in another.
-
-```kirby
-// src/money.krb
-pub struct Money { pub cents: i64; }
-```
-
-```kirby
-// src/lib.krb, the module shop
-pub use shop::money::Money;
-```
-
-```kirby
-// bin/main.krb
-use shop::Money;
-
-fun main(): unit {
-    @println(Money { cents: 5 }.cents); // 5
-}
-```
-
-- `shop::Money` and `shop::money::Money` are one struct. Errors show the path
-  where it is declared, `shop::money::Money`.
-- It works for anything a `use` line can name, also a module, and with `as` and `{ }`.
-- The name has to be `pub` where it is declared. It can be in a private `module` block.
-  That makes it usable from other files, while the rest of the block stays private.
-- A name from a `use` line without `pub` stays private to its file.
-- A `pub use` can name what another `pub use` brings in. Two that only name each other
-  are an error.
-
 ### Project Files
 
 In a [project](./projects.md), the `*.krb` files in `src/` are treated as modules. File paths dictating the module paths.
@@ -144,6 +111,29 @@ use shop::cart::discount::{Coupon, apply};
   module can't either.
 
 A program can have `module` blocks too. Only its own file can use them.
+
+### Re-exporting
+
+Adding `pub` to a `use` statement makes the imported items public items of the importing module.
+
+```kirby
+// src/money.krb
+pub struct Money { pub cents: i64; }
+```
+
+```kirby
+// src/lib.krb, the module shop
+pub use shop::money::Money;
+```
+
+```kirby
+// bin/main.krb
+use shop::Money;
+
+fun main(): unit {
+    @println(Money { cents: 5 }.cents); // 5
+}
+```
 
 ## Traits
 

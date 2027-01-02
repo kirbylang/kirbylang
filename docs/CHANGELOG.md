@@ -8,7 +8,7 @@
     - `name` in `kirby.project.toml` is the first part of the names of a project's modules. `krb init` writes it, and `krb config name` prints it
     - A top-level name is private to its module, unless it is marked `pub`
     - User traits must be imported with a `use` statement to call their methods
-    - `pub use shop::money::Money;` also makes a name of another module a `pub` name of this one
+    - Re-export imports using `pub use`
   - A `module name { ... }` block is a module inside a file. `super::` and `self::` start a path at the module around the code and at its own
     - The standard library is split into the modules `std::option`, `std::result`, `std::ops`, `std::cmp`, `std::display`, `std::default`, `std::date` and `std::collections`. `Option`, `Result` and the traits need no `use` line, and a program can declare any of their names itself
     - **Breaking:** `Date` needs `use std::date::Date;`, and `ReducerFn` needs `use std::collections::ReducerFn;`
